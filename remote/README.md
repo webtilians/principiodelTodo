@@ -244,16 +244,16 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
 
 - **Sign-in.** The device registers and signs the person in with OAuth and PKCE, like any app, asking for the scope
   `infinito:device` and one scope per capability: `infinito:device:phone.motion`, `infinito:device:phone.place`,
-  `infinito:device:phone.track` or `infinito:device:note`. The sign-in page says it is a device and what it will be
-  able to add. A refresh cannot add a capability, and the server metadata does not advertise these scopes, so an app
+  `infinito:device:phone.track`, `infinito:device:note`, `infinito:device:pc.activity` or
+  `infinito:device:pc.resources`. The sign-in page says it is a device and what it will be able to add. A refresh cannot add a capability, and the server metadata does not advertise these scopes, so an app
   that asks for everything it is offered never becomes a device.
 - **Only events.** Its token opens `POST /api/devices/v1/events` and nothing else: on `/mcp` it gets `403`, whatever
   its level, so it cannot read, forget or reach the vault.
 - **One event per request**, as JSON: `v` (1), `event_id` and `device_id` (UUIDs), `capability`, `type`, `origin`
   (`observed`, or `declared` for a note), `observed_from` and `observed_to` (ISO 8601 with their offset) and
   `payload`. Extra fields are ignored. The server writes the words of each memory itself, with the devices page's own
-  readers, at the time the event happened, and keeps one memory per episode. Only a note carries free text, and the
-  memory's filter refuses a secret in it.
+  readers and the PC's (`remote_device_pc.py`), at the time the event happened, and keeps one memory per episode. Only
+  a note carries free text, and the memory's filter refuses a secret in it.
 
   | Capability | Types | Payload |
   |---|---|---|
@@ -261,6 +261,12 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
   | `phone.place` | `place` | `lat`, `lon`, `accuracy` |
   | `phone.track` | `start`, `point`, `end` | a point has `lat`, `lon`, `accuracy`; `end` keeps one memory of the trip |
   | `note` | `text` | `text`, optionally `kind` and `project` (a name, up to 80 characters) |
+  | `pc.activity` | `episode` | `minutes` in use (a whole number, at most the episode's length); optionally `label`, a project's name from the person's rules in the app (up to 4 words and 40 characters of letters, digits and `- _ . & +`), which becomes the memory's project. An episode lasts 1 minute to 24 hours |
+  | `pc.resources` | `episode` | the average `cpu` and `ram` used, and `gpu` if the PC has one, each a whole percent from 0 to 100. An episode lasts 1 minute to 24 hours |
+
+  A PC never sends what it read to sum an episode up (window titles, paths, process names, single samples): only the
+  episode. Its events go at their own pace, one a second and 120 an hour, so a PC back after days away sends what it
+  kept without taking the phone's turn.
 
 - **Sent again, saved once.** An `event_id` already taken is answered `200 {"saved": true, "duplicate": true,
   "memory_id": …}` for 30 days, so a device may resend whatever it is not sure arrived. The event's key is kept inside
@@ -274,7 +280,8 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
   `WWW-Authenticate: Bearer error="invalid_token"` (refresh the token); `403` for a token that is not a device's, a
   capability it did not sign in with (`not_declared`), one the person switched off (`switched_off`) or another device's
   id (`device_mismatch`); `413` past 16 KB;
-  `429` with `Retry-After`. The pace is the devices page's, shared with it. No CORS.
+  `429` with `Retry-After`. The phone's pace is the devices page's, shared with it; notes and the PC's episodes have
+  their own. No CORS.
 - **Late events.** An event is taken up to 7 days after it happened, and a route point up to a day, which is all the
   route keeps.
 - **On the Apps page**, a device shows its last activity and a switch for each capability, and **Disconnect** signs it

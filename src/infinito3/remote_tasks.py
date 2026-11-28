@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, TypeVar
 
+from . import remote_locks
 from .mcp_server import BY_THE_USER
 
 STATES = ("proposed", "approved", "in_progress", "done", "returned", "closed")
@@ -124,7 +125,7 @@ class Refused(ValueError):
 
 def _lock_of(folder: Path) -> threading.Lock:
     with _guard:
-        return _locks.setdefault(str(Path(folder).resolve()), threading.Lock())
+        return _locks.setdefault(remote_locks.key(folder), threading.Lock())
 
 
 def _now() -> str:

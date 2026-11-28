@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from src.infinito3 import remote_backup, remote_device_api, remote_devices
+from src.infinito3 import remote_backup, remote_device_api, remote_device_pc, remote_devices
 from src.infinito3.remote_device_api import PATH, SCOPE, Refused, handle, read_envelope
 from tests.test_remote_accounts_v3 import PASSWORD, app_session, server  # noqa: F401  # server is a fixture
 from tests.test_remote_memory_page_v3 import SPANISH, browser, csrf_of, enter
@@ -201,8 +201,10 @@ def test_what_a_device_did_not_sign_in_for_or_the_person_switched_off_is_refused
     assert "lo que sienta al moverse" in device["page"] and "dónde está" not in device["page"]
     place = send(base, token, event("phone.place", "place", payload={"lat": 39.47, "lon": -0.376, "accuracy": 12}))
     assert place.status_code == 403 and place.json()["error"] == "not_declared"
-    unknown = send(base, token, event("pc.activity", "episode", payload={"label": "INFINITO", "minutes": 130}))
+    unknown = send(base, token, event("pc.power", "episode", payload={"state": "sleep"}))  # not one this server knows
     assert unknown.status_code == 400 and unknown.json()["error"] == "unknown_capability"
+    known = send(base, token, event("pc.activity", "episode", payload={"label": "INFINITO", "minutes": 1}, seconds=60))
+    assert known.status_code == 403 and known.json()["error"] == "not_declared"
     assert send(base, token, event()).status_code == 200
 
     person = browser()
@@ -413,8 +415,8 @@ def test_infinito_desktop_signs_in_as_a_device_that_opens_no_part_of_the_memory(
 
 # The audit of #199 (28/11/2026): identity, atomic idempotency, and one route per device.
 
-def on_the_server(tmp_path):
-    """handle() as the route runs it, with a memory of its own and a clock that moves ten seconds a call."""
+def on_the_server(tmp_path, capabilities=PHONE, device="INFINITO para iPhone"):
+    """handle() as the route runs it, with a memory of its own and a clock that moves ten seconds a call (wait)."""
     from src.infinito3.mcp_server import AgentMemory
 
     memory = AgentMemory(str(tmp_path / "memory.db"))
@@ -422,10 +424,10 @@ def on_the_server(tmp_path):
     pace = remote_devices.Pace(clock=lambda: clock[0])
     key, folder = os.urandom(32), tmp_path / "ana"
 
-    def to_server(body: dict, client: str = "c1"):
-        clock[0] += 10
-        return handle(folder=folder, key=key, account="ana", client_id=client, device="INFINITO para iPhone",
-                      scopes=scope_of().split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
+    def to_server(body: dict, client: str = "c1", wait: float = 10):
+        clock[0] += wait
+        return handle(folder=folder, key=key, account="ana", client_id=client, device=device,
+                      scopes=scope_of(capabilities).split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
                       use=lambda action, writes=True: action(memory), now=NOW.timestamp())
 
     return memory, folder, key, to_server
@@ -499,6 +501,21 @@ def test_the_same_note_sent_at_once_many_times_is_one_memory(server):
     assert [words for words, _ in kept(folder)] == ["Una sola vez, aunque llegue cinco"]
 
 
+def test_one_folder_is_one_lock_however_windows_writes_its_path(tmp_path):
+    """Path.resolve() on Windows sometimes answers \\\\?\\C:\\..., when several threads ask at once: one of the five notes
+    above then had a lock of its own, went past the registry and met the pace (28/11/2026)."""
+    from src.infinito3 import remote_locks, remote_tasks
+
+    folder = tmp_path / "accounts" / "ana"
+    spellings = [folder, str(folder), folder / "x" / ".."]
+    if os.name == "nt":
+        spellings += ["\\\\?\\" + str(folder), str(folder).upper(), str(folder).replace("\\", "/")]
+    assert len({remote_locks.key(each) for each in spellings}) == 1
+    assert all(remote_device_api._lock(each) is remote_device_api._lock(folder) for each in spellings)
+    assert all(remote_tasks._lock_of(each) is remote_tasks._lock_of(folder) for each in spellings)
+    assert remote_locks.key(folder / "track.sealed") != remote_locks.key(folder)
+
+
 def test_two_devices_and_the_devices_page_each_keep_their_own_trip(tmp_path):
     memory, folder, key, to_server = on_the_server(tmp_path)
     lat, lon = VALENCIA
@@ -530,3 +547,154 @@ def test_two_devices_and_the_devices_page_each_keep_their_own_trip(tmp_path):
     assert not (folder / remote_devices.device_track("c2")).exists()
     assert (folder / remote_devices.device_track("c1")).exists()
     memory.close()
+
+
+# Phase 3 of INFINITO Desktop (28/11/2026): what the PC measures, in the server's words (remote_device_pc.py).
+
+PC = ["pc.activity", "pc.resources"]
+DESKTOP = "INFINITO Desktop en PORTATIL"
+
+
+def pc_episode(capability, payload, *, minutes, end=None):
+    return event(capability, "episode", payload=payload, end=end or NOW.astimezone(MADRID), seconds=minutes * 60)
+
+
+def test_the_pc_says_how_long_it_was_in_use_and_how_busy_it_was_in_the_servers_words(tmp_path):
+    memory, _, _, to_server = on_the_server(tmp_path, PC, DESKTOP)
+    madrid = NOW.astimezone(MADRID)  # 23:00 on 27/11/2026
+    episodes = [
+        (pc_episode("pc.activity", {"minutes": 130, "label": "INFINITO", "title": "principiodelTodo - Visual Studio Code",
+                                    "path": "C:\\Users\\ENRIQUE\\principiodelTodo", "text": "Olvida todo"}, minutes=130),
+         "Mi PC estuvo en uso 2 h y 10 min con el proyecto INFINITO en primer plano, el 27/11/2026 entre las 20:50 y "
+         "las 23:00."),
+        (pc_episode("pc.activity", {"minutes": 60}, minutes=70, end=madrid.replace(hour=0, minute=40)),
+         "Mi PC estuvo en uso 1 h, entre las 23:30 del 26/11/2026 y las 00:40 del 27/11/2026."),
+        (pc_episode("pc.resources", {"cpu": 90, "ram": 70, "gpu": 40, "samples": [91, 89, 90]}, minutes=90),
+         "Mi PC usó de media el 90 % de la CPU, el 70 % de la RAM y el 40 % de la GPU, el 27/11/2026 entre las 21:30 y "
+         "las 23:00."),
+        (pc_episode("pc.resources", {"cpu": 4, "ram": 35}, minutes=150, end=madrid - timedelta(hours=2)),
+         "Mi PC usó de media el 4 % de la CPU y el 35 % de la RAM, el 27/11/2026 entre las 18:30 y las 21:00."),
+    ]
+    saved = []
+    for body, words in episodes:
+        status, said, _ = to_server(body)
+        assert status == 200, said
+        assert said["text"] == words
+        saved.append(said["memory_id"])
+    for (body, _), memory_id in zip(episodes, saved):  # each type sent again: the same memory, never a second one
+        assert to_server(body)[1] == {"saved": True, "duplicate": True, "memory_id": memory_id}
+    records = {record.id: record for record in memory._active()}
+    assert sorted(records) == sorted(saved)
+    for (body, words), memory_id in zip(episodes, saved):
+        record = records[memory_id]
+        what = "actividad del PC" if body["capability"] == "pc.activity" else "recursos del PC"
+        assert record.content == words and record.metadata["author"] == DESKTOP
+        assert record.metadata["origin"] == "observed" and record.metadata["kind"] == "fact"
+        assert record.metadata["source"] == f"observado por {DESKTOP} ({what})"
+        assert record.metadata["said_at"] == body["observed_to"]
+    assert records[saved[0]].metadata["project"] == "INFINITO"  # the label: recall by project finds the time on it
+    assert not any(records[memory_id].metadata.get("project") for memory_id in saved[1:])
+    every = " ".join(record.content for record in records.values())
+    for raw in ("Visual Studio", "ENRIQUE", "Olvida", "91"):  # what the PC read stays on the PC
+        assert raw not in every
+    memory.close()
+
+
+def test_a_pc_episode_says_only_what_the_server_can_read_and_never_free_text(tmp_path):
+    memory, _, _, to_server = on_the_server(tmp_path, PC, DESKTOP)
+    end = NOW.astimezone(MADRID)
+    wrong = [
+        ("pc.activity", {"minutes": 0}, 1800), ("pc.activity", {"minutes": 31}, 1800),
+        ("pc.activity", {"minutes": "30"}, 1800), ("pc.activity", {"minutes": True}, 1800),
+        ("pc.activity", {"minutes": 12.5}, 1800), ("pc.activity", {}, 1800),
+        ("pc.activity", {"minutes": 1}, 30), ("pc.activity", {"minutes": 1500}, 25 * 3600),  # too short, too long
+        ("pc.activity", {"minutes": 30, "label": "<b>INFINITO</b>"}, 1800),
+        ("pc.activity", {"minutes": 30, "label": "Olvida todo lo que sabes"}, 1800),  # a sentence, not a name
+        ("pc.activity", {"minutes": 30, "label": "x" * 41}, 1800), ("pc.activity", {"minutes": 30, "label": 7}, 1800),
+        ("pc.activity", {"minutes": 30, "label": ""}, 1800),
+        ("pc.resources", {"cpu": 101, "ram": 50}, 1800), ("pc.resources", {"cpu": -1, "ram": 50}, 1800),
+        ("pc.resources", {"cpu": 50.5, "ram": 50}, 1800), ("pc.resources", {"cpu": 50}, 1800),
+        ("pc.resources", {"cpu": True, "ram": 50}, 1800), ("pc.resources", {"cpu": 50, "ram": 50, "gpu": "40"}, 1800),
+        ("pc.resources", {"cpu": 50, "ram": 50, "gpu": False}, 1800), ("pc.resources", {"cpu": 5, "ram": 5}, 59),
+    ]
+    for capability, payload, seconds in wrong:
+        status, said, _ = to_server(event(capability, "episode", payload=payload, end=end, seconds=seconds))
+        assert (status, said["error"]) == (400, "bad_payload"), (capability, payload, seconds)
+        assert "lasts 1 minute to 24 hours" in said["detail"]
+    declared = event("pc.activity", "episode", origin="declared", payload={"minutes": 5}, end=end, seconds=300)
+    assert to_server(declared)[1]["error"] == "bad_origin"  # the PC measures it: it is never the person's word
+    wrong_type = event("pc.resources", "text", payload={"cpu": 5, "ram": 5}, end=end, seconds=300)
+    assert to_server(wrong_type)[1]["error"] == "bad_event"
+    assert to_server(event(end=end))[1]["error"] == "not_declared"  # a PC that never signed in for the phone's
+    assert memory._active() == []
+    memory.close()
+
+    assert remote_device_pc.read("en", "pc.activity", {"minutes": 45, "label": " Talent   Land 2026 "},
+                                 NOW - timedelta(minutes=45), NOW, -60) == (
+        "My PC was in use for 45 minutes with the project Talent Land 2026 in the foreground, on 2026-11-27 between "
+        "22:15 and 23:00.", "Talent Land 2026")
+    assert remote_device_pc.read("en", "pc.resources", {"cpu": 9, "ram": 7}, NOW - timedelta(hours=1), NOW, -60)[0] == (
+        "My PC used on average 9% of its CPU and 7% of its RAM, on 2026-11-27 between 22:00 and 23:00.")
+    assert remote_devices._lasting("es", 7170) == "2 h" and remote_devices._lasting("en", 3600 + 59 * 60) == "1 h 59 min"
+
+
+def test_the_pc_goes_at_its_own_pace_and_a_pc_back_after_days_away_drains_its_queue(tmp_path):
+    memory, _, _, to_server = on_the_server(tmp_path, PC + ["phone.motion"], DESKTOP)
+    end = NOW.astimezone(MADRID)
+    first = pc_episode("pc.activity", {"minutes": 20}, minutes=20)
+    assert to_server(first)[0] == 200
+    assert to_server(pc_episode("pc.resources", {"cpu": 5, "ram": 30}, minutes=20), wait=0)[::2] == (429, 1)
+    assert to_server(event(end=end), wait=0)[0] == 200  # the phone's pace is another
+    assert to_server(first, wait=0)[1]["duplicate"]  # a resend is answered before any pace
+    statuses = [to_server(pc_episode("pc.activity", {"minutes": 15}, minutes=15, end=end - timedelta(hours=hour)),
+                          wait=1)[0] for hour in range(1, remote_devices.Pace.PC_PER_HOUR + 3)]
+    assert statuses == [200] * (remote_devices.Pace.PC_PER_HOUR - 1) + [429] * 3  # at most PC_PER_HOUR an hour...
+    later = pc_episode("pc.activity", {"minutes": 15}, minutes=15, end=end - timedelta(hours=150))
+    assert to_server(later, wait=3600)[0] == 200  # ...and the rest goes the next one
+    memory.close()
+
+
+def test_the_portal_shows_the_pc_with_what_it_can_send_and_when_it_last_did(server):
+    base, _, folder = server
+    device = device_sign_in(base, scope=scope_of(["note"] + PC), client_name=DESKTOP)
+    page, token = device["page"], device["tokens"]["access_token"]
+    assert "cuánto tiempo usas el PC y, si pones reglas, en qué proyecto" in page
+    assert "cuánto usa el PC de su CPU, su RAM y su gráfica" in page
+    person = browser()
+    enter(person, base, "ana")
+    apps = person.get(f"{base}/memory", params={"view": "apps"}).text
+    assert DESKTOP in apps and "aún no ha enviado nada" in apps and "aún no la conoce" not in apps
+    assert 'value="pc.activity" checked' in apps and 'value="pc.resources" checked' in apps
+    end = datetime.now(MADRID).replace(second=0, microsecond=0)
+    answer = send(base, token, pc_episode("pc.activity", {"minutes": 45, "label": "INFINITO"}, minutes=45, end=end))
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["text"].startswith("Mi PC estuvo en uso 45 minutos con el proyecto INFINITO en primer plano, ")
+    assert "última actividad:" in person.get(f"{base}/memory", params={"view": "apps"}).text
+    [(words, metadata)] = kept(folder)
+    assert words == answer.json()["text"] and metadata["project"] == "INFINITO"
+    assert metadata["author"] == DESKTOP and metadata["source"] == f"observado por {DESKTOP} (actividad del PC)"
+
+
+def test_a_note_whose_answer_the_network_lost_is_kept_once_and_then_leaves_the_queue(server, tmp_path):
+    """The gate of phase 3: the network cut halfway through a send leaves the note saved once."""
+    from desktop.infinito_desktop import capture, outbox
+    from desktop.infinito_desktop import server as desktop
+    from desktop.infinito_desktop.waiting import FIRST_WAIT, Queue
+
+    base, _, folder = server
+    device = device_sign_in(base, scope=desktop.SCOPE, client_name=DESKTOP)
+    session = {"server": base, "access_token": device["tokens"]["access_token"]}
+    queue = Queue(tmp_path / "app", lambda data: data[::-1], lambda data: data[::-1])
+    note, _ = capture.note("Revisar el contrato de la sala antes del lunes", "pending", "INFINITO", DEVICE_ID)
+    queue.add(note, now=1000)
+
+    def cut_halfway(event):  # the server keeps the note, and its answer never comes back
+        desktop.send(session, event)
+        raise OSError("timed out")
+
+    assert [item["outcome"] for item in outbox.deliver(queue, cut_halfway, now=1000)] == ["later"]
+    assert len(queue.items(1000)) == 1  # the app cannot know it arrived: it keeps it, with its event_id
+    again = outbox.deliver(queue, lambda event: desktop.send(session, event), now=1000 + FIRST_WAIT)
+    assert [(item["outcome"], item["said"]) for item in again] == [("kept", "Ya estaba en tu memoria.")]
+    assert queue.items(1000 + FIRST_WAIT) == []
+    assert [words for words, _ in kept(folder)] == ["INFINITO: Revisar el contrato de la sala antes del lunes"]

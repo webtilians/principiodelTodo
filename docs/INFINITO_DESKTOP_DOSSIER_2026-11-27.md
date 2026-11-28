@@ -228,11 +228,12 @@ En vez de una integración por aparato, un solo contrato que reutilizan el PC, e
 (Home Assistant, decisión `25977129`), y después el coche, las gafas, las cámaras o los robots, sin rediseñar el
 núcleo. El dossier del iPhone (PR #197) lo adopta en su fase 0.
 
-**Estado (28/11/2026).** El servidor ya está construido en la rama `feat/device-api-v1-20261127` (fase 0 del iPhone,
-decisión P-8 del iPhone: la API va primero). Tiene la ruta, el ámbito, las capacidades `phone.motion`, `phone.place`,
-`phone.track` y `note`, la idempotencia, la procedencia, el ritmo compartido y el registro en la página Apps
-(`src/infinito3/remote_device_api.py`, documentado en `remote/README.md`). Falta que Enrique lo fusione y se despliegue.
-Las capacidades del PC (`pc.*`) y el pulso del reloj siguen en propuesta. Lo que cambió al construirlo está en §5.2.
+**Estado (28/11/2026).** El servidor está fusionado y desplegado (#199, fase 0 del iPhone, decisión P-8 del iPhone: la
+API va primero), con los arreglos de su auditoría (#203). Tiene la ruta, el ámbito, las capacidades `phone.motion`,
+`phone.place`, `phone.track` y `note`, la idempotencia, la procedencia, el ritmo compartido y el registro en la página
+Apps (`src/infinito3/remote_device_api.py`, documentado en `remote/README.md`). La F3 añade `pc.activity` y
+`pc.resources` (`src/infinito3/remote_device_pc.py`). `pc.power`, `pc.errors`, `pc.repo` y el pulso del reloj siguen en
+propuesta. Lo que cambió al construirlo está en §5.2.
 
 ### 5.1 Identidad y registro
 
@@ -438,7 +439,7 @@ y comprueba que `vault_status` responde por la extensión y `recall` por el cone
 
 ### Fase 2: captura rápida
 
-**Estado (28/11/2026): construida en la rama `feat/desktop-f2-quick-capture-20261128`.**
+**Estado (28/11/2026): fusionada (#202).**
 
 - **Atajo:** `Ctrl+Alt+I`, la propuesta de la P-4. En el PC de Enrique está libre. Se puede cambiar la letra en
   Ajustes, y si otro programa tiene el atajo la app lo dice.
@@ -451,9 +452,8 @@ y comprueba que `vault_status` responde por la extensión y `recall` por el cone
   revoca la anterior.
 - **Icono:** las ventanas llevan el de INFINITO en vez de la pluma de Tk.
 - **La cola cifrada**, que el dossier ponía en la F1, entra aquí.
-- **Pendiente** de la auditoría del #199 (`faa9947f`): entre guardar el recuerdo y apuntar el `event_id` en el
-  servidor no hay una transacción. Si el servidor cae justo entre las dos, un reintento podría duplicar la nota. Es
-  raro, pero es la garantía de esta fase y hay que arreglarlo en el servidor.
+- **Arreglado en el #203** lo que dejó pendiente la auditoría del #199 (`faa9947f`): la clave del evento va dentro del
+  propio recuerdo, en la misma escritura, así que ni un servidor que cae entre las dos escrituras duplica la nota.
 
 **Alcance**
 
@@ -475,6 +475,30 @@ y comprueba que `vault_status` responde por la extensión y `recall` por el cone
 - Desde ChatGPT, `recall` las encuentra, con «INFINITO Desktop» como autor y sin duplicados.
 
 ### Fase 3: INFINITO Device API v1, compartida con el iPhone
+
+**Estado (28/11/2026): construida en la rama `feat/desktop-f3-pc-capabilities-20261128`.**
+
+- **Dos capacidades del PC en el servidor** (`src/infinito3/remote_device_pc.py`), con su lector y su frase en español
+  e inglés:
+  - `pc.activity`: los minutos en uso de un episodio y, si casa con una regla de Enrique, la etiqueta del proyecto, que
+    pasa a ser el proyecto del recuerdo. Ejemplo: «Mi PC estuvo en uso 2 h y 10 min con el proyecto INFINITO en primer
+    plano, el 27/11/2026 entre las 20:50 y las 23:00».
+  - `pc.resources`: la media de CPU, RAM y, si la hay, GPU. Ejemplo: «Mi PC usó de media el 90 % de la CPU, el 70 % de
+    la RAM y el 40 % de la GPU, el 27/11/2026 entre las 21:30 y las 23:00».
+- **Sin texto libre:** la etiqueta es un nombre (hasta 4 palabras y 40 caracteres de letras, dígitos y `- _ . & +`).
+  Los campos que sobran (títulos, rutas, muestras) se ignoran y nunca llegan al recuerdo.
+- **Ritmo propio** del PC: uno por segundo y 120 a la hora, para que un PC que vuelve tras días sin red vacíe su cola
+  sin quitarle el turno al teléfono.
+- **Las otras capacidades del PC** (`pc.power`, `pc.errors` y `pc.repo`) esperan a su decisión de la F4 y a la F6: el
+  servidor las sigue rechazando como desconocidas, y la página Apps lo dice.
+- **La app no cambia:** sigue pidiendo solo `note`. Cada sensor pedirá su capacidad cuando Enrique lo encienda en la
+  F4, y eso es un inicio de sesión y un consentimiento nuevos.
+- **Arreglo de paso:** en Windows, `Path.resolve()` a veces devolvía la ruta con el prefijo `\\?\`, y una misma carpeta
+  tenía dos candados. Por eso la prueba de cinco envíos simultáneos fallaba una de cada dos veces. La clave del candado
+  (`remote_locks.key`) es ahora el mismo texto siempre, en los siete módulos que la usaban. En el servidor de
+  producción, que corre en Linux, no se daba.
+- **Puerta en pruebas:** la red cortada a mitad de un envío (la cola de la app y el servidor de prueba) deja la nota
+  guardada una vez, y el portal muestra el PC con sus capacidades y su última actividad.
 
 **Servidor** (`src/infinito3`): el contrato de la §5. **Ya construido, con las capacidades del teléfono y `note`, en la
 rama `feat/device-api-v1-20261127`** (fase 0 del iPhone). A esta fase le queda añadir las capacidades del PC

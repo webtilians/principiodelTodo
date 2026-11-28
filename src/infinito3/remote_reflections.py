@@ -32,6 +32,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
+from . import remote_locks
+
 try:  # what the MCP SDK reads a list of items from; pydantic asks for this one before Python 3.12
     from typing_extensions import TypedDict
 except ImportError:
@@ -181,7 +183,7 @@ class Refused(ValueError):
 
 def _lock_of(folder: Path) -> threading.Lock:
     with _guard:
-        return _locks.setdefault(str(Path(folder).resolve()), threading.Lock())
+        return _locks.setdefault(remote_locks.key(folder), threading.Lock())
 
 
 def _now() -> str:

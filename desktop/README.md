@@ -41,6 +41,10 @@ memory in two seconds from anywhere. The memory itself stays in your account.
   - A session from phase 1, which could not add notes, asks you to sign in again (*Ajustes → Volver a entrar*). The
     new sign-in ends the old one, so *Apps* lists only one.
   - *Cerrar sesión* ends the session here and on the server, and empties the queue.
+- **What the server already reads from a PC (phase 3).** The Device API takes `pc.activity` (minutes in use, with a
+  project's label from your rules) and `pc.resources` (average CPU, RAM and GPU) and writes their memories in its own
+  words (`src/infinito3/remote_device_pc.py`). This app does not send them yet and does not ask for them: each sensor
+  of phase 4 starts off, and asks for its capability, with a new sign-in, only when you switch it on.
 
 ## What it reads and what it sends
 
