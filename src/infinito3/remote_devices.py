@@ -35,6 +35,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple, TypeVar
 
+from . import remote_locks
+
 T = TypeVar("T")
 
 # Who saved these memories: not the person and not an AI, but what the phone's sensors saw.
@@ -315,12 +317,16 @@ class Pace:
     (remote_device_api.py) share it, so a second way in is not a second allowance."""
 
     NOTES_PER_HOUR = 120
+    # The PC's episodes (remote_device_pc.py) last minutes, but a PC back on the network after days away sends what it
+    # kept all at once, one a second.
+    PC_PER_HOUR = 120
 
     def __init__(self, clock=time.monotonic):
         self.event = Throttle(clock)
         self.point = Throttle(clock, min_gap=POINT_GAP_SECONDS, per_hour=3600)
         self.trip = Throttle(clock, min_gap=1, per_hour=TRIPS_PER_HOUR)
         self.note = Throttle(clock, min_gap=1, per_hour=self.NOTES_PER_HOUR)
+        self.pc = Throttle(clock, min_gap=1, per_hour=self.PC_PER_HOUR)
 
 
 _track_guard = threading.Lock()
@@ -339,7 +345,7 @@ def _label(account: str, name: str) -> str:
 
 def _track_lock(folder: Path, name: str = TRACK_FILE) -> threading.Lock:
     with _track_guard:
-        return _track_locks.setdefault(str(Path(folder).resolve() / name), threading.Lock())
+        return _track_locks.setdefault(remote_locks.key(Path(folder) / name), threading.Lock())
 
 
 def _empty_track() -> dict:
@@ -472,13 +478,17 @@ def _length(lang: str, metres_: float) -> str:
 
 
 def _lasting(lang: str, seconds: float) -> str:
+    """How long, in the unit that reads best: rounded to the minute from a minute on, and never «1 h y 60 min» or
+    «2 h y 0 min»."""
     seconds = max(1, round(seconds))
     if seconds < 60:
         return f"{seconds} segundo{'s' if seconds != 1 else ''}" if lang == "es" else f"{seconds} second{'s' if seconds != 1 else ''}"
-    if seconds < 3600:
-        minutes = round(seconds / 60)
-        return f"{minutes} minuto{'s' if minutes != 1 else ''}" if lang == "es" else f"{minutes} minute{'s' if minutes != 1 else ''}"
-    hours, minutes = seconds // 3600, round((seconds % 3600) / 60)
+    total = round(seconds / 60)
+    if total < 60:
+        return f"{total} minuto{'s' if total != 1 else ''}" if lang == "es" else f"{total} minute{'s' if total != 1 else ''}"
+    hours, minutes = divmod(total, 60)
+    if not minutes:
+        return f"{hours} h"
     return f"{hours} h y {minutes} min" if lang == "es" else f"{hours} h {minutes} min"
 
 

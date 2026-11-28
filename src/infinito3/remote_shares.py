@@ -31,6 +31,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Set
 
+from . import remote_locks
+
 INVITE = "share-invite"
 INVITE_SECONDS = 7 * 86400
 FILE = "contacts.sealed"
@@ -171,7 +173,7 @@ class Refused(ValueError):
 
 def _lock_of(path: Path) -> threading.Lock:
     with _guard:
-        return _locks.setdefault(str(Path(path).resolve()), threading.Lock())
+        return _locks.setdefault(remote_locks.key(path), threading.Lock())
 
 
 def _now() -> str:

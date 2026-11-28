@@ -2,7 +2,8 @@
 
 A phone app, the PC app, a watch or a house sends its events to POST /api/devices/v1/events, with its own sign-in
 (OAuth, as every app). The server checks each event, writes the words of the memory itself with the readers and the
-sentences of the devices page (remote_devices.py), and keeps one memory per episode, at the same pace as that page.
+sentences of the devices page (remote_devices.py) and of the PC (remote_device_pc.py), and keeps one memory per episode,
+at the same pace as that page.
 
 A device asks, when it registers and when the person signs it in, for the device scope (SCOPE) and for one scope per
 capability it has: CAPABILITY_PREFIX and its name, such as infinito:device:phone.motion. The sign-in page says what it
@@ -37,20 +38,23 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from . import remote_devices
+from . import remote_device_pc, remote_devices, remote_locks
 
 SCOPE = "infinito:device"
 CAPABILITY_PREFIX = SCOPE + ":"
 PATH = "/api/devices/v1/events"
 VERSION = 1
 ORIGINS = ("observed", "declared", "inferred")
-# What each capability may send: its types, and the one origin its events have. A device may declare others (pc.*, a
-# watch's pulse...): until this server knows them, their events are refused, and the Apps page says so.
+# What each capability may send: its types, and the one origin its events have. A device may declare others (pc.power,
+# a watch's pulse...): until this server knows them, their events are refused, and the Apps page says so. The PC's are
+# read in remote_device_pc.py.
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
     "phone.track": {"types": ("start", "point", "end"), "origin": "observed"},
     "note": {"types": ("text",), "origin": "declared"},
+    "pc.activity": {"types": ("episode",), "origin": "observed"},
+    "pc.resources": {"types": ("episode",), "origin": "observed"},
 }
 NAME = re.compile(r"[a-z][a-z0-9_.]{0,39}")
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
@@ -81,9 +85,11 @@ TEXT = {
         "device_and": " y ",
         "device_caps": {"phone.motion": "lo que sienta al moverse", "phone.place": "dónde está, cuando se lo pidas",
                         "phone.track": "tus trayectos con el GPS encendido",
-                        "note": "las notas que le escribas o le dictes"},
+                        "note": "las notas que le escribas o le dictes",
+                        "pc.activity": "cuánto tiempo usas el PC y, si pones reglas, en qué proyecto",
+                        "pc.resources": "cuánto usa el PC de su CPU, su RAM y su gráfica"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
-                        "note": "nota"},
+                        "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC"},
         "device_observed": "observado por {device} ({what})",
         "device_declared": "dicho por la persona en {device} ({what})",
         "apps_device": "Dispositivo: solo añade a tu memoria lo que mide o lo que le dices, y nunca la lee.",
@@ -100,9 +106,11 @@ TEXT = {
         "device_nothing": "nothing yet",
         "device_and": " and ",
         "device_caps": {"phone.motion": "what it feels when it moves", "phone.place": "where it is, when you ask",
-                        "phone.track": "your trips with the GPS on", "note": "the notes you type or tell it"},
+                        "phone.track": "your trips with the GPS on", "note": "the notes you type or tell it",
+                        "pc.activity": "how long you use the PC and, if you write rules, on which project",
+                        "pc.resources": "how much of its CPU, RAM and GPU the PC uses"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
-                        "note": "note"},
+                        "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources"},
         "device_observed": "observed by {device} ({what})",
         "device_declared": "said by the person on {device} ({what})",
         "apps_device": "Device: it only adds to your memory what it measures or what you tell it, and never reads it.",
@@ -158,7 +166,7 @@ _locks: Dict[str, threading.Lock] = {}
 
 def _lock(folder: Path) -> threading.Lock:
     with _guard:
-        return _locks.setdefault(str(Path(folder).resolve()), threading.Lock())
+        return _locks.setdefault(remote_locks.key(folder), threading.Lock())
 
 
 def _empty() -> dict:
@@ -390,6 +398,12 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
             raise Refused(400, "bad_payload", f"a note's project is a name, 1 to {MAX_PROJECT} characters")
         project = named.strip() if named else None
         text, throttle, gap = text.strip(), pace.note, 1
+    elif capability.startswith("pc."):
+        # The PC's label, when it has one, is the memory's project: recall by project finds the time spent on it.
+        text, project = remote_device_pc.read(lang, capability, payload, begin, end, event["offset"])
+        if not text:
+            raise Refused(400, "bad_payload", remote_device_pc.HELP[capability])
+        kind_, throttle, gap = "fact", pace.pc, 1
     else:
         place = {name: payload[name] for name in ("lat", "lon", "accuracy") if name in payload}
         if capability == "phone.motion":
