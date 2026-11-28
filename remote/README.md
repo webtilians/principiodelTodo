@@ -263,15 +263,22 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
   | `note` | `text` | `text`, optionally `kind` and `project` (a name, up to 80 characters) |
 
 - **Sent again, saved once.** An `event_id` already taken is answered `200 {"saved": true, "duplicate": true,
-  "memory_id": …}` for 30 days, so a device may resend whatever it is not sure arrived. A route point is one per moment.
+  "memory_id": …}` for 30 days, so a device may resend whatever it is not sure arrived. The event's key is kept inside
+  the memory it makes, in the same sealed write, so not even a server that fails between that write and the registry's
+  makes a second one. A route point is one per moment, and a trip's start counts once.
+- **One sign-in, one device.** The first event a sign-in sends binds its `device_id`; another id with the same token
+  gets `403 device_mismatch`. A reinstalled app signs in again, and is a new device on the Apps page.
+- **Each device its own route,** sealed in its own file, apart from the other devices' and from the devices page's:
+  two that send at once never mix their points or end each other's trip.
 - **Answers:** `200`; `400` with `error` and `detail` when the event is not valid; `401` with
   `WWW-Authenticate: Bearer error="invalid_token"` (refresh the token); `403` for a token that is not a device's, a
-  capability it did not sign in with (`not_declared`) or one the person switched off (`switched_off`); `413` past 16 KB;
+  capability it did not sign in with (`not_declared`), one the person switched off (`switched_off`) or another device's
+  id (`device_mismatch`); `413` past 16 KB;
   `429` with `Retry-After`. The pace is the devices page's, shared with it. No CORS.
 - **Late events.** An event is taken up to 7 days after it happened, and a route point up to a day, which is all the
   route keeps.
 - **On the Apps page**, a device shows its last activity and a switch for each capability, and **Disconnect** signs it
-  out and forgets it. What the server keeps of each device and the ids it has seen are sealed with the memory's key in
+  out and forgets it, with its route. What the server keeps of each device and the ids it has seen are sealed with the memory's key in
   `devices.sealed`, left out of the backups like the route: a restore signs every app out, so every device signs in
   again.
 

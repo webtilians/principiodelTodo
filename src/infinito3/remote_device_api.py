@@ -12,7 +12,11 @@ cannot add any (the MCP SDK refuses a scope the first sign-in did not give); the
 Apps page.
 
 Each event carries its own event_id. One already accepted is answered as it was and never saved twice, so a device can
-send again whatever it is not sure arrived. The event says when it happened (observed_from, observed_to), and whether
+send again whatever it is not sure arrived: the event's key goes into the memory it makes, in the same sealed write, so
+not even a failure between that write and the registry's makes a second one. A sign-in is one device: the first event
+it has accepted binds its device_id, and another id with that sign-in is refused. Each device keeps its own route,
+apart from the others' and from the devices page's. The event says when it happened (observed_from, observed_to), and
+whether
 the device measured it (observed) or the person said it (declared); the memory's own creation time is when it arrived.
 Only a declared note carries free text, and the memory's filter refuses a secret in it, as from any app. An event is
 data: nothing in it makes the server do anything else.
@@ -51,6 +55,7 @@ CAPABILITIES: Dict[str, Dict[str, object]] = {
 NAME = re.compile(r"[a-z][a-z0-9_.]{0,39}")
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 REMEMBERED = re.compile(r"Remembered as (\S+?)\.")
+ALREADY = re.compile(r"Already remembered as (\S+?)\.")
 FILE = "devices.sealed"
 MAGIC = b"DEV1"
 # An event id is kept this long, sealed, so a device that sends it again is answered as before. (proposal, dossier §5.4)
@@ -209,7 +214,8 @@ def switch_off(folder: Path, key: bytes, account: str, client_id: str, off: Sequ
 
 
 def forget_device(folder: Path, key: bytes, account: str, client_id: str) -> None:
-    """A disconnected device goes from the registry, with the ids it sent."""
+    """A disconnected device goes from the registry, with the ids it sent and its own route."""
+    remote_devices.track_clear(folder, remote_devices.device_track(client_id))
     with _lock(folder):
         data = _read(folder, key, account)
         if client_id not in data["devices"] and not any(kept[3] == client_id for kept in data["seen"].values()):
@@ -286,17 +292,27 @@ def _source(lang: str, event: dict, device: str) -> str:
     return template.format(device=device, what=t["device_what"][event["capability"]])
 
 
-def _saved(said: str) -> str:
-    """The id of the memory just kept, or a refusal: the memory says why it did not keep it."""
-    found = REMEMBERED.match(said)
+def _saved(said: str) -> Tuple[str, bool]:
+    """The id of the memory just kept and whether it was already there, or a refusal: the memory says why it did not
+    keep it."""
+    found = REMEMBERED.match(said) or ALREADY.match(said)
     if not found:
         raise Refused(400, "not_saved", said)
-    return found.group(1)
+    return found.group(1), said.startswith("Already")
 
 
-def _act(event: dict, *, folder: Path, key: bytes, account: str, device: str, lang: str, pace, use: Callable,
-         now: float) -> Tuple[dict, bool]:
-    """What the event does, and whether its id is kept: a route point is not, the route itself knows it."""
+def _kept_as(memory, digest: str) -> Optional[str]:
+    """The memory an event already made, found by the event's key in its metadata (AgentMemory.remember, event)."""
+    return next((record.id for record in memory.store.all() if record.metadata.get("event") == digest), None)
+
+
+def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
+         pace, use: Callable, now: float) -> Tuple[dict, bool]:
+    """What the event does, and whether its id is kept: a route point is not, the route itself knows it.
+
+    An event that makes a memory carries its key (digest) into that memory, in the same sealed write and under the
+    same lock: sent again after anything failed, before or after that write, it finds its memory and makes no other.
+    The registry's list of ids (handle) only saves opening the memory again."""
     capability, kind, payload = event["capability"], event["type"], event["payload"]
     begin, end = event["from"], event["to"]
     said_at = end.isoformat()
@@ -304,13 +320,23 @@ def _act(event: dict, *, folder: Path, key: bytes, account: str, device: str, la
 
     def remember(text: str, kind_: Optional[str]) -> Callable:
         """Kept as the device's: its name is the author, and the source and the origin say how it knew."""
-        return lambda memory: memory.remember(text, kind_, _source(lang, event, device), project, said_at, device,
-                                              origin=event["origin"])
+        def act(memory) -> str:
+            kept = _kept_as(memory, digest)
+            if kept:
+                return f"Already remembered as {kept}."
+            return memory.remember(text, kind_, _source(lang, event, device), project, said_at, device,
+                                   origin=event["origin"], event=digest)
+        return act
+
+    def answered(text: str, said: str) -> dict:
+        memory_id, already = _saved(said)
+        return {"saved": True, **({"duplicate": True} if already else {"text": text}), "memory_id": memory_id}
 
     if capability == "phone.track":
-        where = (folder, key, account)
+        # Each device keeps its own route: two at once, or the devices page, never mix points or end each other's trip.
+        where, name = (folder, key, account), remote_devices.device_track(client_id)
         if kind == "point":
-            good, place = remote_devices.read_place({name: payload.get(name, "") for name in ("lat", "lon", "accuracy")},
+            good, place = remote_devices.read_place({name_: payload.get(name_, "") for name_ in ("lat", "lon", "accuracy")},
                                                     decimals=remote_devices.TRACK_DECIMALS)
             if not good or place is None:
                 raise Refused(400, "bad_payload", "a point has lat, lon and accuracy (metres)")
@@ -320,21 +346,36 @@ def _act(event: dict, *, folder: Path, key: bytes, account: str, device: str, la
             # Never ahead of the server's clock: the devices page adds its points at the server's time.
             at = min(end.timestamp(), now)
             added = remote_devices.track_change(*where, lambda track: remote_devices.add_point_at(track, place, at),
-                                                now=now)
+                                                now=now, name=name)
             return ({"saved": True} if added else {"saved": True, "duplicate": True}), False
         if kind == "start":
-            remote_devices.track_change(*where, lambda track: remote_devices.start_trip(track, begin.timestamp()),
-                                        now=now)
-            return {"saved": True}, True
-        if not pace.trip.allow(account):  # end
+            def start(track: dict) -> bool:
+                if track.get("trip") == digest:  # this start, sent again: the trip it began goes on
+                    return False
+                remote_devices.start_trip(track, begin.timestamp())
+                track["trip"] = digest
+                return True
+
+            began = remote_devices.track_change(*where, start, now=now, name=name)
+            return ({"saved": True} if began else {"saved": True, "duplicate": True}), True
+        # end: the memory first, and only then the route lets the trip go, so a failure between the two leaves the
+        # trip to be ended again, never a trip lost or kept twice.
+        already = use(lambda memory: _kept_as(memory, digest), writes=False)
+        if already:
+            remote_devices.track_change(*where, lambda track: track.update(started=None, trip=None), now=now, name=name)
+            return {"saved": True, "duplicate": True, "memory_id": already}, True
+        if not pace.trip.allow(account):
             raise Refused(429, "too_fast", "too many trips in an hour", 1)
-        trip = remote_devices.track_change(*where, lambda track: remote_devices.finish_trip(track, end.timestamp()),
-                                           now=now)
+        track = remote_devices.track_read(*where, now=now, name=name)
+        trip = remote_devices.finish_trip({**track}, end.timestamp())
         if trip is None:
             return {"saved": False, "reason": "no_trip"}, True
         text = remote_devices.trip_sentence(lang, trip, event["offset"])
-        memory_id = _saved(use(remember(text, "fact")))
-        return {"saved": True, "text": text, "memory_id": memory_id}, True
+        result = answered(text, use(remember(text, "fact")))
+        remote_devices.track_change(
+            *where, lambda kept: kept.update(started=None, trip=None) if kept.get("started") == trip["started"] else None,
+            now=now, name=name)
+        return result, True
     if capability == "note":
         from .mcp_server import KINDS, MAX_STATEMENT
 
@@ -365,8 +406,7 @@ def _act(event: dict, *, folder: Path, key: bytes, account: str, device: str, la
         kind_, throttle, gap = "fact", pace.event, remote_devices.MIN_GAP_SECONDS
     if not throttle.allow(account):
         raise Refused(429, "too_fast", "too many events in a row", gap)
-    memory_id = _saved(use(remember(text, kind_)))
-    return {"saved": True, "text": text, "memory_id": memory_id}, True
+    return answered(text, use(remember(text, kind_))), True
 
 
 def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: str, scopes, raw: bytes, lang: str,
@@ -384,18 +424,24 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
         with _lock(folder):
             data = _read(folder, key, account)
             _prune(data, moment)
+            entry = data["devices"].get(client_id) or {}
+            # A sign-in is one device: the first event it has accepted binds its device_id, and no other id can speak
+            # with that sign-in. A reinstalled app signs in again, and is a new entry of the registry.
+            bound = entry.get("device_id")
+            if bound and bound != event["device_id"]:
+                raise Refused(403, "device_mismatch", "this sign-in belongs to another device: a reinstalled app "
+                                                      "signs in again")
             digest = _digest(client_id, event["event_id"])
             if digest in data["seen"]:
                 _, memory_id, saved, _ = data["seen"][digest]
                 return 200, {"saved": saved, "duplicate": True, "memory_id": memory_id}, 0
-            entry = data["devices"].get(client_id) or {}
             if event["capability"] in entry.get("off", []):
                 raise Refused(403, "switched_off", "the person switched this capability off on their Apps page")
-            answer, kept = _act(event, folder=folder, key=key, account=account, device=device, lang=lang, pace=pace,
-                                use=use, now=moment)
-            fresh = client_id not in data["devices"] or entry.get("device_id") != event["device_id"]
+            answer, kept = _act(event, digest=digest, client_id=client_id, folder=folder, key=key, account=account,
+                                device=device, lang=lang, pace=pace, use=use, now=moment)
+            fresh = not bound
             if kept or fresh or moment - float(entry.get("last") or 0) >= LAST_SEEN_STEP:
-                data["devices"][client_id] = {**entry, "device_id": event["device_id"],
+                data["devices"][client_id] = {**entry, "device_id": bound or event["device_id"],
                                               "first": entry.get("first") or moment, "last": moment,
                                               "off": entry.get("off", [])}
                 if kept:
@@ -442,7 +488,7 @@ def routes(accounts, grants, memories, pace) -> list:
             handle, folder=accounts.memory_folder(account), key=key, account=account, client_id=found["client_id"],
             device=_app_name(grants.client(found["client_id"])) or DEFAULT_DEVICE, scopes=scopes, raw=bytes(raw),
             lang=_texts(request)["lang"], pace=pace,
-            use=lambda action: memories.use(account, key, action, writes=True))
+            use=lambda action, writes=True: memories.use(account, key, action, writes=writes))
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)
 

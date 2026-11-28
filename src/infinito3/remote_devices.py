@@ -24,6 +24,7 @@ can only talk back to this server (connect-src 'self'). It sends with the sessio
 like any other form of the portal.
 """
 import bisect
+import hashlib
 import html
 import json
 import math
@@ -326,36 +327,46 @@ _track_guard = threading.Lock()
 _track_locks: Dict[str, threading.Lock] = {}
 
 
-def _track_lock(folder: Path) -> threading.Lock:
+def device_track(client_id: str) -> str:
+    """The file of one device's own route (remote_device_api.py): each device keeps its trips apart from the others'
+    and from the devices page's, so two that send at once never mix their points or end each other's trip."""
+    return f"track-{hashlib.sha256(client_id.encode('utf-8')).hexdigest()[:16]}.sealed"
+
+
+def _label(account: str, name: str) -> str:
+    return f"track:{account}" if name == TRACK_FILE else f"track:{account}:{name}"
+
+
+def _track_lock(folder: Path, name: str = TRACK_FILE) -> threading.Lock:
     with _track_guard:
-        return _track_locks.setdefault(str(Path(folder).resolve()), threading.Lock())
+        return _track_locks.setdefault(str(Path(folder).resolve() / name), threading.Lock())
 
 
 def _empty_track() -> dict:
     return {"started": None, "points": []}
 
 
-def _read_track(folder: Path, key: bytes, account: str) -> dict:
+def _read_track(folder: Path, key: bytes, account: str, name: str = TRACK_FILE) -> dict:
     from .remote_accounts import _unseal
 
-    path = Path(folder) / TRACK_FILE
+    path = Path(folder) / name
     if not path.exists():
         return _empty_track()
     blob = path.read_bytes()
-    plain = _unseal(key, blob[len(TRACK_MAGIC):], f"track:{account}") if blob.startswith(TRACK_MAGIC) else None
+    plain = _unseal(key, blob[len(TRACK_MAGIC):], _label(account, name)) if blob.startswith(TRACK_MAGIC) else None
     # A route this key cannot open is no one's to keep: it starts again, as it would the next day.
     return json.loads(plain.decode("utf-8")) if plain is not None else _empty_track()
 
 
-def _write_track(folder: Path, key: bytes, account: str, track: dict) -> None:
+def _write_track(folder: Path, key: bytes, account: str, track: dict, name: str = TRACK_FILE) -> None:
     from .remote_accounts import _seal
 
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    temporary = folder / (TRACK_FILE + ".tmp")
-    temporary.write_bytes(TRACK_MAGIC + _seal(key, json.dumps(track).encode("utf-8"), f"track:{account}"))
+    temporary = folder / (name + ".tmp")
+    temporary.write_bytes(TRACK_MAGIC + _seal(key, json.dumps(track).encode("utf-8"), _label(account, name)))
     os.chmod(temporary, 0o600)
-    temporary.replace(folder / TRACK_FILE)
+    temporary.replace(folder / name)
 
 
 def _prune(track: dict, now: float) -> None:
@@ -366,28 +377,31 @@ def _prune(track: dict, now: float) -> None:
         track["started"] = None
 
 
-def track_read(folder: Path, key: bytes, account: str, now: Optional[float] = None) -> dict:
-    with _track_lock(folder):
-        track = _read_track(folder, key, account)
+def track_read(folder: Path, key: bytes, account: str, now: Optional[float] = None, name: str = TRACK_FILE) -> dict:
+    with _track_lock(folder, name):
+        track = _read_track(folder, key, account, name)
     _prune(track, time.time() if now is None else now)
     return track
 
 
-def track_change(folder: Path, key: bytes, account: str, action: Callable[[dict], T], now: Optional[float] = None) -> T:
-    """Runs action on the route and keeps it, one change at a time per memory."""
-    with _track_lock(folder):
-        track = _read_track(folder, key, account)
+def track_change(folder: Path, key: bytes, account: str, action: Callable[[dict], T], now: Optional[float] = None,
+                 name: str = TRACK_FILE) -> T:
+    """Runs action on a route and keeps it, one change at a time per route. name is the devices page's route, or a
+    device's own (device_track)."""
+    with _track_lock(folder, name):
+        track = _read_track(folder, key, account, name)
         _prune(track, time.time() if now is None else now)
         result = action(track)
-        _write_track(folder, key, account, track)
+        _write_track(folder, key, account, track, name)
         return result
 
 
-def track_clear(folder: Path) -> None:
-    with _track_lock(folder):
-        path = Path(folder) / TRACK_FILE
-        if path.exists():
-            path.unlink()
+def track_clear(folder: Path, name: Optional[str] = None) -> None:
+    """Deletes one route, or with no name every route of the memory: the page's and each device's."""
+    names = [name] if name else [TRACK_FILE] + [path.name for path in Path(folder).glob("track-*.sealed")]
+    for each in names:
+        with _track_lock(folder, each):
+            (Path(folder) / each).unlink(missing_ok=True)
 
 
 def add_point(track: dict, place: Dict[str, float], now: float) -> None:
