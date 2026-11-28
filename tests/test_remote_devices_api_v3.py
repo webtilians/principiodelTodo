@@ -239,7 +239,8 @@ def test_disconnecting_a_device_signs_it_out_and_forgets_what_it_sent(server):
 
 def test_a_trip_from_the_phone_is_sealed_and_one_memory(server):
     base, _, folder = server
-    token = device_sign_in(base)["tokens"]["access_token"]
+    device = device_sign_in(base)
+    token = device["tokens"]["access_token"]
     now = datetime.now(MADRID).replace(microsecond=0)
     lat, lon = VALENCIA
 
@@ -254,8 +255,10 @@ def test_a_trip_from_the_phone_is_sealed_and_one_memory(server):
     assert ended["saved"] and ended["text"].startswith("Con el GPS activado, mi teléfono recorrió 111 m en 1 minuto")
     accounts, key = opened(folder)
     where = accounts.memory_folder("ana")
-    route, registry = (where / remote_devices.TRACK_FILE).read_bytes(), (where / remote_device_api.FILE).read_bytes()
+    route = (where / remote_devices.device_track(device["client_id"])).read_bytes()  # this device's own route
+    registry = (where / remote_device_api.FILE).read_bytes()
     assert route.startswith(remote_devices.TRACK_MAGIC) and b"39.47" not in route
+    assert not (where / remote_devices.TRACK_FILE).exists()  # the devices page's route is not touched
     assert registry.startswith(remote_device_api.MAGIC) and DEVICE_ID.encode() not in registry
     assert not any(remote_device_api.FILE in pattern or "track" in pattern for pattern in remote_backup.PERSON_FILES)
     assert [words for words, _ in kept(folder)] == [ended["text"]]
@@ -329,7 +332,7 @@ def test_a_route_from_the_phone_keeps_its_order_and_each_moment_once(tmp_path):
         clock[0] += 10
         return handle(folder=folder, key=key, account="ana", client_id="c1", device="INFINITO para iPhone",
                       scopes=scope_of().split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
-                      use=lambda action: action(memory), now=NOW.timestamp())
+                      use=lambda action, writes=True: action(memory), now=NOW.timestamp())
 
     def track(kind, seconds_before, north=None, **fields):
         payload = {} if north is None else {"lat": lat + north, "lon": lon, "accuracy": 8}
@@ -345,7 +348,8 @@ def test_a_route_from_the_phone_keeps_its_order_and_each_moment_once(tmp_path):
     assert "desde las coordenadas 39.4700, -0.3760 hasta las coordenadas 39.4800, -0.3760" in ended["text"]
     assert track("end", 0, event_id="end-of-the-walk-1")[1] == {"saved": True, "duplicate": True,
                                                                  "memory_id": ended["memory_id"]}
-    route = remote_devices.track_read(folder, key, "ana", now=NOW.timestamp())["points"]
+    route = remote_devices.track_read(folder, key, "ana", now=NOW.timestamp(),
+                                      name=remote_devices.device_track("c1"))["points"]
     assert [point[0] for point in route] == sorted(point[0] for point in route) and len(route) == 3
     assert [record.content for record in memory._active()] == [ended["text"]]
     assert remote_device_api.read(folder, key, "ana")["devices"]["c1"]["device_id"] == DEVICE_ID
@@ -405,3 +409,124 @@ def test_infinito_desktop_signs_in_as_a_device_that_opens_no_part_of_the_memory(
     assert send(base, renewed["access_token"], event()).status_code == 401
     with pytest.raises(desktop.Expired):
         desktop.refresh(renewed)
+
+
+# The audit of #199 (28/11/2026): identity, atomic idempotency, and one route per device.
+
+def on_the_server(tmp_path):
+    """handle() as the route runs it, with a memory of its own and a clock that moves ten seconds a call."""
+    from src.infinito3.mcp_server import AgentMemory
+
+    memory = AgentMemory(str(tmp_path / "memory.db"))
+    clock = [1000.0]
+    pace = remote_devices.Pace(clock=lambda: clock[0])
+    key, folder = os.urandom(32), tmp_path / "ana"
+
+    def to_server(body: dict, client: str = "c1"):
+        clock[0] += 10
+        return handle(folder=folder, key=key, account="ana", client_id=client, device="INFINITO para iPhone",
+                      scopes=scope_of().split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
+                      use=lambda action, writes=True: action(memory), now=NOW.timestamp())
+
+    return memory, folder, key, to_server
+
+
+def test_a_sign_in_is_one_device_and_a_reinstalled_app_signs_in_again(tmp_path):
+    memory, folder, key, to_server = on_the_server(tmp_path)
+    first = event(end=NOW.astimezone(MADRID))
+    assert to_server(first)[0] == 200
+    impostor = {**event(end=NOW.astimezone(MADRID)), "device_id": "a-reinstalled-phone-01"}
+    status, said, _ = to_server(impostor)
+    assert status == 403 and said["error"] == "device_mismatch"
+    assert to_server(first)[1]["duplicate"]  # the device itself goes on as before
+    assert to_server(impostor, client="c2")[0] == 200  # signed in again: a new entry of the registry
+    devices = remote_device_api.read(folder, key, "ana")["devices"]
+    assert devices["c1"]["device_id"] == DEVICE_ID and devices["c2"]["device_id"] == "a-reinstalled-phone-01"
+    memory.close()
+
+
+def test_an_event_sent_again_after_a_failure_between_the_two_writes_is_one_memory(tmp_path, monkeypatch):
+    memory, folder, key, to_server = on_the_server(tmp_path)
+    note = event("note", "text", origin="declared", end=NOW.astimezone(MADRID),
+                 payload={"text": "Comprar pilas para el reloj"})
+    registry = remote_device_api._write
+
+    def down(*args, **kwargs):
+        raise OSError("the server went down right here")
+
+    monkeypatch.setattr(remote_device_api, "_write", down)
+    with pytest.raises(OSError):
+        to_server(note)
+    [kept_note] = memory._active()  # the memory was kept, the registry never heard of it
+    monkeypatch.setattr(remote_device_api, "_write", registry)
+    status, again, _ = to_server(note)
+    assert status == 200 and again == {"saved": True, "duplicate": True, "memory_id": kept_note.id}
+    (folder / remote_device_api.FILE).unlink()  # a restart that lost the registry as well
+    assert to_server(note)[1]["duplicate"] and len(memory._active()) == 1
+
+    lat, lon = VALENCIA
+
+    def track(kind, seconds_before, north=None, **fields):
+        payload = {} if north is None else {"lat": lat + north, "lon": lon, "accuracy": 8}
+        return event("phone.track", kind, end=NOW - timedelta(seconds=seconds_before), seconds=0, payload=payload,
+                     **fields)
+
+    for body in (track("start", 600), track("point", 300, 0.0), track("point", 100, 0.01)):
+        assert to_server(body)[0] == 200
+    end = track("end", 0)
+    monkeypatch.setattr(remote_device_api, "_write", down)
+    with pytest.raises(OSError):
+        to_server(end)
+    monkeypatch.setattr(remote_device_api, "_write", registry)
+    status, ended, _ = to_server(end)
+    trips = [record for record in memory._active() if "recorrió" in record.content]
+    assert status == 200 and ended["duplicate"] and [record.id for record in trips] == [ended["memory_id"]]
+    route = remote_devices.track_read(folder, key, "ana", now=NOW.timestamp(), name=remote_devices.device_track("c1"))
+    assert route["started"] is None
+    memory.close()
+
+
+def test_the_same_note_sent_at_once_many_times_is_one_memory(server):
+    from concurrent.futures import ThreadPoolExecutor
+
+    base, _, folder = server
+    token = device_sign_in(base)["tokens"]["access_token"]
+    body = event("note", "text", origin="declared", payload={"text": "Una sola vez, aunque llegue cinco"})
+    with ThreadPoolExecutor(5) as pool:
+        answers = list(pool.map(lambda _: send(base, token, body), range(5)))
+    assert all(answer.status_code == 200 for answer in answers)
+    assert sum(not answer.json().get("duplicate") for answer in answers) == 1
+    assert [words for words, _ in kept(folder)] == ["Una sola vez, aunque llegue cinco"]
+
+
+def test_two_devices_and_the_devices_page_each_keep_their_own_trip(tmp_path):
+    memory, folder, key, to_server = on_the_server(tmp_path)
+    lat, lon = VALENCIA
+    other = "another-phone-000001"
+
+    def track(kind, seconds_before, north=None, device=DEVICE_ID):
+        payload = {} if north is None else {"lat": lat + north, "lon": lon, "accuracy": 8}
+        return {**event("phone.track", kind, end=NOW - timedelta(seconds=seconds_before), seconds=0, payload=payload),
+                "device_id": device}
+
+    page_started = NOW.timestamp() - 700
+    remote_devices.track_change(folder, key, "ana", lambda kept: remote_devices.start_trip(kept, page_started),
+                                now=NOW.timestamp())  # the devices page has its own trip going
+    start = track("start", 600)
+    assert to_server(start)[1] == {"saved": True}
+    assert to_server(track("start", 500, device=other), client="c2")[0] == 200
+    (folder / remote_device_api.FILE).unlink()  # even with the registry lost, the route knows its own start
+    assert to_server(start)[1] == {"saved": True, "duplicate": True}
+    for body, client in ((track("point", 400, 0.0), "c1"), (track("point", 350, 0.5, device=other), "c2"),
+                         (track("point", 300, 0.01), "c1")):
+        assert to_server(body, client=client)[0] == 200
+    status, ended, _ = to_server(track("end", 0))
+    assert status == 200 and "recorrió 1,1 km" in ended["text"]  # its own points only: not the other city's
+    assert remote_devices.track_read(folder, key, "ana", now=NOW.timestamp())["started"] == page_started
+    status, other_ended, _ = to_server(track("end", 0, device=other), client="c2")
+    assert status == 200 and "se quedó" in other_ended["text"]  # one point of its own: it stayed where it was
+    assert len([record for record in memory._active() if "GPS" in record.content]) == 2
+    remote_device_api.forget_device(folder, key, "ana", "c2")
+    assert not (folder / remote_devices.device_track("c2")).exists()
+    assert (folder / remote_devices.device_track("c1")).exists()
+    memory.close()
