@@ -8,7 +8,7 @@ import os
 import threading
 import time
 from pathlib import Path
-from typing import Callable, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Tuple
 
 from . import dpapi, server
 
@@ -44,17 +44,23 @@ class Store:
     def may_send_notes(self) -> bool:
         return server.may_send(self.load())
 
-    def sign_in(self, address: str, open_page=None) -> None:
-        """A new sign-in; the one before it, if any, is ended on the server, so the Apps page lists this one only."""
-        kept = server.sign_in(address, **({"open_page": open_page} if open_page else {}))
+    def granted(self) -> List[str]:
+        """The capabilities this app signed in for: the sensors only look with theirs (phase 4)."""
+        return server.granted(self.load())
+
+    def sign_in(self, address: str, open_page=None, capabilities: Iterable[str] = ()) -> None:
+        """A new sign-in, for the notes and the capabilities of the sensors switched on; the one before it, if any, is
+        ended on the server, so the Apps page lists this one only."""
+        kept = server.sign_in(address, capabilities=capabilities, **({"open_page": open_page} if open_page else {}))
         with self.lock:
             old = self.load()
             self.save(kept)
         if old:
             server.revoke(old)
 
-    def _fresh(self) -> Tuple[str, Optional[dict]]:
-        """The session with a live access token, renewed if needed: ok, none, old, expired or offline. Under the lock."""
+    def _fresh(self, capability: Optional[str] = None) -> Tuple[str, Optional[dict]]:
+        """The session with a live access token, renewed if needed: ok, none, old (it did not sign in for this
+        capability), expired or offline. Under the lock."""
         session = self.load()
         if not session:
             return "none", None
@@ -66,7 +72,7 @@ class Store:
                 return "expired", None
             except (OSError, ValueError, KeyError):
                 return "offline", None
-        return ("ok" if server.may_send(session) else "old"), session
+        return ("ok" if server.may_send(session, capability or server.NOTE) else "old"), session
 
     def renew(self) -> str:
         """ok, none (never signed in), old (signed in before it could send notes), expired or offline."""
@@ -77,7 +83,7 @@ class Store:
         """One event with a live token: (status, answer). No session, an old one or no network raise OSError, so the
         event stays in the queue; a session the server no longer takes is a 401."""
         with self.lock:
-            outcome, session = self._fresh()
+            outcome, session = self._fresh(str(event.get("capability") or server.NOTE))
         if outcome == "expired":
             return 401, {"error": "invalid_token"}
         if session is None or outcome == "old":

@@ -243,10 +243,10 @@ def test_the_app_talks_only_to_its_own_paths_and_from_one_module():
     assert server._allowed("https://infinitomemory.com", "https://infinitomemory.com/api/devices/v1/events")
     # A device's sign-in that may add notes and nothing else: no part of the memory, not even reading it.
     assert server.SCOPE.split() == ["infinito:device", "infinito:device:note"]
-    reaching = [path.name for path in PACKAGE.glob("*.py")
+    reaching = [path.name for path in PACKAGE.rglob("*.py")
                 if any(word in path.read_text(encoding="utf-8") for word in ("urllib", "http.client", "urlopen"))]
     assert reaching == ["server.py"]
-    for path in PACKAGE.glob("*.py"):
+    for path in PACKAGE.rglob("*.py"):  # the sensors too
         text = path.read_text(encoding="utf-8")
         assert "forget" not in text and "vault_" not in text, path.name
 

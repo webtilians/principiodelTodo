@@ -1,0 +1,92 @@
+"""«Qué recojo y qué envío»: what the app reads on this PC, what it sends and where, said from what it really does.
+
+The panel's words are built here, from the app's state, so a test reads them as the person does. Since phase 4 each
+sensor says whether it is off, on, waiting for the person's permission or paused, what it reads and what it sends, and
+the last episodes it sent, in the server's words, with «Me sirve» and «No me sirve»: the gate of each sensor counts them.
+"""
+from datetime import datetime
+from typing import Dict, Iterable, List, Optional, Tuple
+
+from .sensors import SENSORS, working
+
+MAX_EPISODES = 30
+
+
+def sensor_state(name: str, state, granted: Iterable[str], now: float) -> str:
+    on = [key for key, value in dict(state["sensors"]).items() if value]
+    if name not in on:
+        return "Apagado."
+    needs = SENSORS[name].get("needs")
+    if needs and needs not in on:
+        return f"Encendido, pero necesita «{SENSORS[needs]['title']}» encendido para funcionar."
+    if name not in working(on, granted):
+        return ("Encendido, esperando tu permiso: entra otra vez en tu cuenta desde Ajustes («Volver a entrar») y "
+                "acéptalo en el navegador.")
+    if state["paused"]:
+        return "Encendido, en pausa: no registra nada."
+    until = float(state["quiet_until"] or 0)
+    if until > now:
+        return f"Encendido, sin registrar hasta las {datetime.fromtimestamp(until):%H:%M}."
+    return "Encendido."
+
+
+def usefulness(episodes: List[dict], capability: Optional[str] = None) -> Tuple[int, int, int]:
+    """(useful, not useful, not marked) of the episodes sent, for one capability or all."""
+    chosen = [item for item in episodes if capability is None or item.get("capability") == capability]
+    return (sum(item.get("useful") is True for item in chosen), sum(item.get("useful") is False for item in chosen),
+            sum(item.get("useful") is None for item in chosen))
+
+
+def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, int], hotkey_taken: bool,
+          now: float) -> List[Tuple[str, str]]:
+    granted = list(granted)
+    found = []
+    for name, sensor in SENSORS.items():
+        text = f"{sensor_state(name, state, granted, now)} Lee: {sensor['reads']} Envía: {sensor['sends']}"
+        if name == "projects":
+            rules = len(state["project_rules"])
+            text += f" Tienes {rules} regla{'s' if rules != 1 else ''}."
+        else:
+            minutes = open_minutes.get(name, 0)
+            if minutes:
+                text += f" Rato en curso: {minutes} min."
+        found.append((f"Sensor: {sensor['title']}", text))
+    useful, useless, unmarked = usefulness(list(state["episodes"]))
+    if useful or useless or unmarked:
+        found.append(("Si te sirven", f"De los últimos episodios enviados, {useful} te sirven, {useless} no y "
+                                      f"{unmarked} sin marcar."))
+    found += [
+        ("Qué lee en este PC", "Archivos de INFINITO: el estado del motor cognitivo, el registro de las copias, las "
+                               "tareas programadas «INFINITO», si los hooks de Claude Code están en "
+                               "~/.claude/settings.json y si tienen sesión (sin abrirla). Y lo que lean los sensores "
+                               "que enciendas, arriba."),
+        ("Qué envía", "Lo que escribes o dictas en la captura rápida, como nota tuya, y los episodios de los sensores "
+                      "encendidos, como observados por este PC. Solo a tu servidor de INFINITO. Antes de salir del PC, "
+                      "la nota pasa por el filtro de secretos: lo que parezca una contraseña, una clave o un número de "
+                      "tarjeta no se guarda ni se envía."),
+        ("Captura rápida", f"Ctrl+Alt+{state['hotkey']} desde cualquier sitio" + (
+            " (ese atajo lo tiene otro programa: elige otra letra en Ajustes)." if hotkey_taken else ".")),
+        ("Cola", (f"{waiting} envío{'s' if waiting != 1 else ''} esperando, cifrado{'s' if waiting != 1 else ''} en "
+                  "este PC." if waiting else "Vacía.") + (
+            (" 1 episodio no cupo en la cola llena y no se envió." if state["dropped"] == 1 else
+             f" {state['dropped']} episodios no cupieron en la cola llena y no se enviaron.") if state["dropped"]
+            else "")),
+        ("Último envío", state["last_sent"]),
+        ("Pausa general", "Activada: no comprueba, no avisa y los sensores no registran." if state["paused"] else
+         "Desactivada."),
+    ]
+    return found
+
+
+def remember_sent(episodes: List[dict], happened: List[dict], now: datetime) -> List[dict]:
+    """The episodes the server just kept, newest first, with the words it wrote; the person marks them later."""
+    kept = list(episodes)
+    for item in happened:
+        if str(item.get("capability") or "").startswith("pc.") and item.get("outcome") == "kept" and item.get("text"):
+            kept.insert(0, {"event_id": item["event_id"], "capability": item["capability"], "text": item["text"],
+                            "at": f"{now:%d/%m %H:%M}", "useful": None})
+    return kept[:MAX_EPISODES]
+
+
+def mark(episodes: List[dict], event_id: str, useful: Optional[bool]) -> List[dict]:
+    return [{**item, "useful": useful} if item.get("event_id") == event_id else item for item in episodes]
