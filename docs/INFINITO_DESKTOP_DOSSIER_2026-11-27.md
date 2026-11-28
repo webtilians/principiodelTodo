@@ -476,7 +476,7 @@ y comprueba que `vault_status` responde por la extensión y `recall` por el cone
 
 ### Fase 3: INFINITO Device API v1, compartida con el iPhone
 
-**Estado (28/11/2026): construida en la rama `feat/desktop-f3-pc-capabilities-20261128`.**
+**Estado (28/11/2026): fusionada (#204).**
 
 - **Dos capacidades del PC en el servidor** (`src/infinito3/remote_device_pc.py`), con su lector y su frase en español
   e inglés:
@@ -528,6 +528,37 @@ antes lo construye y el otro lo reutiliza (P-6).
 guardada una sola vez. El portal muestra el PC con sus capacidades y su última actividad.
 
 ### Fase 4: sensores pasivos por consentimiento
+
+**Estado (28/11/2026): los tres primeros sensores, construidos en la rama `feat/desktop-f4-sensors-20261128`.**
+
+- **Módulos** en `desktop/infinito_desktop/sensors/`:
+  - `episodes`: la regla común de los episodios;
+  - `activity` y `projects`: el uso del PC y los proyectos;
+  - `resources`: CPU y RAM;
+  - `readings`: las llamadas a Windows;
+  - `events`: el evento de la Device API.
+
+  El panel sale de `panel.py`.
+- **Apagados por defecto.** Encender uno en Ajustes abre el navegador para dar su capacidad en la página de inicio de
+  sesión del servidor. El sensor no mira nada hasta que el servidor se la da. «Proyectos» necesita «Actividad»
+  encendida.
+- **Cifras.** Un vistazo por minuto, episodios de 15 minutos o más, y pausas de menos de 5 minutos que se unen: son las
+  propuestas de este dossier. Los umbrales de recursos, CPU al 50 % o RAM al 85 %, son propuesta nueva. Todo eso se
+  comprueba en la puerta.
+- **GPU fuera por ahora:** leerla con `nvidia-smi` podría despertar la gráfica de un portátil **[verificar]**.
+- **Los títulos de ventana** se comparan en el PC con las reglas y se descartan. Ni se guardan ni se envían, y lo que
+  no casa con ninguna regla no se registra.
+- **Proyectos:** cada etiqueta con 15 minutos dentro de un episodio de uso es un recuerdo más, con sus propios minutos
+  y horas.
+- **Pausa general y «No registrar durante una hora»:** lo que ya era un episodio se guarda. Apagar un sensor descarta
+  su episodio abierto.
+- **El panel** dice de cada sensor si está apagado, encendido, esperando permiso o en pausa, qué lee y qué envía. Los
+  últimos episodios enviados se marcan con «Me sirve» o «No me sirve», y la puerta de utilidad los cuenta.
+- **En la cola:** los episodios van en la misma cola cifrada que las notas, y uno que espera su permiso no frena a una
+  nota.
+- **Coste medido en el PC de Enrique:** 60 vistazos de los tres sensores, 1,3 ms.
+- **Faltan:** los sensores 4 a 6, cada uno con su decisión, y las puertas de estos tres, que hace Enrique con días de
+  uso real.
 
 Cada sensor es un módulo con su interruptor (apagado), su capacidad en el contrato y su puerta propia. Se empieza por
 los tres primeros.

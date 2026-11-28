@@ -1,20 +1,24 @@
 """The app: one per Windows user, an icon in the tray, a look at everything every few minutes, a notification only
-when something gets worse (alerts.py), and since phase 2 the quick capture: Ctrl+Alt+I from anywhere, a note to the
-memory in two seconds. Its timers are of minutes; between them it does nothing."""
+when something gets worse (alerts.py), since phase 2 the quick capture (Ctrl+Alt+I from anywhere, a note to the memory
+in two seconds) and since phase 4 the passive sensors the person switched on, one look a minute. Its timers are of
+minutes; between them it does nothing."""
 import ctypes
 import queue
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from datetime import datetime
 from typing import List, Optional, Tuple
 
-from . import NAME, alerts, capture, checks, look, outbox, places, startup, ui
+from . import NAME, alerts, capture, checks, look, outbox, panel, places, sensors, startup, ui
 from .session import Store
 from .state import State
 from .waiting import Full, Queue
 
 LOOK_MINUTES = 15
+SENSOR_SECONDS = 60  # each sensor looks once a minute (proposal, dossier F4)
+QUIET_SECONDS = 3600  # «No registrar durante una hora»
 ALREADY_RUNNING = 183
 
 
@@ -36,6 +40,9 @@ class App:
         self.state = State(self.folder)
         self.store = Store(self.folder)
         self.queue = Queue(self.folder)
+        from .sensors import readings
+
+        self.recorder = sensors.Recorder(self.folder, self.state["device_id"], readings)
         self.root = tk.Tk()
         self.root.withdraw()
         self.windows = ui.Windows(self.root)
@@ -58,11 +65,15 @@ class App:
 
     def menu(self):
         paused = bool(self.state["paused"])
-        return [("Estado", self.show_status),
-                (f"Captura rápida ({self.shortcut()})", self.show_capture),
-                ("Qué recojo y qué envío", self.show_panel),
-                None,
-                (("*" if paused else "") + "Pausa", self.toggle_pause),
+        items = [("Estado", self.show_status),
+                 (f"Captura rápida ({self.shortcut()})", self.show_capture),
+                 ("Qué recojo y qué envío", self.show_panel),
+                 None,
+                 (("*" if paused else "") + "Pausa", self.toggle_pause)]
+        if self.switched_on():
+            items.append((("*" if self.quiet_for_an_hour() else "") + "No registrar durante una hora",
+                          self.toggle_quiet))
+        return items + [
                 ("Abrir mi memoria", lambda: webbrowser.open(f"{self.address()}/memory")),
                 ("Ajustes", self.show_settings),
                 None,
@@ -72,8 +83,16 @@ class App:
         self.windows.status(self.checks, self.when, self.look_now)
 
     def show_panel(self) -> None:
-        self.windows.panel(bool(self.state["paused"]), len(self.queue.items()), self.state["last_sent"],
-                           self.hotkey_taken, self.state["hotkey"])
+        words = panel.lines(self.state, len(self.queue.items()), self.store.granted(), self.recorder.open_minutes(),
+                            self.hotkey_taken, time.time())
+        self.windows.panel(words, len(self.state["episodes"]), self.show_episodes)
+
+    def show_episodes(self) -> None:
+        self.windows.episodes(list(self.state["episodes"]), self.mark)
+
+    def mark(self, event_id: str, useful: Optional[bool]) -> None:
+        self.state["episodes"] = panel.mark(list(self.state["episodes"]), event_id, useful)
+        self.show_episodes()
 
     def show_capture(self) -> None:
         self.windows.capture(list(self.state["projects"]), self.shortcut(), self.store.may_send_notes(), self.save,
@@ -81,7 +100,7 @@ class App:
 
     def show_settings(self) -> None:
         self.windows.settings(self.state, self.store.signed_in(), self.address(), self.set_start, self.sign_in,
-                              self.sign_out, self.set_shortcut)
+                              self.sign_out, self.set_shortcut, self.set_sensors)
 
     def set_start(self, on: bool) -> None:
         startup.set_on(on)
@@ -96,7 +115,62 @@ class App:
 
     def toggle_pause(self) -> None:
         self.state["paused"] = not self.state["paused"]
+        if self.state["paused"]:
+            self.keep(self.recorder.stop())  # what was already an episode is kept; nothing more is recorded
         self.tray.show("unknown" if self.state["paused"] else checks.worst(self.checks), self.tip())
+
+    # The sensors (phase 4).
+
+    def switched_on(self) -> List[str]:
+        return [name for name, on in dict(self.state["sensors"]).items() if on and name in sensors.SENSORS]
+
+    def quiet_for_an_hour(self) -> bool:
+        return float(self.state["quiet_until"] or 0) > time.time()
+
+    def toggle_quiet(self) -> None:
+        if self.quiet_for_an_hour():
+            self.state["quiet_until"] = 0
+        else:
+            self.state["quiet_until"] = time.time() + QUIET_SECONDS
+            self.keep(self.recorder.stop())
+
+    def set_sensors(self, chosen: dict) -> None:
+        """The switches of Ajustes. A sensor switched on whose capability the app's sign-in lacks opens the browser,
+        so the person gives it on the server's page; one switched off stops at its next look, and what it had open
+        goes unsent."""
+        self.state["sensors"] = {name: bool(chosen.get(name)) for name in sensors.SENSORS}
+        missing = set(sensors.capabilities(self.switched_on())) - set(self.store.granted())
+        if missing:
+            self.sign_in()
+
+    def every_minute(self) -> None:
+        try:
+            self.look_with_sensors()
+        except Exception:  # noqa: BLE001  # a sensor that fails never takes the app down; the next minute tries again
+            pass
+        self.root.after(SENSOR_SECONDS * 1000, self.every_minute)
+
+    def look_with_sensors(self) -> None:
+        if self.state["paused"] or self.quiet_for_an_hour():
+            if self.recorder.last is not None:
+                self.keep(self.recorder.stop())
+            return
+        working = sensors.working(self.switched_on(), self.store.granted()) if self.switched_on() else set()
+        if not working and self.recorder.last is None and not any(self.recorder.open_minutes().values()):
+            return  # nothing on, nothing open: nothing is read
+        self.keep(self.recorder.look(working, list(self.state["project_rules"])))
+
+    def keep(self, events: List[dict], send: bool = True) -> None:
+        """Episodes to the sealed queue, to go with the notes; one that does not fit is counted, never kept apart."""
+        added = 0
+        for event in events:
+            try:
+                self.queue.add(event)
+                added += 1
+            except Full:
+                self.state["dropped"] = int(self.state["dropped"] or 0) + 1
+        if added and send:
+            self.send_waiting()
 
     # The quick capture.
 
@@ -138,8 +212,10 @@ class App:
             return
         self.sending = False
         for item in happened:
-            if item["outcome"] != "later":
+            if item["outcome"] != "later" and not str(item.get("capability") or "").startswith("pc."):
                 self.state["last_sent"] = f"{datetime.now():%d/%m %H:%M} · {item['said']}"
+        if any(str(item.get("capability") or "").startswith("pc.") for item in happened):
+            self.state["episodes"] = panel.remember_sent(list(self.state["episodes"]), happened, datetime.now())
         mine = next((item for item in happened if item["event_id"] == getattr(self, "watching", None)), None)
         if self.windows.capture_said and getattr(self, "watching", None):
             if mine is None:
@@ -153,9 +229,12 @@ class App:
     # The account.
 
     def sign_in(self) -> None:
+        """Signs in for the notes and the capabilities of the sensors switched on: the server's page says what."""
+        wanted = sensors.capabilities(self.switched_on())
+
         def work():
             try:
-                self.store.sign_in(places.SERVER)
+                self.store.sign_in(places.SERVER, capabilities=wanted)
             except (SystemExit, OSError, ValueError, KeyError):
                 pass  # the next look says whether it is signed in
             self.signed.put(True)
@@ -219,11 +298,13 @@ class App:
         self.root.after(LOOK_MINUTES * 60 * 1000, self.every_few_minutes)
 
     def quit(self) -> None:
+        self.keep(self.recorder.stop(), send=False)  # an episode already long enough goes at the next start
         self.tray.close()
         self.root.destroy()
 
     def run(self) -> None:
         self.root.after(2000, self.every_few_minutes)
+        self.root.after(SENSOR_SECONDS * 1000, self.every_minute)
         self.root.mainloop()
 
 

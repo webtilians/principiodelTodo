@@ -1,17 +1,21 @@
-"""The app's windows (tkinter): the state of each check, the quick capture, «Qué recojo y qué envío», and the settings."""
+"""The app's windows (tkinter): the state of each check, the quick capture, «Qué recojo y qué envío» with the sensors'
+episodes to mark, and the settings with the sensors' switches and the projects' rules."""
 import os
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from . import NAME, VERSION
 from .capture import KINDS
 from .checks import Check, WORDS
+from .sensors import SENSORS
+from .sensors.projects import parse, written
 
 DOTS = {"ok": "#34c759", "warn": "#ffb020", "fail": "#e63946", "unknown": "#9696a0"}
 COBALT = "#2a44d4"
 WIDTH = 540
+PANEL_WIDTH = 820  # the panel says more since phase 4: wider, so it fits a 800-pixel-high screen
 
 
 def open_link(link: str) -> None:
@@ -129,32 +133,45 @@ class Windows:
         window.bind("<Escape>", lambda _event: window.destroy())
         window.after(50, lambda: (window.focus_force(), text.focus_set()))
 
-    def panel(self, paused: bool, waiting: int, last_sent: str, hotkey_taken: bool, shortcut: str) -> None:
+    def panel(self, sections: List[Tuple[str, str]], episodes: int, on_episodes: Callable[[], None]) -> None:
+        """What the app reads and sends, as panel.py says it, and the way to the episodes the sensors sent."""
         window = self._window("panel", "Qué recojo y qué envío")
         frame = ttk.Frame(window, padding=14)
         frame.pack(fill="both")
-        lines = [
-            ("Sensores", "Ninguno todavía: cada uno llegará con su interruptor, apagado (fase 4)."),
-            ("Qué lee en este PC", "Solo archivos de INFINITO: el estado del motor cognitivo, el registro de las "
-                                   "copias, las tareas programadas «INFINITO», si los hooks de Claude Code están en "
-                                   "~/.claude/settings.json y si tienen sesión (sin abrirla)."),
-            ("Qué envía", "Solo lo que escribes o dictas en la captura rápida, como nota tuya, y solo a tu servidor de "
-                          "INFINITO. Antes de salir del PC pasa por el filtro de secretos: lo que parezca una "
-                          "contraseña, una clave o un número de tarjeta no se guarda ni se envía."),
-            ("Captura rápida", f"Ctrl+Alt+{shortcut} desde cualquier sitio" + (
-                " (ese atajo lo tiene otro programa: elige otra letra en Ajustes)." if hotkey_taken else ".")),
-            ("Cola", f"{waiting} nota{'s' if waiting != 1 else ''} esperando a enviarse, cifrada{'s' if waiting != 1 else ''} "
-                     "en este PC." if waiting else "Vacía."),
-            ("Último envío", last_sent),
-            ("Pausa general", "Activada: no comprueba ni avisa." if paused else "Desactivada."),
-        ]
-        for title, text in lines:
+        for title, text in sections:
             ttk.Label(frame, text=title, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(8, 0))
-            ttk.Label(frame, text=text, wraplength=WIDTH - 40, justify="left").pack(anchor="w")
+            ttk.Label(frame, text=text, wraplength=PANEL_WIDTH - 40, justify="left").pack(anchor="w")
+        buttons = ttk.Frame(frame, padding=(0, 12, 0, 0))
+        buttons.pack(fill="x")
+        if episodes:
+            ttk.Button(buttons, text=f"Ver lo que han enviado los sensores ({episodes})",
+                       command=lambda: (window.destroy(), on_episodes())).pack(side="left")
+        ttk.Button(buttons, text="Cerrar", command=window.destroy).pack(side="right")
+
+    def episodes(self, episodes: List[dict], on_mark: Callable[[str, Optional[bool]], None]) -> None:
+        """The last episodes the sensors sent, in the server's words, each with «Me sirve» and «No me sirve»: the gate
+        of each sensor counts them. Marking one again takes the mark away."""
+        window = self._window("episodes", "Lo que han enviado los sensores")
+        frame = ttk.Frame(window, padding=14)
+        frame.pack(fill="both")
+        ttk.Label(frame, text="¿Te sirve cada uno? Solo se guarda en este PC, para decidir si el sensor se queda.",
+                  wraplength=PANEL_WIDTH - 40, justify="left").pack(anchor="w")
+        for item in episodes[:10]:
+            row = ttk.Frame(frame, padding=(0, 6, 0, 0))
+            row.pack(fill="x")
+            ttk.Label(row, text=f"{item['at']} · {item['text']}", wraplength=PANEL_WIDTH - 220,
+                      justify="left").pack(side="left", anchor="w")
+            for value, label in ((False, "No me sirve"), (True, "Me sirve")):
+                chosen = item.get("useful") is value
+                ttk.Button(row, text=("✓ " if chosen else "") + label,
+                           command=lambda event_id=item["event_id"], value=value, chosen=chosen: (
+                               window.destroy(), on_mark(event_id, None if chosen else value))).pack(
+                    side="right", padx=(4, 0))
         ttk.Button(frame, text="Cerrar", command=window.destroy).pack(anchor="e", pady=(12, 0))
 
     def settings(self, state, signed_in: bool, server: str, on_start: Callable[[bool], None],
-                 sign_in: Callable[[], None], sign_out: Callable[[], None], on_shortcut: Callable[[str], bool]) -> None:
+                 sign_in: Callable[[], None], sign_out: Callable[[], None], on_shortcut: Callable[[str], bool],
+                 on_sensors: Callable[[Dict[str, bool]], None]) -> None:
         window = self._window("settings", "Ajustes")
         frame = ttk.Frame(window, padding=14)
         frame.pack(fill="both")
@@ -173,7 +190,25 @@ class Windows:
         ttk.Label(frame, text="Proyectos para elegir (separados por comas)").pack(anchor="w", pady=(6, 0))
         projects = tk.StringVar(value=", ".join(state["projects"]))
         ttk.Entry(frame, textvariable=projects, width=60).pack(anchor="w")
-        said = ttk.Label(frame, text="", foreground="#b3261e")
+
+        ttk.Label(frame, text="Sensores: apagados hasta que los enciendas", font=("Segoe UI", 10, "bold")).pack(
+            anchor="w", pady=(12, 0))
+        ttk.Label(frame, text="Al encender uno, se abre tu navegador para que le des permiso en tu cuenta. Lo que "
+                              "leen no sale del PC: solo cada episodio. Qué lee y qué envía cada uno está en «Qué "
+                              "recojo y qué envío».", wraplength=WIDTH - 40, justify="left",
+                  foreground="#6b6b78").pack(anchor="w")
+        switches = {}
+        for name, sensor in SENSORS.items():
+            switches[name] = tk.BooleanVar(value=bool(dict(state["sensors"]).get(name)))
+            ttk.Checkbutton(frame, text=sensor["title"] + (f" (con {SENSORS[sensor['needs']]['title']})"
+                                                           if sensor.get("needs") else ""),
+                            variable=switches[name]).pack(anchor="w")
+        ttk.Label(frame, text="Reglas de proyectos, una por línea: texto del título → Proyecto").pack(
+            anchor="w", pady=(6, 0))
+        rules = tk.Text(frame, width=60, height=4, wrap="none", font=("Segoe UI", 9))
+        rules.insert("1.0", written(list(state["project_rules"])))
+        rules.pack(anchor="w")
+        said = ttk.Label(frame, text="", foreground="#b3261e", wraplength=WIDTH - 40, justify="left")
         said.pack(anchor="w")
 
         ttk.Label(frame, text="Recursos para el trabajo de fondo (los usará el nodo cognitivo, fase 5)",
@@ -206,6 +241,12 @@ class Windows:
             if chosen != state["hotkey"] and not on_shortcut(chosen):
                 said.configure(text=f"Ctrl+Alt+{chosen} lo tiene otro programa: elige otra letra.")
                 return False
+            found, wrong = parse(rules.get("1.0", "end"))
+            if wrong:
+                said.configure(text=" ".join(wrong))
+                return False
+            state["project_rules"] = found
+            on_sensors({name: bool(value.get()) for name, value in switches.items()})
             return True
 
         account = ttk.Frame(frame, padding=(0, 12, 0, 0))

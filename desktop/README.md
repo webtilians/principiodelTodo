@@ -1,14 +1,15 @@
-# INFINITO Desktop (phases 1 and 2)
+# INFINITO Desktop (phases 1 to 4)
 
 INFINITO's nervous system on a Windows PC, built phase by phase from
 [the dossier](../docs/INFINITO_DESKTOP_DOSSIER_2026-11-27.md). It is an icon in the tray. It says at a glance whether
 INFINITO works on this PC and warns you when something stops working. Since phase 2, it also sends a note to your
-memory in two seconds from anywhere. The memory itself stays in your account.
+memory in two seconds from anywhere, and since phase 4 it can tell your memory, if you switch its sensors on, how long
+you use the PC, on which project and how busy it is. The memory itself stays in your account.
 
 - **Green, amber or red.** Green means everything is well, amber means a warning or something the app could not
   read, and red means a failure. Click the icon for the state of each piece, with a link to where it is fixed.
-  Right-click it for the menu: *Estado*, *Captura rápida*, *Qué recojo y qué envío*, *Pausa*, *Abrir mi memoria*,
-  *Ajustes* and *Salir de INFINITO Desktop*.
+  Right-click it for the menu: *Estado*, *Captura rápida*, *Qué recojo y qué envío*, *Pausa*, *No registrar durante
+  una hora* (with a sensor on), *Abrir mi memoria*, *Ajustes* and *Salir de INFINITO Desktop*.
 - **Six checks:**
 
   | Check | What it does |
@@ -41,10 +42,28 @@ memory in two seconds from anywhere. The memory itself stays in your account.
   - A session from phase 1, which could not add notes, asks you to sign in again (*Ajustes → Volver a entrar*). The
     new sign-in ends the old one, so *Apps* lists only one.
   - *Cerrar sesión* ends the session here and on the server, and empties the queue.
-- **What the server already reads from a PC (phase 3).** The Device API takes `pc.activity` (minutes in use, with a
-  project's label from your rules) and `pc.resources` (average CPU, RAM and GPU) and writes their memories in its own
-  words (`src/infinito3/remote_device_pc.py`). This app does not send them yet and does not ask for them: each sensor
-  of phase 4 starts off, and asks for its capability, with a new sign-in, only when you switch it on.
+- **Passive sensors (phase 4), all off until you switch them on** in *Ajustes*. Switching one on opens your browser
+  so you give the app its capability on the server's sign-in page (`infinito:device:pc.activity` or
+  `infinito:device:pc.resources`); the sensor looks only once the server has given it. Each one looks once a minute,
+  and what it reads never leaves the PC: only each episode does, as an observed Device API event, and the server
+  writes its words (`src/infinito3/remote_device_pc.py`).
+
+  | Sensor | Reads on the PC | Sends | Example of the memory |
+  |---|---|---|---|
+  | Actividad del PC | How long since a key or the mouse was touched (`GetLastInputInfo`), never which | Each spell of use of 15 minutes or more, joining breaks shorter than 5 | «Mi PC estuvo en uso 2 h y 10 min, el 27/11/2026 entre las 10:05 y las 12:18.» |
+  | Proyectos (needs the activity on) | While the PC is in use, the title of the window in front, only to compare it with your rules (`principiodelTodo → INFINITO`), and dropped at once | The label of the rule that matched, with its own minutes and times, if it reaches 15 minutes. A title that matches no rule is not recorded | «Mi PC estuvo en uso 1 h y 40 min con el proyecto INFINITO en primer plano, …» |
+  | Recursos del PC | The CPU in use since the minute before (`GetSystemTimes`) and the RAM in use (`GlobalMemoryStatusEx`) | Each spell of 15 minutes or more with the CPU at 50 % or the RAM at 85 %, with their averages | «Mi PC usó de media el 90 % de la CPU y el 70 % de la RAM, …» |
+
+  - The thresholds (a look a minute, 15 minutes, breaks of 5, 50 % and 85 %) are the dossier's proposals, to be
+    checked at each sensor's gate. The GPU is left out for now: reading it with `nvidia-smi` may wake a laptop's
+    graphics card [verificar].
+  - *Pausa* stops them all and *No registrar durante una hora* stops them for an hour; what was already an episode is
+    kept. Switching a sensor off drops the spell it had open, unsent.
+  - The spell still open is kept between two starts in `sensors.json`, in the app's folder, with no title in it.
+  - *Qué recojo y qué envío* says, for each sensor, whether it is off, on, waiting for your permission or paused, what
+    it reads and what it sends. *Ver lo que han enviado los sensores* lists the last episodes in the server's words,
+    each with *Me sirve* and *No me sirve*: the gate of each sensor counts them, here on the PC.
+  - An episode waits in the same sealed queue as the notes, and one waiting for its permission never holds up a note.
 
 ## What it reads and what it sends
 
@@ -57,6 +76,9 @@ memory in two seconds from anywhere. The memory itself stays in your account.
 | Whether the server answers | `GET https://infinitomemory.com/.well-known/oauth-authorization-server` | Only the request |
 | Its own sign-in: register, sign in, renew, end | `/register`, `/authorize`, `/token`, `/revoke` | Only to infinitomemory.com |
 | What you write or dictate in the quick capture, with the kind and project you pick, if the secret filter lets it through | `POST /api/devices/v1/events`, a `note` event | Yes, to your memory on infinitomemory.com |
+| With the activity sensor on: how long since a key or the mouse was touched, once a minute | `GetLastInputInfo` | Only each episode: its minutes in use and its times, a `pc.activity` event |
+| With the projects sensor on: the title of the window in front, while the PC is in use | `GetForegroundWindow`, `GetWindowTextW` | Never. Only the label of your rule that matched, inside the activity's episode |
+| With the resources sensor on: the CPU and the RAM in use, once a minute | `GetSystemTimes`, `GlobalMemoryStatusEx` | Only each episode: their averages and its times, a `pc.resources` event |
 
 One module, `server.py`, talks to the server, from a closed list of paths. A test fails if any other module reaches
 the network.

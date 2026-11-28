@@ -698,3 +698,63 @@ def test_a_note_whose_answer_the_network_lost_is_kept_once_and_then_leaves_the_q
     assert [(item["outcome"], item["said"]) for item in again] == [("kept", "Ya estaba en tu memoria.")]
     assert queue.items(1000 + FIRST_WAIT) == []
     assert [words for words, _ in kept(folder)] == ["INFINITO: Revisar el contrato de la sala antes del lunes"]
+
+
+# Phase 4 of INFINITO Desktop (28/11/2026): its sensors' episodes, through the server as they are.
+
+class PCReader:
+    """Windows as the test wants it: one minute in use or not, the window in front, the CPU and the RAM."""
+
+    def __init__(self):
+        self.idle, self.title, self.cpu, self.ram, self.clock = 0.0, None, 5.0, 40.0, [0, 0, 0]
+
+    def idle_seconds(self):
+        return self.idle
+
+    def foreground_title(self):
+        return self.title
+
+    def system_times(self):
+        idle = round(1000 * (1 - self.cpu / 100))
+        self.clock = [self.clock[0] + idle, self.clock[1] + idle, self.clock[2] + 1000 - idle]
+        return tuple(self.clock)
+
+    def memory_load(self):
+        return self.ram
+
+
+def test_what_infinito_desktops_sensors_make_is_what_the_server_reads(tmp_path):
+    from desktop.infinito_desktop import sensors
+
+    memory, _, _, to_server = on_the_server(tmp_path, PC, DESKTOP)
+    reader = PCReader()
+    recorder = sensors.Recorder(tmp_path / "pc", DEVICE_ID, reader, zone=MADRID)
+    rules = [{"contains": "principiodelTodo", "label": "INFINITO"}]
+    on = {"activity", "projects", "resources"}
+    at, made = datetime(2026, 11, 27, 21, 1, tzinfo=MADRID).timestamp(), []
+
+    def look(count, **now):
+        nonlocal at
+        for name, value in now.items():
+            setattr(reader, name, value)
+        for _ in range(count):
+            made.extend(recorder.look(on, rules, now=at))
+            at += 60
+
+    look(30, idle=0.0, title="principiodelTodo - Visual Studio Code", cpu=90.0, ram=60.0)
+    look(15, title="YouTube - Brave", cpu=10.0)
+    look(6, idle=900.0)
+    said = []
+    for body in made:
+        status, answer, _ = to_server(body)
+        assert status == 200, answer
+        said.append(answer["text"])
+    assert said == [  # in the order each ended: the CPU calmed down first
+        "Mi PC usó de media el 90 % de la CPU y el 60 % de la RAM, el 27/11/2026 entre las 21:01 y las 21:30.",
+        "Mi PC estuvo en uso 45 minutos, el 27/11/2026 entre las 21:00 y las 21:45.",
+        "Mi PC estuvo en uso 30 minutos con el proyecto INFINITO en primer plano, el 27/11/2026 entre las 21:00 y las "
+        "21:30."]
+    assert [to_server(body)[1]["duplicate"] for body in made] == [True] * 3  # the queue may send each again
+    words = " ".join(record.content for record in memory._active())
+    assert len(memory._active()) == 3 and "YouTube" not in words and "Visual Studio" not in words
+    memory.close()

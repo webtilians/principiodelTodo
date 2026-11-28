@@ -6,11 +6,13 @@ name: INFINITO Desktop
 on:
   pull_request:
     branches: ["master"]
-    paths: ["desktop/**", "cognition/**", "src/infinito3/remote_client.py", "tests/test_desktop_v3.py",
+    paths: ["desktop/**", "cognition/**", "src/infinito3/remote_client.py", "src/infinito3/remote_device_pc.py",
+            "tests/test_desktop_v3.py", "tests/test_desktop_sensors_v3.py",
             ".github/workflows/desktop.yml"]
   push:
     branches: ["master"]
-    paths: ["desktop/**", "cognition/**", "src/infinito3/remote_client.py", "tests/test_desktop_v3.py",
+    paths: ["desktop/**", "cognition/**", "src/infinito3/remote_client.py", "src/infinito3/remote_device_pc.py",
+            "tests/test_desktop_v3.py", "tests/test_desktop_sensors_v3.py",
             ".github/workflows/desktop.yml"]
 
 permissions:
@@ -28,13 +30,13 @@ jobs:
       - name: Tests, on Windows
         run: |
           python -m pip install -q pytest
-          python -m pytest -q tests/test_desktop_v3.py tests/test_cognition_v3.py
+          python -m pytest -q tests/test_desktop_v3.py tests/test_desktop_sensors_v3.py tests/test_cognition_v3.py
       - name: One look, as the person would run it (no session, nothing sent to a memory)
         run: python desktop/infinito-desktop.pyw --check
       - name: Build the executable
         run: |
           python -m pip install -q pyinstaller==6.16.0
-          python -m PyInstaller --noconfirm --onedir --windowed --name "INFINITO Desktop" --paths desktop --paths src --paths . --hidden-import cognition.status --hidden-import cognition.notify --hidden-import infinito3.remote_client --hidden-import infinito3.safety desktop/infinito-desktop.pyw
+          python -m PyInstaller --noconfirm --onedir --windowed --name "INFINITO Desktop" --paths desktop --paths src --paths . --hidden-import cognition.status --hidden-import cognition.notify --hidden-import infinito3.remote_client --hidden-import infinito3.safety --hidden-import infinito3.remote_device_pc desktop/infinito-desktop.pyw
       - name: Zip it and publish its SHA-256
         shell: pwsh
         run: |

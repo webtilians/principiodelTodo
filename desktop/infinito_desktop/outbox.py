@@ -1,9 +1,13 @@
-"""Sending what waits: each note goes once, in order, and what happens to it depends only on the server's answer.
+"""Sending what waits: each note or episode goes once, in order, and what happens to it depends only on the server's
+answer.
 
 - 200: kept in the memory, or already there («duplicate»): it leaves the queue.
 - 400, 403 or 413: the server will never take it (a refused secret, a switched-off capability...): it leaves the queue,
   and the panel says why.
 - 401: the session is over; 429: too fast; no network: it stays, and is tried again later.
+
+An event the app's sign-in has no capability for (a sensor switched on before the person gave it permission) waits
+too, without holding up the others behind it.
 """
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -12,7 +16,7 @@ from .waiting import Queue
 FINAL = (400, 403, 413)
 # Why a note waits when it could not even be sent (session.Store.send says it in its OSError).
 WAITS = {"none": "La app aún no ha entrado en tu cuenta: la nota espera aquí, cifrada, hasta que entres.",
-         "old": "La app tiene que volver a entrar para poder guardar notas: la nota espera aquí, cifrada, hasta "
+         "old": "La app tiene que volver a entrar en tu cuenta para poder enviar esto: espera aquí, cifrado, hasta "
                 "entonces."}
 OFFLINE = "Sin conexión con tu memoria: se enviará sola en cuanto vuelva."
 
@@ -34,8 +38,8 @@ def outcome(status: int, answer: dict) -> Tuple[str, str]:
 
 
 def deliver(queue: Queue, send: Callable[[dict], Tuple[int, dict]], now: Optional[float] = None) -> List[Dict]:
-    """Tries every note that is due, oldest first; stops at the first network failure (the rest would fail too).
-    Returns what happened to each: event_id, outcome and sentence."""
+    """Tries everything that is due, oldest first; stops at the first network failure (the rest would fail too).
+    Returns what happened to each: event_id, capability, outcome, sentence and, when kept, the server's words."""
     happened = []
     for item in queue.due(now):
         event = item["event"]
@@ -43,8 +47,10 @@ def deliver(queue: Queue, send: Callable[[dict], Tuple[int, dict]], now: Optiona
             status, answer = send(event)
         except OSError as error:
             queue.later(event["event_id"], now)
-            happened.append({"event_id": event["event_id"], "outcome": "later",
+            happened.append({"event_id": event["event_id"], "capability": event.get("capability"), "outcome": "later",
                              "said": WAITS.get(str(error), OFFLINE)})
+            if str(error) == "old":  # only this capability is missing: what is behind it may go
+                continue
             break
         result, said = outcome(status, answer)
         if result == "later":
@@ -56,8 +62,8 @@ def deliver(queue: Queue, send: Callable[[dict], Tuple[int, dict]], now: Optiona
             queue.later(event["event_id"], now, wait)
         else:
             queue.done(event["event_id"])
-        happened.append({"event_id": event["event_id"], "outcome": result, "said": said,
-                         "memory_id": answer.get("memory_id")})
+        happened.append({"event_id": event["event_id"], "capability": event.get("capability"), "outcome": result,
+                         "said": said, "memory_id": answer.get("memory_id"), "text": answer.get("text")})
         if result == "later" and status in (401, 429):
             break
     return happened
