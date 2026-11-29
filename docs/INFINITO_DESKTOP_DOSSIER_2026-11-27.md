@@ -529,7 +529,7 @@ guardada una sola vez. El portal muestra el PC con sus capacidades y su última 
 
 ### Fase 4: sensores pasivos por consentimiento
 
-**Estado (28/11/2026): los tres primeros sensores, construidos en la rama `feat/desktop-f4-sensors-20261128`.**
+**Estado (28/11/2026): los tres primeros sensores, fusionados (#205).**
 
 - **Módulos** en `desktop/infinito_desktop/sensors/`:
   - `episodes`: la regla común de los episodios;
@@ -595,6 +595,16 @@ Después, cada uno con su decisión:
 Un sensor que no pasa se apaga sin parar a los demás.
 
 ### Fase 5 (investigación): nodo cognitivo local
+
+**Estado (29/11/2026): protocolo escrito,
+[M3](INFINITO_M3_LOCAL_LABELS_PROTOCOL_2026-11-29.md), a la espera de que Enrique lo apruebe y decida la P-9.**
+
+- **Parte A, el PC (producto):** el planificador de Desktop publica una ventana de recursos con plazo de 10 s, y el
+  trabajador local de `cognition/` solo trabaja con ella abierta. Su puerta (interferencia, batería, calor y
+  reposo) decide si INFINITO puede hacer trabajo pesado en local. Se puede construir en cuanto se apruebe.
+- **Parte B, la memoria (investigación):** etiquetas `tema/subtema` que pone `llama3.1:8b` a cada recuerdo nuevo
+  una sola vez, frente al RAG plano al mismo presupuesto, con el generador de M2 y semillas propias. Empieza cuando
+  esté publicado el informe de M2.
 
 **Qué propone `d99e9389`.** Modelos ligeros locales que clasifiquen en incremental los recuerdos nuevos: etiquetas,
 relaciones, agrupaciones y ramas jerárquicas, sin reetiquetar todo cada día, para la búsqueda piramidal (`3e18ffc8`).
@@ -737,7 +747,8 @@ Mac y sin la revisión de una tienda.
 - **P-8. Ámbito de dispositivo.** El nombre (`infinito:device`) y qué permite. Aparte: si el `DEFAULT = "all"` de las
   apps nuevas debe cambiar para todas.
 - **P-9. Nodo cognitivo local (F5).** Si se escribe su protocolo, con qué modelo local, y si puede correr solo con el
-  PC enchufado (recomendado) o nunca de noche.
+  PC enchufado (recomendado) o nunca de noche. El protocolo ya está escrito (M3, 29/11/2026), con el PC enchufado
+  como regla fija; quedan su aprobación, el modelo, las horas y si mantiene el PC despierto mientras trabaja.
 - **P-10. Actualizaciones.** Manuales (MVP) o un actualizador que solo avisa y verifica el SHA-256.
 - **P-11. Cola.** Sus límites (propuesta: 200 elementos y 7 días) y qué se hace con lo pendiente al salir (propuesta:
   borrarlo).
