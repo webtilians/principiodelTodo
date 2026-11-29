@@ -225,7 +225,9 @@ class Orchestrator:
             now = self._now()
             self._expire(db, account, now)
             registered = self._worker(db, account, worker)
-            db.execute("UPDATE workers SET last_seen=? WHERE account=? AND id=?", (now, account, worker))
+            # Idle polling does not rewrite the sealed repository on every request.
+            if registered["last_seen"] is None or now - registered["last_seen"] >= 30:
+                db.execute("UPDATE workers SET last_seen=? WHERE account=? AND id=?", (now, account, worker))
             # One unresolved running/uncertain job per worker. An expired worker
             # may still be executing, so owner reconciliation is required first.
             busy = db.execute("SELECT 1 FROM jobs WHERE account=? AND worker=? AND state IN ('running','uncertain')",
