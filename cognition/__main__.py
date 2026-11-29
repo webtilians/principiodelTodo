@@ -3,6 +3,7 @@
     login                 sign the engine in to INFINITO (opens the sign-in page; you type your password there)
     models ROLE PROVIDER MODEL --price-in USD --price-out USD [--base-url URL --key-name ENV --timeout SECONDS]
                           choose a role's model and its price per million tokens (rounded up)
+    profile example|show|apply FILE|clear   opt-in local/remote inference policy (apply/clear revoke authorization)
     authorize             let it spend, within the daily budget; until then every review is a dry run
     deauthorize           back to dry runs
     tick                  what the scheduled task runs every hour: a review if one is due, else an observer check
@@ -27,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config as settings
+from . import profiles
 from .cycle import Busy, Engine
 from .diary import Diary, check, proposals
 from .infinito import Infinito, InfinitoError
@@ -66,6 +68,9 @@ def main(argv=None) -> int:
     chosen.add_argument("--max-output", type=int, help="output tokens allowed per call, reasoning included")
     chosen.add_argument("--timeout", type=int, help="seconds to wait for one answer (a model on this computer "
                                                     "can need far more than the default 300)")
+    profile = commands.add_parser("profile")
+    profile.add_argument("action", choices=("example", "show", "apply", "clear"))
+    profile.add_argument("file", nargs="?")
     commands.add_parser("authorize")
     commands.add_parser("deauthorize")
     commands.add_parser("tick")
@@ -101,7 +106,28 @@ def main(argv=None) -> int:
         _say("En tu página de memoria, en Apps, dale el nivel «Leer y añadir»: es todo lo que necesita.")
     elif args.command == "logout":
         _say("Sesión borrada." if Infinito(folder / "session.json").logout() else "No había sesión.")
+    elif args.command == "profile":
+        if args.action == "example":
+            _say(json.dumps(profiles.example(), indent=2))
+        elif args.action == "show":
+            _say(json.dumps(conf.get("execution_profile"), indent=2))
+        else:
+            try:
+                new = profiles.validate(json.loads(Path(args.file).read_text(encoding="utf-8"))) if args.action == "apply" and args.file else None
+                if args.action == "apply" and new is None:
+                    raise ValueError("profile apply requires a JSON file")
+                with _engine(folder, {**conf, "execution_profile": None}).lock():
+                    settings.save_overrides(folder, {"execution_profile": new, "live_authorized": False})
+                    diary.append("execution_profile_changed", mode=new["mode"] if new else "legacy",
+                                 payment=new["payment"] if new else None, authorized=False)
+                _say("Perfil guardado. Autorización revocada; revisa la configuración y ejecuta authorize expresamente.")
+            except (OSError, ValueError, TypeError, Busy) as error:
+                _say(f"No se cambió el perfil: {error}")
+                return 2
     elif args.command == "models":
+        if conf.get("execution_profile") is not None:
+            _say("Hay un perfil activo: cambia sus rutas con profile apply, o usa profile clear.")
+            return 2
         roles = conf["roles"]
         roles[args.role] = {**roles[args.role], "provider": args.provider, "model": args.model,
                             **({"base_url": args.base_url} if args.base_url else {}),
@@ -119,8 +145,16 @@ def main(argv=None) -> int:
              f"esfuerzo {chosen_now.get('reasoning_effort') or 'el del modelo'}, "
              f"hasta {chosen_now['max_output']} tokens de salida.")
     elif args.command == "authorize":
-        missing = [r for r in ROLES if not conf["roles"][r].get("model")
-                   or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
+        if conf.get("execution_profile") is not None:
+            try:
+                profiles.validate(conf["execution_profile"])
+            except (ValueError, TypeError) as error:
+                _say(f"Perfil inválido: {error}")
+                return 2
+            missing = []
+        else:
+            missing = [r for r in ROLES if not conf["roles"][r].get("model")
+                       or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
         if missing:
             _say("Falta elegir modelo y precio para: " + ", ".join(missing) + " (python -m cognition models ...).")
             return 2
@@ -172,6 +206,7 @@ def main(argv=None) -> int:
 
         _say(json.dumps(summary(folder, conf), ensure_ascii=False, indent=1))
     elif args.command == "status":
+        conf = profiles.configure(conf)
         ledger, today = Ledger(folder, conf), datetime.now().date()
         last = diary.last("review_end")
         waiting = [p for p in proposals(diary) if p["status"] == "pending"]
@@ -182,6 +217,9 @@ def main(argv=None) -> int:
             + (" · EN PAUSA" if (folder / 'PAUSED').exists() else ""),
             f"Última revisión: {last['at'] + ' · ' + last['outcome'] if last else 'ninguna'}",
             f"Hoy: {ledger.spent(today):.3f} € de {ledger.cap(today):.2f} €",
+            (f"Perfil: {conf['execution_profile']['mode']} / {conf['execution_profile']['payment']}; "
+             f"mes: {ledger.monthly_spent(today):.3f} € de {conf['execution_profile']['monthly_limit_eur']:.2f} €"
+             if conf.get("execution_profile") is not None else "Perfil: configuración clásica"),
             f"Pautas esperando tu aprobación: {len(waiting)}",
             "Modelos: " + "; ".join(f"{r} {conf['roles'][r].get('model') or '(sin elegir)'}" for r in ROLES),
             f"Diario: {'íntegro' if not check(diary) else '; '.join(check(diary))}",
