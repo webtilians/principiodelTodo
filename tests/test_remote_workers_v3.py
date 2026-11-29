@@ -225,3 +225,31 @@ def test_real_router_flag_and_worker_cannot_enter_mcp(world, monkeypatch):
     on = build_app(people, "https://example.test")
     assert call(on, api.WORKER_PATH, token=credential["token"], data={"action": "claim"})[0] == 200
     assert call(on, "/mcp", token=credential["token"])[0] == 401
+
+
+def test_w5_client_real_authenticated_asgi_lifecycle(world, tmp_path):
+    from src.infinito3 import worker_client as w
+    code, credential = owner(world, "enroll", capabilities=["code.review"], projects=["app"])
+    assert code == 200
+    code, proposed = owner(world, "propose", request_key="w5-review", capability="code.review", project="app")
+    assert code == 200
+    identifier = proposed["job"]
+    root = tmp_path / "test-worktree"
+    root.mkdir()
+    (root / "sample.py").write_text("raise RuntimeError('not executed')\n", encoding="utf-8")
+
+    class ASGITransport:
+        def call(self, action, **args):
+            status, result = worker(world, credential, action, **args)
+            if status != 200:
+                raise w.Halt("request refused")
+            return result
+
+    adapter = w.StaticReview({"app": w.Project(root, ("sample.py",))}, tmp_path / "local-artifacts")
+    client = w.Client(ASGITransport(), credential["worker"], adapter)
+    assert not client.once()
+    assert owner(world, "approve", job=identifier)[0] == 200
+    assert client.once()
+    row = owner(world)[1]["jobs"][0]
+    assert row["state"] == "review" and row["result"]["outcome"] == "completed"
+    assert owner(world, "verify", job=identifier, accepted=True)[1]["job"]["state"] == "succeeded"
