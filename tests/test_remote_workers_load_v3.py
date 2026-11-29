@@ -156,6 +156,8 @@ def full_repository(folder, *, history=10000, history_padding=0):
     """A repository at its limits: 128 workers, 1000 jobs with the largest specs, 10000 history rows."""
     repo = repository(folder)
     token = "p" * 119
+    # Recent moments: rows from 1970 would be old enough for a retention window to prune.
+    recent = int(time.time()) - 20000
     with repo._tx() as db:
         db.executemany("INSERT INTO workers VALUES(?,?,?,?,1,NULL)", [
             ("alice", f"worker-{n:03d}", json.dumps(sorted(["code.prepare", "code.review", "code.test"])),
@@ -167,11 +169,12 @@ def full_repository(folder, *, history=10000, history_padding=0):
                     "task_id": token, "prepare_digest": "a" * 64}
             state = "queued" if n < 200 else "succeeded"
             jobs.append(("alice", f"{n:032x}", f"{token[:100]}-{n:04d}", json.dumps(spec, sort_keys=True,
-                         separators=(",", ":")), state, n, n))
+                         separators=(",", ":")), state, recent + n, recent + n))
         db.executemany("INSERT INTO jobs(account,id,request_key,spec,state,created,changed) VALUES(?,?,?,?,?,?,?)", jobs)
         reason = "r" * history_padding if history_padding else "verified"
         db.executemany("INSERT INTO history(account,job,state,at,actor,reason) VALUES(?,?,?,?,?,?)",
-                       [("alice", f"{n % 1000:032x}", "succeeded", n, "verifier", reason) for n in range(history)])
+                       [("alice", f"{n % 1000:032x}", "succeeded", recent + n, "verifier", reason)
+                        for n in range(history)])
     return repo
 
 

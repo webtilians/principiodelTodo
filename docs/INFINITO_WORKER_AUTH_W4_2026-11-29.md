@@ -62,8 +62,8 @@ Measured times in seconds, from single runs (not a benchmark). Every operation r
 
 | Where | Snapshot | overview | idle claim | refused propose at 1000 jobs | one write |
 | --- | --- | --- | --- | --- | --- |
-| Windows 11, local | 3.8 MiB (row limits) | 0.16 | 0.20 | 0.14 | — |
-| Windows 11, local | 15.9 MiB (byte limit) | 0.25 | — | — | 0.39 |
+| Windows 11, local | 3.9 MiB (row limits) | 0.11 | 0.23 | 0.14 | — |
+| Windows 11, local | 15.9 MiB (byte limit) | 0.41 | — | — | 0.55 |
 | Linux, `server` CI job | printed by the test as `P4 timings (posix)` in the job log | | | | |
 
 Still open, for the independent review (P5):
