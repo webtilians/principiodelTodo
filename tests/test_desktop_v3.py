@@ -275,7 +275,7 @@ def test_the_state_keeps_a_device_id_and_starts_with_everything_off(tmp_path):
     assert state["start_with_windows"] is False and state["paused"] is False
     assert State(tmp_path)["device_id"] == state["device_id"]
     (tmp_path / "state.json").write_text("{broken", encoding="utf-8")
-    assert State(tmp_path)["budget"]["never_on_battery"] is True
+    assert State(tmp_path)["lend"] is False and State(tmp_path)["lend_hours"] is None
 
 
 def test_the_engine_also_says_its_state_as_data_from_its_command(tmp_path, monkeypatch, capsys):

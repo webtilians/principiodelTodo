@@ -387,10 +387,12 @@ biblioteca estándar: las etiquetas serían datos escritos por el motor, no una 
 
 Informe: `docs/INFINITO_M3_LOCAL_LABELS_RESULTS_<fecha>.md`, que se publica salga lo que salga.
 
-## Decisiones para Enrique antes de construir (P-9 del dossier)
+## Decisiones de Enrique (P-9 del dossier)
 
-1. Si se aprueba este protocolo.
-2. **El etiquetador:** `llama3.1:8b`, ya instalado (recomendado), u otro, que habría que descargar con su permiso.
-3. **Cuándo:** solo con el PC enchufado (recomendado y fijo en este protocolo). Falta decidir si puede ser a cualquier
-   hora o nunca de noche, y en qué horas.
-4. **Mantener el PC despierto** mientras trabaja: sí (recomendado, si no, Windows puede suspender a mitad) o no.
+Decididas el 29/11/2026, antes de escribir el código y sin ningún dato:
+
+1. **El protocolo se aprueba** tal como está escrito.
+2. **El etiquetador** es `llama3.1:8b`.
+3. **Solo con el PC enchufado.** Las horas no se fijaron: por defecto, a cualquier hora, y Enrique puede limitarlas en
+   Ajustes de INFINITO Desktop. Si las limita, el informe dice cuáles se usaron.
+4. **El PC se mantiene despierto** mientras trabaja.

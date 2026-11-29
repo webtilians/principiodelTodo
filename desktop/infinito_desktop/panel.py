@@ -7,6 +7,7 @@ the last episodes it sent, in the server's words, with «Me sirve» and «No me 
 from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from .planner import hours_said
 from .sensors import SENSORS, working
 
 MAX_EPISODES = 30
@@ -37,8 +38,22 @@ def usefulness(episodes: List[dict], capability: Optional[str] = None) -> Tuple[
             sum(item.get("useful") is None for item in chosen))
 
 
+LEND_READS = ("si el PC está enchufado, cuánto hace que no lo usas, la CPU, la RAM y, solo cuando hay trabajo "
+              "esperando y todo lo demás está libre, la temperatura de la gráfica.")
+LEND_DOES = ("No envía nada. Abre en este PC una ventana para que el motor de INFINITO use un modelo local (Ollama) "
+             "mientras no usas el PC, y la cierra en cuanto vuelves, al desenchufarlo o si se calienta. Mientras "
+             "trabaja, pide a Windows que no suspenda.")
+
+
+def lend_line(state, lending: Optional[str]) -> str:
+    if not state["lend"]:
+        return f"Apagado. Si lo enciendes, lee: {LEND_READS} {LEND_DOES}"
+    return (f"Encendido, {hours_said(state['lend_hours'])} y nunca con batería. Ahora: "
+            f"{lending or 'aún no ha mirado.'} Lee: {LEND_READS} {LEND_DOES}")
+
+
 def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, int], hotkey_taken: bool,
-          now: float) -> List[Tuple[str, str]]:
+          now: float, lending: Optional[str] = None) -> List[Tuple[str, str]]:
     granted = list(granted)
     found = []
     for name, sensor in SENSORS.items():
@@ -55,11 +70,12 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
     if useful or useless or unmarked:
         found.append(("Si te sirven", f"De los últimos episodios enviados, {useful} te sirven, {useless} no y "
                                       f"{unmarked} sin marcar."))
+    found.append(("Prestar el PC", lend_line(state, lending)))
     found += [
         ("Qué lee en este PC", "Archivos de INFINITO: el estado del motor cognitivo, el registro de las copias, las "
                                "tareas programadas «INFINITO», si los hooks de Claude Code están en "
                                "~/.claude/settings.json y si tienen sesión (sin abrirla). Y lo que lean los sensores "
-                               "que enciendas, arriba."),
+                               "que enciendas y el préstamo del PC, arriba."),
         ("Qué envía", "Lo que escribes o dictas en la captura rápida, como nota tuya, y los episodios de los sensores "
                       "encendidos, como observados por este PC. Solo a tu servidor de INFINITO. Antes de salir del PC, "
                       "la nota pasa por el filtro de secretos: lo que parezca una contraseña, una clave o un número de "

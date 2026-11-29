@@ -1,7 +1,8 @@
 """The app: one per Windows user, an icon in the tray, a look at everything every few minutes, a notification only
 when something gets worse (alerts.py), since phase 2 the quick capture (Ctrl+Alt+I from anywhere, a note to the memory
-in two seconds) and since phase 4 the passive sensors the person switched on, one look a minute. Its timers are of
-minutes; between them it does nothing."""
+in two seconds), since phase 4 the passive sensors the person switched on, one look a minute, and since phase 5 the
+planner that lends the PC to a local model while it is unused (planner.py). Its timers are of minutes; between them it
+does nothing, except while the PC is lent, when the planner looks every two seconds to give it back at once."""
 import ctypes
 import queue
 import threading
@@ -11,7 +12,7 @@ import webbrowser
 from datetime import datetime
 from typing import List, Optional, Tuple
 
-from . import NAME, alerts, capture, checks, look, outbox, panel, places, sensors, startup, ui
+from . import NAME, alerts, capture, checks, look, outbox, panel, places, planner, sensors, startup, ui
 from .session import Store
 from .state import State
 from .waiting import Full, Queue
@@ -43,6 +44,8 @@ class App:
         from .sensors import readings
 
         self.recorder = sensors.Recorder(self.folder, self.state["device_id"], readings)
+        self.planner = planner.Planner(self.folder, readings)
+        self.lending = False  # the two-second looks are running
         self.root = tk.Tk()
         self.root.withdraw()
         self.windows = ui.Windows(self.root)
@@ -84,7 +87,7 @@ class App:
 
     def show_panel(self) -> None:
         words = panel.lines(self.state, len(self.queue.items()), self.store.granted(), self.recorder.open_minutes(),
-                            self.hotkey_taken, time.time())
+                            self.hotkey_taken, time.time(), self.planner.reason if self.state["lend"] else None)
         self.windows.panel(words, len(self.state["episodes"]), self.show_episodes)
 
     def show_episodes(self) -> None:
@@ -100,7 +103,7 @@ class App:
 
     def show_settings(self) -> None:
         self.windows.settings(self.state, self.store.signed_in(), self.address(), self.set_start, self.sign_in,
-                              self.sign_out, self.set_shortcut, self.set_sensors)
+                              self.sign_out, self.set_shortcut, self.set_sensors, self.set_lend)
 
     def set_start(self, on: bool) -> None:
         startup.set_on(on)
@@ -117,6 +120,7 @@ class App:
         self.state["paused"] = not self.state["paused"]
         if self.state["paused"]:
             self.keep(self.recorder.stop())  # what was already an episode is kept; nothing more is recorded
+        self.lend_look()  # a pause gives the PC back at once
         self.tray.show("unknown" if self.state["paused"] else checks.worst(self.checks), self.tip())
 
     # The sensors (phase 4).
@@ -133,6 +137,7 @@ class App:
         else:
             self.state["quiet_until"] = time.time() + QUIET_SECONDS
             self.keep(self.recorder.stop())
+        self.lend_look()
 
     def set_sensors(self, chosen: dict) -> None:
         """The switches of Ajustes. A sensor switched on whose capability the app's sign-in lacks opens the browser,
@@ -148,7 +153,38 @@ class App:
             self.look_with_sensors()
         except Exception:  # noqa: BLE001  # a sensor that fails never takes the app down; the next minute tries again
             pass
+        if not self.lending:
+            self.lend_look()
         self.root.after(SENSOR_SECONDS * 1000, self.every_minute)
+
+    # Lending the PC (phase 5, part A of M3).
+
+    def lend_settings(self) -> dict:
+        return {"lend": bool(self.state["lend"]), "paused": bool(self.state["paused"]),
+                "quiet": self.quiet_for_an_hour(), "hours": self.state["lend_hours"]}
+
+    def set_lend(self, on: bool, hours) -> None:
+        self.state["lend"], self.state["lend_hours"] = bool(on), hours
+        self.lend_look()  # switched off or out of its hours, the PC is given back now
+
+    def lend_look(self) -> None:
+        """One look of the planner; while the PC is lent, another every two seconds. If the look itself fails, the
+        window is closed: what cannot be read is never «free»."""
+        try:
+            self.planner.look(self.lend_settings())
+        except Exception:  # noqa: BLE001
+            try:
+                self.planner.close("No sé si el PC está libre: falló una lectura.")
+            except OSError:
+                pass
+        if self.planner.open and not self.lending:
+            self.lending = True
+            self.root.after(planner.OPEN_EVERY * 1000, self._lend_again)
+
+    def _lend_again(self) -> None:
+        self.lending = False
+        if self.planner.open:
+            self.lend_look()
 
     def look_with_sensors(self) -> None:
         if self.state["paused"] or self.quiet_for_an_hour():
@@ -299,6 +335,11 @@ class App:
 
     def quit(self) -> None:
         self.keep(self.recorder.stop(), send=False)  # an episode already long enough goes at the next start
+        if self.state["lend"] or self.planner.open:
+            try:
+                self.planner.close("INFINITO Desktop está cerrado.")
+            except OSError:
+                pass  # its lease runs out by itself within seconds
         self.tray.close()
         self.root.destroy()
 

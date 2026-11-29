@@ -6,10 +6,21 @@ sensor never takes None for «in use» or «busy».
   dropped (projects.py): no other module sees it, and it is never kept, logged or sent.
 - system_times and memory_load: GetSystemTimes (idle, kernel and user time of all the CPUs) and
   GlobalMemoryStatusEx (the RAM in use, in percent).
+
+Since phase 5 the planner (planner.py) also reads, for itself and never to send:
+
+- plugged_in: GetSystemPowerStatus, whether the PC runs on its charger (None when Windows does not know).
+- gpu: the graphics card's temperature, use and memory in use, from nvidia-smi, only when the planner asks for it,
+  which is when work waits and everything else already lets the window open.
 """
 import ctypes
+import shutil
+import subprocess
 from ctypes import wintypes
 from typing import Optional, Tuple
+
+GPU_TIMEOUT = 5
+NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: nvidia-smi never flashes a console
 
 MAX_TITLE = 512
 
@@ -29,6 +40,12 @@ class MEMORYSTATUSEX(ctypes.Structure):
                 ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
 
 
+class SYSTEM_POWER_STATUS(ctypes.Structure):
+    _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                ("BatteryLifeTime", wintypes.DWORD), ("BatteryFullLifeTime", wintypes.DWORD)]
+
+
 _ready = False
 
 
@@ -44,7 +61,8 @@ def _windows():
                 (user32.GetWindowTextLengthW, ctypes.c_int, [wintypes.HWND]),
                 (user32.GetWindowTextW, ctypes.c_int, [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]),
                 (kernel32.GetSystemTimes, wintypes.BOOL, [ctypes.POINTER(FILETIME)] * 3),
-                (kernel32.GlobalMemoryStatusEx, wintypes.BOOL, [ctypes.POINTER(MEMORYSTATUSEX)])):
+                (kernel32.GlobalMemoryStatusEx, wintypes.BOOL, [ctypes.POINTER(MEMORYSTATUSEX)]),
+                (kernel32.GetSystemPowerStatus, wintypes.BOOL, [ctypes.POINTER(SYSTEM_POWER_STATUS)])):
             function.restype, function.argtypes = restype, argtypes
         _ready = True
     return user32, kernel32
@@ -102,3 +120,34 @@ def memory_load() -> Optional[float]:
         return float(status.dwMemoryLoad)
     except (AttributeError, OSError):
         return None
+
+
+def plugged_in() -> Optional[bool]:
+    try:
+        _, kernel32 = _windows()
+        status = SYSTEM_POWER_STATUS()
+        if not kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+            return None
+        return {0: False, 1: True}.get(status.ACLineStatus)  # 255: Windows does not know
+    except (AttributeError, OSError):
+        return None
+
+
+def gpu(run=subprocess.run, find=shutil.which) -> Optional[Tuple[float, float, float]]:
+    """(temperature in degrees, use in percent, memory in use in MiB) of the first NVIDIA card, or None."""
+    program = find("nvidia-smi")
+    if not program:
+        return None
+    try:
+        done = run([program, "--query-gpu=temperature.gpu,utilization.gpu,memory.used",
+                    "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=GPU_TIMEOUT,
+                   creationflags=NO_WINDOW if hasattr(subprocess, "STARTUPINFO") else 0)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0 or not done.stdout.strip():
+        return None
+    try:
+        temperature, use, memory = (float(part) for part in done.stdout.strip().splitlines()[0].split(","))
+    except ValueError:
+        return None
+    return temperature, use, memory

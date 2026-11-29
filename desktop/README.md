@@ -1,10 +1,11 @@
-# INFINITO Desktop (phases 1 to 4)
+# INFINITO Desktop (phases 1 to 5)
 
 INFINITO's nervous system on a Windows PC, built phase by phase from
 [the dossier](../docs/INFINITO_DESKTOP_DOSSIER_2026-11-27.md). It is an icon in the tray. It says at a glance whether
 INFINITO works on this PC and warns you when something stops working. Since phase 2, it also sends a note to your
 memory in two seconds from anywhere, and since phase 4 it can tell your memory, if you switch its sensors on, how long
-you use the PC, on which project and how busy it is. The memory itself stays in your account.
+you use the PC, on which project and how busy it is. Since phase 5 it can lend the PC to a local model while you are
+away, and give it back the moment you return. The memory itself stays in your account.
 
 - **Green, amber or red.** Green means everything is well, amber means a warning or something the app could not
   read, and red means a failure. Click the icon for the state of each piece, with a link to where it is fixed.
@@ -64,6 +65,28 @@ you use the PC, on which project and how busy it is. The memory itself stays in 
     it reads and what it sends. *Ver lo que han enviado los sensores* lists the last episodes in the server's words,
     each with *Me sirve* and *No me sirve*: the gate of each sensor counts them, here on the PC.
   - An episode waits in the same sealed queue as the notes, and one waiting for its permission never holds up a note.
+- **Lending the PC (phase 5, part A of [M3](../docs/INFINITO_M3_LOCAL_LABELS_PROTOCOL_2026-11-29.md)), off until you
+  switch it on** in *Ajustes* («Prestar el PC a INFINITO cuando no lo uso»), with the hours you allow (empty: any
+  hour). It sends nothing: it opens, on this PC, a window for INFINITO's engine to use a local model (Ollama), and
+  closes it the moment you come back.
+  - **It reads nothing** while it is off, paused, outside its hours or with no work waiting (a worker asks for the
+    window in `wanted.json`, `cognition/local.py`).
+  - **It opens** when the PC is plugged in and unused for 10 minutes, with the CPU under 25 % in two looks a minute
+    apart, the RAM under 80 % and the graphics card under 75 °C. Only then is the card read, with `nvidia-smi`.
+  - **It closes** when you touch a key or the mouse, unplug the PC, or the RAM reaches 90 % or the card 83 °C. What
+    cannot be read keeps it closed. It never works on battery.
+  - **It publishes** `resources.json` in the app's folder, with a 10-second lease, every 2 seconds while the window is
+    open. The worker treats a lapsed lease as closed, so if the app stops, the work stops. Windows refuses to replace
+    a file for the instant another process reads it, so both sides try again for up to a tenth of a second.
+  - **The worker** (`cognition/local.py`) asks Ollama for each answer as a stream, looks at the window every second
+    and, if it closes, cuts the connection and unloads the model. A unit that was cut keeps nothing. While a unit runs
+    it asks Windows not to sleep. It never works while the engine is paused.
+  - **Measured on Enrique's PC** (29/11/2026, `llama3.1:8b`, not yet the gate):
+    - the cut came 0.17 to 0.20 s after the window closed;
+    - the card went from 98 % to under 10 % in 0.6 to 1.0 s, and its memory from 5,672 MiB to 9 MiB in 0.4 to 0.6 s;
+    - 15 seconds of work took the card from about 60 °C to 76 to 79 °C;
+    - with the app's own loop, the lease was renewed past its 10 seconds and the general pause cut the work in 0.20 s.
+  - The numbers are the protocol's proposals, checked at its gate (interference, battery, heat and idle cost).
 
 ## What it reads and what it sends
 
@@ -79,6 +102,7 @@ you use the PC, on which project and how busy it is. The memory itself stays in 
 | With the activity sensor on: how long since a key or the mouse was touched, once a minute | `GetLastInputInfo` | Only each episode: its minutes in use and its times, a `pc.activity` event |
 | With the projects sensor on: the title of the window in front, while the PC is in use | `GetForegroundWindow`, `GetWindowTextW` | Never. Only the label of your rule that matched, inside the activity's episode |
 | With the resources sensor on: the CPU and the RAM in use, once a minute | `GetSystemTimes`, `GlobalMemoryStatusEx` | Only each episode: their averages and its times, a `pc.resources` event |
+| With lending on and work waiting: whether the PC is plugged in, how long since a key or the mouse was touched, the CPU and the RAM, once a minute (every 2 seconds while lent); the card's temperature only when everything else is free | `GetSystemPowerStatus`, `GetLastInputInfo`, `GetSystemTimes`, `GlobalMemoryStatusEx`, `nvidia-smi` | Never. Only `resources.json`, in the app's folder on this PC |
 
 One module, `server.py`, talks to the server, from a closed list of paths. A test fails if any other module reaches
 the network.

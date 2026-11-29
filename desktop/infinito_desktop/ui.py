@@ -1,5 +1,6 @@
 """The app's windows (tkinter): the state of each check, the quick capture, «Qué recojo y qué envío» with the sensors'
-episodes to mark, and the settings with the sensors' switches and the projects' rules."""
+episodes to mark, and the settings with the sensors' switches, the projects' rules and, since phase 5, whether the PC
+is lent to INFINITO when unused."""
 import os
 import tkinter as tk
 import webbrowser
@@ -9,6 +10,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from . import NAME, VERSION
 from .capture import KINDS
 from .checks import Check, WORDS
+from .planner import read_hours
 from .sensors import SENSORS
 from .sensors.projects import parse, written
 
@@ -171,7 +173,8 @@ class Windows:
 
     def settings(self, state, signed_in: bool, server: str, on_start: Callable[[bool], None],
                  sign_in: Callable[[], None], sign_out: Callable[[], None], on_shortcut: Callable[[str], bool],
-                 on_sensors: Callable[[Dict[str, bool]], None]) -> None:
+                 on_sensors: Callable[[Dict[str, bool]], None],
+                 on_lend: Callable[[bool, Optional[List[int]]], None] = lambda on, hours: None) -> None:
         window = self._window("settings", "Ajustes")
         frame = ttk.Frame(window, padding=14)
         frame.pack(fill="both")
@@ -211,28 +214,28 @@ class Windows:
         said = ttk.Label(frame, text="", foreground="#b3261e", wraplength=WIDTH - 40, justify="left")
         said.pack(anchor="w")
 
-        ttk.Label(frame, text="Recursos para el trabajo de fondo (los usará el nodo cognitivo, fase 5)",
-                  font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(12, 0))
-        budget = dict(state["budget"])
-        fields = {}
-        for name, label in (("cpu_percent", "CPU máxima (%)"), ("ram_gb", "RAM máxima (GB)"),
-                            ("gpu_percent", "GPU máxima (%)")):
-            row = ttk.Frame(frame)
-            row.pack(fill="x", pady=2)
-            ttk.Label(row, text=label, width=22).pack(side="left")
-            fields[name] = tk.StringVar(value=str(budget.get(name, "")))
-            ttk.Entry(row, textvariable=fields[name], width=8).pack(side="left")
-        battery = tk.BooleanVar(value=bool(budget.get("never_on_battery", True)))
-        ttk.Checkbutton(frame, text="Nunca con batería", variable=battery).pack(anchor="w")
+        ttk.Label(frame, text="Prestar el PC a INFINITO", font=("Segoe UI", 10, "bold")).pack(anchor="w",
+                                                                                           pady=(12, 0))
+        ttk.Label(frame, text="Cuando no lo usas y está enchufado, un modelo local organiza tu memoria; en cuanto "
+                              "vuelves, para. Nunca con batería. No envía nada.", wraplength=WIDTH - 40,
+                  justify="left", foreground="#6b6b78").pack(anchor="w")
+        lend = tk.BooleanVar(value=bool(state["lend"]))
+        ttk.Checkbutton(frame, text="Prestar el PC a INFINITO cuando no lo uso", variable=lend).pack(anchor="w")
+        row = ttk.Frame(frame)
+        row.pack(fill="x", pady=2)
+        hours = list(state["lend_hours"] or ["", ""])
+        start_hour, end_hour = tk.StringVar(value=str(hours[0])), tk.StringVar(value=str(hours[1]))
+        ttk.Label(row, text="Solo de las").pack(side="left")
+        ttk.Entry(row, textvariable=start_hour, width=3).pack(side="left", padx=4)
+        ttk.Label(row, text="a las").pack(side="left")
+        ttk.Entry(row, textvariable=end_hour, width=3).pack(side="left", padx=4)
+        ttk.Label(row, text="(vacío: a cualquier hora)", foreground="#6b6b78").pack(side="left")
 
         def keep() -> bool:
-            for name, value in fields.items():
-                try:
-                    budget[name] = max(0, min(100, int(value.get())))
-                except ValueError:
-                    pass
-            budget["never_on_battery"] = bool(battery.get())
-            state["budget"] = budget
+            chosen_hours, wrong_hours = read_hours(start_hour.get(), end_hour.get())
+            if wrong_hours:
+                said.configure(text=wrong_hours)
+                return False
             state["projects"] = [name.strip()[:80] for name in projects.get().split(",") if name.strip()][:50]
             chosen = letter.get().strip().upper()[:1]
             if not ("A" <= chosen <= "Z"):
@@ -247,6 +250,7 @@ class Windows:
                 return False
             state["project_rules"] = found
             on_sensors({name: bool(value.get()) for name, value in switches.items()})
+            on_lend(bool(lend.get()), chosen_hours)
             return True
 
         account = ttk.Frame(frame, padding=(0, 12, 0, 0))
