@@ -147,6 +147,48 @@ def retryable(error):
         str(error) == "http_403" and getattr(error, "detail", None) in {"insufficient_quota", "rate_limit_error"})
 
 
+# The providers the memory page may name (src/infinito3/remote_cognition_profile.py has the same ids, and a test keeps
+# them equal). Each one's endpoint and the environment variable of its key live here, on the PC, so nothing typed on
+# the page can point the engine at another server or make it read another variable.
+CATALOG = {
+    "ollama": {"provider": "openai", "base_url": "http://127.0.0.1:11434/v1"},
+    "anthropic": {"provider": "anthropic"},
+    "openai": {"provider": "openai", "base_url": "https://api.openai.com/v1", "key_name": "OPENAI_API_KEY"},
+    "deepseek": {"provider": "openai", "base_url": "https://api.deepseek.com/v1", "key_name": "DEEPSEEK_API_KEY"},
+    "gemini": {"provider": "openai", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+               "key_name": "GEMINI_API_KEY"},
+    "openrouter": {"provider": "openai", "base_url": "https://openrouter.ai/api/v1", "key_name": "OPENROUTER_API_KEY"},
+}
+
+
+def from_policy(policy):
+    """The page's policy (provider ids, models, prices and limits, one route per role) as this engine's profile,
+    validated like any other. ValueError when it cannot be one."""
+    if not isinstance(policy, dict) or not isinstance(policy.get("routes"), dict):
+        raise ValueError("invalid policy")
+    routes = {}
+    for role in ROLES:
+        wanted = policy["routes"].get(role)
+        if not isinstance(wanted, list) or len(wanted) != 1 or not isinstance(wanted[0], dict):
+            raise ValueError(f"{role}: expected one route")
+        given = wanted[0]
+        where = CATALOG.get(given.get("provider"))
+        if where is None:
+            raise ValueError(f"{role}: unknown provider")
+        route = {**where, **{key: given.get(key) for key in ("model", "price_in", "price_out", "max_input_chars",
+                                                            "max_output")}}
+        for key in ("timeout", "reasoning_effort"):
+            if key in given:
+                route[key] = given[key]
+        if policy.get("payment") == "free" and not is_local(route):
+            route["free_only"] = True
+        routes[role] = [route]
+    profile = {key: policy[key] for key in ("mode", "payment", "monthly_limit_eur", "frequency", "fallback",
+                                            "night_hours") if key in policy}
+    profile["routes"] = routes
+    return validate(profile)
+
+
 def example():
     route = {"provider": "openai", "model": "qwen3.8-motor",
              "base_url": "http://127.0.0.1:11434/v1", "price_in": 0, "price_out": 0,

@@ -55,7 +55,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import (remote_apps, remote_cognition, remote_device_api, remote_guidelines, remote_photos, remote_reflections,
+from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_guidelines, remote_photos, remote_reflections,
                remote_shares, remote_tasks, remote_teams)
 from .mcp_server import INSTRUCTIONS, TOOL_DESCRIPTIONS, TOOL_HINTS, AgentMemory, MemoryItem, _line
 from .persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
@@ -683,6 +683,20 @@ def build_app(people: People, issuer: Optional[str] = None):
         @cognition_tool("cognition_decisions")
         def cognition_decisions(ctx: Context) -> str:
             return on_cognition(ctx, "cognition_decisions", remote_cognition.decisions, writes=False)
+
+        def profile_tool(name: str):
+            return server.tool(description=remote_cognition_profile.TOOL_DESCRIPTIONS[name],
+                               annotations=ToolAnnotations(**remote_cognition_profile.TOOL_HINTS[name]),
+                               meta=signed_in)
+
+        @profile_tool("cognition_profile")
+        def cognition_profile(ctx: Context) -> str:
+            return on_cognition(ctx, "cognition_profile", remote_cognition_profile.for_engine, writes=False)
+
+        @profile_tool("cognition_profile_report")
+        def cognition_profile_report(state: dict, ctx: Context) -> str:
+            return on_cognition(ctx, "cognition_profile_report",
+                                lambda data: remote_cognition_profile.report(data, app_of(ctx), state), writes=True)
 
         def task_tool(name: str):
             return server.tool(description=remote_tasks.TOOL_DESCRIPTIONS[name],
