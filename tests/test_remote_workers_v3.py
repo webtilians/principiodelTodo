@@ -106,6 +106,8 @@ def test_owner_cookie_csrf_and_worker_grant_are_separate(world):
     assert call(app, api.WORKER_PATH, token=memory_token, data={"action": "claim"})[0] == 401
     credential = enroll(world)
     assert grants.find("access", credential["token"]) is None
+    assert grants.find(api.GRANT, credential["token"])["key"] == api.worker_key(owners["alice"][1])
+    assert grants.find(api.GRANT, credential["token"])["key"] != owners["alice"][1]
     assert grants.find(SESSION, credential["token"]) is None
     assert call(app, api.OWNER_PATH, token=credential["token"], data={"action": "approve"})[0] == 401
     assert worker(world, credential, "approve", job="fake")[0] == 409
@@ -150,8 +152,8 @@ def test_revocation_and_expired_or_dropped_grants(world):
     owner(world, "approve", job=identifier)
     worker(world, credential, "claim")
     assert owner(world, "revoke", worker=credential["worker"])[0] == 200
-    assert worker(world, credential, "heartbeat", job=identifier, fence=1)[0] == 409
-    assert worker(world, credential, "claim")[0] == 409
+    assert worker(world, credential, "heartbeat", job=identifier, fence=1)[0] == 401
+    assert worker(world, credential, "claim")[0] == 401
     assert owner(world)[1]["jobs"][0]["state"] == "uncertain"
     world[2].drop(credential["token"])
     assert worker(world, credential, "claim")[0] == 401
@@ -176,12 +178,12 @@ def test_snapshot_is_sealed_and_reopens_after_restart(world):
     assert blob.startswith(b"WKR1")
     assert b"code.prepare" not in blob and identifier.encode() not in blob
     assert credential["token"].encode() not in blob
-    store = SealedOrchestrator(folder, owners["alice"][1], "alice")
+    store = SealedOrchestrator(folder, api.worker_key(owners["alice"][1]), "alice")
     assert store.get("alice", identifier)["state"] == "queued"
     with pytest.raises(ValueError, match="authentication"):
-        SealedOrchestrator(folder, owners["bob"][1], "alice").overview()
+        SealedOrchestrator(folder, api.worker_key(owners["bob"][1]), "alice").overview()
     with pytest.raises(ValueError, match="authentication"):
-        SealedOrchestrator(folder, owners["alice"][1], "bob").overview()
+        SealedOrchestrator(folder, api.worker_key(owners["alice"][1]), "bob").overview()
     assert sorted(p.name for p in folder.glob("*workers*")) == ["workers.lock", "workers.sealed"]
 
 
@@ -199,7 +201,7 @@ def test_failed_snapshot_write_does_not_publish_partial_state(world, monkeypatch
     _, accounts, _, owners = world
     identifier = propose(world)
     folder = accounts.memory_folder("alice")
-    store = SealedOrchestrator(folder, owners["alice"][1], "alice")
+    store = SealedOrchestrator(folder, api.worker_key(owners["alice"][1]), "alice")
     original = (folder / "workers.sealed").read_bytes()
     def fail(*args, **kw):
         raise OSError("simulated disk failure")
