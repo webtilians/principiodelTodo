@@ -1099,3 +1099,54 @@ def test_profile_settings_change_revokes_authorization_and_preserves_legacy(tmp_
     assert main(["profile", "clear"]) == 0
     assert settings.load(tmp_path)["execution_profile"] is None
     assert settings.load(tmp_path)["live_authorized"] is False
+
+
+def test_profile_authorization_is_bound_to_exact_configuration(tmp_path, monkeypatch):
+    from cognition import profiles
+    from cognition.__main__ import main, _engine
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    assert main(["authorize"]) == 0
+    saved = settings.load(tmp_path)
+    assert profiles.authorized(saved)
+    assert _engine(tmp_path, saved).live
+
+    changed = json.loads(json.dumps(saved["execution_profile"]))
+    changed["routes"]["supervisor"][0]["model"] = "different-model"
+    settings.save_override(tmp_path, "execution_profile", changed)
+    assert not profiles.authorized(settings.load(tmp_path))
+    assert not _engine(tmp_path, settings.load(tmp_path)).live
+    assert main(["authorize"]) == 0
+    assert profiles.authorized(settings.load(tmp_path))
+    settings.save_override(tmp_path, "budget_eur_after", 5.0)
+    assert not profiles.authorized(settings.load(tmp_path))
+    settings.save_override(tmp_path, "execution_profile", None)
+    assert not profiles.authorized(settings.load(tmp_path))
+
+
+def test_stale_runner_does_not_execute_after_profile_change(tmp_path, monkeypatch):
+    from cognition import profiles
+    from cognition.__main__ import main, _engine
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    assert main(["authorize"]) == 0
+    stale = _engine(tmp_path, settings.load(tmp_path))
+    assert main(["profile", "clear"]) == 0
+    assert stale.tick() == "configuration changed before execution: retry on next tick"
+    assert stale.diary.last("review_start") is None
+    assert not (tmp_path / "run.lock").exists()
+
+
+def test_runner_refreshes_ledger_after_lock(tmp_path):
+    day = date(2026, 11, 29)
+    cfg = conf()
+    run = engine(tmp_path, config=cfg)
+    Ledger(tmp_path, cfg).charge(day, 0.25)
+    with run.lock():
+        assert run.ledger.spent(day) == pytest.approx(0.25)
