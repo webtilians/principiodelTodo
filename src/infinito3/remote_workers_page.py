@@ -36,7 +36,9 @@ def page(overview, csrf, *, enrollment=None, notice="", recommendation=None):
         out.append('<article><h2>Credencial nueva — se muestra una sola vez</h2>'
                    f'<p>Identificador: <code>{esc(enrollment["worker"])}</code></p>'
                    f'<p>Credencial: <code>{esc(enrollment["token"])}</code></p>'
-                   '<p>Guárdala en la configuración protegida de Desktop. No la envíes a un chat.</p></article>')
+                   '<p>Guárdala en almacenamiento seguro del ejecutor. No la envíes a un chat.</p></article>')
+        if enrollment.get("project"):
+            out.append(f'<p>Proyecto del dispositivo: <code>{esc(enrollment["project"])}</code></p>')
     out.append('<h2>Registrar worker de revisión</h2>')
     out.append(form(csrf, "enroll", {}, "Registrar", '<label>Identificador de proyecto '
                     '<input name="project" required maxlength="120" autocomplete="off"></label>'))
@@ -49,6 +51,11 @@ def page(overview, csrf, *, enrollment=None, notice="", recommendation=None):
                '<p>Solo revisión estática de archivos previamente autorizados.</p>')
     out.append(form(csrf, "enroll_static", {}, "Registrar worker estático", '<label>Proyecto '
                     '<input name="project" required maxlength="120" autocomplete="off"></label>'))
+    out.append('<h2>Registrar dispositivo ejecutor</h2>'
+               '<p>Piloto de comprobación de conexión, sin control físico. Introduce el identificador OAuth '
+               'del dispositivo previamente conectado. Requiere una credencial de ejecución separada.</p>')
+    out.append(form(csrf, "enroll_device", {}, "Autorizar comprobación de conexión",
+                    '<label>Identificador OAuth <input name="device_client" required maxlength="120"></label>'))
     out.append('<h2>Reglas de autonomía</h2>'
                '<p>Autoriza únicamente revisiones estáticas gratuitas. Usa fechas UTC Unix en segundos, '
                'un worker estático registrado y un máximo de 30 ejecuciones durante 7 días. '
@@ -80,7 +87,7 @@ def page(overview, csrf, *, enrollment=None, notice="", recommendation=None):
                     '<label>Capacidad <select name="capability">'
                     '<option>code.static_review</option><option>code.review</option>'
                     '<option>code.prepare</option><option>code.test</option>'
-                    '<option>research.report</option></select></label>'))
+                    '<option>research.report</option><option>device.check_in</option></select></label>'))
     if recommendation is not None:
         out.append(f'<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'
                    f'{esc(json.dumps(recommendation, ensure_ascii=False, indent=2))}</pre>')
@@ -135,7 +142,7 @@ def parse(raw):
     fields = {k: v[0] for k, v in data.items()}
     csrf = fields.pop("csrf")
     action = fields.get("action")
-    expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "enroll_static": {"project"}, "revoke_policy": {"policy"}, "create_policy": {"policy", "spec"}, "revoke": {"worker"}, "approve": {"job"},
+    expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "enroll_static": {"project"}, "enroll_device": {"device_client"}, "revoke_policy": {"policy"}, "create_policy": {"policy", "spec"}, "revoke": {"worker"}, "approve": {"job"},
                 "cancel": {"job"}, "verify": {"job", "accepted"},
                 "reconcile": {"job", "completed"}, "feedback": {"job", "model", "cost_cents", "reason"},
                 "recommend": {"project", "capability"}}
