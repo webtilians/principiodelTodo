@@ -11,7 +11,7 @@ import difflib
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import subprocess
 import tempfile
@@ -66,7 +66,7 @@ def manifest(value):
         raise ValueError("invalid source allowlist")
     for name, digest in files.items():
         if (not isinstance(name, str) or not FILE.fullmatch(name)
-                or any(part.lower() in {".", "..", ".git", ".claude"} for part in PurePosixPath(name).parts)
+                or any(part.lower() in {".", "..", ".git", ".claude"} for part in name.split("/"))
                 or not isinstance(digest, str) or not HEX.fullmatch(digest)):
             raise ValueError("invalid file or hash")
     # Normalize and detach from caller-owned mutable objects.
@@ -104,7 +104,7 @@ def git_read(binary, root, args, checkpoint):
                 "GIT_CONFIG_GLOBAL": os.devnull, "GIT_NO_REPLACE_OBJECTS": "1",
                 "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1"})
     try:
-        result = subprocess.run([str(binary), "--no-pager", "-C", str(root), *args],
+        result = subprocess.run([str(binary), "--no-pager", "-c", "protocol.allow=never", "-C", str(root), *args],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, env=env, shell=False,
                                 timeout=4, check=True)
@@ -115,8 +115,6 @@ def git_read(binary, root, args, checkpoint):
 
 
 def verify_base(binary, root, base, sources, checkpoint):
-    if git_read(binary, root, ["rev-parse", "--show-toplevel"], checkpoint).decode().strip() == "":
-        raise Refused("not a Git repository")
     actual_root = Path(git_read(binary, root, ["rev-parse", "--show-toplevel"], checkpoint).decode().strip()).resolve()
     if actual_root != root:
         raise Refused("project must be the repository root")
