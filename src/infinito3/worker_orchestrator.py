@@ -20,7 +20,7 @@ from . import worker_learning as learning
 
 # Structured capabilities, NOT shell commands. A future adapter maps these to a
 # reviewed operation inside an explicitly allowed project/worktree.
-CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report", policies.CAPABILITY})
+CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report", "device.check_in", policies.CAPABILITY})
 TRIGGERS = frozenset({"direct", "schedule", "after", "supervisor"})
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,119}")
 MAX_LEASE = 120
@@ -173,6 +173,11 @@ class Orchestrator:
             raise Refused("reserved request key")
         if capability not in CAPABILITIES or trigger not in TRIGGERS:
             raise Refused("unknown capability or trigger")
+        if capability == "device.check_in":
+            if not re.fullmatch(r"device:[a-f0-9]{32}", project) or trigger != "direct" or dependencies or not_before is not None:
+                raise Refused("device check-in requires direct approval for an exact device worker")
+        elif project.startswith("device:"):
+            raise Refused("reserved device project")
         priority = _integer(priority, 0, 9)
         if not isinstance(dependencies, (list, tuple)) or len(dependencies) > MAX_DEPENDENCIES:
             raise Refused("invalid dependencies")
@@ -227,6 +232,8 @@ class Orchestrator:
 
     def _ready(self, db, row, worker, now):
         spec = json.loads(row["spec"])
+        if spec["capability"] == "device.check_in" and spec["project"] != "device:" + worker["id"]:
+            return False
         if "policy_id" in spec and (spec.get("assigned_worker") != worker["id"] or not policies.permits(db, row["account"], spec, now)):
             return False
         if spec["capability"] not in json.loads(worker["capabilities"]) or spec["project"] not in json.loads(worker["projects"]):
