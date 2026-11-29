@@ -20,12 +20,14 @@ from src.infinito3.remote_workers_store import SealedOrchestrator
 from src.infinito3.worker_orchestrator import Refused
 
 
-def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None, content_type="application/json"):
+def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None, content_type="application/json", worker_token=None):
     headers = [(b"content-type", content_type.encode())]
     if cookie is not None:
         headers.append((b"cookie", f"{COOKIE}={cookie}".encode()))
     if token is not None:
         headers.append((b"authorization", f"Bearer {token}".encode()))
+    if worker_token is not None:
+        headers.append((b"x-infinito-worker", worker_token.encode()))
     if csrf is not None:
         headers.append((b"x-infinito-csrf", csrf.encode()))
     body = raw if raw is not None else json.dumps(data or {}).encode()
@@ -367,3 +369,101 @@ def test_w7_learning_owner_only_feedback_and_sealed_recommendation(world):
     assert code == 200 and "mean_attested_cost_cents" in page
     blob = (accounts.memory_folder("alice") / "workers.sealed").read_bytes()
     assert b"claude" not in blob and b"cost_cents" not in blob
+
+
+def w8_device(world, who="alice", client="device-client-1", device_id="device-id-1", register=True):
+    from src.infinito3 import remote_device_api as devices
+    _, accounts, grants, owners = world
+    grants.add_client(client, json.dumps({"client_name":"Test device", "redirect_uris":["http://localhost/callback"]}))
+    token = grants.issue("access", client_id=client, seconds=900, account=who,
+                         key=owners[who][1], data={"scopes":[devices.SCOPE, devices.SCOPE+":note"]})
+    if register:
+        folder = accounts.memory_folder(who)
+        registry = devices.read(folder, owners[who][1], who)
+        registry["devices"][client] = {"device_id":device_id, "off":[]}
+        devices._write(folder, owners[who][1], who, registry)
+    return token
+
+
+def w8_call(world, device_token, worker_token, action, **kwargs):
+    from src.infinito3.remote_device_workers import PATH
+    return call(world[0], PATH, token=device_token, worker_token=worker_token,
+                data={"action":action, **kwargs})
+
+
+def test_w8_dual_authorization_and_exact_device_job(world):
+    from src.infinito3.remote_device_workers import CAPABILITY
+    dev = w8_device(world)
+    other_dev = w8_device(world, client="device-client-2", device_id="device-id-2")
+    bob_dev = w8_device(world, who="bob", client="device-client-3")
+    assert owner(world, "enroll_device", who="bob", device_client="device-client-1")[0] == 409
+    assert owner(world, "enroll", capabilities=[CAPABILITY], projects=["app"])[0] == 409
+    code, cred = owner(world, "enroll_device", device_client="device-client-1")
+    assert code == 200 and cred["project"] == "device:" + cred["worker"]
+    assert owner(world, "propose", request_key="invalid-project", capability=CAPABILITY, project="app")[0] == 409
+    assert owner(world, "propose", request_key="auto-device", capability=CAPABILITY, project=cred["project"],
+                 trigger="supervisor")[0] == 409
+    code, proposed = owner(world, "propose", request_key="check-device", capability=CAPABILITY, project=cred["project"])
+    assert code == 200
+    job_id = proposed["job"]
+    assert w8_call(world, dev, cred["token"], "claim", job_id=job_id) == (200, {"job":None})
+    assert owner(world, "approve", job=job_id)[0] == 200
+    assert w8_call(world, dev, None, "claim")[0] == 401
+    assert w8_call(world, None, cred["token"], "claim")[0] == 401
+    assert w8_call(world, other_dev, cred["token"], "claim")[0] == 401
+    assert w8_call(world, bob_dev, cred["token"], "claim")[0] == 401
+    assert worker(world, cred, "claim")[0] == 401
+    assert w8_call(world, dev, cred["token"], "claim", account="bob")[0] == 409
+    code, claimed = w8_call(world, dev, cred["token"], "claim", job_id=job_id)
+    assert code == 200 and claimed["job"]["id"] == job_id
+    fence = claimed["job"]["fence"]
+    assert w8_call(world, dev, cred["token"], "report", job=job_id, fence=fence,
+                   outcome="completed", artifact="arbitrary")[0] == 409
+    assert w8_call(world, dev, cred["token"], "report", job=job_id, fence=fence,
+                   outcome="completed")[1]["job"]["state"] == "review"
+    assert w8_call(world, dev, cred["token"], "verify", job=job_id, accepted=True)[0] == 409
+    assert owner(world, "verify", job=job_id, accepted=True)[1]["job"]["state"] == "succeeded"
+
+
+def test_w8_device_revocation_disconnect_and_missing_registry(world):
+    from src.infinito3.remote_device_workers import GRANT
+    _, _, grants, _ = world
+    dev = w8_device(world, register=False)
+    assert owner(world, "enroll_device", device_client="device-client-1")[0] == 409
+    dev = w8_device(world)
+    code, cred = owner(world, "enroll_device", device_client="device-client-1")
+    assert code == 200
+    assert grants.find("access", cred["token"]) is None
+    assert grants.find(api.GRANT, cred["token"]) is None
+    assert owner(world, "revoke", worker=cred["worker"])[0] == 200
+    assert grants.find(GRANT, cred["token"]) is None
+    assert w8_call(world, dev, cred["token"], "claim")[0] == 401
+    code, second = owner(world, "enroll_device", device_client="device-client-1")
+    assert code == 200
+    grants.drop_client("alice", "device-client-1")
+    assert grants.find(GRANT, second["token"]) is None
+    dev = w8_device(world)
+    assert w8_call(world, dev, second["token"], "claim")[0] == 401
+
+
+def test_w8_portable_client_against_authenticated_routes(world):
+    from src.infinito3 import worker_device as d
+    from src.infinito3 import worker_client as w
+    dev = w8_device(world)
+    code, cred = owner(world, "enroll_device", device_client="device-client-1")
+    assert code == 200
+    code, proposed = owner(world, "propose", request_key="portable", capability=d.CAPABILITY, project=cred["project"])
+    assert code == 200
+    job_id = proposed["job"]
+
+    class Transport:
+        def call(self, action, **args):
+            code, response = w8_call(world, dev, cred["token"], action, **args)
+            assert code == 200
+            return response
+
+    client = w.Client(Transport(), cred["worker"], d.CheckIn(cred["worker"], job_id))
+    assert not client.once()
+    assert owner(world, "approve", job=job_id)[0] == 200
+    assert client.once()
+    assert owner(world)[1]["jobs"][0]["state"] == "review"
