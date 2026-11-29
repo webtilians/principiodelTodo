@@ -301,3 +301,34 @@ def test_w5c_preparation_manifest_and_targeted_claim(world):
     assert code == 200 and result["job"]["id"] == target
     assert result["job"]["spec"]["prepare_digest"] == "a" * 64
     assert result["job"]["spec"]["task_id"] == "task-1"
+
+
+def test_w6_owner_policy_sealed_and_no_worker_can_authorize(world):
+    import time
+    from urllib.parse import urlencode
+    from src.infinito3.remote_workers_page import PATH
+    from src.infinito3.worker_policies import CAPABILITY
+    app, _, _, owners = world
+    status, cred = owner(world, "enroll", capabilities=[CAPABILITY], projects=["app"])
+    assert status == 200
+    now = int(time.time())
+    spec = {"worker": cred["worker"], "project": "app", "trigger": "schedule",
+            "client": None, "parent": None, "starts": now, "expires": now + 600,
+            "interval": 60, "max_runs": 2}
+    assert worker(world, cred, "create_policy", policy="daily", spec=spec)[0] == 409
+    assert owner(world, "create_policy", who="bob", policy="daily", spec=spec)[0] == 409
+    raw = urlencode({"action":"create_policy", "policy":"daily", "spec":json.dumps(spec),
+                     "csrf":"csrf-alice"}).encode()
+    assert call(app, PATH, cookie=owners["alice"][0], raw=raw,
+                content_type="application/x-www-form-urlencoded")[0] == 303
+    assert owner(world)[1]["policies"][0]["id"] == "daily"
+    code, response = worker(world, cred, "claim")
+    assert code == 200
+    job = response["job"]
+    assert job["spec"]["policy_id"] == "daily"
+    assert job["spec"]["capability"] == CAPABILITY
+    assert owner(world)[1]["policies"][0]["runs"] == 1
+    assert owner(world, "revoke_policy", policy="daily")[0] == 200
+    assert worker(world, cred, "heartbeat", job=job["id"], fence=job["fence"])[0] == 409
+    assert owner(world)[1]["jobs"][0]["state"] == "uncertain"
+    assert owner(world, who="bob")[1]["policies"] == []

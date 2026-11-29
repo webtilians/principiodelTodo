@@ -15,9 +15,11 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import worker_policies as policies
+
 # Structured capabilities, NOT shell commands. A future adapter maps these to a
 # reviewed operation inside an explicitly allowed project/worktree.
-CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report"})
+CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report", policies.CAPABILITY})
 TRIGGERS = frozenset({"direct", "schedule", "after", "supervisor"})
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,119}")
 MAX_LEASE = 120
@@ -71,7 +73,7 @@ CREATE TABLE IF NOT EXISTS history (
     job TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL,
     actor TEXT NOT NULL, reason TEXT NOT NULL
 );
-"""
+""" + policies.SCHEMA
 
 
 class Orchestrator:
@@ -154,6 +156,9 @@ class Orchestrator:
             now = self._now()
             self._worker(db, account, worker)
             db.execute("UPDATE workers SET enabled=0 WHERE account=? AND id=?", (account, worker))
+            for rule in db.execute("SELECT * FROM policies WHERE account=? AND state='active'", (account,)).fetchall():
+                if json.loads(rule["spec"])["worker"] == worker:
+                    policies.revoke(self, db, account, rule["id"], now)
             rows = db.execute("SELECT * FROM jobs WHERE account=? AND worker=? AND state='running'",
                               (account, worker)).fetchall()
             for row in rows:
@@ -163,6 +168,8 @@ class Orchestrator:
                 not_before=None, dependencies=(), task_id=None, prepare_digest=None):
         """No free-form commands or payloads. All triggers require owner approval in W1-W3."""
         account, request_key, project = _token(account), _token(request_key), _token(project)
+        if request_key.startswith("auto:"):
+            raise Refused("reserved request key")
         if capability not in CAPABILITIES or trigger not in TRIGGERS:
             raise Refused("unknown capability or trigger")
         priority = _integer(priority, 0, 9)
@@ -219,6 +226,8 @@ class Orchestrator:
 
     def _ready(self, db, row, worker, now):
         spec = json.loads(row["spec"])
+        if "policy_id" in spec and (spec.get("assigned_worker") != worker["id"] or not policies.permits(db, row["account"], spec, now)):
+            return False
         if spec["capability"] not in json.loads(worker["capabilities"]) or spec["project"] not in json.loads(worker["projects"]):
             return False
         if spec["not_before"] is not None and now < spec["not_before"]:
@@ -234,6 +243,9 @@ class Orchestrator:
             now = self._now()
             self._expire(db, account, now)
             registered = self._worker(db, account, worker)
+            policies.sweep(self, db, account, now)
+            if job_id is None:
+                policies.tick(self, db, account, worker, now)
             # Idle polling does not rewrite the sealed repository on every request.
             if registered["last_seen"] is None or now - registered["last_seen"] >= 30:
                 db.execute("UPDATE workers SET last_seen=? WHERE account=? AND id=?", (now, account, worker))
@@ -259,6 +271,9 @@ class Orchestrator:
     def _active(self, db, account, worker, job, fence, now):
         self._worker(db, account, worker)
         row = self._job(db, account, job)
+        spec = json.loads(row["spec"])
+        if "policy_id" in spec and not policies.permits(db, account, spec, now):
+            raise Refused("policy no longer active")
         if (row["state"] != "running" or row["worker"] != worker
                 or row["fence"] != fence or row["lease_until"] <= now):
             raise Refused("stale or unauthorized lease")
@@ -347,7 +362,9 @@ class Orchestrator:
     def get(self, account, job):
         account, job = _token(account), _token(job)
         with self._tx() as db:
-            self._expire(db, account, self._now())
+            now = self._now()
+            self._expire(db, account, now)
+            policies.sweep(self, db, account, now)
             return self._public(self._job(db, account, job))
 
     def history(self, account, job):
@@ -357,3 +374,28 @@ class Orchestrator:
             return [dict(row) for row in db.execute(
                 "SELECT state,at,actor,reason FROM history WHERE account=? AND job=? ORDER BY seq",
                 (account, job))]
+
+    def create_policy(self, account, policy, spec):
+        account, policy = _token(account), _token(policy)
+        with self._tx() as db:
+            return policies.create(self, db, account, policy, spec, self._now())
+
+    def revoke_policy(self, account, policy):
+        account, policy = _token(account), _token(policy)
+        with self._tx() as db:
+            policies.revoke(self, db, account, policy, self._now())
+
+    def delegate(self, account, policy, client, event):
+        account, policy, client, event = map(_token, (account, policy, client, event))
+        with self._tx() as db:
+            now = self._now()
+            self._expire(db, account, now)
+            policies.sweep(self, db, account, now)
+            return policies.delegate(self, db, account, policy, client, event, now)
+
+    def list_policies(self, account):
+        account = _token(account)
+        with self._tx() as db:
+            policies.sweep(self, db, account, self._now())
+            return [policies.public(row) for row in db.execute(
+                "SELECT * FROM policies WHERE account=? ORDER BY created,id", (account,))]

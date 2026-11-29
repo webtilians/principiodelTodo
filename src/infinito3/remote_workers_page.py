@@ -45,6 +45,24 @@ def page(overview, csrf, *, enrollment=None, notice=""):
                'de gasto elegido expresamente; no aplica cambios ni ejecuta código.</p>')
     out.append(form(csrf, "enroll_prepare", {}, "Registrar programador", '<label>Identificador de proyecto '
                     '<input name="project" required maxlength="120" autocomplete="off"></label>'))
+    out.append('<h2>Registrar worker autónomo sin IA</h2>'
+               '<p>Solo revisión estática de archivos previamente autorizados.</p>')
+    out.append(form(csrf, "enroll_static", {}, "Registrar worker estático", '<label>Proyecto '
+                    '<input name="project" required maxlength="120" autocomplete="off"></label>'))
+    out.append('<h2>Reglas de autonomía</h2>'
+               '<p>Autoriza únicamente revisiones estáticas gratuitas. Usa fechas UTC Unix en segundos, '
+               'un worker estático registrado y un máximo de 30 ejecuciones durante 7 días. '
+               'La regla es inmutable; para cambiarla, revócala y crea otra.</p>')
+    out.append(form(csrf, "create_policy", {}, "Autorizar esta regla",
+                    '<label>Identificador de regla <input name="policy" required maxlength="120"></label>'
+                    '<label>Regla JSON <textarea name="spec" rows="12" cols="50" required maxlength="4000"></textarea></label>'))
+    for rule in overview.get("policies", []):
+        out.append(f'<article><strong>{esc(rule["id"])}</strong> · {esc(rule["state"])}'
+                   f'<p>Ejecuciones: {esc(rule["runs"])}</p><pre style="white-space:pre-wrap">'
+                   f'{esc(json.dumps(rule["spec"], ensure_ascii=False, indent=2))}</pre>')
+        if rule["state"] == "active":
+            out.append(form(csrf, "revoke_policy", {"policy": rule["id"]}, "Revocar regla"))
+        out.append('</article>')
     out.append('<h2>Workers</h2>')
     for worker in overview["workers"]:
         out.append(f'<article><code>{esc(worker["id"])}</code><p>'
@@ -93,14 +111,27 @@ def parse(raw):
     fields = {k: v[0] for k, v in data.items()}
     csrf = fields.pop("csrf")
     action = fields.get("action")
-    expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "revoke": {"worker"}, "approve": {"job"},
+    expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "enroll_static": {"project"}, "revoke_policy": {"policy"}, "create_policy": {"policy", "spec"}, "revoke": {"worker"}, "approve": {"job"},
                 "cancel": {"job"}, "verify": {"job", "accepted"},
                 "reconcile": {"job", "completed"}}
     if action not in expected or set(fields) != expected[action] | {"action"}:
         raise ValueError("invalid form")
-    if action in ("enroll", "enroll_prepare"):
-        capability = "code.review" if action == "enroll" else "code.prepare"
+    if action in ("enroll", "enroll_prepare", "enroll_static"):
+        capability = {"enroll": "code.review", "enroll_prepare": "code.prepare",
+                      "enroll_static": "code.static_review"}[action]
         fields = {"action": "enroll", "capabilities": [capability], "projects": [fields["project"]]}
+    if action == "create_policy":
+        def unique(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate JSON key")
+                result[key] = value
+            return result
+        try:
+            fields["spec"] = json.loads(fields["spec"], object_pairs_hook=unique)
+        except RecursionError:
+            raise ValueError("invalid policy JSON") from None
     for name in ("accepted", "completed"):
         if name in fields:
             if fields[name] not in ("true", "false"):

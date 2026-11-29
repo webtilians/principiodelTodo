@@ -772,6 +772,31 @@ def build_app(people: People, issuer: Optional[str] = None):
                 return (f"Worker job {job} recorded. It requires owner approval before execution. "
                         f"Manage jobs at {issuer}/memory/workers.")
 
+        if remote_workers.enabled(issuer):
+            @server.tool(description="Delegate one static, no-model review under an existing owner-authorized "
+                                     "autonomy policy for this exact app. The policy fixes the worker, project, "
+                                     "expiry and run limits. Never creates or modifies policies. Use a stable "
+                                     "event_key for retries. No code changes, paid model calls or external actions.",
+                         annotations=ToolAnnotations(title="Delegate authorized static review", readOnlyHint=False,
+                                                     destructiveHint=False, idempotentHint=True, openWorldHint=False),
+                         meta=signed_in)
+            def worker_delegate(policy_id: str, event_key: str, ctx: Context) -> str:
+                state = ctx.request_context.request.scope["state"]
+                if state["infinito_memories"] != "accounts" or not state.get("infinito_client"):
+                    return "Not delegated: an authenticated app is required."
+                refusal = refused(ctx, "task_propose")
+                if refusal:
+                    return refusal
+                account = state["infinito_person"]
+                try:
+                    repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
+                    job = repository.delegate(account, policy_id, state["infinito_client"], event_key)
+                except (ValueError, OSError, TypeError):
+                    return "Not delegated: missing authority or unavailable repository."
+                if job is None:
+                    return "Not delegated: policy limit, interval, expiry or unfinished work."
+                return f"Authorized static review job {job}. Completion still requires independent verification."
+
         if teams is not None:
             remote_teams.add_tools(server, teams, issuer, Context, ToolAnnotations, signed_in)
 

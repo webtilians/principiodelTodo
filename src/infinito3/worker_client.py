@@ -163,7 +163,7 @@ class StaticReview:
 
     def run(self, job, checkpoint):
         spec = job["spec"]
-        if spec["capability"] != "code.review" or spec["project"] not in self.projects:
+        if spec["capability"] not in ("code.review", "code.static_review") or spec["project"] not in self.projects:
             raise Refused("job not locally allowed")
         project = self.projects[spec["project"]]
         rows = []
@@ -207,9 +207,13 @@ def validate_job(job, worker):
         raise Halt("invalid claimed job")
     spec = job["spec"]
     expected = {"capability", "project", "trigger", "priority", "not_before", "dependencies", "task_id"}
-    if (not expected <= set(spec) or set(spec) - expected - {"prepare_digest"}) or not all(isinstance(spec.get(k), str) and ID.fullmatch(spec[k])
+    if (not expected <= set(spec) or set(spec) - expected - {"prepare_digest", "policy_id", "assigned_worker"}) or not all(isinstance(spec.get(k), str) and ID.fullmatch(spec[k])
                                        for k in ("capability", "project")):
         raise Halt("invalid claimed job specification")
+    if ("policy_id" in spec or "assigned_worker" in spec) and (
+            spec.get("assigned_worker") != worker or spec["capability"] != "code.static_review"
+            or not isinstance(spec.get("policy_id"), str) or not ID.fullmatch(spec["policy_id"])):
+        raise Halt("invalid autonomous job scope")
     if "prepare_digest" in spec and (spec["capability"] != "code.prepare" or not isinstance(spec["prepare_digest"], str)
                                      or not re.fullmatch(r"[a-f0-9]{64}", spec["prepare_digest"])):
         raise Halt("invalid preparation digest")
