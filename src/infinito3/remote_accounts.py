@@ -405,6 +405,10 @@ class Grants:
         with self._lock, self._db:
             self._db.execute("DELETE FROM grants WHERE account = ? AND client_id = ? AND kind IN ('access', 'refresh')",
                              (account, client_id))
+            # A disconnected device must be explicitly re-enrolled as a worker,
+            # even if it later signs in with the same OAuth client identifier.
+            self._db.execute("DELETE FROM grants WHERE account=? AND kind='device-worker-v1' "
+                             "AND json_extract(data, '$.device_client')=?", (account, client_id))
 
 
     def drop_worker(self, account: str, worker: str) -> None:
