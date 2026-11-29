@@ -13,6 +13,13 @@ each memory and each photo is and, of an organization, the names of its spaces a
 the apps' sign-ins (grants.db): after a restore each app simply signs in again. Photos make copies larger: up to
 remote_photos.MAX_TOTAL per person in each one.
 
+Each account's INFINITO Workers repository (workers.sealed, remote_workers_store.py) is copied too, but a restore never
+lets it run anything again: the copy may predate claims, reports and approvals made since. restore leaves a marker
+(RESTORED) next to each one, and the first time the repository opens it quarantines it: every worker is revoked (their
+grants were in grants.db, which is not restored, so they are gone anyway) and must be enrolled again, every active
+policy is revoked, and every unfinished job becomes uncertain, which only the owner closes after checking what really
+happened. Until then nothing can be claimed.
+
 A forgotten memory stays, sealed, in the copies made before it was forgotten until they age out, so
 restoring an old copy brings it back: keep few, and say how long (remote/README.md).
 
@@ -24,6 +31,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import tarfile
 from datetime import datetime, timezone
@@ -35,15 +43,18 @@ MANIFEST = "MANIFEST.json"
 NAME = re.compile(r"infinito-\d{8}-\d{6}\.tar\.gz")
 KEY_FILES = ("accounts.json", "people.json")
 KDBX_MAGIC = b"\x03\xd9\xa2\x9a"  # how a vault starts: a KeePass file, locked under its master password
+WORKERS = b"WKR1"  # how a workers repository starts (remote_workers_store.py)
+RESTORED = "workers.restored"  # remote_workers_store.RESTORED: quarantine this repository when it next opens
 PERSON_FILES = ("memory.sealed", "vault.kdbx", "vault-names.sealed", "tasks.sealed", "guidelines.sealed",
-                "reflections.sealed", "cognition.sealed", "contacts.sealed", "photos/*.sealed", "box.sealed")
+                "reflections.sealed", "cognition.sealed", "contacts.sealed", "photos/*.sealed", "box.sealed",
+                "workers.sealed")
 # Every name a copy may hold, and so the only places a restore may write: a photo is named by its 32-character id, and
 # so is a box of memories shared between two people (remote_shares.py).
 # INFINITO Teams (remote_teams.py): each organization's policy, and its spaces sealed by key version.
 ORG_FILES = ("orgs/*/policy.json", "orgs/*/spaces/*/v*/memory.sealed")
 MEMBER = re.compile(r"(accounts\.json|people\.json|shares/[0-9a-f]{32}/box\.sealed|(accounts|people)/[a-z0-9][a-z0-9-]*/"
                     r"(memory\.sealed|vault\.kdbx|vault-names\.sealed|tasks\.sealed|guidelines\.sealed|"
-                    r"reflections\.sealed|cognition\.sealed|contacts\.sealed|"
+                    r"reflections\.sealed|cognition\.sealed|contacts\.sealed|workers\.sealed|"
                     r"photos/[0-9a-f]{32}\.sealed)|"
                     r"orgs/[0-9a-f]{16}/(policy\.json|spaces/[0-9a-f]{16}/v[0-9]{1,9}/memory\.sealed))")
 
@@ -117,6 +128,8 @@ def _read(path: Path) -> Dict[str, bytes]:
             raise ValueError(f"{name} is not sealed")
         if name.endswith("vault.kdbx") and not data.startswith(KDBX_MAGIC):
             raise ValueError(f"{name} is not a KeePass file")
+        if name.endswith("workers.sealed") and not data.startswith(WORKERS):
+            raise ValueError(f"{name} is not sealed")
     return files
 
 
@@ -149,6 +162,14 @@ def restore(path: Path, data_dir: Path) -> str:
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         target.write_bytes(data)
         os.chmod(target, 0o600)
+        if name.endswith("/workers.sealed"):
+            # A fresh value each restore: restoring the same copy twice quarantines twice.
+            marker = target.parent / RESTORED
+            marker.write_text(secrets.token_hex(16), encoding="ascii")
+            os.chmod(marker, 0o600)
     memories = sum(name.endswith("memory.sealed") for name in files)
+    workers = sum(name.endswith("workers.sealed") for name in files)
+    quarantined = (f" {workers} workers repositories are quarantined: enrol their workers again and reconcile "
+                   "their unfinished jobs." if workers else "")
     kept = f" What was there is in {aside}." if moved else ""
-    return f"Restored {memories} sealed memories. Each app has to sign in again.{kept}"
+    return f"Restored {memories} sealed memories. Each app has to sign in again.{quarantined}{kept}"

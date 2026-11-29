@@ -394,6 +394,10 @@ after a restore every app signs in again and starts with Everything. Without tho
 the usernames and the size of each memory and vault are all that can be read in one. A person who loses their password and recovery code can't be saved
 by a backup either: the copy is as locked as the original.
 
+With INFINITO Workers on (`INFINITO_WORKERS_ENABLED`), each account's sealed `workers.sealed` is in the copy too, and a restore
+quarantines it: every worker has to be enrolled again, and every unfinished job waits for its owner to reconcile it
+(docs/INFINITO_WORKER_AUTH_W4_2026-11-29.md).
+
 **Forgetting and copies.** `forget` deletes a memory for good from the live memory at once, but it stays,
 sealed, in the copies made before, until they age out: 14 days on the server and 30 on the computer that
 brings them. Restoring an old copy brings back what was forgotten since; ask again to forget it.

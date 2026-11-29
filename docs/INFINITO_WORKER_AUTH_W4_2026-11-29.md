@@ -8,8 +8,30 @@ Builds on merged PR #213 (W1–W3). This is a server protocol, not an installed 
 - Worker credentials are random opaque grants of kind worker-v1, valid for 30 days. The server binds identity to account and generated worker ID; request bodies cannot override them. They are returned once when enrolled. A worker can only claim, heartbeat and report. A worker credential is not a memory OAuth access token and is rejected on /mcp. Its grant wraps a domain-separated orchestration key, not the account memory key. Revoke first in the registry, then remove its grants. Re-enrollment uses a new worker ID, not a refreshed credential for an existing ID.
 - Signed-in memory apps with the existing task_propose permission may call the optional worker_propose MCP tool; no worker credentials or owner authority are returned. Requests are inert until the owner approves the immutable spec. The optional task_id is a reference, not proof of approval or authorization.
 - Per-account workers.sealed snapshot uses the account-derived orchestration key and authenticated account label. SQLite runs in memory, reusing the W1–W3 transition model. Each write holds an OS file lock and atomically replaces the encrypted snapshot. No unencrypted database or job payload is written to disk. The W1–W3 plaintext test repository is not migrated.
-- The pilot assumes a single server filesystem that supports reliable locking and atomic rename. Not a distributed database. Snapshot rebuild cost, rate limiting, account deletion concurrency and crash/load behavior must be tested before production rollout. Bounded storage (128 worker IDs, 1000 jobs, 10000 history entries and 16 MiB snapshot) fails closed; no automatic pruning of idempotency keys. A retention policy is still needed.
+- The pilot assumes a single server filesystem that supports reliable locking and atomic rename. Not a distributed database. Snapshot rebuild cost, rate limiting, account deletion concurrency and crash/load behavior must be tested before production rollout. Bounded storage (128 worker IDs, 1000 jobs, 10000 history entries and 16 MiB snapshot) fails closed; finished jobs and their idempotency keys are pruned after the retention window (P2, below).
 - Keep IDs opaque and never put secrets in them. No arbitrary commands, paths, URL fetches or free-form executable payloads. Project IDs must be mapped to an allowlisted worktree by the eventual executor. The capability set and project set are an explicitly allowed Cartesian product.
+
+## Retention, backups and restore (P2)
+
+**Retention.** Before each operation the repository prunes, in one atomic transaction saved on its own (so a refused operation does not undo it), the finished jobs (`succeeded`, `failed`, `cancelled`) whose last change is older than `RETENTION_DAYS` (proposed: 120 days; decision for the owner in the P2 pull request), together with their history, their feedback and their idempotency key. The cutoff moves once per UTC day, so pruning happens at most once a day. It never prunes what still waits for someone (`proposed`, `queued`, `running`, `review`, `uncertain`), a dependency of a job that stays, the parent of any policy, or the jobs of a policy that is still active (their `auto:` key is what stops that policy from repeating them; such jobs go the day after the policy expires). Each pruning is recorded in the history under the pseudo-job `maintenance` (counts and cutoff, no identifiers) and the last 20 records appear in the owner overview as `maintenance`, with `retention_days`. Those records are pruned with the same window.
+
+Why 120 days: longer than the 90-day learning window (W7), so no verified evidence is lost, and long enough that a client retrying a request key months later is not expected. After the window, a retried `request_key` creates a new proposal, which again needs the owner's approval: it is never executed by itself. With far more than ~8 finished jobs a day the 1000-job limit is still reached before 120 days and the repository fails closed as before; a shorter window or a larger limit would then be needed.
+
+**Backups (proposal implemented; decision for the owner).** `workers.sealed` is now in `PERSON_FILES` and `MEMBER` (`remote_backup.py`); a copy refuses one that does not start with `WKR1`. A restore leaves `workers.restored` (a random value, no secret) next to each restored repository, and the first time the repository opens it is quarantined:
+
+- every worker is revoked in the registry; their grants were in `grants.db`, which a copy never holds, so every old token is refused anyway. Workers must be enrolled again with new IDs;
+- every active policy is revoked;
+- every unfinished job (`proposed`, `queued`, `running`, `review`, `uncertain`) becomes `uncertain` with reason `restored_from_backup`, which only the owner closes with `reconcile` after checking what really happened. Until then nothing can be claimed, not even by a worker enrolled after the restore. The old request keys still return the old jobs, so restoring never reopens work.
+
+The quarantine is recorded under `maintenance` with a hash of the marker, so if the server stops between saving it and removing the marker it is not applied twice. Finished jobs, history and feedback come back as they were.
+
+The alternative is to leave `workers.sealed` out of the copies (revert the two `remote_backup.py` lines and the restore marker). Then a restore loses every worker registration, job, history, policy and feedback of every account: owners enrol workers again and repropose; any work that was running at the time is not visible to reconcile. Retention and the deletion test stay either way.
+
+**Account deletion.** `infinito-remote remove` deletes the account folder (`remote_accounts.py`, `rmtree`) with `workers.sealed` in it, also while a job is claimed, and then drops the account's grants. Tested: the worker's next heartbeat or claim is refused with 401 and does not recreate the folder.
+
+Seen in passing and out of scope: `devices.sealed` and `track*.sealed` are not in the copies either (documented in `remote/README.md` for devices); unchanged.
+
+Tests: `tests/test_remote_workers_retention_v3.py` (pruning with a fake clock, dependencies and policy parents, atomic failure, quarantine applied once, a backup and restore round trip through the real routes, an unsealed copy refused, account deletion with an active claim).
 
 ## Protocol
 
@@ -38,7 +60,7 @@ Schedule is a one-shot UTC not_before; after uses independently verified depende
 
 ## Before enabling a pilot
 
-Run tests/test_remote_workers_v3.py with server dependencies and tests/test_worker_orchestrator_v3.py. Use a disposable account and synthetic tasks; perform independent review of auth, grant revocation, rate limiting, TLS and CSRF, filesystem locking, failures after writes, retention and restore. Worker grants are excluded from existing backups; workers.sealed is deliberately not in the current backup allowlist. Restoring must not be treated as permission to replay work. A durable retention and backup/reconciliation policy is required before real tasks. Do not expose the feature flag in production yet.
+Run tests/test_remote_workers_v3.py with server dependencies and tests/test_worker_orchestrator_v3.py. Use a disposable account and synthetic tasks; perform independent review of auth, grant revocation, rate limiting, TLS and CSRF, filesystem locking, failures after writes, retention and restore. Worker grants are excluded from backups. workers.sealed is in the copies and quarantined on restore (P2, above), so restoring is never permission to replay work; the retention window and the backup option are the owner's decision before real tasks. Do not expose the feature flag in production yet.
 
 ## W5 handoff (Claude Code and Desktop)
 
