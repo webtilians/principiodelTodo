@@ -40,6 +40,11 @@ def page(overview, csrf, *, enrollment=None, notice=""):
     out.append('<h2>Registrar worker de revisión</h2>')
     out.append(form(csrf, "enroll", {}, "Registrar", '<label>Identificador de proyecto '
                     '<input name="project" required maxlength="120" autocomplete="off"></label>'))
+    out.append('<h2>Registrar programador (piloto de parches)</h2>'
+               '<p>Solo prepara cambios en archivos autorizados. Requiere un manifiesto local y un límite '
+               'de gasto elegido expresamente; no aplica cambios ni ejecuta código.</p>')
+    out.append(form(csrf, "enroll_prepare", {}, "Registrar programador", '<label>Identificador de proyecto '
+                    '<input name="project" required maxlength="120" autocomplete="off"></label>'))
     out.append('<h2>Workers</h2>')
     for worker in overview["workers"]:
         out.append(f'<article><code>{esc(worker["id"])}</code><p>'
@@ -88,13 +93,14 @@ def parse(raw):
     fields = {k: v[0] for k, v in data.items()}
     csrf = fields.pop("csrf")
     action = fields.get("action")
-    expected = {"enroll": {"project"}, "revoke": {"worker"}, "approve": {"job"},
+    expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "revoke": {"worker"}, "approve": {"job"},
                 "cancel": {"job"}, "verify": {"job", "accepted"},
                 "reconcile": {"job", "completed"}}
     if action not in expected or set(fields) != expected[action] | {"action"}:
         raise ValueError("invalid form")
-    if action == "enroll":
-        fields = {"action": action, "capabilities": ["code.review"], "projects": [fields["project"]]}
+    if action in ("enroll", "enroll_prepare"):
+        capability = "code.review" if action == "enroll" else "code.prepare"
+        fields = {"action": "enroll", "capabilities": [capability], "projects": [fields["project"]]}
     for name in ("accepted", "completed"):
         if name in fields:
             if fields[name] not in ("true", "false"):
