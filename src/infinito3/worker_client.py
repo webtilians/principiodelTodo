@@ -10,6 +10,7 @@ import argparse
 import ast
 import getpass
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import warnings
 from dataclasses import dataclass
 
 PATH = "/api/workers/v1"
@@ -100,7 +102,7 @@ class Transport:
             if 500 <= code < 600:
                 raise Temporary("server unavailable") from None
             raise Halt("server refused worker request") from None
-        except (OSError, ValueError, RecursionError):
+        except (OSError, ValueError, RecursionError, http.client.HTTPException):
             raise Temporary("connection or protocol failure") from None
 
 
@@ -326,7 +328,9 @@ def main(argv=None):
         issuer, worker, adapter = load_config(args.config)
         # Pilot only: credential entered interactively, not CLI args, environment,
         # config, or stored on disk. Desktop must supply an OS credential store.
-        token = getpass.getpass("Worker credential: ")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            token = getpass.getpass("Worker credential: ")
         client = Client(Transport(issuer, token), worker, adapter)
         del token
         if args.once:
@@ -336,7 +340,7 @@ def main(argv=None):
         return 0
     except KeyboardInterrupt:
         return 130
-    except (Halt, OSError, ValueError, TypeError, KeyError, AttributeError):
+    except (Halt, OSError, ValueError, TypeError, KeyError, AttributeError, getpass.GetPassWarning):
         # Deliberately don't print exceptions that could contain sensitive data.
         print("Worker stopped. Check the owner queue before restarting.")
         return 1
