@@ -859,7 +859,7 @@ def test_reviews_from_before_the_judged_field_count_by_their_supervisor_review(t
     assert run.supervisor_problem("r202611240400") == "no dio una respuesta utilizable"
     assert run.supervisor_problem("r202611230400") is None
     later = datetime(2026, 12, 10, 4, 0, tzinfo=MADRID)
-    assert run._since(later) == later - timedelta(days=7)  # never more than a week back
+    assert run._since(later) == datetime(2026, 11, 23, 3, 8, 8, tzinfo=timezone.utc)  # no expiry
 
 
 def test_a_night_whose_supervisor_is_refused_says_why(tmp_path):
@@ -880,3 +880,72 @@ def test_the_notification_says_when_the_supervisor_could_not_judge():
         "El supervisor no pudo revisar el día (http_403 insufficient_quota). La próxima revisión volverá a leerlo.")
     assert review_text(0, False) == "El supervisor ha terminado la revisión del día."
     assert review_text(2, True) == "El supervisor ha dejado su reflexión y propone 2 pautas que esperan tu decisión."
+
+
+def test_first_interrupted_review_retains_its_original_start_after_restart(tmp_path):
+    now = datetime(2026, 11, 27, 4, 0, tzinfo=MADRID)
+    run = engine(tmp_path, live=True, clock=lambda: now)
+    start = now - timedelta(days=1)
+    run.diary.append("review_start", run="r202611270400", live=True, since=start.isoformat())
+    later = now + timedelta(days=30)
+    restarted = engine(tmp_path, live=True, clock=lambda: later)
+    assert restarted._since(later) == start
+    assert engine(tmp_path, live=False, clock=lambda: later)._since(later) == later - timedelta(days=1)
+
+
+def test_partial_review_progress_survives_restart_and_keeps_the_unread_ids(tmp_path):
+    now = datetime(2026, 11, 27, 4, 0, tzinfo=MADRID)
+    initial = now - timedelta(days=1)
+    infinito = BigDayInfinito()
+    run = engine(tmp_path, live=True, clock=lambda: now, infinito=infinito, config=limited(60000))
+    run.review()
+    end = run.diary.last("review_end")
+    assert end["judged"] and not end["complete"]
+    read_ids = set(end["ids"])
+    assert 0 < len(read_ids) < 3
+    assert run._since(now + timedelta(days=10)) == initial
+
+    later = now + timedelta(days=10)
+    restarted = engine(tmp_path, live=True, clock=lambda: later, infinito=infinito, config=limited(200000))
+    assert restarted._backlog_progress() == read_ids
+    restarted.review()
+    last = restarted.diary.last("review_end")
+    assert last["complete"] and last["judged"]
+    assert set(last["ids"]) == {A, B, C} - read_ids
+    assert restarted._backlog_progress() == set()
+    assert restarted._since(later) == later
+
+
+def test_incomplete_inventory_cannot_move_checkpoint_even_if_no_ids_arrive(tmp_path):
+    class Incomplete(FakeInfinito):
+        def call(self, tool, **arguments):
+            if tool == "reflection_context":
+                return "Memories saved since 2026-11-10, oldest first (2)."
+            if tool == "list_memories":
+                return "0 memories, oldest first:"
+            return super().call(tool, **arguments)
+
+    now = datetime(2026, 11, 27, 4, 0, tzinfo=MADRID)
+    run = engine(tmp_path, live=True, clock=lambda: now, infinito=Incomplete())
+    assert "checkpoint retained" in run.review()
+    assert run.diary.last("review_end")["complete"] is False
+    assert run._since(now + timedelta(days=10)) == now - timedelta(days=1)
+
+
+def test_completed_review_checkpoints_inventory_start_not_inference_end(tmp_path):
+    from cognition.cycle import _cut_lines, _read
+
+    start = datetime(2026, 11, 27, 4, 0, tzinfo=MADRID)
+    now = {"t": start}
+
+    def answer(system, prompt):
+        now["t"] += timedelta(minutes=25)
+        return supervisor_answer()(system, prompt)
+
+    run = engine(tmp_path, live=True, clock=lambda: now["t"], models={"supervisor": Fake("supervisor", answer)})
+    run.review()
+    assert run.diary.last("review_end")["complete"]
+    assert run._since(now["t"]) == start
+    # A long first line must not be mistaken for a completely read memory just because its ID fits.
+    line = f"[{A}] " + "x" * 500
+    assert _read([A], _cut_lines(line, 100)) == 0
