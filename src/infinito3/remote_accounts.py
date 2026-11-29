@@ -410,7 +410,7 @@ class Grants:
     def drop_worker(self, account: str, worker: str) -> None:
         """Revoke only the dedicated execution grant, never an ordinary app token."""
         with self._lock, self._db:
-            self._db.execute("DELETE FROM grants WHERE kind = 'worker-v1' AND account = ? AND client_id = ?",
+            self._db.execute("DELETE FROM grants WHERE kind IN ('worker-v1', 'device-worker-v1') AND account = ? AND client_id = ?",
                              (account, worker))
 
 
