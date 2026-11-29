@@ -113,7 +113,7 @@ def main(argv=None) -> int:
             _say(json.dumps(conf.get("execution_profile"), indent=2))
         else:
             try:
-                new = profiles.validate(json.loads(Path(args.file).read_text(encoding="utf-8"))) if args.action == "apply" and args.file else None
+                new = profiles.validate(json.loads(Path(args.file).read_text(encoding="utf-8-sig"))) if args.action == "apply" and args.file else None
                 if args.action == "apply" and new is None:
                     raise ValueError("profile apply requires a JSON file")
                 with _engine(folder, {**conf, "execution_profile": None}).lock():
@@ -161,7 +161,8 @@ def main(argv=None) -> int:
         settings.save_override(folder, "live_authorized", True)
         diary.append("spend_authorization", granted=True, budget_eur=conf["budget_eur"],
                      budget_eur_after=conf["budget_eur_after"])
-        _say("Autorizado: gastará como mucho el tope de cada día "
+        _say("Autorizado: se aplicarán los límites estimados diarios y mensuales del perfil." if conf.get("execution_profile") is not None else
+             "Autorizado: gastará como mucho el tope de cada día "
              f"({', '.join(str(b) for b in conf['budget_eur'])} € los siete primeros, luego {conf['budget_eur_after']} €).")
     elif args.command == "deauthorize":
         settings.save_override(folder, "live_authorized", False)
