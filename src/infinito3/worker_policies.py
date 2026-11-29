@@ -34,8 +34,8 @@ def validate(spec, now):
     spec = dict(spec)
     _token(spec["worker"])
     _token(spec["project"])
-    _integer(spec["starts"], now, now + MAX_DURATION)
-    _integer(spec["expires"], spec["starts"] + 1, now + MAX_DURATION)
+    _integer(spec["starts"], max(0, now - MAX_DURATION), now + MAX_DURATION)
+    _integer(spec["expires"], max(now + 1, spec["starts"] + 1), min(now + MAX_DURATION, spec["starts"] + MAX_DURATION))
     _integer(spec["interval"], MIN_INTERVAL, MAX_DURATION)
     _integer(spec["max_runs"], 1, MAX_RUNS)
     trigger = spec["trigger"]
@@ -99,6 +99,8 @@ def permits(db, account, spec, now):
 
 
 def sweep(engine, db, account, now):
+    db.execute("UPDATE policies SET state='expired' WHERE account=? AND state='active' "
+               "AND json_extract(spec, '$.expires')<=?", (account, now))
     # Revoke expired policy work before claim/heartbeat. Running jobs become
     # uncertain, never silently requeued or reported successful.
     for row in db.execute("SELECT * FROM jobs WHERE account=? AND state IN ('queued','running')",
