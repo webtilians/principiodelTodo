@@ -396,3 +396,45 @@ Decididas el 29/11/2026, antes de escribir el código y sin ningún dato:
 3. **Solo con el PC enchufado.** Las horas no se fijaron: por defecto, a cualquier hora, y Enrique puede limitarlas en
    Ajustes de INFINITO Desktop. Si las limita, el informe dice cuáles se usaron.
 4. **El PC se mantiene despierto** mientras trabaja.
+
+## Concreciones del harness (29/11/2026, antes de cualquier dato de M3)
+
+El protocolo no detallaba estas cosas. `observatory/m3_local_labels.py` las fija así, antes de generar ningún dato
+y sin haber visto ninguno. No cambian ningún brazo, número ni puerta:
+
+- **Orden de trabajo.** Lo que no depende de M2 (semillas, etiquetador, almacén de etiquetas, brazos, olvido y la
+  llamada por la ventana de Desktop) se escribe y se prueba antes del commit de congelación de M2. Lo que viene de M2
+  (generador, analizador de tiempo, A0 y puntuación) se conecta en la congelación. El runner comprueba entonces que
+  el A0 de M3 da los mismos paquetes que el de M2.
+- **La instrucción del etiquetador** va seguida, siempre igual, de «Etiquetas que ya existen:», una por línea (o
+  «(ninguna todavía)»), y de «Recuerdos:», un recuerdo por línea como `<id>: <texto>`.
+- **La lectura de la respuesta:**
+  - acepta viñetas, números y asteriscos delante del id;
+  - separa las etiquetas por «;» o «,»;
+  - pasa a minúsculas y limpia los bordes;
+  - se queda con la primera línea de cada id y con las 3 primeras etiquetas válidas.
+- **Un recuerdo sin etiqueta válida** se pregunta otra vez él solo, con la lista de ese momento, después de asignar
+  las del resto de su semana.
+- **A0+E** calcula el vector sobre «etiqueta; etiqueta · texto».
+- **Los textos que se puntúan en P:**
+  - un subtema, como su etiqueta con la barra cambiada por un espacio;
+  - un tema, como «tema: subtema, subtema».
+
+  Solo cuentan las etiquetas con algún recuerdo en el periodo de la pregunta.
+- **El relleno del paquete** es el de M1: en orden, entra cada recuerdo que cabe; el que no cabe se salta y se prueba
+  el siguiente.
+- **En la traza:**
+  - «registros puntuados» son todas las similitudes calculadas, de recuerdos y de etiquetas;
+  - «registros leídos» son los recuerdos que el relleno miró;
+  - los bytes son los de sus textos.
+- **τ** es el percentil 10 por rango más cercano.
+- **P-barajada** reparte de nuevo las mismas etiquetas con la semilla 20261129. Cada recuerdo conserva su número de
+  etiquetas, cada etiqueta su número de recuerdos, y ningún recuerdo repite una etiqueta.
+- **Las etiquetas se guardan** al terminar cada semana, así que una ejecución parada sigue desde la semana siguiente.
+
+**Comprobación de formato del 29/11/2026,** con dos semanas de 42 recuerdos escritos a mano, que no son datos de M3:
+- `llama3.1:8b` siguió el formato y `parse` leyó los 42 recuerdos a la primera;
+- puso una etiqueta por recuerdo, 15 distintas;
+- tardó 6,9 s en la primera semana, con la carga del modelo, y 4,0 s en la segunda.
+
+No se cambió nada después de verlo.

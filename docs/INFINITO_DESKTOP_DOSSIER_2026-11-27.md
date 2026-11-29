@@ -613,6 +613,11 @@ parte A construida en la rama `docs/desktop-f5-local-node-protocol-20261129` (ve
 - **Parte B, la memoria (investigación):** etiquetas `tema/subtema` que pone `llama3.1:8b` a cada recuerdo nuevo
   una sola vez, frente al RAG plano al mismo presupuesto, con el generador de M2 y semillas propias. Empieza cuando
   esté publicado el informe de M2.
+  - **Estado (29/11/2026):** construido y probado lo que no depende de M2, en `observatory/m3_local_labels.py`, en la
+    rama `feat/m3-part-b-labels-20261129`. Incluye el etiquetador incremental, el almacén de etiquetas con olvido en
+    cascada, los brazos A0, A0+E, P, P+R y P-barajada, y las llamadas por la ventana de Desktop.
+  - **Falta** lo que viene de M2: el generador, el analizador de tiempo, su A0 y su puntuación. M2 todavía no tiene
+    código, y su protocolo (#191) y los resultados de M1 (#192), de cuyo harness parte M2, siguen sin fusionar.
 
 **Qué propone `d99e9389`.** Modelos ligeros locales que clasifiquen en incremental los recuerdos nuevos: etiquetas,
 relaciones, agrupaciones y ramas jerárquicas, sin reetiquetar todo cada día, para la búsqueda piramidal (`3e18ffc8`).
