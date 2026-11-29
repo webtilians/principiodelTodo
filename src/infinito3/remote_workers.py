@@ -65,6 +65,12 @@ def owner_action(accounts, grants, identity, data):
         return {"worker": worker, "token": token, "expires_in": TOKEN_SECONDS}
     if action == "propose":
         return {"job": propose(repository, account, args)}
+    if action == "feedback":
+        _fields(args, ("job", "reason"), ("model", "cost_cents"))
+        return {"feedback": repository.record_feedback(account, **args)}
+    if action == "recommend":
+        _fields(args, ("project", "capability"))
+        return repository.recommend(account, args["project"], args["capability"])
     if action == "create_policy":
         _fields(args, ("policy", "spec"))
         return {"policy": repository.create_policy(account, args["policy"], args["spec"])}
