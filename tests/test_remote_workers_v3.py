@@ -20,8 +20,8 @@ from src.infinito3.remote_workers_store import SealedOrchestrator
 from src.infinito3.worker_orchestrator import Refused
 
 
-def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None):
-    headers = [(b"content-type", b"application/json")]
+def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None, content_type="application/json"):
+    headers = [(b"content-type", content_type.encode())]
     if cookie is not None:
         headers.append((b"cookie", f"{COOKIE}={cookie}".encode()))
     if token is not None:
@@ -225,3 +225,79 @@ def test_real_router_flag_and_worker_cannot_enter_mcp(world, monkeypatch):
     on = build_app(people, "https://example.test")
     assert call(on, api.WORKER_PATH, token=credential["token"], data={"action": "claim"})[0] == 200
     assert call(on, "/mcp", token=credential["token"])[0] == 401
+
+
+def test_w5_client_real_authenticated_asgi_lifecycle(world, tmp_path):
+    from src.infinito3 import worker_client as w
+    code, credential = owner(world, "enroll", capabilities=["code.review"], projects=["app"])
+    assert code == 200
+    code, proposed = owner(world, "propose", request_key="w5-review", capability="code.review", project="app")
+    assert code == 200
+    identifier = proposed["job"]
+    root = tmp_path / "test-worktree"
+    root.mkdir()
+    (root / "sample.py").write_text("raise RuntimeError('not executed')\n", encoding="utf-8")
+
+    class ASGITransport:
+        def call(self, action, **args):
+            status, result = worker(world, credential, action, **args)
+            if status != 200:
+                raise w.Halt("request refused")
+            return result
+
+    adapter = w.StaticReview({"app": w.Project(root, ("sample.py",))}, tmp_path / "local-artifacts")
+    client = w.Client(ASGITransport(), credential["worker"], adapter)
+    assert not client.once()
+    assert owner(world, "approve", job=identifier)[0] == 200
+    assert client.once()
+    row = owner(world)[1]["jobs"][0]
+    assert row["state"] == "review" and row["result"]["outcome"] == "completed"
+    assert owner(world, "verify", job=identifier, accepted=True)[1]["job"]["state"] == "succeeded"
+
+
+def test_w5_owner_page_forms_and_one_time_token(world):
+    from urllib.parse import urlencode
+    from src.infinito3.remote_workers_page import PATH
+    app, _, _, owners = world
+    cookie = owners["alice"][0]
+
+    def submit(**fields):
+        return call(app, PATH, cookie=cookie, raw=urlencode(fields).encode(),
+                    content_type="application/x-www-form-urlencoded")
+
+    assert call(app, PATH, method="GET")[0] == 303
+    status, page = call(app, PATH, method="GET", cookie=cookie)
+    assert status == 200 and "Brazos ejecutores" in page
+    assert submit(action="enroll", project="app", csrf="wrong")[0] == 403
+    status, enrolled = submit(action="enroll", project="app", csrf="csrf-alice")
+    assert status == 200 and "Credencial nueva" in enrolled
+    import re
+    token = re.search(r"Credencial: <code>([^<]+)</code>", enrolled).group(1)
+    status, page = call(app, PATH, method="GET", cookie=cookie)
+    assert status == 200 and token not in page
+    identifier = propose(world)
+    assert submit(action="approve", job=identifier, csrf="csrf-alice")[0] == 303
+    assert owner(world)[1]["jobs"][0]["state"] == "queued"
+    assert submit(action="approve", job=identifier, csrf="csrf-alice", account="bob")[0] == 400
+    assert call(app, PATH, cookie=cookie, raw=b"csrf=csrf-alice&action=enroll&project=x&project=y",
+                content_type="application/x-www-form-urlencoded")[0] == 400
+
+
+def test_w5c_preparation_manifest_and_targeted_claim(world):
+    code, credential = owner(world, "enroll", capabilities=["code.prepare"], projects=["app"])
+    assert code == 200
+    args = {"request_key": "prepare-specific", "capability": "code.prepare", "project": "app",
+            "task_id": "task-1", "prepare_digest": "a" * 64}
+    code, result = owner(world, "propose", **args)
+    assert code == 200
+    target = result["job"]
+    code, other = owner(world, "propose", request_key="other-job", capability="code.prepare", project="app")
+    assert code == 200
+    assert owner(world, "approve", job=other["job"])[0] == 200
+    assert worker(world, credential, "claim", job_id=target) == (200, {"job": None})
+    assert owner(world, "approve", job=target)[0] == 200
+    assert owner(world, "propose", **{**args, "prepare_digest": "b" * 64})[0] == 409
+    code, result = worker(world, credential, "claim", job_id=target)
+    assert code == 200 and result["job"]["id"] == target
+    assert result["job"]["spec"]["prepare_digest"] == "a" * 64
+    assert result["job"]["spec"]["task_id"] == "task-1"

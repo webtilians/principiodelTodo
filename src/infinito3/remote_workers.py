@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 import uuid
 
 from .remote_workers_store import SealedOrchestrator
@@ -44,7 +45,7 @@ def _fields(data, required=(), optional=()):
 
 def propose(repository, account, data):
     _fields(data, ("request_key", "capability", "project"),
-            ("trigger", "priority", "not_before", "dependencies", "task_id"))
+            ("trigger", "priority", "not_before", "dependencies", "task_id", "prepare_digest"))
     return repository.propose(account, **data)
 
 
@@ -92,11 +93,12 @@ def worker_action(accounts, identity, data):
     action = data.get("action")
     args = {k: v for k, v in data.items() if k != "action"}
     if action == "claim":
-        _fields(args, (), ("lease_seconds",))
+        _fields(args, (), ("lease_seconds", "job_id"))
         return {"job": repository.claim(account, worker, **args)}
     if action == "heartbeat":
         _fields(args, ("job", "fence"), ("lease_seconds",))
-        return {"lease_until": repository.heartbeat(account, worker, **args)}
+        until = repository.heartbeat(account, worker, **args)
+        return {"lease_until": until, "server_now": time.time()}
     if action == "report":
         _fields(args, ("job", "fence", "outcome"), ("artifact",))
         return {"job": repository.report(account, worker, **args)}
@@ -106,9 +108,10 @@ def worker_action(accounts, identity, data):
 def routes(accounts, grants):
     import anyio
     from starlette.requests import ClientDisconnect
-    from starlette.responses import JSONResponse
+    from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
     from starlette.routing import Route
     from .remote_memory import COOKIE, SESSION
+    from . import remote_workers_page as portal
 
     def answer(body, status=200):
         return JSONResponse(body, status_code=status, headers={
@@ -190,5 +193,57 @@ def routes(accounts, grants):
             return error
         return await anyio.to_thread.run_sync(run, GRANT, token, data)
 
+    page_headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+                    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+                                               "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}
+
+    async def manage(request):
+        token = request.cookies.get(COOKIE, "")
+        if not valid(SESSION, token):
+            return RedirectResponse("/memory", status_code=303, headers=page_headers)
+        csrf, data = None, None
+        if request.method == "POST":
+            if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/x-www-form-urlencoded":
+                return answer({"error": "form_required"}, 415)
+            raw = bytearray()
+            try:
+                async for chunk in request.stream():
+                    if len(raw) + len(chunk) > MAX_BODY:
+                        return answer({"error": "too_large"}, 413)
+                    raw.extend(chunk)
+                csrf, data = portal.parse(bytes(raw))
+            except (ValueError, KeyError, ClientDisconnect):
+                return answer({"error": "invalid_form"}, 400)
+
+        def act():
+            identity = valid(SESSION, token)
+            if not identity:
+                return RedirectResponse("/memory", status_code=303, headers=page_headers)
+            expected = identity["data"].get("csrf")
+            if not isinstance(expected, str):
+                return answer({"error": "invalid_session"}, 401)
+            if data is not None and not hmac.compare_digest(expected.encode(), csrf.encode()):
+                return answer({"error": "invalid_csrf"}, 403)
+            enrollment = None
+            try:
+                if data is not None:
+                    result = owner_action(accounts, grants, identity, data)
+                    if data["action"] == "enroll":
+                        enrollment = result
+                    else:
+                        return RedirectResponse(portal.PATH, status_code=303, headers=page_headers)
+                overview = store(accounts, identity).overview()
+                return HTMLResponse(portal.page(overview, expected, enrollment=enrollment), headers=page_headers)
+            except (Refused, TypeError, KeyError):
+                return HTMLResponse("Acción rechazada. Vuelve a /memory/workers.", status_code=409,
+                                    headers=page_headers)
+            except (OSError, ValueError):
+                return HTMLResponse("Servicio no disponible. Revisa el estado antes de repetir.",
+                                    status_code=503, headers=page_headers)
+
+        return await anyio.to_thread.run_sync(act)
+
     return [Route(OWNER_PATH, owner, methods=["GET", "POST"]),
-            Route(WORKER_PATH, worker, methods=["POST"])]
+            Route(WORKER_PATH, worker, methods=["POST"]),
+            Route(portal.PATH, manage, methods=["GET", "POST"])]

@@ -160,7 +160,7 @@ class Orchestrator:
                 self._move(db, row, "uncertain", now, "owner", "worker_revoked")
 
     def propose(self, account, request_key, capability, project, *, trigger="direct", priority=5,
-                not_before=None, dependencies=(), task_id=None):
+                not_before=None, dependencies=(), task_id=None, prepare_digest=None):
         """No free-form commands or payloads. All triggers require owner approval in W1-W3."""
         account, request_key, project = _token(account), _token(request_key), _token(project)
         if capability not in CAPABILITIES or trigger not in TRIGGERS:
@@ -180,6 +180,13 @@ class Orchestrator:
         spec = _dump({"capability": capability, "project": project, "trigger": trigger,
                       "priority": priority, "not_before": not_before, "dependencies": deps,
                       "task_id": task_id})
+        if prepare_digest is not None:
+            if capability != "code.prepare" or not isinstance(prepare_digest, str) or not re.fullmatch(r"[a-f0-9]{64}", prepare_digest):
+                raise Refused("invalid preparation manifest digest")
+            # Preserve byte-identical legacy specifications and idempotency.
+            data = json.loads(spec)
+            data["prepare_digest"] = prepare_digest
+            spec = _dump(data)
         with self._tx() as db:
             existing = db.execute("SELECT * FROM jobs WHERE account=? AND request_key=?",
                                   (account, request_key)).fetchone()
@@ -218,9 +225,11 @@ class Orchestrator:
             return False
         return all(self._job(db, row["account"], dep)["state"] == "succeeded" for dep in spec["dependencies"])
 
-    def claim(self, account, worker, lease_seconds=30):
+    def claim(self, account, worker, lease_seconds=30, job_id=None):
         account, worker = _token(account), _token(worker)
         lease_seconds = _integer(lease_seconds, 1, MAX_LEASE)
+        if job_id is not None:
+            job_id = _token(job_id)
         with self._tx() as db:
             now = self._now()
             self._expire(db, account, now)
@@ -237,6 +246,8 @@ class Orchestrator:
             rows = db.execute("SELECT * FROM jobs WHERE account=? AND state='queued'", (account,)).fetchall()
             rows = sorted(rows, key=lambda row: (-json.loads(row["spec"])["priority"], row["created"], row["id"]))
             for row in rows:
+                if job_id is not None and row["id"] != job_id:
+                    continue
                 if not self._ready(db, row, registered, now):
                     continue
                 db.execute("UPDATE jobs SET worker=?, fence=fence+1, lease_until=?, deadline=? WHERE account=? AND id=?",
