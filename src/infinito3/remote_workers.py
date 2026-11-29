@@ -45,7 +45,7 @@ def _fields(data, required=(), optional=()):
 
 def propose(repository, account, data):
     _fields(data, ("request_key", "capability", "project"),
-            ("trigger", "priority", "not_before", "dependencies", "task_id"))
+            ("trigger", "priority", "not_before", "dependencies", "task_id", "prepare_digest"))
     return repository.propose(account, **data)
 
 
@@ -93,7 +93,7 @@ def worker_action(accounts, identity, data):
     action = data.get("action")
     args = {k: v for k, v in data.items() if k != "action"}
     if action == "claim":
-        _fields(args, (), ("lease_seconds",))
+        _fields(args, (), ("lease_seconds", "job_id"))
         return {"job": repository.claim(account, worker, **args)}
     if action == "heartbeat":
         _fields(args, ("job", "fence"), ("lease_seconds",))
