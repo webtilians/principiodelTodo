@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 import uuid
 
 from .remote_workers_store import SealedOrchestrator
@@ -96,7 +97,8 @@ def worker_action(accounts, identity, data):
         return {"job": repository.claim(account, worker, **args)}
     if action == "heartbeat":
         _fields(args, ("job", "fence"), ("lease_seconds",))
-        return {"lease_until": repository.heartbeat(account, worker, **args)}
+        until = repository.heartbeat(account, worker, **args)
+        return {"lease_until": until, "server_now": time.time()}
     if action == "report":
         _fields(args, ("job", "fence", "outcome"), ("artifact",))
         return {"job": repository.report(account, worker, **args)}
