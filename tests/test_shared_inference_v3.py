@@ -190,3 +190,93 @@ def test_preexisting_marker_no_dispatch(tmp_path):
     with pytest.raises(Refused) as err:
         broker.complete("alice", request())
     assert err.value.status == 503
+
+
+def test_local_backend_uses_fixed_loopback_and_no_tenant_credentials(monkeypatch):
+    import json
+    from src.infinito3 import shared_inference as shared
+    captured = {}
+    class Response:
+        status = 200
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def read(self, size):
+            assert size == shared.MAX_REPLY+1
+            return json.dumps(reply("done")).encode()
+    class Opener:
+        def open(self, req, timeout):
+            captured["url"] = req.full_url
+            captured["headers"] = dict(req.header_items())
+            captured["body"] = json.loads(req.data)
+            return Response()
+    def opener(*handlers):
+        assert any(isinstance(h, shared.NoRedirect) for h in handlers)
+        assert any(isinstance(h, shared.urllib.request.ProxyHandler) and not h.proxies for h in handlers)
+        return Opener()
+    monkeypatch.setattr(shared.urllib.request, "build_opener", opener)
+    _, model, body = config().request("bob", request(alias="large"))
+    assert shared.local_inference(model, body)["choices"][0]["message"]["content"] == "done"
+    assert captured["url"] == "http://127.0.0.1:8081/v1/chat/completions"
+    assert "Authorization" not in captured["headers"]
+    assert captured["body"]["model"] == "resident-large"
+    assert shared.NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.test") is None
+
+
+def test_http_auth_isolation_and_existing_cognitive_provider_contract(tmp_path):
+    pytest.importorskip("starlette")
+    pytest.importorskip("anyio")
+    import asyncio
+    import json
+    from src.infinito3.shared_inference_http import app_for
+    from cognition.providers import OpenAICompatible, ProviderError
+
+    calls = []
+    def backend(model, body):
+        calls.append(body["messages"][-1]["content"])
+        return reply("result:" + calls[-1])
+    app = app_for(Broker(config(), tmp_path, backend=backend))
+
+    def post_http(token, payload, *, raw=None):
+        received = False
+        events = []
+        body = raw if raw is not None else json.dumps(payload).encode()
+        async def receive():
+            nonlocal received
+            if received:
+                return {"type":"http.disconnect"}
+            received = True
+            return {"type":"http.request", "body":body, "more_body":False}
+        async def send(message):
+            events.append(message)
+        scope = {"type":"http", "asgi":{"version":"3.0"}, "http_version":"1.1",
+                 "scheme":"https", "method":"POST", "path":"/v1/chat/completions",
+                 "raw_path":b"/v1/chat/completions", "query_string":b"", "root_path":"",
+                 "headers":[(b"content-type", b"application/json"),
+                            (b"authorization", ("Bearer "+token).encode())],
+                 "client":("127.0.0.1",12345), "server":("example.test",443)}
+        asyncio.run(app(scope, receive, send))
+        status = next(e["status"] for e in events if e["type"] == "http.response.start")
+        response = json.loads(b"".join(e.get("body",b"") for e in events if e["type"] == "http.response.body"))
+        return status, response
+
+    assert post_http("x"*43, request())[0] == 401
+    assert post_http(TOKENS["alice"], request(alias="large"))[0] == 403
+    assert post_http(TOKENS["alice"], {}, raw=b'{"model":"small","model":"large"}')[0] == 400
+    assert not calls
+
+    def cognitive_post(url, headers, body, **kwargs):
+        assert url == "https://gateway.example/v1/chat/completions"
+        status, data = post_http(headers["Authorization"][7:], body)
+        if status != 200:
+            raise ProviderError(f"http_{status}")
+        return data
+    provider = OpenAICompatible("small", env={"SHARED_KEY":TOKENS["alice"]},
+                                base_url="https://gateway.example/v1", key_name="SHARED_KEY", post=cognitive_post)
+    response = provider.complete("system", "alice-only", 8)
+    assert response.text == "result:alice-only" and response.finished
+    assert response.usage.input == 3 and response.usage.output == 2
+    status, data = post_http(TOKENS["bob"], request("bob-only"))
+    assert status == 200 and data["choices"][0]["message"]["content"] == "result:bob-only"
+    assert calls == ["alice-only", "bob-only"]
