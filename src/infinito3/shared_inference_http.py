@@ -4,9 +4,11 @@ Deploy a single instance behind a TLS reverse proxy. No memory/worker OAuth
 scope is accepted; manually issued inference credentials authorize this lane.
 """
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import threading
+import stat
 
 from .shared_inference import Broker, Config, Refused, MAX_BODY, MAX_WAITERS, strict_json
 
@@ -62,6 +64,23 @@ def app_for(broker):
     return Starlette(routes=[Route("/v1/chat/completions", complete, methods=["POST"])])
 
 
+@contextmanager
+def single_instance(folder):
+    """Linux deployment lock. The operator must use one private state directory
+    for the entire GPU lane, and no other process may call its model backends."""
+    import fcntl
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = folder.stat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError("state directory permissions")
+    fd = os.open(folder / "service.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
@@ -70,26 +89,30 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if os.environ.get("INFINITO_SHARED_INFERENCE_ENABLED") != "1":
         parser.error("shared inference is disabled")
+    if os.name != "posix":
+        parser.error("the shared inference server pilot requires a POSIX host")
     if not 1024 <= args.port <= 65535:
         parser.error("invalid port")
     try:
         # Separate process; operator-only file, no tokens or configuration
         # dumps in errors. POSIX file must not be group/world accessible.
-        if os.name != "nt" and args.config.stat().st_mode & 0o077:
+        info = args.config.stat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise ValueError("configuration permissions")
         with args.config.open("rb") as stream:
             raw = stream.read(262145)
         if len(raw) > 262144:
             raise ValueError("configuration too large")
         config = Config(strict_json(raw))
-        broker = Broker(config, args.state)
-        if broker.blocked:
-            parser.error("backend reconciliation required")
+        import uvicorn
+        with single_instance(args.state):
+            broker = Broker(config, args.state)
+            if broker.blocked:
+                parser.error("backend reconciliation required")
+            uvicorn.run(app_for(broker), host="127.0.0.1", port=args.port, workers=1,
+                        access_log=False, proxy_headers=False, log_level="warning")
     except (ValueError, OSError, RecursionError):
-        parser.error("invalid or unavailable shared inference configuration")
-    import uvicorn
-    uvicorn.run(app_for(broker), host="127.0.0.1", port=args.port, workers=1,
-                access_log=False, proxy_headers=False, log_level="warning")
+        parser.error("invalid configuration, state unavailable or another instance is active")
     return 0
 
 
