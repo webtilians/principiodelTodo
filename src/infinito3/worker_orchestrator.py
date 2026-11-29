@@ -362,7 +362,9 @@ class Orchestrator:
     def get(self, account, job):
         account, job = _token(account), _token(job)
         with self._tx() as db:
-            self._expire(db, account, self._now())
+            now = self._now()
+            self._expire(db, account, now)
+            policies.sweep(self, db, account, now)
             return self._public(self._job(db, account, job))
 
     def history(self, account, job):
