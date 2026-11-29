@@ -81,13 +81,18 @@ def load(folder: Path) -> dict:
 
 def save_override(folder: Path, key: str, value) -> None:
     """Change one setting in config.json, keeping the rest of what the person wrote there."""
+    save_overrides(folder, {key: value})
+
+
+def save_overrides(folder: Path, updates: dict) -> None:
+    """Atomically replace the requested settings together."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "config.json"
     try:
         current = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         current = {}
-    current[key] = value
+    current.update(updates)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
     temporary.replace(path)
