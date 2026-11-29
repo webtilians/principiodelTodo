@@ -4,7 +4,8 @@ tick() is what the scheduled task runs every hour. It does nothing while the eng
 the lock. Once the local clock passes review_hour, the day's review is due; a day the computer was off is caught up
 the next time it runs, from where the last review left off, so nothing new is skipped. A review its supervisor did not
 judge (no answer, an answer cut at the output limit, no quota or budget) leaves nothing read: the next one reads from
-where the last judged review ended, up to CATCH_UP_DAYS back, and the person is told. Between reviews, enough new
+the last completed checkpoint, without dropping old pending memories. Partial reviews keep their progress in the
+journal until the remaining memories are judged. Between reviews, enough new
 memories wake the observer for a pass of its own, which the supervisor then reads with the rest.
 
 With night_hours set (say 4 to 8), no model is called outside them: the review runs at the first tick inside, and
@@ -48,9 +49,6 @@ REFLECTIONS_DAYS = 21
 # supervisor) keep this much room; the rest of the reflections give way before the day does.
 REFLECTIONS_RESERVE = 8000
 CLOSE_RETRY_SECONDS = 10 * 60  # a failed night close is tried again only with this much of the night left
-# How far back a review reads again what reviews its supervisor did not judge left unread. From 24 to 27/11/2026, 99
-# memories were marked as reviewed while the supervisor's answers were cut at the output limit or refused for quota.
-CATCH_UP_DAYS = 7
 CHECK_LIMIT = 8
 NEW_HEADER = re.compile(r"Memories saved [^\n]*?\((\d+)\)")
 EARLIER = "\nYour latest earlier reflections"
@@ -68,7 +66,9 @@ def _cut_lines(text: str, room: int) -> str:
     """The text in room characters, cut at a line so no line is split, and saying it was cut."""
     if len(text) <= room:
         return text
-    return text[:max(room, 0)].rsplit("\n", 1)[0] + "\n" + CUT_MARK
+    # A prefix without a newline is not a complete first line, even if it contains a memory ID.
+    boundary = text.rfind("\n", 0, max(0, room - len(CUT_MARK)) + 1)
+    return (text[:boundary] + "\n" if boundary >= 0 else "") + CUT_MARK
 
 
 def _reflection_entries(text: str) -> Tuple[List[str], List[str]]:
@@ -101,7 +101,9 @@ def _latest_reflections(text: str, room: int) -> str:
 
 def _read(ids: List[str], text: str) -> int:
     """How many of these memories are in the text whole: a cut never splits a line, so an id shown is a line shown."""
-    return sum(1 for i in ids if f"[{i}]" in text)
+    starts = {m[0] for line in text.splitlines() if (m := validate.memory_ids(line.strip()))
+              and line.strip().startswith(f"[{m[0]}]")}
+    return sum(1 for i in ids if i in starts)
 
 
 def _utc(moment: datetime) -> str:
@@ -168,6 +170,23 @@ class Engine:
             if end.get("live") == self.live and self._judged(end):
                 found = end
         return found
+
+    def last_completed_review(self) -> Optional[dict]:
+        """The last checkpoint, not merely the last supervisor reply. Older journal entries keep their legacy meaning."""
+        found = None
+        for end in self.diary.entries("review_end"):
+            if end.get("live") == self.live and (end["complete"] if "complete" in end else self._judged(end)):
+                found = end
+        return found
+
+    def _backlog_progress(self) -> set:
+        """IDs actually read whole and judged since the last completed checkpoint, in this mode only."""
+        completed = self.last_completed_review()
+        after = completed["seq"] if completed else 0
+        return {memory_id for end in self.diary.entries("review_end")
+                if end["seq"] > after and end.get("live") == self.live
+                and end.get("judged") and end.get("complete") is False
+                for memory_id in end.get("ids", [])}
 
     def supervisor_problem(self, run: str) -> Optional[str]:
         """Why the supervisor of a run left it unjudged, in a few words for the person; None if it judged it."""
@@ -325,17 +344,12 @@ class Engine:
     # Reading INFINITO
 
     def _since(self, now: datetime) -> datetime:
-        """Where a review starts reading: where the last judged review ended, so what unjudged ones read is read
-        again, but never more than CATCH_UP_DAYS back. With no review yet, the last day."""
-        if not self.last_review():
-            return now - timedelta(days=1)
-        judged = self.last_judged_review()
-        if judged:
-            start = _parse_at(judged["at"])
-        else:  # none judged yet: from where the first review started
-            first = next((e for e in self.diary.entries("review_start") if e.get("live") == self.live), None)
-            start = _parse_at(first["since"]) if first and first.get("since") else now - timedelta(days=1)
-        return max(start, now - timedelta(days=CATCH_UP_DAYS))
+        """Never move an unfinished checkpoint forward because time passed, even after a long pause or a crash."""
+        completed = self.last_completed_review()
+        if completed:
+            return _parse_at(completed.get("checkpoint", completed["at"]))
+        first = next((e for e in self.diary.entries("review_start") if e.get("live") == self.live), None)
+        return _parse_at(first["since"]) if first and first.get("since") else now - timedelta(days=1)
 
     def inventory(self, since: datetime, now: datetime) -> dict:
         context = self.infinito.call("reflection_context", since=_utc(since))
@@ -371,6 +385,8 @@ class Engine:
         except InfinitoError:
             tasks = "(the task queue could not be read)"
         return {"ids": ids, "text": "\n".join(lines), "reported_new": reported, "shown_new": len(ids),
+                "source_complete": bool(NEW_HEADER.search(new_part)) and len(set(ids)) == len(ids) == reported
+                and all(m in whole for m in ids), "full_ids": [m for m in ids if m in whole],
                 "reflections": "\n".join(head + older + recent), "tasks": tasks}
 
     # Calling a model
@@ -639,12 +655,25 @@ class Engine:
         except InfinitoError as error:
             self.diary.append("error", run=run, where="inventory", code=str(error)[:200])
             return f"INFINITO did not answer: {error}"
+        # A partial review may have judged some IDs already. Do not spend again on those while catching up.
+        done = self._backlog_progress()
+        remaining = [(m, line) for m, line in zip(inventory["ids"], inventory["text"].split("\n")) if m not in done]
+        skipped = len(inventory["ids"]) - len(remaining)
+        inventory["ids"] = [m for m, _ in remaining]
+        inventory["text"] = "\n".join(line for _, line in remaining)
+        inventory["shown_new"] = len(remaining)
+        inventory["reported_new"] = max(0, inventory["reported_new"] - skipped)
         known = set(inventory["ids"])
         still_open = validate.open_ids(inventory["text"])
         self.diary.append("inventory", run=run, ids=inventory["ids"], reported_new=inventory["reported_new"],
                           shown_new=inventory["shown_new"])
         if not inventory["ids"]:
-            self.diary.append("review_end", run=run, outcome="nothing new", live=self.live)
+            if not inventory["source_complete"]:
+                self.diary.append("review_end", run=run, outcome="inventory incomplete", live=self.live,
+                                  judged=False, complete=False)
+                return "INFINITO inventory incomplete: checkpoint retained; will retry the missing memories"
+            self.diary.append("review_end", run=run, outcome="nothing new", live=self.live,
+                              complete=True, checkpoint=now.isoformat(timespec="seconds"))
             return self._report(run, now, inventory, {}, nothing_new=True)
 
         cut, read = {}, {}
@@ -796,8 +825,14 @@ class Engine:
             reported_new=inventory["reported_new"], shown_new=inventory["shown_new"], truncated=cut, read_by=read,
             shortened={name: size for name, size in sizes.items() if name != "inventory" and size[0] < size[1]})
         blind = self._blind(run, now, hypotheses, baseline_hypotheses)
-        # Unjudged, the day was read for nobody: the next review starts from the last judged one (_since).
+        # A reply is not proof the entire inventory was read. Record only whole source lines actually shown.
+        shown_lines = set(shown["inventory"].splitlines())
+        full = set(inventory["full_ids"])
+        reviewed_ids = [m for m, line in remaining if m in full and line in shown_lines] if judged is not None else []
+        complete = inventory["source_complete"] and judged is not None and len(reviewed_ids) == len(remaining)
+        # Use the start of the read, not the end of model work: memories arriving during inference remain eligible.
         self.diary.append("review_end", run=run, outcome="reviewed", judged=judged is not None, live=self.live,
+                          complete=complete, ids=reviewed_ids, checkpoint=now.isoformat(timespec="seconds") if complete else None,
                           coverage=cover, proposals=made, reflection=published,
                           spent_eur=round(self.ledger.spent(now.date()), 4), cap_eur=self.ledger.cap(now.date()))
         problem = self.supervisor_problem(run)
@@ -810,7 +845,7 @@ class Engine:
             "published": published, "proposals": made, "coverage": cover, "blind": blind,
             "summary": str((judged or {}).get("summary_for_owner") or ""), "problem": problem})
         return said + (f"; the supervisor did not judge it ({problem}): the next review reads it again"
-                       if problem else "")
+                       if problem else ("; incomplete inventory: pending memories retained" if not complete else ""))
 
     def _blind(self, run: str, now: datetime, hierarchy: List[dict], baseline: List[dict]) -> List[dict]:
         """Both arms' hypotheses under neutral labels, shuffled, for the person to rate without knowing whose is
