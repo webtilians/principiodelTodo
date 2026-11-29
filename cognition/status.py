@@ -32,7 +32,12 @@ def summary(folder: Path, conf: dict, today: Optional[date] = None) -> Optional[
         judged = engine._judged(end)
         review = {"at": end.get("at"), "outcome": end.get("outcome"), "judged": judged,
                   "problem": None if judged else engine.supervisor_problem(end.get("run"))}
+    profile = conf.get("execution_profile")
     return {
+        "execution_profile": {k: profile[k] for k in ("mode", "payment", "monthly_limit_eur", "frequency", "fallback")}
+        if profile else None,
+        "spent_month_eur": engine.ledger.monthly_spent(today),
+        "remaining_eur": engine.ledger.remaining(today),
         "signed_in": (folder / "session.json").exists(),
         "server": conf.get("server"),
         "live": live,
