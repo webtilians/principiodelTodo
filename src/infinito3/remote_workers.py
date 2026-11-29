@@ -65,6 +65,13 @@ def owner_action(accounts, grants, identity, data):
         return {"worker": worker, "token": token, "expires_in": TOKEN_SECONDS}
     if action == "propose":
         return {"job": propose(repository, account, args)}
+    if action == "create_policy":
+        _fields(args, ("policy", "spec"))
+        return {"policy": repository.create_policy(account, args["policy"], args["spec"])}
+    if action == "revoke_policy":
+        _fields(args, ("policy",))
+        repository.revoke_policy(account, args["policy"])
+        return {"revoked": True}
     if action == "revoke":
         _fields(args, ("worker",))
         repository.revoke(account, args["worker"])
