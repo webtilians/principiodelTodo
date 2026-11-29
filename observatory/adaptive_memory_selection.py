@@ -14,7 +14,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable
 
-from infinito3.memory import RuleBasedMemoryGate
+from src.infinito3.memory import RuleBasedMemoryGate
 
 HORIZON = 3  # episodes; feedback cannot be used until the full horizon expires
 MIN_SUPPORT = 8
