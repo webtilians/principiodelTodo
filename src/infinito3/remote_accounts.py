@@ -407,6 +407,13 @@ class Grants:
                              (account, client_id))
 
 
+    def drop_worker(self, account: str, worker: str) -> None:
+        """Revoke only the dedicated execution grant, never an ordinary app token."""
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM grants WHERE kind = 'worker-v1' AND account = ? AND client_id = ?",
+                             (account, worker))
+
+
 def build_auth(accounts: Accounts, grants: Grants, issuer: str,
                adopt: Callable[[str, bytes, str], bool], memories=None, teams=None):
     """The OAuth endpoints, the sign-in page, and a function that turns a bearer token into (name, key).
