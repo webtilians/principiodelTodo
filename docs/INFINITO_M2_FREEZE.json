@@ -1,0 +1,143 @@
+{
+ "experiment": "M2",
+ "protocol": "docs/INFINITO_M2_LAYERED_MEMORY_PROTOCOL_2026-11-24.md",
+ "frozen_at": "2026-11-29T18:15:32+01:00",
+ "base_commit": "a966038e0bcee2e68d2009f99fee081a50856532",
+ "files": {
+  "observatory/m2_generator.py": "8d6fb4a9f4d9d6853eefdbfcd6bc5ed871a19d1e2bd732de488c605675f2bf7e",
+  "observatory/m2_layered_memory.py": "9d6aaff93320da59e93253a5aa13bdf4befbe2a203ed4f0273b61d6197962817",
+  "tests/test_m2_layered_memory_v3.py": "8e01fbf029cc942cdb8fcec7148ed22f1b836b34d8a217e4e03510dac67b65c5"
+ },
+ "models": {
+  "summariser": {
+   "name": "llama3.1:8b",
+   "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e"
+  },
+  "reader": {
+   "name": "qwen3.8-motor",
+   "digest": "7991c412ee590bbb8a58eecb091de39d3733b70f60d0529f2a83d2bdf6c55106",
+   "gpu_layers": 24
+  }
+ },
+ "options": {
+  "temperature": 0,
+  "seed": 20261124,
+  "num_ctx": 8192,
+  "think": false,
+  "summary_tokens": {
+   "month": 400,
+   "year": 600,
+   "life": 800
+  },
+  "reader_tokens": 96
+ },
+ "personas": {
+  "dev": [
+   "0216815b133abdb862a175bea27b59ebb02402ac50711286561bcaa7668ccf24",
+   "09ad738b9fe0d9f4ceed7ec0629c6f9b15d95930234d8d61f0b639bb3bc5b690"
+  ],
+  "confirm_count": 8,
+  "reserve_count": 2
+ },
+ "dev_rules": {
+  "1_generator": "Read 20 memories and 10 questions per type of each DEV persona (chosen by SHA-256): no answer that contradicts the text, so nothing corrected. Noted as limits, unchanged: unnatural distractors («vi la final de senderismo en un bar»), seasons that do not fit the date, and the grammar of trip companions («Ramón, Samuel y Óscar y yo»).",
+  "2_budget": {
+   "decisive": 1024,
+   "a0_full_coverage_S_20y_1024": 0.1,
+   "rule": "512 only if >= 0.80"
+  },
+  "3_parsing": "A citation shortened to its number («[17063]») is read as the id of that period with that number, alike in L, fidelity and forgetting; written before DEV, found on a test persona.",
+  "4_scoring": {
+   "agreement": "30/30",
+   "needed": 28,
+   "labelled_by": "Enrique, blind to the arm, before the key was read; his chat marks were read with his confirmation and he changed item 25 to «no»."
+  },
+  "5_time": {
+   "dev_seconds_per_persona": {
+    "summaries": 3262,
+    "stage1": 86,
+    "stage2": 1710
+   },
+   "confirm_estimate_hours": 12,
+   "limit_hours": 48,
+   "questions_per_type_stage2": 8
+  }
+ },
+ "dev_fidelity": {
+  "0216815b": {
+   "valid_citations": 0.978,
+   "invented_names": 0.0
+  },
+  "09ad738b": {
+   "valid_citations": 0.9741,
+   "invented_names": 0.0
+  }
+ },
+ "observed_before_confirm": [
+  "llama3.1:8b writes about 66 to 174 words where the instruction asks for 60 (the instruction is fixed).",
+  "Ollama 0.40.18 loads qwen3.8-motor only with 24 layers on the card: CONFIRM runs with --gpu-layers 24."
+ ],
+ "dev_outputs": {
+  "0216815b/summaries.json": {
+   "sha256": "3274e72283cc68194f2571fb637376b69d1ba8ab270b77bf50aca9ff6803982c",
+   "bytes": 260386
+  },
+  "0216815b/stage1.jsonl": {
+   "sha256": "4a18b2d13d86af2ccf3f7429f27cea9b63e84d24eb263a3f4c305a2e8ecb5c88",
+   "bytes": 2524823
+  },
+  "0216815b/stage2.jsonl": {
+   "sha256": "d6f8ff0cd41235821b195550634eb90f201b7fc9ec77df398aef885cd9e9530d",
+   "bytes": 39012
+  },
+  "0216815b/calls.jsonl": {
+   "sha256": "5f1732251d8bd1b4bbd69669b53b57397f08e66ccb11a8eab1250548657b11d3",
+   "bytes": 260022
+  },
+  "0216815b/reader.jsonl": {
+   "sha256": "f4c8f98903c0e0d848d647ba525ef9c4bdd14fcd2c17fa665d6823713c322999",
+   "bytes": 15865
+  },
+  "09ad738b/summaries.json": {
+   "sha256": "9672d45368a34b4f85a319f9a50218c76201b6871c1a862c5902a5586bf24438",
+   "bytes": 246601
+  },
+  "09ad738b/stage1.jsonl": {
+   "sha256": "b8730eda44c86891f994769ea9c6797d26149ae565381743b0427b2da2f1cc9d",
+   "bytes": 2771228
+  },
+  "09ad738b/stage2.jsonl": {
+   "sha256": "6dfde45b44e6b7bbc0625a31eb3265cf0508d3b156c8a8eaab8cf2bf795067bb",
+   "bytes": 42413
+  },
+  "09ad738b/calls.jsonl": {
+   "sha256": "e0b9bfbd6fef56045e5a422a9877fdbeebf6dea414fdb90091efe0da9fc8e2d6",
+   "bytes": 246237
+  },
+  "09ad738b/reader.jsonl": {
+   "sha256": "54288c4c0a861439410efd76ef18ee061262702d0a164d734f2117e0c0460926",
+   "bytes": 17281
+  },
+  "audit_sheet.json": {
+   "sha256": "61b1681f4d4a1981ec9d45feb4bb509be276f2a0132a0b2ffd375bdf7da1ff77",
+   "bytes": 5038
+  },
+  "audit_key.json": {
+   "sha256": "6e6da32344888aaf9f3fa05e8293457923bb673e75705b1c559ec3924721116f",
+   "bytes": 2682
+  },
+  "audit_labels_raw.txt": {
+   "sha256": "21194f7c8fe43a23110dca3de2d0f5ef1db413aded53db0ae41079f5075d201f",
+   "bytes": 485
+  },
+  "audit_labels_enrique.json": {
+   "sha256": "9cfdfc63de4772e830f9b44b91af9f046b98f5bddb4a1f29281f2df1a871f40b",
+   "bytes": 664
+  },
+  "run.log": {
+   "sha256": "f313de368e908e85ae94a28183a321cfa418b13787aff4c089c6b1b84fd2aeaf",
+   "bytes": 1128
+  }
+ },
+ "dev_outputs_note": "DEV's outputs stay in artifacts/m2/dev on the maintainer's PC, out of Git; their hashes are here."
+}
