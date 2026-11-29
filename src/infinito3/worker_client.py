@@ -77,12 +77,13 @@ class Transport:
             urllib.request.ProxyHandler({}), NoRedirect(),
             urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
+    def _headers(self):
+        return {"Authorization": "Bearer " + self._token, "Content-Type": "application/json",
+                "Accept": "application/json"}
+
     def call(self, action, **args):
         body = json.dumps({"action": action, **args}, allow_nan=False).encode()
-        request = urllib.request.Request(self.url, body, method="POST",
-                                         headers={"Authorization": "Bearer " + self._token,
-                                                  "Content-Type": "application/json",
-                                                  "Accept": "application/json"})
+        request = urllib.request.Request(self.url, body, method="POST", headers=self._headers())
         try:
             with self.opener.open(request, timeout=TIMEOUT) as response:
                 if response.status != 200:
