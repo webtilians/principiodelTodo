@@ -20,7 +20,7 @@ def form(csrf, action, fields, label, extra=""):
             + extra + f'<button type="submit">{esc(label)}</button></form>')
 
 
-def page(overview, csrf, *, enrollment=None, notice=""):
+def page(overview, csrf, *, enrollment=None, notice="", recommendation=None):
     out = ['<!doctype html><html lang="es"><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width,initial-scale=1">'
            '<title>Workers · INFINITO</title>'
@@ -72,6 +72,19 @@ def page(overview, csrf, *, enrollment=None, notice=""):
         else:
             out.append('<p>Revocado</p>')
         out.append('</article>')
+    out.append('<h2>Aprendizaje de ejecuciones verificadas</h2>'
+               '<p>Recomendaciones orientativas, no cambian permisos ni asignan trabajo. '
+               'Mínimo cinco resultados verificados del mismo proyecto y capacidad.</p>')
+    out.append(form(csrf, "recommend", {}, "Consultar rendimiento",
+                    '<label>Proyecto <input name="project" required maxlength="120"></label>'
+                    '<label>Capacidad <select name="capability">'
+                    '<option>code.static_review</option><option>code.review</option>'
+                    '<option>code.prepare</option><option>code.test</option>'
+                    '<option>research.report</option></select></label>'))
+    if recommendation is not None:
+        out.append(f'<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'
+                   f'{esc(json.dumps(recommendation, ensure_ascii=False, indent=2))}</pre>')
+    saved_feedback = {row["job"]: row for row in overview.get("feedback", [])}
     out.append('<h2>Órdenes</h2>')
     for job in overview["jobs"]:
         spec = job["spec"]
@@ -99,6 +112,17 @@ def page(overview, csrf, *, enrollment=None, notice=""):
                             "He comprobado que terminó"))
             out.append(form(csrf, "reconcile", {**fields, "completed": "false"},
                             "He comprobado que no terminó"))
+        if job["id"] in saved_feedback:
+            out.append(f'<p>Valoración: {esc(json.dumps(saved_feedback[job["id"]], ensure_ascii=False))}</p>')
+        elif state in ("succeeded", "failed"):
+            reasons = ("none",) if state == "succeeded" else ("incorrect", "incomplete", "syntax",
+                                                            "timeout", "requirements", "quality", "other")
+            options = "".join(f'<option>{esc(reason)}</option>' for reason in reasons)
+            out.append(form(csrf, "feedback", fields, "Guardar valoración verificada",
+                            '<label>Modelo comprobado (opcional) <input name="model" maxlength="120"></label>'
+                            '<label>Coste comprobado, céntimos USD (opcional) '
+                            '<input name="cost_cents" type="number" min="0" max="100000"></label>'
+                            f'<label>Motivo <select name="reason">{options}</select></label>'))
         out.append('</article>')
     out.append('</html>')
     return "".join(out)
@@ -113,7 +137,8 @@ def parse(raw):
     action = fields.get("action")
     expected = {"enroll": {"project"}, "enroll_prepare": {"project"}, "enroll_static": {"project"}, "revoke_policy": {"policy"}, "create_policy": {"policy", "spec"}, "revoke": {"worker"}, "approve": {"job"},
                 "cancel": {"job"}, "verify": {"job", "accepted"},
-                "reconcile": {"job", "completed"}}
+                "reconcile": {"job", "completed"}, "feedback": {"job", "model", "cost_cents", "reason"},
+                "recommend": {"project", "capability"}}
     if action not in expected or set(fields) != expected[action] | {"action"}:
         raise ValueError("invalid form")
     if action in ("enroll", "enroll_prepare", "enroll_static"):
@@ -132,6 +157,12 @@ def parse(raw):
             fields["spec"] = json.loads(fields["spec"], object_pairs_hook=unique)
         except RecursionError:
             raise ValueError("invalid policy JSON") from None
+    if action == "feedback":
+        fields["model"] = fields["model"] or None
+        raw_cost = fields["cost_cents"]
+        if raw_cost and (len(raw_cost) > 6 or not raw_cost.isascii() or not raw_cost.isdecimal()):
+            raise ValueError("invalid cost")
+        fields["cost_cents"] = int(raw_cost) if raw_cost else None
     for name in ("accepted", "completed"):
         if name in fields:
             if fields[name] not in ("true", "false"):
