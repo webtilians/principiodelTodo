@@ -637,6 +637,9 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
                                                                    pace=pace)
     if memories is not None:
         memory_page += remote_device_api.routes(accounts, grants, memories, pace)
+        from . import remote_workers
+        if remote_workers.enabled(issuer):
+            memory_page += remote_workers.routes(accounts, grants)
     if teams is not None:  # INFINITO Teams is on (remote_teams.py): its page, /teams
         from . import remote_teams_page
 
