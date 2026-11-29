@@ -20,8 +20,8 @@ from src.infinito3.remote_workers_store import SealedOrchestrator
 from src.infinito3.worker_orchestrator import Refused
 
 
-def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None):
-    headers = [(b"content-type", b"application/json")]
+def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=None, raw=None, content_type="application/json"):
+    headers = [(b"content-type", content_type.encode())]
     if cookie is not None:
         headers.append((b"cookie", f"{COOKIE}={cookie}".encode()))
     if token is not None:
@@ -253,3 +253,31 @@ def test_w5_client_real_authenticated_asgi_lifecycle(world, tmp_path):
     row = owner(world)[1]["jobs"][0]
     assert row["state"] == "review" and row["result"]["outcome"] == "completed"
     assert owner(world, "verify", job=identifier, accepted=True)[1]["job"]["state"] == "succeeded"
+
+
+def test_w5_owner_page_forms_and_one_time_token(world):
+    from urllib.parse import urlencode
+    from src.infinito3.remote_workers_page import PATH
+    app, _, _, owners = world
+    cookie = owners["alice"][0]
+
+    def submit(**fields):
+        return call(app, PATH, cookie=cookie, raw=urlencode(fields).encode(),
+                    content_type="application/x-www-form-urlencoded")
+
+    assert call(app, PATH, method="GET")[0] == 303
+    status, page = call(app, PATH, method="GET", cookie=cookie)
+    assert status == 200 and "Brazos ejecutores" in page
+    assert submit(action="enroll", project="app", csrf="wrong")[0] == 403
+    status, enrolled = submit(action="enroll", project="app", csrf="csrf-alice")
+    assert status == 200 and "Credencial nueva" in enrolled
+    import re
+    token = re.search(r"Credencial: <code>([^<]+)</code>", enrolled).group(1)
+    status, page = call(app, PATH, method="GET", cookie=cookie)
+    assert status == 200 and token not in page
+    identifier = propose(world)
+    assert submit(action="approve", job=identifier, csrf="csrf-alice")[0] == 303
+    assert owner(world)[1]["jobs"][0]["state"] == "queued"
+    assert submit(action="approve", job=identifier, csrf="csrf-alice", account="bob")[0] == 400
+    assert call(app, PATH, cookie=cookie, raw=b"csrf=csrf-alice&action=enroll&project=x&project=y",
+                content_type="application/x-www-form-urlencoded")[0] == 400
