@@ -6,11 +6,14 @@ Neither account nor worker identity is accepted from a worker's JSON.
 """
 import hashlib
 import hmac
+import ipaddress
 import json
+import math
 import os
 import time
 import uuid
 
+from .remote_devices import Throttle
 from .remote_workers_store import SealedOrchestrator
 from .worker_orchestrator import Refused
 from . import remote_device_workers as device_workers
@@ -20,6 +23,104 @@ WORKER_PATH = "/api/workers/v1"
 GRANT = "worker-v1"
 TOKEN_SECONDS = 30 * 24 * 60 * 60
 MAX_BODY = 8192
+
+# P1 allowances, per sliding hour (docs/INFINITO_WORKER_AUTH_W4_2026-11-29.md, "Rate limits").
+# A W5 client polls every 10 s when idle (360 an hour) and renews its lease every 5 s while
+# it runs a job (720 an hour). A 429 on a heartbeat makes it stop the job, so a well-behaved
+# worker must never come near its allowance.
+WORKER_PER_HOUR = 1800  # each worker ID: the worker and device routes together
+OWNER_PER_HOUR = 600  # each account's owner API, portal page and MCP worker tools together
+ACCOUNT_PER_HOUR = 7200  # everything one account sends to the worker routes and tools
+FAILURES_PER_HOUR = 30  # failed credentials per client address before it is refused unchecked
+MAX_ADDRESSES = 10000  # client addresses remembered for failures; the least recent go first
+
+
+class Window(Throttle):
+    """remote_devices.Throttle without a minimum gap, which also says when the next call fits."""
+
+    def __init__(self, clock, per_hour):
+        super().__init__(clock, min_gap=0, per_hour=per_hour)
+
+    def _kept(self, key, now):
+        kept = [moment for moment in self.times.get(key, []) if now - moment < 3600]
+        if kept:
+            self.times[key] = kept
+        else:
+            self.times.pop(key, None)
+        return kept
+
+    def wait(self, key):
+        """Seconds until a call fits in the hour again; 0 when one fits now."""
+        now = self.clock()
+        with self.lock:
+            kept = self._kept(key, now)
+            if len(kept) < self.per_hour:
+                return 0
+            return max(1, math.ceil(3600 - (now - kept[-self.per_hour])))
+
+    def note(self, key):
+        """Record one failure: at most per_hour moments per key and MAX_ADDRESSES keys."""
+        now = self.clock()
+        with self.lock:
+            kept = self._kept(key, now)
+            self.times[key] = (kept + [now])[-self.per_hour:]
+            if len(self.times) > MAX_ADDRESSES:
+                for stale in [k for k, moments in self.times.items() if now - moments[-1] >= 3600]:
+                    del self.times[stale]
+            if len(self.times) > MAX_ADDRESSES:
+                least_recent = sorted(self.times, key=lambda k: self.times[k][-1])
+                for gone in least_recent[:len(self.times) - MAX_ADDRESSES * 9 // 10]:
+                    del self.times[gone]
+
+
+class Limits:
+    """One for the whole server: the worker and device routes, the owner API, the portal page and
+    the MCP worker tools all draw on it, so a second way in is not a second allowance. It lives in
+    the process memory, like remote_devices.Pace: a restart starts every count again."""
+
+    def __init__(self, clock=time.monotonic, *, worker=WORKER_PER_HOUR, owner=OWNER_PER_HOUR,
+                 account=ACCOUNT_PER_HOUR, failures=FAILURES_PER_HOUR):
+        self.workers, self.owners = Window(clock, worker), Window(clock, owner)
+        self.accounts, self.failures = Window(clock, account), Window(clock, failures)
+
+    @staticmethod
+    def _take(*buckets):
+        # The narrower bucket first: a worker over its own allowance does not spend its
+        # account's, so it cannot crowd out the account's other workers.
+        for window, key in buckets:
+            if not window.allow(key):
+                return window.wait(key) or 1
+        return 0
+
+    def worker(self, account, worker):
+        """0 if this worker may go on now, else the seconds to wait."""
+        return self._take((self.workers, account + "\n" + worker), (self.accounts, account))
+
+    def owner(self, account):
+        """0 if the account's owner side (API, page, MCP tools) may go on now, else the seconds to wait."""
+        return self._take((self.owners, account), (self.accounts, account))
+
+    def blocked(self, address):
+        """Seconds before any credential from this address is checked again; 0 if it may be now."""
+        return self.failures.wait(address)
+
+    def failed(self, address):
+        self.failures.note(address)
+
+
+def address_of(request):
+    """Whom failures are counted against: the client address, with an IPv6 /64 as one."""
+    from .remote_accounts import client_address
+    host = client_address(request)
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "host:" + host[:64]
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    return str(ip)
 
 
 def enabled(issuer):
@@ -124,7 +225,8 @@ def worker_action(accounts, identity, data):
     raise Refused("unknown worker action")
 
 
-def routes(accounts, grants):
+def routes(accounts, grants, limits=None):
+    """limits is the server's one Limits, shared with the MCP worker tools (remote.py)."""
     import anyio
     from starlette.requests import ClientDisconnect
     from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -132,11 +234,18 @@ def routes(accounts, grants):
     from .remote_memory import COOKIE, SESSION
     from . import remote_workers_page as portal
 
-    def answer(body, status=200):
-        return JSONResponse(body, status_code=status, headers={
-            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
-        })
+    limits = limits or Limits()
+
+    def answer(body, status=200, retry=None):
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                   "Referrer-Policy": "no-referrer"}
+        if retry:
+            headers["Retry-After"] = str(retry)
+        return JSONResponse(body, status_code=status, headers=headers)
+
+    def too_many(retry):
+        # Refused before workers.sealed is opened or written.
+        return answer({"error": "rate_limited"}, 429, retry)
 
     def valid(kind, token):
         found = grants.find(kind, token) if token else None
@@ -181,9 +290,26 @@ def routes(accounts, grants):
         except (OSError, ValueError):
             return answer({"error": "repository_unavailable"}, 503)
 
+    def signed_in(request, kind, token):
+        """(identity, None) for a valid credential within its allowance, else (None, response).
+        A client address with too many failures is refused before its credential is checked."""
+        address = address_of(request)
+        retry = limits.blocked(address)
+        if retry:
+            return None, too_many(retry)
+        identity = valid(kind, token)
+        if identity is None:
+            limits.failed(address)
+            return None, None
+        retry = (limits.owner(identity["account"]) if kind == SESSION
+                 else limits.worker(identity["account"], identity["client_id"]))
+        return (None, too_many(retry)) if retry else (identity, None)
+
     async def owner(request):
         token = request.cookies.get(COOKIE, "")
-        identity = valid(SESSION, token)
+        identity, refusal = signed_in(request, SESSION, token)
+        if refusal is not None:
+            return refusal
         if not identity:
             return answer({"error": "owner_sign_in_required"}, 401)
         if request.method == "GET":
@@ -205,7 +331,10 @@ def routes(accounts, grants):
     async def worker(request):
         header = request.headers.get("authorization", "")
         token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        if not valid(GRANT, token):
+        identity, refusal = signed_in(request, GRANT, token)
+        if refusal is not None:
+            return refusal
+        if not identity:
             return answer({"error": "invalid_token"}, 401)
         data, error = await read(request)
         if error is not None:
@@ -216,8 +345,19 @@ def routes(accounts, grants):
         header = request.headers.get("authorization", "")
         device_token = header[7:].strip() if header.lower().startswith("bearer ") else ""
         worker_token = request.headers.get("x-infinito-worker", "")
-        if not device_token or not worker_token:
+        address = address_of(request)
+        retry = limits.blocked(address)
+        if retry:
+            return too_many(retry)
+        # The device worker's own grant names its account and worker ID: its allowance is
+        # spent before the device registry or workers.sealed is opened.
+        bound = valid(device_workers.GRANT, worker_token) if device_token else None
+        if not bound:
+            limits.failed(address)
             return answer({"error": "device_and_worker_credentials_required"}, 401)
+        retry = limits.worker(bound["account"], bound["client_id"])
+        if retry:
+            return too_many(retry)
         data, error = await read(request)
         if error is not None:
             return error
@@ -226,6 +366,7 @@ def routes(accounts, grants):
             try:
                 identity = device_workers.authorize(accounts, grants, worker_token, device_token)
                 if identity is None:
+                    limits.failed(address)
                     return answer({"error": "invalid_device_binding"}, 401)
                 return answer(device_workers.action(store(accounts, identity, worker=True), identity, data))
             except (Refused, TypeError, KeyError, OverflowError):
@@ -242,7 +383,11 @@ def routes(accounts, grants):
 
     async def manage(request):
         token = request.cookies.get(COOKIE, "")
-        if not valid(SESSION, token):
+        identity, refusal = signed_in(request, SESSION, token)
+        if refusal is not None:
+            return HTMLResponse("Demasiadas peticiones. Espera y vuelve a /memory/workers.", status_code=429,
+                                headers={**page_headers, "Retry-After": refusal.headers["retry-after"]})
+        if not identity:
             return RedirectResponse("/memory", status_code=303, headers=page_headers)
         csrf, data = None, None
         if request.method == "POST":

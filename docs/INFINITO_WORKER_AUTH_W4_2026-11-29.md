@@ -36,6 +36,32 @@ Claim returns job:null if no eligible job. Idle clients should poll no more freq
 
 Schedule is a one-shot UTC not_before; after uses independently verified dependencies; supervisor only proposes. There is no recurring scheduling, autonomous approval, model execution, budgeting, external device control or real worker process here. A future authenticated client may be local or hosted; server does not depend on client OS.
 
+## Rate limits (P1)
+
+One `remote_workers.Limits` per server process (built once in `remote.build_app`, like `remote_devices.Pace`) is shared by `POST /api/workers/v1`, `POST /api/devices/v1/work`, `GET/POST /memory/workers/v1`, the `/memory/workers` portal page and the MCP tools `worker_propose`, `worker_delegate` and `worker_recommend`, so a second way in is not a second allowance. It reuses `remote_devices.Throttle` (sliding hour, thread-safe, in process memory): a restart starts every count again, and with more than one server process each would count on its own (the pilot runs one).
+
+Every refusal happens before `workers.sealed` is opened or written. HTTP routes answer `429 {"error":"rate_limited"}` with `Retry-After` (seconds until a call fits again); the portal page answers a short 429 page; the MCP tools answer `Not now: …` and record nothing.
+
+| Bucket | Key | Proposed allowance per hour | Counts |
+| --- | --- | --- | --- |
+| worker | account + worker ID | 1,800 | worker and device-worker calls (claim, heartbeat, report) |
+| owner | account | 600 | owner JSON API, portal page loads and form posts, MCP worker tools |
+| account | account | 7,200 | everything above for that account |
+| failures | client address (IPv6 /64 as one) | 30 | failed worker grants, owner sessions and device bindings |
+
+The narrower bucket is checked first, so a worker over its own allowance does not spend its account's and cannot crowd out the account's other workers. After 30 failed credentials in an hour, nothing more from that address is checked, a valid credential included, until the oldest failure is an hour old. Client addresses come from `remote_accounts.client_address` (Caddy on the same machine passes the real address; uvicorn trusts only that). At most 10,000 addresses are remembered; past that the least recent are forgotten first, so a distributed attacker cannot exhaust memory, and such an attack has to be stopped upstream (Caddy or the firewall). Worker grants are 256-bit random tokens, so the failure limit bounds load rather than making guessing feasible.
+
+Why these numbers (decision for the owner in the P1 pull request):
+
+- The W5 client (`worker_client.py`, used by Desktop and the portable CLI) claims every 10 s when idle (360 an hour) and renews its lease every 5 s while it runs a job (720 an hour). A 429 on a heartbeat makes it stop the job and the job becomes uncertain, so 1,800 leaves 2.5× the busiest legitimate rate. `tests/test_remote_workers_limits_v3.py` replays a full day at that cadence (including a 4-hour job) with no refusal.
+- 7,200 per account fits nine workers renewing leases at once (6,480) or four of them plus the owner's page every 10 s (tested). An account with more simultaneously busy workers needs a larger allowance.
+- 600 owner calls is one every 6 s on average: a person on the page and an assistant proposing jobs.
+- 30 failures per address: a client with a revoked credential stops at its first 401 (W5a), so repeated failures come from a misconfiguration or an attack.
+
+The counters cost O(calls in the hour) per request for that key (at most 7,200 floats per account), acceptable for the pilot; a production rollout with many accounts should move to a bucketed counter.
+
+Tests: `tests/test_remote_workers_limits_v3.py` (with the server dependencies). The limits are implemented; they still need the independent review below before a pilot.
+
 ## Before enabling a pilot
 
 Run tests/test_remote_workers_v3.py with server dependencies and tests/test_worker_orchestrator_v3.py. Use a disposable account and synthetic tasks; perform independent review of auth, grant revocation, rate limiting, TLS and CSRF, filesystem locking, failures after writes, retention and restore. Worker grants are excluded from existing backups; workers.sealed is deliberately not in the current backup allowlist. Restoring must not be treated as permission to replay work. A durable retention and backup/reconciliation policy is required before real tasks. Do not expose the feature flag in production yet.
