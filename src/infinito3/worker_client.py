@@ -323,9 +323,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", help="local owner-approved configuration file (no credential)")
     parser.add_argument("--once", action="store_true", help="claim at most one read-only review")
+    parser.add_argument("--claude-exe", help="absolute native Claude Code binary for a one-shot model review")
+    parser.add_argument("--budget-usd", type=float, help="explicit estimated spend cap for the Claude run")
+    parser.add_argument("--allow-source-upload", action="store_true",
+                        help="allow selected project source to be sent to the configured Claude provider")
     args = parser.parse_args(argv)
+    if args.claude_exe:
+        if not args.once or not args.allow_source_upload or args.budget_usd is None:
+            parser.error("Claude review requires --once, --allow-source-upload and --budget-usd")
+    elif args.allow_source_upload or args.budget_usd is not None:
+        parser.error("model review flags require --claude-exe")
     try:
         issuer, worker, adapter = load_config(args.config)
+        if args.claude_exe:
+            # Lazy import keeps the deterministic default independent of Claude.
+            # The one-shot opt-in is not permanent consent to send source/spend.
+            if __package__:
+                from .worker_claude import ClaudeReview
+            else:
+                raise ValueError("run the worker as a package module")
+            adapter = ClaudeReview(adapter, args.claude_exe, args.budget_usd)
         # Pilot only: credential entered interactively, not CLI args, environment,
         # config, or stored on disk. Desktop must supply an OS credential store.
         with warnings.catch_warnings():
