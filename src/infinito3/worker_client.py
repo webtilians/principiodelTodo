@@ -346,7 +346,15 @@ def main(argv=None):
     parser.add_argument("--budget-usd", type=float, help="explicit estimated spend cap for the Claude run")
     parser.add_argument("--allow-source-upload", action="store_true",
                         help="allow selected project source to be sent to the configured Claude provider")
+    parser.add_argument("--prepare-manifest", help="locally reviewed, immutable code.prepare manifest")
+    parser.add_argument("--job-id", help="exact approved code.prepare job ID")
+    parser.add_argument("--git-exe", help="absolute native Git binary for base verification")
     args = parser.parse_args(argv)
+    if args.prepare_manifest:
+        if not args.claude_exe or not args.job_id or not args.git_exe:
+            parser.error("code preparation requires --claude-exe, --job-id and --git-exe")
+    elif args.job_id or args.git_exe:
+        parser.error("job and Git arguments require --prepare-manifest")
     if args.claude_exe:
         if not args.once or not args.allow_source_upload or args.budget_usd is None:
             parser.error("Claude review requires --once, --allow-source-upload and --budget-usd")
@@ -361,7 +369,14 @@ def main(argv=None):
                 from .worker_claude import ClaudeReview
             else:
                 raise ValueError("run the worker as a package module")
-            adapter = ClaudeReview(adapter, args.claude_exe, args.budget_usd)
+            if args.prepare_manifest:
+                from .worker_prepare import Prepare, load_manifest
+                approved = load_manifest(args.prepare_manifest)
+                if (approved["worker"] != worker or args.budget_usd != approved["budget_cents"] / 100):
+                    raise ValueError("worker and budget must match approved manifest")
+                adapter = Prepare(adapter, args.claude_exe, args.git_exe, approved, args.job_id)
+            else:
+                adapter = ClaudeReview(adapter, args.claude_exe, args.budget_usd)
         # Pilot only: credential entered interactively, not CLI args, environment,
         # config, or stored on disk. Desktop must supply an OS credential store.
         with warnings.catch_warnings():
