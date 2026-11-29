@@ -62,6 +62,11 @@ class Busy(Exception):
     pass
 
 
+class ConfigChanged(Busy):
+    """The runner was constructed before a configuration change; start again."""
+    pass
+
+
 def _cut_lines(text: str, room: int) -> str:
     """The text in room characters, cut at a line so no line is split, and saying it was cut."""
     if len(text) <= room:
@@ -117,10 +122,12 @@ def _parse_at(at: str) -> datetime:
 
 class Engine:
     def __init__(self, folder: Path, config: dict, infinito, make_model: Callable, *, live: bool,
-                 clock: Callable[[], datetime] = lambda: datetime.now().astimezone()):
+                 clock: Callable[[], datetime] = lambda: datetime.now().astimezone(),
+                 check_config: Optional[Callable[[], bool]] = None):
         config = profiles.configure(config)
         self.folder, self.config, self.infinito, self.make_model = folder, config, infinito, make_model
         self.live, self.clock = live, clock
+        self.check_config = check_config
         self.diary = Diary(folder, clock=lambda: self.clock().astimezone(timezone.utc).isoformat(timespec="seconds"))
         self.ledger = Ledger(folder, config)
         folder.mkdir(parents=True, exist_ok=True)
@@ -145,6 +152,10 @@ class Engine:
         try:
             os.write(handle, str(os.getpid()).encode())
             os.close(handle)
+            if self.check_config is not None and not self.check_config():
+                raise ConfigChanged()
+            # Another process may have charged the ledger before this lock was acquired.
+            self.ledger = Ledger(self.folder, self.config)
             yield
         finally:
             try:
@@ -252,6 +263,8 @@ class Engine:
                 if end is not None:
                     said.append(self.study(end))
                 return "; ".join(said)
+        except ConfigChanged:
+            return "configuration changed before execution: retry on next tick"
         except Busy:
             return "another run is in progress"
 
