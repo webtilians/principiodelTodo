@@ -280,3 +280,21 @@ def test_http_auth_isolation_and_existing_cognitive_provider_contract(tmp_path):
     status, data = post_http(TOKENS["bob"], request("bob-only"))
     assert status == 200 and data["choices"][0]["message"]["content"] == "result:bob-only"
     assert calls == ["alice-only", "bob-only"]
+
+
+def test_single_server_instance_and_private_directory(tmp_path):
+    import os
+    if os.name != "posix":
+        pytest.skip("POSIX service")
+    from src.infinito3.shared_inference_http import single_instance
+    folder = tmp_path / "state"
+    with single_instance(folder):
+        with pytest.raises(OSError):
+            with single_instance(folder):
+                pytest.fail("duplicate service")
+    with single_instance(folder):
+        assert folder.stat().st_mode & 0o077 == 0
+    folder.chmod(0o755)
+    with pytest.raises(ValueError):
+        with single_instance(folder):
+            pytest.fail("public state directory")
