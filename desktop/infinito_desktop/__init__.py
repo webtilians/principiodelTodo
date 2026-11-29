@@ -1,9 +1,11 @@
-﻿"""INFINITO Desktop: INFINITO's nervous system on a Windows PC (docs/INFINITO_DESKTOP_DOSSIER_2026-11-27.md).
+"""INFINITO Desktop: INFINITO's nervous system on a Windows PC (docs/INFINITO_DESKTOP_DOSSIER_2026-11-27.md).
 
 Phase 1 is a tray icon that says at a glance whether INFINITO works on this PC and warns when something stops working.
 Phase 2 is the quick capture: Ctrl+Alt+I from anywhere, and what the person types or dictates goes to their memory as a
 note of theirs. Phase 4 adds the passive sensors (sensors/), each off until the person switches it on and gives it
 permission: how long the PC is in use and on which project, and how busy it is, sent as episodes, never as readings.
+Phase 5 adds the planner (planner.py), also off until switched on: it lends the PC to a local model while the person is
+away, and gives it back the moment they return; it sends nothing.
 The app signs in as a device (src/infinito3/remote_device_api.py), with a scope that only lets it add what it was given:
 it opens no part of the memory, not even reading it. It reads only INFINITO's own files on this PC, and what the
 sensors switched on read.
@@ -14,7 +16,7 @@ executable carries both.
 import sys
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 NAME = "INFINITO Desktop"
 
 _ROOT = Path(__file__).resolve().parents[2]

@@ -1,6 +1,7 @@
 """What the app keeps besides its session, in plain JSON in its folder because none of it is secret: its settings, what
 each check last said and the day each was last notified, its device id (src/infinito3/remote_device_api.py), and since
-phase 4 which sensors are on, the projects' rules and the last episodes sent, as the server wrote them."""
+phase 4 which sensors are on, the projects' rules and the last episodes sent, as the server wrote them, and since phase
+5 whether the PC is lent to INFINITO when unused, and in which hours."""
 import json
 import uuid
 from pathlib import Path
@@ -9,8 +10,6 @@ FILE = "state.json"
 DEFAULTS = {
     "paused": False,
     "start_with_windows": False,
-    # For the local cognitive node (phase 5), which only reads them: nothing heavy runs in phase 1.
-    "budget": {"cpu_percent": 25, "ram_gb": 4, "gpu_percent": 50, "never_on_battery": True},
     "seen": {},
     "told": {},
     # The quick capture (phase 2): Ctrl+Alt and this letter (P-4), and the projects the person picks from. The app
@@ -26,6 +25,10 @@ DEFAULTS = {
     "quiet_until": 0,
     "episodes": [],
     "dropped": 0,
+    # Lending the PC to a local model while it is unused (phase 5, part A of M3; planner.py): off until the person
+    # switches it on, never on battery, and in these hours [from, until) or None for any hour (decision P-9).
+    "lend": False,
+    "lend_hours": None,
 }
 
 
