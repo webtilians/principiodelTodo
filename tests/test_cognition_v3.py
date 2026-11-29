@@ -6,7 +6,7 @@ import pytest
 
 from cognition import config as settings
 from cognition import roles, validate
-from cognition.cycle import SUPERVISOR_EXTRA, Busy, Engine
+from cognition.cycle import SUPERVISOR_EXTRA, Busy, Engine, Stopped
 from cognition.diary import Diary, approved_guidelines, check, proposals
 from cognition.ledger import Ledger, UnknownPrice, estimate_eur
 from cognition.infinito import InfinitoError
@@ -1099,3 +1099,129 @@ def test_profile_settings_change_revokes_authorization_and_preserves_legacy(tmp_
     assert main(["profile", "clear"]) == 0
     assert settings.load(tmp_path)["execution_profile"] is None
     assert settings.load(tmp_path)["live_authorized"] is False
+
+
+def test_profile_authorization_is_bound_to_exact_configuration(tmp_path, monkeypatch):
+    from cognition import profiles
+    from cognition.__main__ import main, _engine
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    assert main(["authorize"]) == 0
+    saved = settings.load(tmp_path)
+    assert profiles.authorized(saved)
+    assert _engine(tmp_path, saved).live
+
+    changed = json.loads(json.dumps(saved["execution_profile"]))
+    changed["routes"]["supervisor"][0]["model"] = "different-model"
+    settings.save_override(tmp_path, "execution_profile", changed)
+    assert not profiles.authorized(settings.load(tmp_path))
+    assert not _engine(tmp_path, settings.load(tmp_path)).live
+    assert main(["authorize"]) == 0
+    assert profiles.authorized(settings.load(tmp_path))
+    settings.save_override(tmp_path, "budget_eur_after", 5.0)
+    assert not profiles.authorized(settings.load(tmp_path))
+    settings.save_override(tmp_path, "execution_profile", None)
+    assert not profiles.authorized(settings.load(tmp_path))
+
+
+def test_stale_runner_does_not_execute_after_profile_change(tmp_path, monkeypatch):
+    from cognition import profiles
+    from cognition.__main__ import main, _engine
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    assert main(["authorize"]) == 0
+    stale = _engine(tmp_path, settings.load(tmp_path))
+    assert main(["profile", "clear"]) == 0
+    assert stale.tick() == "configuration changed before execution: retry on next tick"
+    assert stale.diary.last("review_start") is None
+    assert not (tmp_path / "run.lock").exists()
+
+
+def test_deauthorize_is_saved_at_once_even_while_a_run_holds_the_lock(tmp_path, monkeypatch, capsys):
+    from cognition import profiles
+    from cognition.__main__ import main, _engine
+    from cognition.cycle import REVOKED
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    assert main(["authorize"]) == 0
+    running = _engine(tmp_path, settings.load(tmp_path))
+    with running.lock():  # a review or the night study
+        capsys.readouterr()
+        assert main(["deauthorize"]) == 0
+        assert "se detendrá antes de su próxima llamada" in capsys.readouterr().out
+        assert not profiles.authorized(settings.load(tmp_path)) and (tmp_path / REVOKED).exists()
+        assert running.stop_reason() == "settings changed"
+        assert main(["authorize"]) == 2  # granting waits for the run, and says why
+        assert "hay otra ejecución en marcha" in capsys.readouterr().out
+    later = _engine(tmp_path, settings.load(tmp_path))
+    with later.lock():
+        pass
+    revoked = Diary(tmp_path).last("spend_authorization")
+    assert revoked["granted"] is False and revoked["recorded_late"] is True and not (tmp_path / REVOKED).exists()
+    assert check(Diary(tmp_path)) == []
+    assert not profiles.authorized(settings.load(tmp_path))
+
+
+def test_a_live_run_stops_before_its_next_call_when_paused_or_revoked(tmp_path):
+    cfg = conf(live_authorized=True)
+    settings.save_overrides(tmp_path, cfg)
+    saved = settings.load(tmp_path)
+    calls = []
+
+    class Counting(Fake):
+        def complete(self, system, prompt, max_output):
+            calls.append(prompt)
+            return super().complete(system, prompt, max_output)
+
+    run = Engine(tmp_path, saved, FakeInfinito(), lambda role, chosen: Counting(role), live=True,
+                 clock=lambda: datetime(2026, 11, 11, 21, 30, tzinfo=MADRID),
+                 check_config=lambda: settings.load(tmp_path) == saved)
+    with run.lock():
+        run.ask("r1", "observer", "primera")
+        assert len(calls) == 1
+        (tmp_path / "PAUSED").write_text("2026-11-29", encoding="utf-8")
+        with pytest.raises(Stopped, match="paused"):
+            run.ask("r1", "observer", "segunda")
+        (tmp_path / "PAUSED").unlink()
+        settings.save_overrides(tmp_path, {"live_authorized": False})
+        with pytest.raises(Stopped, match="settings changed"):
+            run.ask("r1", "observer", "tercera")
+    assert len(calls) == 1 and not (tmp_path / "run.lock").exists()
+    assert [e["reason"] for e in Diary(tmp_path).entries("run_stopped")] == ["paused", "settings changed"]
+    assert check(Diary(tmp_path)) == []
+
+
+def test_a_tick_stopped_mid_run_says_so_releases_the_lock_and_leaves_the_review_to_do(tmp_path):
+    cfg = conf(live_authorized=True)
+    settings.save_overrides(tmp_path, cfg)
+    saved = settings.load(tmp_path)
+
+    class Revoking(Fake):
+        def complete(self, system, prompt, max_output):  # the person revokes while the first call is in flight
+            settings.save_overrides(tmp_path, {"live_authorized": False})
+            return super().complete(system, prompt, max_output)
+
+    run = Engine(tmp_path, saved, FakeInfinito(), lambda role, chosen: Revoking(role), live=True,
+                 clock=lambda: datetime(2026, 11, 11, 21, 30, tzinfo=MADRID),
+                 check_config=lambda: settings.load(tmp_path) == saved)
+    assert run.tick() == "stopped before a model call: settings changed"
+    assert not (tmp_path / "run.lock").exists() and run.diary.last("review_end") is None
+    assert len(list(run.diary.entries("call"))) == 1  # the call in flight finished; nothing after it
+
+
+def test_runner_refreshes_ledger_after_lock(tmp_path):
+    day = date(2026, 11, 29)
+    cfg = conf()
+    run = engine(tmp_path, config=cfg)
+    Ledger(tmp_path, cfg).charge(day, 0.25)
+    with run.lock():
+        assert run.ledger.spent(day) == pytest.approx(0.25)

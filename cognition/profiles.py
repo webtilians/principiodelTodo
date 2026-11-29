@@ -4,6 +4,8 @@ A route explicitly identifies an endpoint, model, environment variable and price
 No keys or memory contents belong in a profile. An absent profile retains the legacy
 engine behavior. Cloud here means remote inference from this runner, not a hosted runner.
 """
+import hashlib
+import json
 import math
 import re
 from urllib.parse import urlsplit
@@ -152,3 +154,26 @@ def example():
     return {"mode": "local", "payment": "free", "monthly_limit_eur": 0,
             "frequency": "daily", "fallback": False,
             "routes": {role: [dict(route)] for role in ROLES}}
+
+
+def authorization_fingerprint(conf):
+    """Bind consent to the exact policy and cost assumptions, not a reusable boolean."""
+    profile = conf.get("execution_profile")
+    if profile is None:
+        return None
+    validate(profile)
+    covered = {key: conf.get(key) for key in (
+        "execution_profile", "budget_eur", "budget_eur_after", "usd_to_eur",
+        "chars_per_token", "server")}
+    encoded = json.dumps(covered, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def authorized(conf):
+    if not conf.get("live_authorized"):
+        return False
+    try:
+        expected = authorization_fingerprint(conf)
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return False
+    return conf.get("profile_authorization") == expected

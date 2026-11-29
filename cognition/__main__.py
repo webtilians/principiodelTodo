@@ -24,12 +24,12 @@
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import config as settings
 from . import profiles
-from .cycle import Busy, Engine
+from .cycle import REVOKED, Busy, ConfigChanged, Engine, Stopped
 from .diary import Diary, check, proposals
 from .infinito import Infinito, InfinitoError
 from .ledger import Ledger
@@ -38,9 +38,15 @@ from .providers import make
 ROLES = ("observer", "investigator", "supervisor", "baseline")
 
 
-def _engine(folder: Path, conf: dict) -> Engine:
-    live = bool(conf.get("live_authorized"))
-    return Engine(folder, conf, Infinito(folder / "session.json"), lambda role, chosen: make(chosen), live=live)
+def _engine(folder: Path, conf: dict, *, guard: bool = True) -> Engine:
+    def unchanged():
+        try:
+            return settings.load(folder) == conf
+        except (OSError, ValueError, TypeError):
+            return False
+
+    return Engine(folder, conf, Infinito(folder / "session.json"), lambda role, chosen: make(chosen),
+                  live=profiles.authorized(conf), check_config=unchanged if guard else None)
 
 
 def _say(text: str) -> None:
@@ -116,8 +122,9 @@ def main(argv=None) -> int:
                 new = profiles.validate(json.loads(Path(args.file).read_text(encoding="utf-8-sig"))) if args.action == "apply" and args.file else None
                 if args.action == "apply" and new is None:
                     raise ValueError("profile apply requires a JSON file")
-                with _engine(folder, {**conf, "execution_profile": None}).lock():
-                    settings.save_overrides(folder, {"execution_profile": new, "live_authorized": False})
+                with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
+                    settings.save_overrides(folder, {"execution_profile": new, "live_authorized": False,
+                                                     "profile_authorization": None})
                     diary.append("execution_profile_changed", mode=new["mode"] if new else "legacy",
                                  payment=new["payment"] if new else None, authorized=False)
                 _say("Perfil guardado. Autorización revocada; revisa la configuración y ejecuta authorize expresamente.")
@@ -145,29 +152,42 @@ def main(argv=None) -> int:
              f"esfuerzo {chosen_now.get('reasoning_effort') or 'el del modelo'}, "
              f"hasta {chosen_now['max_output']} tokens de salida.")
     elif args.command == "authorize":
-        if conf.get("execution_profile") is not None:
-            try:
-                profiles.validate(conf["execution_profile"])
-            except (ValueError, TypeError) as error:
-                _say(f"Perfil inválido: {error}")
-                return 2
-            missing = []
-        else:
-            missing = [r for r in ROLES if not conf["roles"][r].get("model")
-                       or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
-        if missing:
-            _say("Falta elegir modelo y precio para: " + ", ".join(missing) + " (python -m cognition models ...).")
+        try:
+            with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
+                conf = settings.load(folder)
+                fingerprint = profiles.authorization_fingerprint(conf)
+                if conf.get("execution_profile") is None:
+                    missing = [r for r in ROLES if not conf["roles"][r].get("model")
+                               or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
+                    if missing:
+                        _say("Falta elegir modelo y precio para: " + ", ".join(missing))
+                        return 2
+                settings.save_overrides(folder, {"live_authorized": True, "profile_authorization": fingerprint})
+                diary.append("spend_authorization", granted=True, budget_eur=conf["budget_eur"],
+                             budget_eur_after=conf["budget_eur_after"], profile_fingerprint=fingerprint)
+        except Busy:
+            _say("No se cambió la autorización: hay otra ejecución en marcha; vuelve a intentarlo cuando termine.")
             return 2
-        settings.save_override(folder, "live_authorized", True)
-        diary.append("spend_authorization", granted=True, budget_eur=conf["budget_eur"],
-                     budget_eur_after=conf["budget_eur_after"])
-        _say("Autorizado: se aplicarán los límites estimados diarios y mensuales del perfil." if conf.get("execution_profile") is not None else
-             "Autorizado: gastará como mucho el tope de cada día "
-             f"({', '.join(str(b) for b in conf['budget_eur'])} € los siete primeros, luego {conf['budget_eur_after']} €).")
+        except (OSError, ValueError, TypeError) as error:
+            _say(f"No se cambió la autorización: {str(error) or type(error).__name__}")
+            return 2
+        _say("Autorizado: se aplicarán los límites estimados de gasto.")
     elif args.command == "deauthorize":
-        settings.save_override(folder, "live_authorized", False)
-        diary.append("spend_authorization", granted=False)
-        _say("Desautorizado: desde ahora, solo pruebas sin gasto.")
+        # Revoking never waits for a run: it is saved at once, and a run going on stops before its next call.
+        try:
+            settings.save_overrides(folder, {"live_authorized": False, "profile_authorization": None})
+        except OSError as error:
+            _say(f"No se pudo guardar la desautorización: {str(error) or type(error).__name__}")
+            return 2
+        try:
+            with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
+                diary.append("spend_authorization", granted=False)
+            _say("Desautorizado: desde ahora, solo pruebas sin gasto.")
+        except Busy:
+            (folder / REVOKED).write_text(datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                          encoding="utf-8")
+            _say("Desautorizado. Hay una ejecución en marcha: se detendrá antes de su próxima llamada a un modelo, "
+                 "y la siguiente ejecución lo anotará en el diario.")
     elif args.command in ("tick", "review"):
         engine = _engine(folder, conf)
         if args.command == "tick":
@@ -185,6 +205,12 @@ def main(argv=None) -> int:
                     if engine.live:
                         engine.sync()
                     _say(engine.review())
+            except Stopped as stop:
+                _say(f"Parado antes de llamar a un modelo: {stop}.")
+                return 1
+            except ConfigChanged:
+                _say("La configuración cambió; vuelve a ejecutar el comando.")
+                return 1
             except Busy:
                 _say("Ya hay una ejecución en marcha.")
                 return 1
@@ -214,7 +240,7 @@ def main(argv=None) -> int:
         signed = Infinito(folder / "session.json").session()
         _say("\n".join([
             f"Conectado a INFINITO: {'sí, ' + signed['server'] if signed else 'no (python -m cognition login)'}",
-            f"Modo: {'real, autorizado a gastar' if conf.get('live_authorized') else 'prueba, sin gasto'}"
+            f"Modo: {'real, autorizado a gastar' if profiles.authorized(conf) else 'prueba, sin gasto'}"
             + (" · EN PAUSA" if (folder / 'PAUSED').exists() else ""),
             f"Última revisión: {last['at'] + ' · ' + last['outcome'] if last else 'ninguna'}",
             f"Hoy: {ledger.spent(today):.3f} € de {ledger.cap(today):.2f} €",
