@@ -16,10 +16,10 @@ from .worker_orchestrator import Orchestrator, Refused, SCHEMA, _token
 
 FILE = "workers.sealed"
 MAGIC = b"WKR1"
-MAX_BYTES = 8 * 1024 * 1024
+MAX_BYTES = 16 * 1024 * 1024
 MAX_WORKERS = 128
-MAX_JOBS = 3000
-MAX_HISTORY = 30000
+MAX_JOBS = 1000
+MAX_HISTORY = 10000
 TABLES = {
     "workers": ("account", "id", "capabilities", "projects", "enabled", "last_seen"),
     "jobs": ("account", "id", "request_key", "spec", "state", "created", "changed", "worker",
@@ -89,8 +89,9 @@ class SealedOrchestrator(Orchestrator):
             if any(row[columns.index("account")] != self.account for row in rows):
                 raise Refused("account boundary")
             data[table] = rows
-        # Fail closed rather than erase old idempotency keys/history. Reserve room
-        # at enrol/propose so cancellation and reconciliation can still be written.
+        # Fail closed rather than erase old idempotency keys/history. At most
+        # 1000 jobs with bounded specs and a finite transition graph leave ample
+        # room for terminal transitions within the history and byte limits.
         if (len(data["workers"]) > MAX_WORKERS or len(data["jobs"]) > MAX_JOBS
                 or len(data["history"]) > MAX_HISTORY):
             raise Refused("worker repository capacity")
