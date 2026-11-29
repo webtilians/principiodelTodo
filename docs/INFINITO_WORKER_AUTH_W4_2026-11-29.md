@@ -58,13 +58,14 @@ Fixes in `remote_workers_store.py` (the tests fail without them):
 1. A crashed writer left its temporary `.workers-*` file (sealed, up to 16 MiB) in the account folder for good. Each transaction now removes such files under the lock, where no live writer can be between `mkstemp` and the rename.
 2. On Windows the open lock file cannot be deleted, so `rmtree` left the account folder behind. A claim in progress then wrote `workers.sealed` back into the folder of a deleted account and answered 200. Now `_save` checks, under the lock, that the snapshot on disk is the one the transaction read (inode, size, mtime) and that the lock file still exists. If not, it writes nothing and the request gets 503. On Linux `rmtree` removes the folder, so that write should already have failed; not checked without the fix. The new check also covers a first write there.
 
-Measured times in seconds, from single runs (not a benchmark). Every operation restores and re-encrypts the whole snapshot, so the cost grows with its size:
+Measured times in seconds, from single runs (not a benchmark; the test prints them as `P4 timings` in every run). Every operation restores and re-encrypts the whole snapshot, so the cost grows with its size:
 
 | Where | Snapshot | overview | idle claim | refused propose at 1000 jobs | one write |
 | --- | --- | --- | --- | --- | --- |
 | Windows 11, local | 3.9 MiB (row limits) | 0.11 | 0.23 | 0.14 | — |
 | Windows 11, local | 15.9 MiB (byte limit) | 0.41 | — | — | 0.55 |
-| Linux, `server` CI job | printed by the test as `P4 timings (posix)` in the job log | | | | |
+| Linux, `server` CI job (GitHub ubuntu-latest, run 46320015991) | 3.9 MiB (row limits) | 0.07 | 0.12 | 0.14 | — |
+| Linux, `server` CI job (same run) | 15.9 MiB (byte limit) | 0.12 | — | — | 0.29 |
 
 Still open, for the independent review (P5):
 
