@@ -364,4 +364,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Keep exception and adapter classes identical when executed with -m.
+    from .worker_client import main as package_main
+    raise SystemExit(package_main())
