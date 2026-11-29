@@ -113,13 +113,13 @@ class AdaptiveGate:
         self.counts = defaultdict(lambda: [0, 0])
 
     def score(self, candidate: Candidate) -> float:
-        positive, total = self.counts[candidate.category]
+        positive, total = self.counts.get(candidate.category, (0, 0))
         return (positive + 1) / (total + 2)
 
     def keep(self, candidate: Candidate) -> bool:
         if candidate.explicit_save or candidate.category in PROTECTED:
             return True
-        _, total = self.counts[candidate.category]
+        _, total = self.counts.get(candidate.category, (0, 0))
         return total < MIN_SUPPORT or self.score(candidate) >= THRESHOLD
 
     def observe(self, candidate: Candidate, useful: bool) -> None:
@@ -196,7 +196,8 @@ def evaluate(corpus: Corpus, seed: int) -> dict:
         kept_censored.update(selected_censored)
         trace.append({"episode": episode, "matured": len(matured), "eligible": len(batch),
                       "shadow_kept": sorted(selected), "censored_kept": sorted(selected_censored),
-                      "shadow_support": {k: v[1] for k, v in sorted(shadow.counts.items())}})
+                      "shadow_support": {k: v[1] for k, v in sorted(shadow.counts.items())},
+                      "censored_support": {k: v[1] for k, v in sorted(censored.counts.items())}})
     arms = {"permissive": eligible, "adaptive_shadow": kept_shadow,
             "adaptive_retained_only": kept_censored, "random_matched": matched}
     reports = {name: metrics(corpus, kept, eligible) for name, kept in arms.items()}
