@@ -949,3 +949,153 @@ def test_completed_review_checkpoints_inventory_start_not_inference_end(tmp_path
     # A long first line must not be mistaken for a completely read memory just because its ID fits.
     line = f"[{A}] " + "x" * 500
     assert _read([A], _cut_lines(line, 100)) == 0
+
+
+# Opt-in user profiles: real policy checks, no provider network calls.
+
+def _remote_route(**overrides):
+    return {"provider": "openai", "model": "remote-model", "base_url": "https://example.test/v1",
+            "key_name": "TEST_API_KEY", "price_in": 0, "price_out": 0, "free_only": True,
+            "max_input_chars": 110000, "max_output": 12000, **overrides}
+
+
+def test_profile_blocks_unapproved_cloud_and_paid_free_routes():
+    from cognition import profiles
+
+    profile = profiles.example()
+    profile["routes"]["observer"].append(_remote_route())
+    with pytest.raises(ValueError, match="execution mode"):
+        profiles.validate(profile)
+    profile["mode"] = "hybrid"
+    profile["routes"]["observer"][1]["price_out"] = 1
+    with pytest.raises(ValueError, match="zero price"):
+        profiles.validate(profile)
+    profile["routes"]["observer"][1]["price_out"] = 0
+    profile["routes"]["observer"][1]["free_only"] = False
+    with pytest.raises(ValueError, match="free_only"):
+        profiles.validate(profile)
+    profile["routes"]["observer"][1]["free_only"] = True
+    assert profiles.validate(profile) == profile
+    profile["payment"] = "managed"
+    with pytest.raises(ValueError, match="not available"):
+        profiles.validate(profile)
+
+
+def test_profile_local_endpoint_cannot_use_remote_http_or_embed_credentials():
+    from cognition import profiles
+
+    for url in ("http://example.test/v1", "http://localhost.evil.test/v1",
+                "http://name:secret@127.0.0.1:11434/v1", "http://127.0.0.1/v1?key=x"):
+        profile = profiles.example()
+        profile["routes"]["observer"][0]["base_url"] = url
+        with pytest.raises(ValueError):
+            profiles.validate(profile)
+    profile = profiles.example()
+    profile["routes"]["observer"][0]["api_key"] = "never store a key here"
+    with pytest.raises(ValueError):
+        profiles.validate(profile)
+
+
+def test_profile_common_context_and_explicit_fallback_after_quota(tmp_path):
+    from cognition import profiles
+
+    profile = profiles.example()
+    profile["mode"], profile["fallback"] = "hybrid", True
+    profile["routes"]["supervisor"].insert(0, _remote_route(max_input_chars=90000, max_output=8000))
+    attempted = []
+    infinito = FakeInfinito()
+
+    def choose(role, route):
+        attempted.append((role, route["model"], route["max_output"]))
+        if route["model"] == "remote-model":
+            return Refused()
+        return Fake(role)
+
+    run = Engine(tmp_path, conf(execution_profile=profile), infinito, choose, live=True,
+                 clock=lambda: datetime(2026, 11, 29, 4, 0, tzinfo=MADRID))
+    assert run.config["roles"]["supervisor"]["max_input_chars"] == 90000
+    run.review()
+    assert [entry for entry in attempted if entry[0] == "supervisor"] == [
+        ("supervisor", "remote-model", 8000), ("supervisor", "qwen3.8-motor", 8000)]
+    assert run.diary.last("review_end")["judged"] is True
+    assert run.diary.last("call", role="supervisor")["route_index"] == 1
+    assert infinito.added[0]["model"] == "qwen3.8-motor"
+    assert run.ledger.spent(date(2026, 11, 29)) == 0
+
+
+def test_profile_never_retries_ambiguous_billed_response_or_disabled_fallback(tmp_path):
+    from cognition import profiles
+
+    for index, (fallback, error) in enumerate(((True, "transport_error"), (False, "http_429"))):
+        profile = profiles.example()
+        profile["mode"], profile["fallback"] = "hybrid", fallback
+        profile["routes"]["supervisor"].insert(0, _remote_route())
+        tried = []
+
+        def choose(role, route):
+            tried.append(route["model"])
+            raise ProviderError(error)
+
+        run = Engine(tmp_path / str(index), conf(execution_profile=profile), FakeInfinito(), choose,
+                     live=True, clock=lambda: datetime(2026, 11, 29, 4, 0, tzinfo=MADRID))
+        assert run.ask("r", "supervisor", "test") is None
+        assert tried == ["remote-model"]
+
+
+def test_profile_monthly_budget_is_cumulative_and_resets_next_month(tmp_path):
+    from cognition import profiles
+
+    profile = profiles.example()
+    profile.update(mode="cloud", payment="byok", monthly_limit_eur=0.5)
+    profile["routes"] = {role: [_remote_route(price_in=10, price_out=10, free_only=False)]
+                         for role in profiles.ROLES}
+    cfg = conf(execution_profile=profile)
+    ledger = Ledger(tmp_path, cfg)
+    ledger.charge(date(2026, 11, 28), 0.49)
+    assert ledger.remaining(date(2026, 11, 29)) == pytest.approx(0.01)
+    assert ledger.remaining(date(2026, 12, 1)) == pytest.approx(0.5)
+    tried = []
+    run = Engine(tmp_path, cfg, FakeInfinito(), lambda *args: tried.append(args),
+                 live=True, clock=lambda: datetime(2026, 11, 29, 4, 0, tzinfo=MADRID))
+    assert run.ask("r", "supervisor", "test") is None
+    assert tried == [] and run.diary.last("budget_skip") is not None
+
+
+def test_local_profile_uses_no_default_cloud_key():
+    from cognition import profiles
+
+    route = profiles.example()["routes"]["observer"][0]
+    model = make(route, {"OPENAI_API_KEY": "cloud-secret"})
+    assert model.key == "local"
+
+
+def test_daily_profile_does_not_watch_between_reviews(tmp_path):
+    from cognition import profiles
+
+    now = {"t": datetime(2026, 11, 29, 4, 0, tzinfo=MADRID)}
+    infinito = FakeInfinito(new=())
+    run = engine(tmp_path, infinito=infinito, clock=lambda: now["t"],
+                 config=conf(execution_profile=profiles.example()))
+    run.tick()
+    now["t"] += timedelta(hours=1)
+    assert run.tick() == "nothing due: daily review profile"
+
+
+def test_profile_settings_change_revokes_authorization_and_preserves_legacy(tmp_path, monkeypatch):
+    from cognition import profiles
+    from cognition.__main__ import main
+
+    monkeypatch.setenv("INFINITO_COGNITION_HOME", str(tmp_path))
+    settings.save_overrides(tmp_path, {"live_authorized": True, "roles": {"observer": {"model": "legacy"}}})
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(profiles.example()), encoding="utf-8")
+    assert main(["profile", "apply", str(file)]) == 0
+    saved = settings.load(tmp_path)
+    assert saved["execution_profile"]["mode"] == "local"
+    assert saved["live_authorized"] is False
+    assert saved["roles"]["observer"]["model"] == "legacy"
+    assert main(["authorize"]) == 0
+    assert settings.load(tmp_path)["live_authorized"] is True
+    assert main(["profile", "clear"]) == 0
+    assert settings.load(tmp_path)["execution_profile"] is None
+    assert settings.load(tmp_path)["live_authorized"] is False
