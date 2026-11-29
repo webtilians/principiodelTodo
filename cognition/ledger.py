@@ -6,6 +6,7 @@ call, the real usage is charged. A model with no known price is never called liv
 The provider's own account limit is the last line of defence and stays the person's to set.
 """
 import json
+import math
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -18,7 +19,10 @@ class UnknownPrice(Exception):
 def prices_of(config: dict, model: str):
     try:
         price_in, price_out = config["prices_usd_per_million"][model]
-        return float(price_in), float(price_out)
+        prices = float(price_in), float(price_out)
+        if any(not math.isfinite(p) or p < 0 for p in prices):
+            raise ValueError("invalid price")
+        return prices
     except (KeyError, TypeError, ValueError):
         raise UnknownPrice(model) from None
 
@@ -61,8 +65,17 @@ class Ledger:
     def spent(self, day: date) -> float:
         return float(self.data["days"].get(day.isoformat(), {}).get("spent_eur", 0.0))
 
+    def monthly_spent(self, day: date) -> float:
+        month = day.isoformat()[:7]
+        return round(sum(float(entry.get("spent_eur", 0)) for key, entry in self.data["days"].items()
+                         if key[:7] == month), 6)
+
     def remaining(self, day: date) -> float:
-        return max(0.0, self.cap(day) - self.spent(day))
+        remaining = self.cap(day) - self.spent(day)
+        profile = self.config.get("execution_profile")
+        if profile is not None:
+            remaining = min(remaining, float(profile["monthly_limit_eur"]) - self.monthly_spent(day))
+        return max(0.0, remaining)
 
     def charge(self, day: date, eur: float, *, overrun: Optional[float] = None) -> None:
         if not self.data.get("start"):
