@@ -14,6 +14,7 @@ import time
 from .remote_accounts import _seal, _unseal
 from .worker_orchestrator import Orchestrator, Refused, SCHEMA, _token
 from . import worker_policies as policies
+from . import worker_learning as learning
 
 FILE = "workers.sealed"
 MAGIC = b"WKR1"
@@ -22,6 +23,7 @@ MAX_WORKERS = 128
 MAX_JOBS = 1000
 MAX_HISTORY = 10000
 TABLES = {
+    "feedback": learning.FIELDS,
     "policies": policies.FIELDS,
     "workers": ("account", "id", "capabilities", "projects", "enabled", "last_seen"),
     "jobs": ("account", "id", "request_key", "spec", "state", "created", "changed", "worker",
@@ -74,7 +76,8 @@ class SealedOrchestrator(Orchestrator):
         if plain is None:
             raise ValueError("worker snapshot authentication failed")
         data = json.loads(plain)
-        if not isinstance(data, dict) or set(data) not in (set(TABLES), set(TABLES) - {"policies"}):
+        if (not isinstance(data, dict) or set(data) not in (
+                set(TABLES), set(TABLES) - {"feedback"}, set(TABLES) - {"feedback", "policies"})):
             raise ValueError("invalid worker snapshot")
         for table, columns in TABLES.items():
             rows = data.get(table, [])
@@ -153,5 +156,6 @@ class SealedOrchestrator(Orchestrator):
             jobs = [self._public(dict(row)) for row in db.execute(
                 "SELECT * FROM jobs WHERE account=? ORDER BY created DESC,id", (self.account,))]
             return {"workers": workers, "jobs": jobs,
+                    "feedback": [dict(row) for row in db.execute("SELECT * FROM feedback WHERE account=? ORDER BY at,job", (self.account,))],
                     "policies": [policies.public(row) for row in db.execute(
                         "SELECT * FROM policies WHERE account=? ORDER BY created,id", (self.account,))]}

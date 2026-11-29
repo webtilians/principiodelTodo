@@ -65,6 +65,12 @@ def owner_action(accounts, grants, identity, data):
         return {"worker": worker, "token": token, "expires_in": TOKEN_SECONDS}
     if action == "propose":
         return {"job": propose(repository, account, args)}
+    if action == "feedback":
+        _fields(args, ("job", "reason"), ("model", "cost_cents"))
+        return {"feedback": repository.record_feedback(account, **args)}
+    if action == "recommend":
+        _fields(args, ("project", "capability"))
+        return repository.recommend(account, args["project"], args["capability"])
     if action == "create_policy":
         _fields(args, ("policy", "spec"))
         return {"policy": repository.create_policy(account, args["policy"], args["spec"])}
@@ -232,16 +238,18 @@ def routes(accounts, grants):
                 return answer({"error": "invalid_session"}, 401)
             if data is not None and not hmac.compare_digest(expected.encode(), csrf.encode()):
                 return answer({"error": "invalid_csrf"}, 403)
-            enrollment = None
+            enrollment = recommendation = None
             try:
                 if data is not None:
                     result = owner_action(accounts, grants, identity, data)
                     if data["action"] == "enroll":
                         enrollment = result
+                    elif data["action"] == "recommend":
+                        recommendation = result
                     else:
                         return RedirectResponse(portal.PATH, status_code=303, headers=page_headers)
                 overview = store(accounts, identity).overview()
-                return HTMLResponse(portal.page(overview, expected, enrollment=enrollment), headers=page_headers)
+                return HTMLResponse(portal.page(overview, expected, enrollment=enrollment, recommendation=recommendation), headers=page_headers)
             except (Refused, TypeError, KeyError):
                 return HTMLResponse("Acción rechazada. Vuelve a /memory/workers.", status_code=409,
                                     headers=page_headers)

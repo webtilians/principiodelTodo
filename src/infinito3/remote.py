@@ -811,6 +811,30 @@ def build_app(people: People, issuer: Optional[str] = None):
                     return "Not delegated: policy limit, interval, expiry or unfinished work."
                 return f"Authorized static review job {job}. Completion still requires independent verification."
 
+        if remote_workers.enabled(issuer):
+            @server.tool(description="Read advisory performance summaries for one project and capability from "
+                                     "independently verified worker outcomes. No automatic assignment or permission changes. "
+                                     "Requires memory read and task proposal permission. Costs and model identities are "
+                                     "optional owner-attested values, not provider billing evidence.",
+                         annotations=ToolAnnotations(title="Recommend a worker", readOnlyHint=True,
+                                                     destructiveHint=False, idempotentHint=True, openWorldHint=False),
+                         meta=signed_in)
+            def worker_recommend(project: str, capability: str, ctx: Context) -> str:
+                state = ctx.request_context.request.scope["state"]
+                if state["infinito_memories"] != "accounts" or not state.get("infinito_client"):
+                    return "Not available: an authenticated app is required."
+                for permission in ("recall", "task_propose"):
+                    refusal = refused(ctx, permission)
+                    if refusal:
+                        return refusal
+                account = state["infinito_person"]
+                try:
+                    repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
+                    result = repository.recommend(account, project, capability)
+                    return json.dumps(result, ensure_ascii=False)
+                except (ValueError, OSError, TypeError):
+                    return "Not available: invalid scope or unavailable repository."
+
         if teams is not None:
             remote_teams.add_tools(server, teams, issuer, Context, ToolAnnotations, signed_in)
 

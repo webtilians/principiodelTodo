@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import worker_policies as policies
+from . import worker_learning as learning
 
 # Structured capabilities, NOT shell commands. A future adapter maps these to a
 # reviewed operation inside an explicitly allowed project/worktree.
@@ -73,7 +74,7 @@ CREATE TABLE IF NOT EXISTS history (
     job TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL,
     actor TEXT NOT NULL, reason TEXT NOT NULL
 );
-""" + policies.SCHEMA
+""" + policies.SCHEMA + learning.SCHEMA
 
 
 class Orchestrator:
@@ -399,3 +400,13 @@ class Orchestrator:
             policies.sweep(self, db, account, self._now())
             return [policies.public(row) for row in db.execute(
                 "SELECT * FROM policies WHERE account=? ORDER BY created,id", (account,))]
+
+    def record_feedback(self, account, job, *, model=None, cost_cents=None, reason="none"):
+        account, job = _token(account), _token(job)
+        with self._tx() as db:
+            return learning.feedback(self, db, account, job, model, cost_cents, reason, self._now())
+
+    def recommend(self, account, project, capability):
+        account, project, capability = map(_token, (account, project, capability))
+        with self._tx() as db:
+            return learning.recommend(db, account, project, capability, self._now())

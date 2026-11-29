@@ -332,3 +332,38 @@ def test_w6_owner_policy_sealed_and_no_worker_can_authorize(world):
     assert worker(world, cred, "heartbeat", job=job["id"], fence=job["fence"])[0] == 409
     assert owner(world)[1]["jobs"][0]["state"] == "uncertain"
     assert owner(world, who="bob")[1]["policies"] == []
+
+
+def test_w7_learning_owner_only_feedback_and_sealed_recommendation(world):
+    from urllib.parse import urlencode
+    from src.infinito3.remote_workers_page import PATH
+    app, accounts, _, owners = world
+    credential = enroll(world)
+    identifier = propose(world)
+    assert owner(world, "approve", job=identifier)[0] == 200
+    code, claim = worker(world, credential, "claim", job_id=identifier)
+    assert code == 200
+    assert worker(world, credential, "report", job=identifier, fence=claim["job"]["fence"],
+                  outcome="completed", artifact="sha256:abc")[0] == 200
+    assert owner(world, "feedback", job=identifier, reason="none", model="claude")[0] == 409
+    assert owner(world, "verify", job=identifier, accepted=True)[0] == 200
+    data = {"job":identifier, "reason":"none", "model":"claude", "cost_cents":12}
+    assert worker(world, credential, "feedback", **data)[0] == 409
+    assert worker(world, credential, "recommend", project="app", capability="code.prepare")[0] == 409
+    assert owner(world, "feedback", who="bob", **data)[0] == 409
+    raw = urlencode({"action":"feedback", "csrf":"csrf-alice", **data}).encode()
+    assert call(app, PATH, cookie=owners["alice"][0], raw=raw,
+                content_type="application/x-www-form-urlencoded")[0] == 303
+    report = owner(world, "recommend", project="app", capability="code.prepare")[1]
+    assert report["recommendation"] is None
+    assert report["candidates"][0]["verified"] == 1
+    assert report["model_observations"][0]["mean_attested_cost_cents"] == 12
+    other = owner(world, "recommend", who="bob", project="app", capability="code.prepare")[1]
+    assert other["model_observations"] == [] and other["candidates"] == []
+    raw = urlencode({"action":"recommend", "csrf":"csrf-alice", "project":"app",
+                     "capability":"code.prepare"}).encode()
+    code, page = call(app, PATH, cookie=owners["alice"][0], raw=raw,
+                      content_type="application/x-www-form-urlencoded")
+    assert code == 200 and "mean_attested_cost_cents" in page
+    blob = (accounts.memory_folder("alice") / "workers.sealed").read_bytes()
+    assert b"claude" not in blob and b"cost_cents" not in blob
