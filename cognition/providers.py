@@ -12,6 +12,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -68,7 +69,11 @@ def post_json(url: str, headers: dict, body: dict, timeout: float = TIMEOUT) -> 
     request = urllib.request.Request(url, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json", **headers})
     try:
-        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as response:
+        # Loopback inference must not pass through an environment HTTP proxy.
+        handlers = [_NoRedirect]
+        if urlsplit(url).hostname in {"localhost", "127.0.0.1", "::1"}:
+            handlers.append(urllib.request.ProxyHandler({}))
+        with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as response:
             raw = response.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as error:
         raise ProviderError(f"http_{error.code}", _error_code(error)) from None
@@ -115,7 +120,12 @@ class OpenAICompatible:
                  key_name: str = "OPENAI_API_KEY", effort: Optional[str] = None, timeout: Optional[float] = None):
         self.model, self.post, self.base_url, self.effort = model, post, base_url.rstrip("/"), effort
         self.timeout = timeout  # seconds for the whole answer; a model on this computer can need far more than TIMEOUT
-        self.key = (env or os.environ).get(key_name, "")
+        local = urlsplit(self.base_url).scheme == "http" and urlsplit(self.base_url).hostname in {"localhost", "127.0.0.1", "::1"}
+        # Ollama/llama.cpp need no cloud key. Never send the default cloud credential to a local endpoint.
+        self.key = ("local" if local and key_name == "OPENAI_API_KEY" else
+                    (env if env is not None else os.environ).get(key_name, ""))
+        if local and not self.key:
+            self.key = "local"
         if not self.key:
             raise ProviderError("missing_api_key")
 
