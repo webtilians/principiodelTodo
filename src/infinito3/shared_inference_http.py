@@ -66,14 +66,21 @@ def app_for(broker):
     async def usage(request):
         try:
             account = broker.config.authenticate(request.headers.get("authorization"))
-            if broker.ledger is None:
-                return error(503, "usage_unavailable")
+        except Refused as exc:
+            return error(exc.status, exc.code)
+        if broker.ledger is None:
+            return error(503, "usage_unavailable")
+        if not ingress.acquire(blocking=False):
+            return error(429, "capacity_before_dispatch")
+        try:
             report = await anyio.to_thread.run_sync(broker.ledger.usage, account)
             return answer(report)
         except Refused as exc:
             return error(exc.status, exc.code)
         except (OSError, sqlite3.Error, ValueError, KeyError):
             return error(503, "usage_unavailable")
+        finally:
+            ingress.release()
 
     return Starlette(routes=[Route("/v1/chat/completions", complete, methods=["POST"]),
                              Route("/v1/infinito/usage", usage, methods=["GET"])])
