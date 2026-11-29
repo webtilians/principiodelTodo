@@ -757,6 +757,35 @@ def build_app(people: People, issuer: Optional[str] = None):
                 return f"Task {task['id']} is back with the user, with your reason, at {page_of_tasks}."
             return on_queue(ctx, "task_return", act)
 
+        from . import remote_workers
+        if remote_workers.enabled(issuer):
+            @server.tool(description="Propose a structured job for an INFINITO worker. The owner must approve the exact "
+                                     "job in their portal; a proposal never executes anything. Use a stable request_key "
+                                     "for retries; capability and project are identifiers, not commands or paths.",
+                         annotations=ToolAnnotations(title="Propose worker job", readOnlyHint=False,
+                                                     destructiveHint=False, idempotentHint=True, openWorldHint=False),
+                         meta=signed_in)
+            def worker_propose(request_key: str, capability: str, project: str, ctx: Context,
+                               trigger: str = "direct", priority: int = 5, not_before: Optional[int] = None,
+                               dependencies: Optional[List[str]] = None, task_id: Optional[str] = None,
+                               prepare_digest: Optional[str] = None) -> str:
+                state = ctx.request_context.request.scope["state"]
+                if state["infinito_memories"] != "accounts":
+                    return remote_tasks.NEEDS_ACCOUNT
+                refusal = refused(ctx, "task_propose")
+                if refusal:
+                    return refusal
+                account = state["infinito_person"]
+                try:
+                    repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
+                    job = repository.propose(account, request_key, capability, project, trigger=trigger,
+                                             priority=priority, not_before=not_before,
+                                             dependencies=dependencies or (), task_id=task_id, prepare_digest=prepare_digest)
+                except (ValueError, OSError, TypeError):
+                    return "Not proposed: invalid job, conflicting request key or unavailable worker repository."
+                return (f"Worker job {job} recorded. It requires owner approval before execution. "
+                        f"Manage jobs at {issuer}/memory/workers.")
+
         if teams is not None:
             remote_teams.add_tools(server, teams, issuer, Context, ToolAnnotations, signed_in)
 

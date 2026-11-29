@@ -1,0 +1,249 @@
+"""W4: separate, least-privilege owner and worker API, disabled by default.
+
+Owner uses the existing password-authenticated portal session and CSRF token.
+A worker uses a dedicated expiring grant, never an OAuth memory access token.
+Neither account nor worker identity is accepted from a worker's JSON.
+"""
+import hashlib
+import hmac
+import json
+import os
+import time
+import uuid
+
+from .remote_workers_store import SealedOrchestrator
+from .worker_orchestrator import Refused
+
+OWNER_PATH = "/memory/workers/v1"
+WORKER_PATH = "/api/workers/v1"
+GRANT = "worker-v1"
+TOKEN_SECONDS = 30 * 24 * 60 * 60
+MAX_BODY = 8192
+
+
+def enabled(issuer):
+    return bool(issuer and issuer.startswith("https://")
+                and os.environ.get("INFINITO_WORKERS_ENABLED") == "1")
+
+
+def worker_key(memory_key):
+    """The worker's grant wraps only the orchestration key, never the memory key."""
+    return hmac.new(memory_key, b"infinito worker repository v1", hashlib.sha256).digest()
+
+
+def store(accounts, identity, *, worker=False):
+    key = identity["key"] if worker else worker_key(identity["key"])
+    return SealedOrchestrator(accounts.memory_folder(identity["account"]), key, identity["account"])
+
+
+def _fields(data, required=(), optional=()):
+    if (not isinstance(data, dict) or set(required) - set(data)
+            or set(data) - set(required) - set(optional)):
+        raise Refused("invalid fields")
+    return data
+
+
+def propose(repository, account, data):
+    _fields(data, ("request_key", "capability", "project"),
+            ("trigger", "priority", "not_before", "dependencies", "task_id", "prepare_digest"))
+    return repository.propose(account, **data)
+
+
+def owner_action(accounts, grants, identity, data):
+    repository = store(accounts, identity)
+    account = identity["account"]
+    action = data.get("action")
+    args = {k: v for k, v in data.items() if k != "action"}
+    if action == "enroll":
+        _fields(args, ("capabilities", "projects"))
+        worker = uuid.uuid4().hex
+        repository.register(account, worker, args["capabilities"], args["projects"])
+        # Only returned on enrolment; if the response is lost, revoke that worker
+        # and enrol another. Never issue another credential for the same ID.
+        token = grants.issue(GRANT, client_id=worker, seconds=TOKEN_SECONDS,
+                             account=account, key=worker_key(identity["key"]))
+        return {"worker": worker, "token": token, "expires_in": TOKEN_SECONDS}
+    if action == "propose":
+        return {"job": propose(repository, account, args)}
+    if action == "revoke":
+        _fields(args, ("worker",))
+        repository.revoke(account, args["worker"])
+        # Registry revocation happens first; a crash before grant deletion still
+        # blocks that worker in the state machine.
+        grants.drop_worker(account, args["worker"])
+        return {"revoked": True}
+    if action in ("approve", "cancel"):
+        _fields(args, ("job",))
+        getattr(repository, action)(account, args["job"])
+    elif action in ("verify", "reconcile"):
+        field = "accepted" if action == "verify" else "completed"
+        _fields(args, ("job", field))
+        getattr(repository, action)(account, args["job"], **{field: args[field]})
+    elif action == "history":
+        _fields(args, ("job",))
+        return {"history": repository.history(account, args["job"])}
+    else:
+        raise Refused("unknown owner action")
+    return {"job": repository.get(account, args["job"])}
+
+
+def worker_action(accounts, identity, data):
+    repository = store(accounts, identity, worker=True)
+    account, worker = identity["account"], identity["client_id"]
+    action = data.get("action")
+    args = {k: v for k, v in data.items() if k != "action"}
+    if action == "claim":
+        _fields(args, (), ("lease_seconds", "job_id"))
+        return {"job": repository.claim(account, worker, **args)}
+    if action == "heartbeat":
+        _fields(args, ("job", "fence"), ("lease_seconds",))
+        until = repository.heartbeat(account, worker, **args)
+        return {"lease_until": until, "server_now": time.time()}
+    if action == "report":
+        _fields(args, ("job", "fence", "outcome"), ("artifact",))
+        return {"job": repository.report(account, worker, **args)}
+    raise Refused("unknown worker action")
+
+
+def routes(accounts, grants):
+    import anyio
+    from starlette.requests import ClientDisconnect
+    from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
+    from starlette.routing import Route
+    from .remote_memory import COOKIE, SESSION
+    from . import remote_workers_page as portal
+
+    def answer(body, status=200):
+        return JSONResponse(body, status_code=status, headers={
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+        })
+
+    def valid(kind, token):
+        found = grants.find(kind, token) if token else None
+        if not found or found["key"] is None or not accounts.exists(found["account"]):
+            return None
+        return found
+
+    async def read(request):
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return None, answer({"error": "json_required"}, 415)
+        raw = bytearray()
+        try:
+            async for chunk in request.stream():
+                if len(raw) + len(chunk) > MAX_BODY:
+                    return None, answer({"error": "too_large"}, 413)
+                raw.extend(chunk)
+            data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise ValueError()
+        except (ValueError, UnicodeError, ClientDisconnect, RecursionError):
+            return None, answer({"error": "invalid_json"}, 400)
+        return data, None
+
+    def run(kind, token, data, csrf=None):
+        # Reauthenticate after reading the body, immediately before the repository
+        # operation. Registry revocation and execution transitions share a lock.
+        identity = valid(kind, token)
+        if identity is None:
+            return answer({"error": "invalid_token"}, 401)
+        if kind == SESSION:
+            expected = identity["data"].get("csrf")
+            if not isinstance(expected, str) or not csrf or not hmac.compare_digest(
+                    expected.encode("utf-8"), csrf.encode("utf-8")):
+                return answer({"error": "invalid_csrf"}, 403)
+        try:
+            result = (owner_action(accounts, grants, identity, data) if kind == SESSION
+                      else worker_action(accounts, identity, data))
+            return answer(result)
+        except (Refused, TypeError, KeyError, OverflowError):
+            # Never echo an input, token, internal path or decrypted snapshot.
+            return answer({"error": "refused"}, 409)
+        except (OSError, ValueError):
+            return answer({"error": "repository_unavailable"}, 503)
+
+    async def owner(request):
+        token = request.cookies.get(COOKIE, "")
+        identity = valid(SESSION, token)
+        if not identity:
+            return answer({"error": "owner_sign_in_required"}, 401)
+        if request.method == "GET":
+            def overview():
+                current = valid(SESSION, token)
+                if not current:
+                    return answer({"error": "owner_sign_in_required"}, 401)
+                try:
+                    return answer({**store(accounts, current).overview(), "csrf": current["data"]["csrf"]})
+                except (OSError, ValueError):
+                    return answer({"error": "repository_unavailable"}, 503)
+            return await anyio.to_thread.run_sync(overview)
+        data, error = await read(request)
+        if error is not None:
+            return error
+        return await anyio.to_thread.run_sync(run, SESSION, token, data,
+                                              request.headers.get("x-infinito-csrf"))
+
+    async def worker(request):
+        header = request.headers.get("authorization", "")
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        if not valid(GRANT, token):
+            return answer({"error": "invalid_token"}, 401)
+        data, error = await read(request)
+        if error is not None:
+            return error
+        return await anyio.to_thread.run_sync(run, GRANT, token, data)
+
+    page_headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+                    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+                                               "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}
+
+    async def manage(request):
+        token = request.cookies.get(COOKIE, "")
+        if not valid(SESSION, token):
+            return RedirectResponse("/memory", status_code=303, headers=page_headers)
+        csrf, data = None, None
+        if request.method == "POST":
+            if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/x-www-form-urlencoded":
+                return answer({"error": "form_required"}, 415)
+            raw = bytearray()
+            try:
+                async for chunk in request.stream():
+                    if len(raw) + len(chunk) > MAX_BODY:
+                        return answer({"error": "too_large"}, 413)
+                    raw.extend(chunk)
+                csrf, data = portal.parse(bytes(raw))
+            except (ValueError, KeyError, ClientDisconnect):
+                return answer({"error": "invalid_form"}, 400)
+
+        def act():
+            identity = valid(SESSION, token)
+            if not identity:
+                return RedirectResponse("/memory", status_code=303, headers=page_headers)
+            expected = identity["data"].get("csrf")
+            if not isinstance(expected, str):
+                return answer({"error": "invalid_session"}, 401)
+            if data is not None and not hmac.compare_digest(expected.encode(), csrf.encode()):
+                return answer({"error": "invalid_csrf"}, 403)
+            enrollment = None
+            try:
+                if data is not None:
+                    result = owner_action(accounts, grants, identity, data)
+                    if data["action"] == "enroll":
+                        enrollment = result
+                    else:
+                        return RedirectResponse(portal.PATH, status_code=303, headers=page_headers)
+                overview = store(accounts, identity).overview()
+                return HTMLResponse(portal.page(overview, expected, enrollment=enrollment), headers=page_headers)
+            except (Refused, TypeError, KeyError):
+                return HTMLResponse("Acción rechazada. Vuelve a /memory/workers.", status_code=409,
+                                    headers=page_headers)
+            except (OSError, ValueError):
+                return HTMLResponse("Servicio no disponible. Revisa el estado antes de repetir.",
+                                    status_code=503, headers=page_headers)
+
+        return await anyio.to_thread.run_sync(act)
+
+    return [Route(OWNER_PATH, owner, methods=["GET", "POST"]),
+            Route(WORKER_PATH, worker, methods=["POST"]),
+            Route(portal.PATH, manage, methods=["GET", "POST"])]
