@@ -769,7 +769,7 @@ def build_app(people: People, issuer: Optional[str] = None):
                 except (ValueError, OSError, TypeError):
                     return "Not proposed: invalid job, conflicting request key or unavailable worker repository."
                 return (f"Worker job {job} recorded. It requires owner approval before execution. "
-                        f"Manage jobs at {issuer}{remote_workers.OWNER_PATH}.")
+                        f"Manage jobs at {issuer}/memory/workers.")
 
         if teams is not None:
             remote_teams.add_tools(server, teams, issuer, Context, ToolAnnotations, signed_in)
