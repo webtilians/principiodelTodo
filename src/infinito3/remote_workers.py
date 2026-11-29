@@ -13,6 +13,7 @@ import uuid
 
 from .remote_workers_store import SealedOrchestrator
 from .worker_orchestrator import Refused
+from . import remote_device_workers as device_workers
 
 OWNER_PATH = "/memory/workers/v1"
 WORKER_PATH = "/api/workers/v1"
@@ -54,8 +55,13 @@ def owner_action(accounts, grants, identity, data):
     account = identity["account"]
     action = data.get("action")
     args = {k: v for k, v in data.items() if k != "action"}
+    if action == "enroll_device":
+        _fields(args, ("device_client",))
+        return device_workers.enrollment(accounts, grants, identity, repository, args["device_client"])
     if action == "enroll":
         _fields(args, ("capabilities", "projects"))
+        if device_workers.CAPABILITY in args["capabilities"] or any(str(p).startswith("device:") for p in args["projects"]):
+            raise Refused("use dedicated device enrollment")
         worker = uuid.uuid4().hex
         repository.register(account, worker, args["capabilities"], args["projects"])
         # Only returned on enrolment; if the response is lost, revoke that worker
@@ -206,6 +212,29 @@ def routes(accounts, grants):
             return error
         return await anyio.to_thread.run_sync(run, GRANT, token, data)
 
+    async def device_work(request):
+        header = request.headers.get("authorization", "")
+        device_token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        worker_token = request.headers.get("x-infinito-worker", "")
+        if not device_token or not worker_token:
+            return answer({"error": "device_and_worker_credentials_required"}, 401)
+        data, error = await read(request)
+        if error is not None:
+            return error
+
+        def act():
+            try:
+                identity = device_workers.authorize(accounts, grants, worker_token, device_token)
+                if identity is None:
+                    return answer({"error": "invalid_device_binding"}, 401)
+                return answer(device_workers.action(store(accounts, identity, worker=True), identity, data))
+            except (Refused, TypeError, KeyError, OverflowError):
+                return answer({"error": "refused"}, 409)
+            except (OSError, ValueError):
+                return answer({"error": "repository_unavailable"}, 503)
+
+        return await anyio.to_thread.run_sync(act)
+
     page_headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                     "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
@@ -242,7 +271,7 @@ def routes(accounts, grants):
             try:
                 if data is not None:
                     result = owner_action(accounts, grants, identity, data)
-                    if data["action"] == "enroll":
+                    if data["action"] in ("enroll", "enroll_device"):
                         enrollment = result
                     elif data["action"] == "recommend":
                         recommendation = result
@@ -261,4 +290,5 @@ def routes(accounts, grants):
 
     return [Route(OWNER_PATH, owner, methods=["GET", "POST"]),
             Route(WORKER_PATH, worker, methods=["POST"]),
-            Route(portal.PATH, manage, methods=["GET", "POST"])]
+            Route(portal.PATH, manage, methods=["GET", "POST"]),
+            Route(device_workers.PATH, device_work, methods=["POST"])]
