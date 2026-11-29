@@ -281,3 +281,23 @@ def test_w5_owner_page_forms_and_one_time_token(world):
     assert submit(action="approve", job=identifier, csrf="csrf-alice", account="bob")[0] == 400
     assert call(app, PATH, cookie=cookie, raw=b"csrf=csrf-alice&action=enroll&project=x&project=y",
                 content_type="application/x-www-form-urlencoded")[0] == 400
+
+
+def test_w5c_preparation_manifest_and_targeted_claim(world):
+    code, credential = owner(world, "enroll", capabilities=["code.prepare"], projects=["app"])
+    assert code == 200
+    args = {"request_key": "prepare-specific", "capability": "code.prepare", "project": "app",
+            "task_id": "task-1", "prepare_digest": "a" * 64}
+    code, result = owner(world, "propose", **args)
+    assert code == 200
+    target = result["job"]
+    code, other = owner(world, "propose", request_key="other-job", capability="code.prepare", project="app")
+    assert code == 200
+    assert owner(world, "approve", job=other["job"])[0] == 200
+    assert worker(world, credential, "claim", job_id=target) == (200, {"job": None})
+    assert owner(world, "approve", job=target)[0] == 200
+    assert owner(world, "propose", **{**args, "prepare_digest": "b" * 64})[0] == 409
+    code, result = worker(world, credential, "claim", job_id=target)
+    assert code == 200 and result["job"]["id"] == target
+    assert result["job"]["spec"]["prepare_digest"] == "a" * 64
+    assert result["job"]["spec"]["task_id"] == "task-1"
