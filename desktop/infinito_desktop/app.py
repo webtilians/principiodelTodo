@@ -86,6 +86,7 @@ class App:
                   "needs_review": "revisar cola"}[self.workers.state]
         return items + [
                 (f"Worker: {status}", None),
+                ("Abrir panel de workers", lambda: webbrowser.open(f"{places.SERVER}/memory/workers")),
                 ("Configurar worker", self.configure_worker),
                 ("Iniciar worker de revisión", self.start_worker),
                 ("Detener worker", self.workers.stop),
