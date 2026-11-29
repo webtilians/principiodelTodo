@@ -69,7 +69,7 @@ class Model:
 
 class Config:
     def __init__(self, data):
-        if not isinstance(data, dict) or set(data) != {"models", "accounts"}:
+        if not isinstance(data, dict) or set(data) not in ({"models", "accounts"}, {"models", "accounts", "quotas"}):
             raise ValueError("invalid config")
         models, accounts = data["models"], data["accounts"]
         if not isinstance(models, dict) or not 1 <= len(models) <= MAX_MODELS:
@@ -97,6 +97,8 @@ class Config:
                 raise ValueError("invalid account models")
             digests.add(digest)
             self.accounts[account] = (digest, frozenset(allowed))
+        from .shared_inference_quota import Quotas
+        self.quotas = Quotas(data["quotas"], self.accounts, self.models) if "quotas" in data else None
 
     def authenticate(self, header):
         if not isinstance(header, str) or not header.startswith("Bearer "):
@@ -208,7 +210,9 @@ class Broker:
         self.pending = deque()
         self.accounts = set()
         self.active = False
-        self.blocked = self.marker.exists()
+        from .shared_inference_quota import Ledger
+        self.ledger = Ledger(self.state_dir, config.quotas) if config.quotas is not None else None
+        self.blocked = self.marker.exists() or (self.ledger is not None and self.ledger.unresolved())
         self.completed = 0
         self.rejected = 0
         self.uncertain = 0
@@ -268,16 +272,38 @@ class Broker:
                 self.condition.notify_all()
                 raise
 
-        success = False
+        success = denied = False
+        reservation = None
         try:
             self._reserve()
+            if self.ledger is not None:
+                # Reserve against both tenant and global limits at the instant
+                # of dispatch, not while a request is merely waiting.
+                input_bytes = sum(len(m["content"].encode("utf-8")) for m in body["messages"])
+                try:
+                    reservation = self.ledger.reserve(account, alias, input_bytes, body["max_tokens"])
+                except Refused:
+                    # A quota denial is definitely pre-dispatch. Preserve the
+                    # original status and allow another tenant to take a turn.
+                    self._release()
+                    denied = True
+                    raise
             output = result(alias, self.backend(model, body), body["max_tokens"])
+            if self.ledger is not None:
+                self.ledger.settle(reservation, output["usage"])
             self._release()
             success = True
             return output
-        except Exception:
-            # A timeout, malformed reply or filesystem failure might mean the
-            # backend is still running. Never replay or dispatch another job.
+        except Exception as exc:
+            if denied:
+                raise
+            # An ambiguous backend or ledger failure must never release the
+            # reservation, dispatch another job or retry inference.
+            if reservation is not None:
+                try:
+                    self.ledger.uncertain(reservation)
+                except Exception:
+                    pass  # the durable marker still requires reconciliation
             raise Refused(502, "backend_outcome_uncertain") from None
         finally:
             with self.condition:
@@ -285,6 +311,8 @@ class Broker:
                 self.accounts.discard(account)
                 if success:
                     self.completed += 1
+                elif denied:
+                    self.rejected += 1
                 else:
                     self.blocked = True
                     self.uncertain += 1
