@@ -1,0 +1,97 @@
+"""Opt-in, independent W9 inference HTTP service.
+
+Deploy a single instance behind a TLS reverse proxy. No memory/worker OAuth
+scope is accepted; manually issued inference credentials authorize this lane.
+"""
+import argparse
+import os
+from pathlib import Path
+import threading
+
+from .shared_inference import Broker, Config, Refused, MAX_BODY, MAX_WAITERS, strict_json
+
+
+def app_for(broker):
+    import anyio
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.requests import ClientDisconnect
+    from starlette.routing import Route
+
+    ingress = threading.BoundedSemaphore(MAX_WAITERS + 1)
+
+    def answer(body, status=200):
+        return JSONResponse(body, status_code=status, headers={"Cache-Control":"no-store",
+                           "X-Content-Type-Options":"nosniff"})
+
+    def error(status, code):
+        return answer({"error": {"code": code, "message": code}}, status)
+
+    async def complete(request):
+        try:
+            account = broker.config.authenticate(request.headers.get("authorization"))
+        except Refused as exc:
+            return error(exc.status, exc.code)
+        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            return error(415, "json_required")
+        if not ingress.acquire(blocking=False):
+            return error(429, "capacity_before_dispatch")
+        try:
+            raw = bytearray()
+            try:
+                with anyio.fail_after(10):
+                    async for chunk in request.stream():
+                        if len(raw) + len(chunk) > MAX_BODY:
+                            return error(413, "body_limit")
+                        raw.extend(chunk)
+                data = strict_json(bytes(raw))
+            except (ValueError, UnicodeError, RecursionError, ClientDisconnect):
+                return error(400, "invalid_json")
+            except TimeoutError:
+                return error(408, "request_timeout")
+            try:
+                # Do not abandon an executing thread on cancellation: its
+                # capacity remains reserved until the backend returns.
+                output = await anyio.to_thread.run_sync(broker.complete, account, data)
+                return answer(output)
+            except Refused as exc:
+                return error(exc.status, exc.code)
+        finally:
+            ingress.release()
+
+    return Starlette(routes=[Route("/v1/chat/completions", complete, methods=["POST"])])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("state", type=Path)
+    parser.add_argument("--port", type=int, default=8792)
+    args = parser.parse_args(argv)
+    if os.environ.get("INFINITO_SHARED_INFERENCE_ENABLED") != "1":
+        parser.error("shared inference is disabled")
+    if not 1024 <= args.port <= 65535:
+        parser.error("invalid port")
+    try:
+        # Separate process; operator-only file, no tokens or configuration
+        # dumps in errors. POSIX file must not be group/world accessible.
+        if os.name != "nt" and args.config.stat().st_mode & 0o077:
+            raise ValueError("configuration permissions")
+        with args.config.open("rb") as stream:
+            raw = stream.read(262145)
+        if len(raw) > 262144:
+            raise ValueError("configuration too large")
+        config = Config(strict_json(raw))
+        broker = Broker(config, args.state)
+        if broker.blocked:
+            parser.error("backend reconciliation required")
+    except (ValueError, OSError, RecursionError):
+        parser.error("invalid or unavailable shared inference configuration")
+    import uvicorn
+    uvicorn.run(app_for(broker), host="127.0.0.1", port=args.port, workers=1,
+                access_log=False, proxy_headers=False, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
