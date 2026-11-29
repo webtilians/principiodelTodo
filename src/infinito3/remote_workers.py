@@ -4,6 +4,7 @@ Owner uses the existing password-authenticated portal session and CSRF token.
 A worker uses a dedicated expiring grant, never an OAuth memory access token.
 Neither account nor worker identity is accepted from a worker's JSON.
 """
+import hashlib
 import hmac
 import json
 import os
@@ -24,8 +25,14 @@ def enabled(issuer):
                 and os.environ.get("INFINITO_WORKERS_ENABLED") == "1")
 
 
-def store(accounts, identity):
-    return SealedOrchestrator(accounts.memory_folder(identity["account"]), identity["key"], identity["account"])
+def worker_key(memory_key):
+    """The worker's grant wraps only the orchestration key, never the memory key."""
+    return hmac.new(memory_key, b"infinito worker repository v1", hashlib.sha256).digest()
+
+
+def store(accounts, identity, *, worker=False):
+    key = identity["key"] if worker else worker_key(identity["key"])
+    return SealedOrchestrator(accounts.memory_folder(identity["account"]), key, identity["account"])
 
 
 def _fields(data, required=(), optional=()):
@@ -53,15 +60,16 @@ def owner_action(accounts, grants, identity, data):
         # Only returned on enrolment; if the response is lost, revoke that worker
         # and enrol another. Never issue another credential for the same ID.
         token = grants.issue(GRANT, client_id=worker, seconds=TOKEN_SECONDS,
-                             account=account, key=identity["key"])
+                             account=account, key=worker_key(identity["key"]))
         return {"worker": worker, "token": token, "expires_in": TOKEN_SECONDS}
     if action == "propose":
         return {"job": propose(repository, account, args)}
     if action == "revoke":
         _fields(args, ("worker",))
         repository.revoke(account, args["worker"])
-        # Revocation in the sealed registry is authoritative, including for
-        # already-issued tokens. No ability to use those tokens on /mcp.
+        # Registry revocation happens first; a crash before grant deletion still
+        # blocks that worker in the state machine.
+        grants.drop_worker(account, args["worker"])
         return {"revoked": True}
     if action in ("approve", "cancel"):
         _fields(args, ("job",))
@@ -79,7 +87,7 @@ def owner_action(accounts, grants, identity, data):
 
 
 def worker_action(accounts, identity, data):
-    repository = store(accounts, identity)
+    repository = store(accounts, identity, worker=True)
     account, worker = identity["account"], identity["client_id"]
     action = data.get("action")
     args = {k: v for k, v in data.items() if k != "action"}
