@@ -4,6 +4,7 @@
     models ROLE PROVIDER MODEL --price-in USD --price-out USD [--base-url URL --key-name ENV --timeout SECONDS]
                           choose a role's model and its price per million tokens (rounded up)
     profile example|show|apply FILE|clear   opt-in local/remote inference policy (apply/clear revoke authorization)
+    profile pull [--apply | --decline]     the profile asked for on your memory page: see it, use it or decline it
     authorize             let it spend, within the daily budget; until then every review is a dry run
     deauthorize           back to dry runs
     tick                  what the scheduled task runs every hour: a review if one is due, else an observer check
@@ -24,6 +25,7 @@
 import argparse
 import json
 import sys
+from typing import Optional
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,6 +35,7 @@ from .cycle import REVOKED, Busy, ConfigChanged, Engine, Stopped
 from .diary import Diary, check, proposals
 from .infinito import Infinito, InfinitoError
 from .ledger import Ledger
+from .notify import toast
 from .providers import make
 
 ROLES = ("observer", "investigator", "supervisor", "baseline")
@@ -49,11 +52,98 @@ def _engine(folder: Path, conf: dict, *, guard: bool = True) -> Engine:
                   live=profiles.authorized(conf), check_config=unchanged if guard else None)
 
 
+def _state(folder: Path, conf: dict, **extra) -> dict:
+    """What this PC tells the memory page: what it applied, whether it may spend, whether it is paused and its
+    estimated spending. Never a memory, a key or an address."""
+    profile, source = conf.get("execution_profile"), conf.get("profile_source") or {}
+    try:
+        ledger = Ledger(folder, profiles.configure(conf))
+    except (ValueError, TypeError):
+        ledger = Ledger(folder, conf)
+    today = datetime.now().date()
+    return {"applied_version": source.get("version") or None, "status": "applied",
+            "mode": profile["mode"] if profile else "legacy", "payment": profile["payment"] if profile else None,
+            "frequency": profile["frequency"] if profile else None, "authorized": profiles.authorized(conf),
+            "paused": (folder / "PAUSED").exists(), "spent_today_eur": round(ledger.spent(today), 4),
+            "cap_today_eur": round(ledger.cap(today), 4), "spent_month_eur": round(ledger.monthly_spent(today), 4),
+            "monthly_limit_eur": profile["monthly_limit_eur"] if profile else 0, **extra}
+
+
+def _report(folder: Path, conf: dict, **extra) -> Optional[int]:
+    """Tells the page how this PC stands; answers the version the page asks for, or None if it could not tell."""
+    try:
+        answer = Infinito(folder / "session.json").call("cognition_profile_report", state=_state(folder, conf, **extra))
+        return int(json.loads(answer)["requested_version"])
+    except (InfinitoError, OSError, ValueError, TypeError, KeyError):
+        return None  # not signed in, offline, or a server without the tool: nothing told
+
+
+def _offer(folder: Path, conf: dict, requested: Optional[int]) -> None:
+    """Once per version, a notification that the page asks for a profile this PC has not applied."""
+    applied = (conf.get("profile_source") or {}).get("version") or 0
+    seen = folder / "profile_offered"
+    if not requested or requested <= applied or seen.exists() and seen.read_text(encoding="utf-8") == str(requested):
+        return
+    seen.write_text(str(requested), encoding="utf-8")
+    if conf.get("notify", True):
+        toast("INFINITO: perfil del motor", f"Tu página pide la versión {requested} del perfil. Revísala en este PC "
+              "con «python -m cognition profile pull».", f"{conf['server']}/memory?view=cognition_profile", "Ver")
+
+
 def _say(text: str) -> None:
     if sys.stdout is None:  # pythonw, as the scheduled task runs it: no console
         return
     sys.stdout.buffer.write((text + "\n").encode("utf-8"))
     sys.stdout.flush()
+
+
+def _pull(folder: Path, conf: dict, diary: Diary, args) -> int:
+    """The profile the memory page asks for: shown, used (--apply, which revokes the consent to spend) or declined."""
+    try:
+        asked = json.loads(Infinito(folder / "session.json").call("cognition_profile"))
+    except (InfinitoError, ValueError) as error:
+        _say(f"No se pudo leer lo que pide tu página: {str(error) or type(error).__name__}")
+        return 2
+    version, policy = int(asked.get("version") or 0), asked.get("policy")
+    applied = (conf.get("profile_source") or {}).get("version") or 0
+    if not version:
+        _say("Tu página aún no pide ningún perfil.")
+        return 0
+    try:
+        new, problem = (profiles.from_policy(policy) if policy is not None else None), None
+    except (ValueError, TypeError) as error:
+        new, problem = None, str(error) or type(error).__name__
+    head = f"Tu página pide la versión {version}" + (", que ya usa este PC." if version == applied else ".")
+    if args.decline:
+        _report(folder, conf, status="declined", declined_version=version,
+                reason=args.why or problem or "rechazada en el PC")
+        _say(f"{head} La rechazas: tu página lo verá.")
+        return 0
+    if not args.apply:
+        shown = (f"No se puede usar en este PC: {problem}" if problem else
+                 json.dumps(new, indent=2, ensure_ascii=False) if new is not None else
+                 "Volver a la configuración de siempre, sin perfil.")
+        _say(f"{head}\n{shown}\n\nPara usarla: python -m cognition profile pull --apply (y después, si quieres que "
+             "gaste, authorize). Para rechazarla: --decline.")
+        return 0
+    if problem:
+        _report(folder, conf, status="declined", declined_version=version, reason=problem)
+        _say(f"{head} No se aplicó: {problem}")
+        return 2
+    try:
+        with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
+            settings.save_overrides(folder, {"execution_profile": new, "live_authorized": False,
+                                             "profile_authorization": None,
+                                             "profile_source": {"version": version, "at": asked.get("at")}})
+            diary.append("execution_profile_changed", mode=new["mode"] if new else "legacy",
+                         payment=new["payment"] if new else None, authorized=False, source="web", version=version)
+    except Busy:
+        _say("No se aplicó: hay otra ejecución en marcha; vuelve a intentarlo cuando termine.")
+        return 2
+    _report(folder, settings.load(folder))
+    _say(f"Aplicada la versión {version}. La autorización para gastar queda revocada: revisa "
+         "«python -m cognition status» y, si quieres que gaste, ejecuta authorize.")
+    return 0
 
 
 def main(argv=None) -> int:
@@ -75,8 +165,12 @@ def main(argv=None) -> int:
     chosen.add_argument("--timeout", type=int, help="seconds to wait for one answer (a model on this computer "
                                                     "can need far more than the default 300)")
     profile = commands.add_parser("profile")
-    profile.add_argument("action", choices=("example", "show", "apply", "clear"))
+    profile.add_argument("action", choices=("example", "show", "apply", "clear", "pull"))
     profile.add_argument("file", nargs="?")
+    use = profile.add_mutually_exclusive_group()
+    use.add_argument("--apply", action="store_true", help="with pull: use the profile your page asks for")
+    use.add_argument("--decline", action="store_true", help="with pull: tell your page it is not used here")
+    profile.add_argument("--why", default="", help="with --decline: why, for your page")
     commands.add_parser("authorize")
     commands.add_parser("deauthorize")
     commands.add_parser("tick")
@@ -117,6 +211,8 @@ def main(argv=None) -> int:
             _say(json.dumps(profiles.example(), indent=2))
         elif args.action == "show":
             _say(json.dumps(conf.get("execution_profile"), indent=2))
+        elif args.action == "pull":
+            return _pull(folder, conf, diary, args)
         else:
             try:
                 new = profiles.validate(json.loads(Path(args.file).read_text(encoding="utf-8-sig"))) if args.action == "apply" and args.file else None
@@ -124,9 +220,10 @@ def main(argv=None) -> int:
                     raise ValueError("profile apply requires a JSON file")
                 with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
                     settings.save_overrides(folder, {"execution_profile": new, "live_authorized": False,
-                                                     "profile_authorization": None})
+                                                     "profile_authorization": None, "profile_source": None})
                     diary.append("execution_profile_changed", mode=new["mode"] if new else "legacy",
                                  payment=new["payment"] if new else None, authorized=False)
+                _report(folder, settings.load(folder))
                 _say("Perfil guardado. Autorización revocada; revisa la configuración y ejecuta authorize expresamente.")
             except (OSError, ValueError, TypeError, Busy) as error:
                 _say(f"No se cambió el perfil: {error}")
@@ -171,6 +268,7 @@ def main(argv=None) -> int:
         except (OSError, ValueError, TypeError) as error:
             _say(f"No se cambió la autorización: {str(error) or type(error).__name__}")
             return 2
+        _report(folder, settings.load(folder))
         _say("Autorizado: se aplicarán los límites estimados de gasto.")
     elif args.command == "deauthorize":
         # Revoking never waits for a run: it is saved at once, and a run going on stops before its next call.
@@ -188,6 +286,7 @@ def main(argv=None) -> int:
                                           encoding="utf-8")
             _say("Desautorizado. Hay una ejecución en marcha: se detendrá antes de su próxima llamada a un modelo, "
                  "y la siguiente ejecución lo anotará en el diario.")
+        _report(folder, settings.load(folder))
     elif args.command in ("tick", "review"):
         engine = _engine(folder, conf)
         if args.command == "tick":
@@ -199,6 +298,8 @@ def main(argv=None) -> int:
             with (folder / "tick.log").open("a", encoding="utf-8") as log:
                 log.write(line + "\n")
             _say(line)
+            now_conf = settings.load(folder)  # each hour, the page learns how this PC stands, and the PC what is asked
+            _offer(folder, now_conf, _report(folder, now_conf))
         else:
             try:
                 with engine.lock():
@@ -291,10 +392,12 @@ def main(argv=None) -> int:
     elif args.command == "pause":
         (folder / "PAUSED").write_text(datetime.now().isoformat(), encoding="utf-8")
         diary.append("paused", actor="owner")
+        _report(folder, conf)
         _say("En pausa. Nada se ejecuta hasta `python -m cognition resume`.")
     elif args.command == "resume":
         (folder / "PAUSED").unlink(missing_ok=True)
         diary.append("resumed", actor="owner")
+        _report(folder, conf)
         _say("En marcha otra vez.")
     elif args.command == "purge":
         count = diary.purge(args.ids)

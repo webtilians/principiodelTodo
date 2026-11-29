@@ -38,3 +38,33 @@ Profile authorization is tied to the exact profile, memory server and cost setti
 Revoking never waits. `deauthorize` is saved at once, also while a review or a night study holds the execution lock, and `pause` writes its file at once too. A live run checks the pause and its settings (the authorization among them) before every call to a model, and stops before the next one: the call already in flight finishes and is charged, nothing after it is sent, the diary records `run_stopped`, and the next run starts the interrupted review again. Because the diary takes one writer at a time, a revocation made during a run is recorded there by the next run that holds the lock, with the time it was made. Granting consent and changing the profile still wait for the run to end.
 
 For web/desktop integration, keep requested profile and effective applied profile separate. Use a per-account, versioned policy with authenticated owner changes, optimistic concurrency and explicit device acknowledgement; do not silently replace a running device's profile. Show actual effective mode, last application, estimated spend, pause state and explicit authorization status. A hosted runner must never accept arbitrary user-supplied URLs or environment variable names; use vetted provider IDs/endpoints and isolated credential references, with SSRF protection, TLS, tenant isolation, and server-side spend reservation/reconciliation. Keep API keys out of profile JSON, logs, and browser storage. Free provider quotas must be verified externally. Do not label remote inference from a local runner as always-on cloud execution; managed billing remains unavailable until implemented. Keep data residency/storage and inference permissions separate. Do not automatically route sensitive data to another provider or silently enable paid fallback. Test cross-account isolation, revoked access, stale policy, offline devices, quota exhaustion, and zero unauthorized calls.
+
+
+## Phase 2: choosing the profile on the memory page
+
+The owner chooses the profile at `/memory?view=cognition_profile` (linked from «Motor cognitivo»), signed in with
+their password. What the page keeps is a **request**, versioned per account and sealed with the engine's reviews
+(`src/infinito3/remote_cognition_profile.py`); the engine's PC only uses it once the owner confirms it there.
+
+- **A policy, not a configuration.** Each role names a provider from a closed catalogue (`ollama`, `anthropic`,
+  `openai`, `deepseek`, `gemini`, `openrouter`), a model, its prices and its limits. The page never keeps or sends an
+  address, an environment variable's name or a key: a route that carries one is refused. The engine turns each
+  provider into its endpoint and key name with its own copy of the catalogue (`cognition/profiles.CATALOG`), then
+  validates the result with the same rules as any profile. A test keeps both catalogues equal.
+- **One route per role and no fallback** in this phase, so no paid alternative can switch on unseen.
+- **Optimistic concurrency.** Each save carries the version its form was made from; a save over a newer version is
+  refused (409) and the page shows what is there now.
+- **On the PC.** `python -m cognition profile pull` shows what the page asks for; `--apply` uses it, which revokes the
+  consent to spend (authorize again with `python -m cognition authorize`); `--decline [--why TEXT]` tells the page it
+  is not used here. A request that cannot become a valid profile is declined with its reason.
+- **What the PC tells the page** (`cognition_profile_report`), on every tick (also while paused), on authorize,
+  deauthorize, pause, resume, apply and decline: the version applied (or none, for a local file or the usual setup),
+  mode, payment, frequency, whether it may spend, whether it is paused, and its estimated spending today and this
+  month. Never a memory, a key or an address. The page shows it next to the request, and says when the PC has not
+  confirmed the latest version. A Windows notification offers each new requested version once.
+- **Tools.** `cognition_profile` (read level) returns the request; `cognition_profile_report` (add level) keeps the
+  report and answers the requested version. Neither can grant consent or change the PC's configuration.
+
+Not in this phase: fallback routes chosen on the page, a hosted runner, server-side spend reservation, several engine
+PCs per account (the last report wins), managed billing. The OpenAI-compatible endpoints of DeepSeek, Gemini and
+OpenRouter in the catalogue are their documented ones **[verify on first use]**.

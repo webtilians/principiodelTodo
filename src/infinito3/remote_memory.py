@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
 from urllib.parse import urlencode
 
-from . import (remote_apps, remote_cognition, remote_device_api, remote_devices, remote_guidelines, remote_photos,
+from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_devices, remote_guidelines, remote_photos,
                remote_portal, remote_reflections, remote_shares, remote_tasks, remote_vault)
 from .mcp_server import BY_THE_USER, KINDS, OPEN_KINDS, OVERVIEW_OPEN_ITEMS, STALE_DAYS, AgentMemory, _day
 from .remote_accounts import (_HEADERS, MIN_PASSWORD, NAME, _STYLE as _BASE_STYLE, _page, _texts, client_address,
@@ -568,7 +568,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         return {**base, **TEXT[base["lang"]], **remote_portal.TEXT[base["lang"]], **remote_apps.TEXT[base["lang"]],
                 **remote_tasks.TEXT[base["lang"]], **remote_guidelines.TEXT[base["lang"]],
                 **remote_reflections.TEXT[base["lang"]], **remote_shares.TEXT[base["lang"]],
-                **remote_cognition.TEXT[base["lang"]], **remote_devices.TEXT[base["lang"]]}
+                **remote_cognition.TEXT[base["lang"]], **remote_cognition_profile.TEXT[base["lang"]],
+                **remote_devices.TEXT[base["lang"]]}
 
     def view(t: dict, title: str, body: str, status: int = 200):
         response = _page(t, title, body, status, style=_STYLE)
@@ -727,10 +728,35 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
     async def cognition_page(t: dict, session: dict, *, seen: bool = False, message: str = "", error: str = "",
                              status: int = 200):
         data = await cognition_of(session)
-        body = remote_cognition.body(t, data, session["data"]["csrf"], _hidden, message=message, error=error)
+        body = (f'<p><a href="/memory?view=cognition_profile">{t["profile_link"]} →</a></p>'
+                + remote_cognition.body(t, data, session["data"]["csrf"], _hidden, message=message, error=error))
         if seen and remote_cognition.unseen(data):  # shown as new this once, then read
             await cognition_of(session, remote_cognition.mark_seen)
         return await shown(t, session, t["cognition_title"], body, status, active="cognition")
+
+    async def cognition_profile_page(t: dict, session: dict, *, message: str = "", error: str = "",
+                                     shown_policy=None, status: int = 200):
+        data = await cognition_of(session)
+        body = remote_cognition_profile.body(t, data, session["data"]["csrf"], _hidden, message=message, error=error,
+                                             shown=shown_policy)
+        return await shown(t, session, t["profile_title"], body, status, active="cognition")
+
+    async def on_cognition_profile(t: dict, session: dict, form):
+        """Only here, signed in with their password, does the person ask for a profile. It is a request: their PC
+        confirms it, and consent to spend is given there."""
+        try:
+            made_from = int(str(form.get("version", "")))
+        except ValueError:
+            made_from = -1
+        policy = remote_cognition_profile.from_form(form)
+        try:
+            version = await cognition_of(session, lambda data: remote_cognition_profile.request(data, policy,
+                                                                                                made_from))
+        except remote_cognition.Refused as refused:
+            kept = None if str(refused) == "stale" else policy
+            return await cognition_profile_page(t, session, error=remote_cognition_profile.error_text(t, refused),
+                                                shown_policy=kept, status=400 if kept else 409)
+        return await cognition_profile_page(t, session, message=t["profile_saved"].format(version=version))
 
     async def on_cognition(t: dict, session: dict, form, action: str):
         """Only here, signed in with their password, does the person decide on a guideline of the cognitive engine."""
@@ -1124,6 +1150,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await reflections_page(t, session)
         if wanted == "cognition":
             return await cognition_page(t, session, seen=True)
+        if wanted == "cognition_profile":
+            return await cognition_profile_page(t, session)
         if wanted == "devices":
             return await devices_page(t, session)
         if wanted == "settings":
@@ -1263,6 +1291,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await on_guidelines(t, session, form, action)
         if action in ("cognition_approve", "cognition_reject", "cognition_revoke"):
             return await on_cognition(t, session, form, action)
+        if action == "cognition_profile_save":
+            return await on_cognition_profile(t, session, form)
         if action in ("share_invite", "share_send", "share_stop", "share_remove_review", "share_remove", "share_accept"):
             return await on_shares(t, session, form, action)
         if action == "device_capabilities":
