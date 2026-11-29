@@ -7,6 +7,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
+from . import profiles
 from .cycle import Engine
 from .diary import check, proposals
 
@@ -16,7 +17,7 @@ def summary(folder: Path, conf: dict, today: Optional[date] = None) -> Optional[
     folder = Path(folder)
     if not folder.is_dir():
         return None
-    live = bool(conf.get("live_authorized"))
+    live = profiles.authorized(conf)
     engine = Engine(folder, conf, None, lambda role, chosen: None, live=live)
     today = today or datetime.now().date()
     paused = folder / "PAUSED"
