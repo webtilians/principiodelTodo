@@ -80,3 +80,4 @@ def test_censored_feedback_does_not_learn_from_rejected_items():
     report = ams.evaluate(corpus, 2901)
     assert report["arms"]["adaptive_shadow"]["kept"] < report["arms"]["permissive"]["kept"]
     assert all(row["matured"] == 0 for row in report["trace"][:4])
+    assert sum(report["trace"][-1]["censored_support"].values()) < sum(report["trace"][-1]["shadow_support"].values())
