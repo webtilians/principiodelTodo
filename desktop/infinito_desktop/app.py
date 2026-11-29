@@ -4,6 +4,9 @@ in two seconds), since phase 4 the passive sensors the person switched on, one l
 planner that lends the PC to a local model while it is unused (planner.py). Its timers are of minutes; between them it
 does nothing, except while the PC is lent, when the planner looks every two seconds to give it back at once."""
 import ctypes
+import json
+from pathlib import Path
+from tkinter import filedialog, messagebox, simpledialog
 import queue
 import threading
 import time
@@ -14,6 +17,7 @@ from typing import List, Optional, Tuple
 
 from . import NAME, alerts, capture, checks, look, outbox, panel, places, planner, sensors, startup, ui
 from .session import Store
+from .workers import Service as WorkerService
 from .state import State
 from .waiting import Full, Queue
 
@@ -40,6 +44,8 @@ class App:
         self.folder = places.home()
         self.state = State(self.folder)
         self.store = Store(self.folder)
+        self.workers = WorkerService(self.folder)
+        self.worker_quit_deadline = None
         self.queue = Queue(self.folder)
         from .sensors import readings
 
@@ -76,11 +82,74 @@ class App:
         if self.switched_on():
             items.append((("*" if self.quiet_for_an_hour() else "") + "No registrar durante una hora",
                           self.toggle_quiet))
+        status = {"stopped": "detenido", "running": "activo", "stopping": "deteniendo",
+                  "needs_review": "revisar cola"}[self.workers.state]
         return items + [
+                (f"Worker: {status}", None),
+                ("Configurar worker", self.configure_worker),
+                ("Iniciar worker de revisión", self.start_worker),
+                ("Detener worker", self.workers.stop),
+                ("Confirmar revisión de cola", self.reconcile_worker),
+                ("Quitar credencial local del worker", self.remove_worker),
+                None,
                 ("Abrir mi memoria", lambda: webbrowser.open(f"{self.address()}/memory")),
                 ("Ajustes", self.show_settings),
                 None,
                 ("Salir de INFINITO Desktop", self.quit)]
+
+    def configure_worker(self) -> None:
+        if self.workers.state != "stopped":
+            messagebox.showwarning(NAME, "Detén el worker y revisa su cola antes de configurarlo.", parent=self.root)
+            return
+        path = filedialog.askopenfilename(parent=self.root, title="Configuración local del worker",
+                                          filetypes=[("JSON", "*.json")])
+        if not path:
+            return
+        try:
+            with Path(path).open("rb") as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                raise ValueError("configuration too large")
+            config = json.loads(raw)
+            # The import is an explicit local allowlist. It cannot contain the token.
+            if not messagebox.askyesno(NAME,
+                    "Autoriza solo los archivos Python indicados en ese JSON. El worker permanente "
+                    "solo comprueba sintaxis y hashes; no ejecuta código ni usa modelos de pago. "
+                    "Revisa el JSON antes de aceptar.", parent=self.root):
+                return
+            token = simpledialog.askstring(NAME, "Credencial dedicada del worker (no la de tu memoria):",
+                                           show="*", parent=self.root)
+            if token is None:
+                return
+            self.workers.configure(config, token)
+            messagebox.showinfo(NAME, "Configuración protegida. Inicia el worker desde el menú.", parent=self.root)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            messagebox.showerror(NAME, "No se pudo guardar una configuración válida.", parent=self.root)
+
+    def start_worker(self) -> None:
+        if self.state["paused"] or self.quiet_for_an_hour() or self.worker_quit_deadline is not None:
+            messagebox.showwarning(NAME, "Desktop está en pausa o cerrándose.", parent=self.root)
+            return
+        try:
+            if not self.workers.start():
+                messagebox.showwarning(NAME, "Ya está activo o necesita revisar su cola.", parent=self.root)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+            messagebox.showerror(NAME, "No se pudo iniciar. Comprueba la configuración y la cola.", parent=self.root)
+
+    def reconcile_worker(self) -> None:
+        if self.workers.state == "needs_review" and messagebox.askyesno(
+                NAME, "Confirma que has revisado y reconciliado las órdenes inciertas en el servidor, "
+                "y que no queda otro ejecutor activo.", parent=self.root):
+            self.workers.acknowledge_review()
+
+    def remove_worker(self) -> None:
+        if messagebox.askyesno(NAME, "Quitar la credencial de este PC no la revoca en el servidor. "
+                              "Revócala también en la página del propietario.", parent=self.root):
+            try:
+                if not self.workers.remove():
+                    messagebox.showwarning(NAME, "Detén y revisa primero el worker.", parent=self.root)
+            except OSError:
+                messagebox.showerror(NAME, "No se pudo quitar la credencial.", parent=self.root)
 
     def show_status(self) -> None:
         self.windows.status(self.checks, self.when, self.look_now)
@@ -119,6 +188,7 @@ class App:
     def toggle_pause(self) -> None:
         self.state["paused"] = not self.state["paused"]
         if self.state["paused"]:
+            self.workers.stop()
             self.keep(self.recorder.stop())  # what was already an episode is kept; nothing more is recorded
         self.lend_look()  # a pause gives the PC back at once
         self.tray.show("unknown" if self.state["paused"] else checks.worst(self.checks), self.tip())
@@ -136,6 +206,7 @@ class App:
             self.state["quiet_until"] = 0
         else:
             self.state["quiet_until"] = time.time() + QUIET_SECONDS
+            self.workers.stop()
             self.keep(self.recorder.stop())
         self.lend_look()
 
@@ -289,6 +360,7 @@ class App:
 
     def sign_out(self) -> None:
         """Ends the session here and on the server, and empties the queue with it."""
+        self.workers.stop()
         self.store.sign_out()
         self.queue.clear()
         self.look_now()
@@ -334,6 +406,13 @@ class App:
         self.root.after(LOOK_MINUTES * 60 * 1000, self.every_few_minutes)
 
     def quit(self) -> None:
+        self.workers.stop()
+        if self.worker_quit_deadline is None:
+            self.worker_quit_deadline = time.monotonic() + 6
+        if self.workers.running and time.monotonic() < self.worker_quit_deadline:
+            self.root.after(100, self.quit)
+            return
+        # If a blocking operation has not stopped yet the durable marker remains.
         self.keep(self.recorder.stop(), send=False)  # an episode already long enough goes at the next start
         if self.state["lend"] or self.planner.open:
             try:
