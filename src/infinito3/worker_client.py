@@ -308,14 +308,26 @@ def load_config(path):
         raw = stream.read(65537)
     if len(raw) > 65536:
         raise ValueError("configuration too large")
-    data = json.loads(raw)
-    if set(data) != {"issuer", "worker", "projects", "artifacts"}:
+    return config_from_data(json.loads(raw))
+
+
+def config_from_data(data):
+    if not isinstance(data, dict) or set(data) != {"issuer", "worker", "projects", "artifacts"}:
         raise ValueError("unexpected config fields")
+    endpoint(data["issuer"])
+    if not isinstance(data["worker"], str) or not JOB.fullmatch(data["worker"]):
+        raise ValueError("invalid worker id")
+    if not isinstance(data["projects"], dict) or not 1 <= len(data["projects"]) <= 20:
+        raise ValueError("invalid projects")
     projects = {}
     for name, p in data["projects"].items():
-        if set(p) != {"root", "files"} or not isinstance(p["files"], list):
+        if (not isinstance(p, dict) or set(p) != {"root", "files"} or not isinstance(p["files"], list)
+                or not isinstance(p["root"], str) or not Path(p["root"]).is_absolute()
+                or any(not isinstance(v, str) for v in p["files"])):
             raise ValueError("invalid project configuration")
         projects[name] = Project(Path(p["root"]), tuple(p["files"]))
+    if not isinstance(data["artifacts"], str) or not Path(data["artifacts"]).is_absolute():
+        raise ValueError("artifact path must be absolute")
     return data["issuer"], data["worker"], StaticReview(projects, data["artifacts"])
 
 
