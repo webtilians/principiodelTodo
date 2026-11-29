@@ -13,6 +13,7 @@ import time
 
 from .remote_accounts import _seal, _unseal
 from .worker_orchestrator import Orchestrator, Refused, SCHEMA, _token
+from . import worker_policies as policies
 
 FILE = "workers.sealed"
 MAGIC = b"WKR1"
@@ -21,6 +22,7 @@ MAX_WORKERS = 128
 MAX_JOBS = 1000
 MAX_HISTORY = 10000
 TABLES = {
+    "policies": policies.FIELDS,
     "workers": ("account", "id", "capabilities", "projects", "enabled", "last_seen"),
     "jobs": ("account", "id", "request_key", "spec", "state", "created", "changed", "worker",
              "fence", "lease_until", "deadline", "result"),
@@ -72,10 +74,10 @@ class SealedOrchestrator(Orchestrator):
         if plain is None:
             raise ValueError("worker snapshot authentication failed")
         data = json.loads(plain)
-        if not isinstance(data, dict) or set(data) != set(TABLES):
+        if not isinstance(data, dict) or set(data) not in (set(TABLES), set(TABLES) - {"policies"}):
             raise ValueError("invalid worker snapshot")
         for table, columns in TABLES.items():
-            rows = data[table]
+            rows = data.get(table, [])
             if any(not isinstance(row, list) or len(row) != len(columns)
                    or row[columns.index("account")] != self.account for row in rows):
                 raise ValueError("invalid worker snapshot account")
@@ -140,6 +142,7 @@ class SealedOrchestrator(Orchestrator):
     def overview(self):
         with self._tx() as db:
             self._expire(db, self.account, self._now())
+            policies.sweep(self, db, self.account, self._now())
             workers = []
             for row in db.execute("SELECT * FROM workers WHERE account=? ORDER BY id", (self.account,)):
                 worker = dict(row)
@@ -149,4 +152,6 @@ class SealedOrchestrator(Orchestrator):
                 workers.append(worker)
             jobs = [self._public(dict(row)) for row in db.execute(
                 "SELECT * FROM jobs WHERE account=? ORDER BY created DESC,id", (self.account,))]
-            return {"workers": workers, "jobs": jobs}
+            return {"workers": workers, "jobs": jobs,
+                    "policies": [policies.public(row) for row in db.execute(
+                        "SELECT * FROM policies WHERE account=? ORDER BY created,id", (self.account,))]}
