@@ -20,7 +20,7 @@ from . import worker_learning as learning
 
 # Structured capabilities, NOT shell commands. A future adapter maps these to a
 # reviewed operation inside an explicitly allowed project/worktree.
-CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report", policies.CAPABILITY})
+CAPABILITIES = frozenset({"code.prepare", "code.review", "code.test", "research.report", "device.check_in", policies.CAPABILITY})
 TRIGGERS = frozenset({"direct", "schedule", "after", "supervisor"})
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,119}")
 MAX_LEASE = 120
@@ -142,6 +142,11 @@ class Orchestrator:
         capabilities, projects = _names(capabilities), _names(projects)
         if not set(capabilities) <= CAPABILITIES:
             raise Refused("unknown capability")
+        if "device.check_in" in capabilities:
+            if capabilities != ["device.check_in"] or projects != ["device:" + worker] or not re.fullmatch(r"[a-f0-9]{32}", worker):
+                raise Refused("device worker must have an exclusive bound project")
+        elif any(project.startswith("device:") for project in projects):
+            raise Refused("reserved device project")
         with self._tx() as db:
             found = db.execute("SELECT * FROM workers WHERE account=? AND id=?", (account, worker)).fetchone()
             if found:
@@ -173,6 +178,11 @@ class Orchestrator:
             raise Refused("reserved request key")
         if capability not in CAPABILITIES or trigger not in TRIGGERS:
             raise Refused("unknown capability or trigger")
+        if capability == "device.check_in":
+            if not re.fullmatch(r"device:[a-f0-9]{32}", project) or trigger != "direct" or dependencies or not_before is not None:
+                raise Refused("device check-in requires direct approval for an exact device worker")
+        elif project.startswith("device:"):
+            raise Refused("reserved device project")
         priority = _integer(priority, 0, 9)
         if not isinstance(dependencies, (list, tuple)) or len(dependencies) > MAX_DEPENDENCIES:
             raise Refused("invalid dependencies")
@@ -202,6 +212,10 @@ class Orchestrator:
                 if existing["spec"] != spec:
                     raise Refused("idempotency key conflicts with immutable spec")
                 return existing["id"]
+            if capability == "device.check_in":
+                target = self._worker(db, account, project[len("device:"):])
+                if json.loads(target["capabilities"]) != ["device.check_in"] or json.loads(target["projects"]) != [project]:
+                    raise Refused("device worker scope mismatch")
             # Only existing same-account jobs are dependencies, and specs cannot
             # change after creation: a dependency cycle cannot be constructed.
             for dep in deps:
@@ -227,6 +241,8 @@ class Orchestrator:
 
     def _ready(self, db, row, worker, now):
         spec = json.loads(row["spec"])
+        if spec["capability"] == "device.check_in" and spec["project"] != "device:" + worker["id"]:
+            return False
         if "policy_id" in spec and (spec.get("assigned_worker") != worker["id"] or not policies.permits(db, row["account"], spec, now)):
             return False
         if spec["capability"] not in json.loads(worker["capabilities"]) or spec["project"] not in json.loads(worker["projects"]):
