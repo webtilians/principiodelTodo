@@ -24,12 +24,12 @@
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import config as settings
 from . import profiles
-from .cycle import Busy, ConfigChanged, Engine
+from .cycle import REVOKED, Busy, ConfigChanged, Engine, Stopped
 from .diary import Diary, check, proposals
 from .infinito import Infinito, InfinitoError
 from .ledger import Ledger
@@ -151,28 +151,43 @@ def main(argv=None) -> int:
         _say(f"{args.role}: {args.provider} {args.model} a {args.price_in}/{args.price_out} $ por millón, "
              f"esfuerzo {chosen_now.get('reasoning_effort') or 'el del modelo'}, "
              f"hasta {chosen_now['max_output']} tokens de salida.")
-    elif args.command in ("authorize", "deauthorize"):
-        grant = args.command == "authorize"
+    elif args.command == "authorize":
         try:
             with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
                 conf = settings.load(folder)
-                fingerprint = None
-                if grant:
-                    fingerprint = profiles.authorization_fingerprint(conf)
-                    if conf.get("execution_profile") is None:
-                        missing = [r for r in ROLES if not conf["roles"][r].get("model")
-                                   or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
-                        if missing:
-                            _say("Falta elegir modelo y precio para: " + ", ".join(missing))
-                            return 2
-                settings.save_overrides(folder, {"live_authorized": grant, "profile_authorization": fingerprint})
-                diary.append("spend_authorization", granted=grant, budget_eur=conf["budget_eur"],
+                fingerprint = profiles.authorization_fingerprint(conf)
+                if conf.get("execution_profile") is None:
+                    missing = [r for r in ROLES if not conf["roles"][r].get("model")
+                               or conf["roles"][r]["model"] not in conf["prices_usd_per_million"]]
+                    if missing:
+                        _say("Falta elegir modelo y precio para: " + ", ".join(missing))
+                        return 2
+                settings.save_overrides(folder, {"live_authorized": True, "profile_authorization": fingerprint})
+                diary.append("spend_authorization", granted=True, budget_eur=conf["budget_eur"],
                              budget_eur_after=conf["budget_eur_after"], profile_fingerprint=fingerprint)
-        except (OSError, ValueError, TypeError, Busy) as error:
-            _say(f"No se cambió la autorización: {error or 'hay otra ejecución en marcha'}")
+        except Busy:
+            _say("No se cambió la autorización: hay otra ejecución en marcha; vuelve a intentarlo cuando termine.")
             return 2
-        _say("Autorizado: se aplicarán los límites estimados de gasto." if grant else
-             "Desautorizado: desde ahora, solo pruebas sin gasto.")
+        except (OSError, ValueError, TypeError) as error:
+            _say(f"No se cambió la autorización: {str(error) or type(error).__name__}")
+            return 2
+        _say("Autorizado: se aplicarán los límites estimados de gasto.")
+    elif args.command == "deauthorize":
+        # Revoking never waits for a run: it is saved at once, and a run going on stops before its next call.
+        try:
+            settings.save_overrides(folder, {"live_authorized": False, "profile_authorization": None})
+        except OSError as error:
+            _say(f"No se pudo guardar la desautorización: {str(error) or type(error).__name__}")
+            return 2
+        try:
+            with _engine(folder, {**conf, "execution_profile": None}, guard=False).lock():
+                diary.append("spend_authorization", granted=False)
+            _say("Desautorizado: desde ahora, solo pruebas sin gasto.")
+        except Busy:
+            (folder / REVOKED).write_text(datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                          encoding="utf-8")
+            _say("Desautorizado. Hay una ejecución en marcha: se detendrá antes de su próxima llamada a un modelo, "
+                 "y la siguiente ejecución lo anotará en el diario.")
     elif args.command in ("tick", "review"):
         engine = _engine(folder, conf)
         if args.command == "tick":
@@ -190,6 +205,9 @@ def main(argv=None) -> int:
                     if engine.live:
                         engine.sync()
                     _say(engine.review())
+            except Stopped as stop:
+                _say(f"Parado antes de llamar a un modelo: {stop}.")
+                return 1
             except ConfigChanged:
                 _say("La configuración cambió; vuelve a ejecutar el comando.")
                 return 1

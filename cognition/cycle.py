@@ -67,6 +67,17 @@ class ConfigChanged(Busy):
     pass
 
 
+class Stopped(Exception):
+    """The person paused the engine, revoked its authorization or changed its settings while a run was going on: it
+    stops before its next call to a model, as an interrupted run does, and the next run starts that review again."""
+    pass
+
+
+# Written by «deauthorize» when a run held the lock: the diary takes one writer at a time, so the next run that holds
+# the lock records the revocation there, with the time it was made.
+REVOKED = "REVOKED"
+
+
 def _cut_lines(text: str, room: int) -> str:
     """The text in room characters, cut at a line so no line is split, and saying it was cut."""
     if len(text) <= room:
@@ -156,12 +167,31 @@ class Engine:
                 raise ConfigChanged()
             # Another process may have charged the ledger before this lock was acquired.
             self.ledger = Ledger(self.folder, self.config)
+            self._record_revocation()
             yield
         finally:
             try:
                 path.unlink()
             except FileNotFoundError:
                 pass
+
+    def _record_revocation(self) -> None:
+        path = self.folder / REVOKED
+        try:
+            at = path.read_text(encoding="utf-8").strip() or None
+        except FileNotFoundError:
+            return
+        self.diary.append("spend_authorization", granted=False, at=at, recorded_late=True)
+        path.unlink(missing_ok=True)
+
+    def stop_reason(self) -> Optional[str]:
+        """Why a live run must not call a model now: the person's pause, or settings that changed since it began
+        (a revoked authorization among them). None when it may go on."""
+        if self.paused():
+            return "paused"
+        if self.check_config is not None and not self.check_config():
+            return "settings changed"
+        return None
 
     def last_review(self) -> Optional[dict]:
         """The last review of this mode: a dry run never moves where a live review starts reading from."""
@@ -263,6 +293,8 @@ class Engine:
                 if end is not None:
                     said.append(self.study(end))
                 return "; ".join(said)
+        except Stopped as stop:
+            return f"stopped before a model call: {stop}"
         except ConfigChanged:
             return "configuration changed before execution: retry on next tick"
         except Busy:
@@ -449,6 +481,11 @@ class Engine:
             task: Optional[str] = None) -> Optional[dict]:
         """One call to a role's model. task gives that model other instructions than the role's own (the night study:
         the supervisor's model, without the role's guidelines)."""
+        if self.live:  # checked before every call, so a pause or a revocation also stops a long night
+            why = self.stop_reason()
+            if why:
+                self.diary.append("run_stopped", run=run, role=role, reason=why)
+                raise Stopped(why)
         common = self.config["roles"][role]
         guidelines = approved_guidelines(self.diary, role) if task is None else []
         system = roles.system(task or role, guidelines, self.config.get("missions") or [])
