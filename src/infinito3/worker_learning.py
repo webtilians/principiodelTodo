@@ -42,7 +42,7 @@ def feedback(engine, db, account, job, model, cost_cents, reason, now):
         raise Refused("accepted result must use none")
     if row["state"] == "failed" and reason == "none":
         raise Refused("rejected result requires a reason")
-    if json.loads(row["spec"])["capability"] == "code.static_review" and (model is not None or cost_cents not in (None, 0)):
+    if json.loads(row["spec"])["capability"] in ("code.static_review", "device.check_in") and (model is not None or cost_cents not in (None, 0)):
         raise Refused("static capability does not use a model")
     existing = db.execute("SELECT * FROM feedback WHERE account=? AND job=?", (account, job)).fetchone()
     if existing:
