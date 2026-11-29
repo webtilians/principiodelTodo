@@ -207,9 +207,12 @@ def validate_job(job, worker):
         raise Halt("invalid claimed job")
     spec = job["spec"]
     expected = {"capability", "project", "trigger", "priority", "not_before", "dependencies", "task_id"}
-    if set(spec) != expected or not all(isinstance(spec.get(k), str) and ID.fullmatch(spec[k])
+    if (not expected <= set(spec) or set(spec) - expected - {"prepare_digest"}) or not all(isinstance(spec.get(k), str) and ID.fullmatch(spec[k])
                                        for k in ("capability", "project")):
         raise Halt("invalid claimed job specification")
+    if "prepare_digest" in spec and (spec["capability"] != "code.prepare" or not isinstance(spec["prepare_digest"], str)
+                                     or not re.fullmatch(r"[a-f0-9]{64}", spec["prepare_digest"])):
+        raise Halt("invalid preparation digest")
 
 
 class Client:
@@ -226,7 +229,11 @@ class Client:
             return False
         started = self.clock()
         try:
-            reply = self.transport.call("claim", lease_seconds=LEASE)
+            claim = {"lease_seconds": LEASE}
+            target = getattr(self.adapter, "job_id", None)
+            if target is not None:
+                claim["job_id"] = target
+            reply = self.transport.call("claim", **claim)
         except Temporary:
             raise Halt("claim acknowledgement uncertain; inspect queue") from None
         if "job" not in reply:
