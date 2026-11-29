@@ -36,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import roles, validate
+from . import profiles, roles, validate
 from .diary import Diary, approved_guidelines, proposals
 from .infinito import InfinitoError
 from .ledger import Ledger, UnknownPrice, cost_eur, estimate_eur
@@ -118,6 +118,7 @@ def _parse_at(at: str) -> datetime:
 class Engine:
     def __init__(self, folder: Path, config: dict, infinito, make_model: Callable, *, live: bool,
                  clock: Callable[[], datetime] = lambda: datetime.now().astimezone()):
+        config = profiles.configure(config)
         self.folder, self.config, self.infinito, self.make_model = folder, config, infinito, make_model
         self.live, self.clock = live, clock
         self.diary = Diary(folder, clock=lambda: self.clock().astimezone(timezone.utc).isoformat(timespec="seconds"))
@@ -239,7 +240,11 @@ class Engine:
                     self.sync()
                     self.publish_unreported()
                 if not self.config.get("night_hours"):
-                    return self.review() if self.review_due(now) else self.watch()
+                    if self.review_due(now):
+                        return self.review()
+                    if (self.config.get("execution_profile") or {}).get("frequency") == "daily":
+                        return "nothing due: daily review profile"
+                    return self.watch()
                 if self.night_end(now) is None:
                     return "outside the night hours: no model is called"
                 said = [self.review()] if self.review_due(now) else []
@@ -419,8 +424,9 @@ class Engine:
         settings = self.config["roles"]["supervisor"]
         chars = (len(inventory["text"]) + len(inventory["reflections"]) + len(inventory["tasks"]) + SUPERVISOR_EXTRA)
         try:
-            share = estimate_eur(self.config, settings["model"], min(chars, int(settings["max_input_chars"])),
-                                 int(settings["max_output"]))
+            share = max(estimate_eur(profiles.price_config(self.config, route), route["model"],
+                                     min(chars, int(settings["max_input_chars"])), int(settings["max_output"]))
+                        for route in profiles.candidates(self.config, "supervisor"))
         except UnknownPrice:
             return 0.0
         remaining = self.ledger.remaining(self.clock().date())
@@ -430,56 +436,63 @@ class Engine:
             task: Optional[str] = None) -> Optional[dict]:
         """One call to a role's model. task gives that model other instructions than the role's own (the night study:
         the supervisor's model, without the role's guidelines)."""
-        settings = self.config["roles"][role]
+        common = self.config["roles"][role]
         guidelines = approved_guidelines(self.diary, role) if task is None else []
         system = roles.system(task or role, guidelines, self.config.get("missions") or [])
-        day = self.clock().date()
-        header = {"run": run, "role": role, "provider": settings.get("provider") if self.live else "fake",
-                  "model": settings.get("model") if self.live else "fake", "prompt_version": roles.PROMPT_VERSION,
-                  "guidelines": [g["id"] for g in guidelines], "prompt_chars": len(system) + len(prompt),
-                  **({"task": task} if task else {})}
-        try:
-            os.utime(self.folder / "run.lock")  # a long night is one run: the lock stays fresh while it works
-        except OSError:
-            pass
-        end = self.night_end(self.clock())
-        if end is not None and self.live:  # no call outlasts the night hours
-            left = (end - self.clock()).total_seconds() - 60
-            if left <= 0:
-                self.diary.append("error", **header, code="night_over")
-                return None
-            settings = {**settings, "timeout": min(float(settings.get("timeout") or TIMEOUT), left)}
-        estimate = 0.0
-        if self.live:
+        routes = profiles.candidates(self.config, role) if self.live else [common]
+        for index, route in enumerate(routes):
+            settings = {**route, "max_output": common["max_output"]}
+            day = self.clock().date()
+            header = {"run": run, "role": role, "provider": settings.get("provider") if self.live else "fake",
+                      "model": settings.get("model") if self.live else "fake", "prompt_version": roles.PROMPT_VERSION,
+                      "guidelines": [g["id"] for g in guidelines], "prompt_chars": len(system) + len(prompt),
+                      **({"task": task} if task else {})}
+            if self.config.get("execution_profile") is not None:
+                header["route_index"] = index
+                if len(system) + len(prompt) > common["max_input_chars"]:
+                    self.diary.append("error", **header, code="profile_input_limit")
+                    return None
             try:
-                estimate = estimate_eur(self.config, settings["model"], len(system) + len(prompt),
-                                        int(settings["max_output"]))
-            except UnknownPrice:
-                self.diary.append("error", **header, code="unknown_price")
-                return None
-            if estimate + hold > self.ledger.remaining(day):
-                self.diary.append("budget_skip", **header, estimate_eur=round(estimate, 4),
-                                  remaining_eur=round(self.ledger.remaining(day), 4), held_eur=round(hold, 4))
-                return None
+                os.utime(self.folder / "run.lock")
+            except OSError:
+                pass
+            end = self.night_end(self.clock())
+            if end is not None and self.live:
+                left = (end - self.clock()).total_seconds() - 60
+                if left <= 0:
+                    self.diary.append("error", **header, code="night_over")
+                    return None
+                settings["timeout"] = min(float(settings.get("timeout") or TIMEOUT), left)
+            estimate = 0.0
+            price_conf = profiles.price_config(self.config, route)
+            if self.live:
+                try:
+                    estimate = estimate_eur(price_conf, settings["model"], len(system) + len(prompt),
+                                            int(settings["max_output"]))
+                except UnknownPrice:
+                    self.diary.append("error", **header, code="unknown_price")
+                    return None
+                if estimate + hold > self.ledger.remaining(day):
+                    self.diary.append("budget_skip", **header, estimate_eur=round(estimate, 4),
+                                      remaining_eur=round(self.ledger.remaining(day), 4), held_eur=round(hold, 4))
+                    continue  # a cheaper explicitly configured route may still fit
             try:
-                model = self.make_model(role, settings)
+                model = self.make_model(role, settings) if self.live else Fake(role)
+                reply = model.complete(system, prompt, int(settings["max_output"]))
             except ProviderError as error:
                 self._failed(header, error)
+                if profiles.retryable(error):
+                    continue
                 return None
-        else:
-            model = Fake(role)
-        try:
-            reply = model.complete(system, prompt, int(settings["max_output"]))
-        except ProviderError as error:
-            self._failed(header, error)
-            return None
-        cost = cost_eur(self.config, settings["model"], reply.usage.as_dict()) if self.live else 0.0
-        if self.live:
-            self.ledger.charge(day, cost, overrun=(cost - estimate) if cost > estimate else None)
-        data = roles.parse(reply.text) if reply.finished else None
-        self.diary.append("call", **header, usage=reply.usage.as_dict(), cost_eur=round(cost, 5),
-                          finished=reply.finished, understood=data is not None)
-        return data
+            cost = cost_eur(price_conf, settings["model"], reply.usage.as_dict()) if self.live else 0.0
+            if self.live:
+                self.ledger.charge(day, cost, overrun=(cost - estimate) if cost > estimate else None)
+            data = roles.parse(reply.text) if reply.finished else None
+            self.diary.append("call", **header, usage=reply.usage.as_dict(), cost_eur=round(cost, 5),
+                              finished=reply.finished, understood=data is not None)
+            # Do not repeat a potentially billable successful-but-unusable response.
+            return data
+        return None
 
     def _failed(self, header: dict, error: ProviderError) -> None:
         detail = getattr(error, "detail", None)
@@ -606,7 +619,7 @@ class Engine:
             if reflection:
                 try:
                     answer = self.infinito.call("reflection_add",
-                                                model=self.config["roles"]["supervisor"]["model"], **reflection)
+                                                model=self.diary.last("call", run=night, role="supervisor", task="study_close")["model"], **reflection)
                     kept_as = KEPT_AS.search(answer)
                     published = kept_as.group(1) if kept_as else None
                     self.diary.append("reflection_published" if published else "reflection_refused", run=night,
@@ -788,7 +801,7 @@ class Engine:
         published = None
         if reflection and self.live:
             try:
-                answer = self.infinito.call("reflection_add", model=self.config["roles"]["supervisor"]["model"],
+                answer = self.infinito.call("reflection_add", model=self.diary.last("call", run=run, role="supervisor")["model"],
                                             **reflection)
                 kept_as = KEPT_AS.search(answer)
                 published = kept_as.group(1) if kept_as else None
