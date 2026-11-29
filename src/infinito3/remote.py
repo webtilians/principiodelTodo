@@ -753,7 +753,8 @@ def build_app(people: People, issuer: Optional[str] = None):
                          meta=signed_in)
             def worker_propose(request_key: str, capability: str, project: str, ctx: Context,
                                trigger: str = "direct", priority: int = 5, not_before: Optional[int] = None,
-                               dependencies: Optional[List[str]] = None, task_id: Optional[str] = None) -> str:
+                               dependencies: Optional[List[str]] = None, task_id: Optional[str] = None,
+                               prepare_digest: Optional[str] = None) -> str:
                 state = ctx.request_context.request.scope["state"]
                 if state["infinito_memories"] != "accounts":
                     return remote_tasks.NEEDS_ACCOUNT
@@ -765,7 +766,7 @@ def build_app(people: People, issuer: Optional[str] = None):
                     repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
                     job = repository.propose(account, request_key, capability, project, trigger=trigger,
                                              priority=priority, not_before=not_before,
-                                             dependencies=dependencies or (), task_id=task_id)
+                                             dependencies=dependencies or (), task_id=task_id, prepare_digest=prepare_digest)
                 except (ValueError, OSError, TypeError):
                     return "Not proposed: invalid job, conflicting request key or unavailable worker repository."
                 return (f"Worker job {job} recorded. It requires owner approval before execution. "
