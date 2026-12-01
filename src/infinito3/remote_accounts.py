@@ -419,12 +419,13 @@ class Grants:
 
 
 def build_auth(accounts: Accounts, grants: Grants, issuer: str,
-               adopt: Callable[[str, bytes, str], bool], memories=None, teams=None):
+               adopt: Callable[[str, bytes, str], bool], memories=None, teams=None, worker_limits=None):
     """The OAuth endpoints, the sign-in page, and a function that turns a bearer token into (name, key).
 
     adopt(name, key, old_address) moves a memory kept under a private address (remote.py's People) into
     the new account; it is how someone who used an address keeps their memory. memories (remote.py's
-    SealedMemories) adds the page where a person sees and fixes their own memory."""
+    SealedMemories) adds the page where a person sees and fixes their own memory. worker_limits (remote_workers.Limits)
+    is the allowance the worker routes share with the MCP worker tools."""
     import anyio
     from starlette.applications import Starlette
     from starlette.requests import Request
@@ -650,7 +651,7 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
         memory_page += remote_device_api.routes(accounts, grants, memories, pace)
         from . import remote_workers
         if remote_workers.enabled(issuer):
-            memory_page += remote_workers.routes(accounts, grants)
+            memory_page += remote_workers.routes(accounts, grants, worker_limits)
     if teams is not None:  # INFINITO Teams is on (remote_teams.py): its page, /teams
         from . import remote_teams_page
 

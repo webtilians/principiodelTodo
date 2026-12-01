@@ -319,6 +319,9 @@ def build_app(people: People, issuer: Optional[str] = None):
     sealed = {"people": SealedMemories(people, ranker)}
     auth = None
     grants = accounts = teams = None
+    from . import remote_workers
+    # One allowance for the worker routes, the owner page and the worker tools below (remote_workers.Limits).
+    worker_limits = remote_workers.Limits()
     if issuer:
         from .remote_accounts import Accounts, Grants, build_auth
 
@@ -343,7 +346,8 @@ def build_app(people: People, issuer: Optional[str] = None):
 
         # INFINITO Teams (remote_teams.py): one instance for its page and its tools, only with the server's flag on.
         teams = remote_teams.Teams(accounts, ranker) if remote_teams.enabled() else None
-        auth = build_auth(accounts, grants, issuer, adopt, memories=sealed["accounts"], teams=teams)
+        auth = build_auth(accounts, grants, issuer, adopt, memories=sealed["accounts"], teams=teams,
+                          worker_limits=worker_limits)
 
     def refused(ctx: Context, tool: str) -> Optional[str]:
         """Why this app may not use the tool, as its person chose (remote_apps.py); a private address may do it all."""
@@ -757,7 +761,12 @@ def build_app(people: People, issuer: Optional[str] = None):
                 return f"Task {task['id']} is back with the user, with your reason, at {page_of_tasks}."
             return on_queue(ctx, "task_return", act)
 
-        from . import remote_workers
+        def worker_wait(account: str) -> Optional[str]:
+            """Why this account must wait before another worker tool call, or None (remote_workers.Limits)."""
+            retry = worker_limits.owner(account)
+            return (f"Not now: too many worker requests from this account in the last hour. Try again in {retry} "
+                    "seconds; nothing was recorded.") if retry else None
+
         if remote_workers.enabled(issuer):
             @server.tool(description="Propose a structured job for an INFINITO worker. The owner must approve the exact "
                                      "job in their portal; a proposal never executes anything. Use a stable request_key "
@@ -776,6 +785,9 @@ def build_app(people: People, issuer: Optional[str] = None):
                 if refusal:
                     return refusal
                 account = state["infinito_person"]
+                wait = worker_wait(account)
+                if wait:
+                    return wait
                 try:
                     repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
                     job = repository.propose(account, request_key, capability, project, trigger=trigger,
@@ -802,6 +814,9 @@ def build_app(people: People, issuer: Optional[str] = None):
                 if refusal:
                     return refusal
                 account = state["infinito_person"]
+                wait = worker_wait(account)
+                if wait:
+                    return wait
                 try:
                     repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
                     job = repository.delegate(account, policy_id, state["infinito_client"], event_key)
@@ -828,6 +843,9 @@ def build_app(people: People, issuer: Optional[str] = None):
                     if refusal:
                         return refusal
                 account = state["infinito_person"]
+                wait = worker_wait(account)
+                if wait:
+                    return wait
                 try:
                     repository = remote_workers.store(accounts, {"account": account, "key": state["infinito_key"]})
                     result = repository.recommend(account, project, capability)
