@@ -305,4 +305,31 @@ def test_the_person_asks_on_the_page_and_the_engine_reads_it_and_tells_back(serv
         assert not re.search(r"api\.deepseek\.com|DEEPSEEK_API_KEY", now)
 
 
+
+def test_the_person_chooses_cards_and_the_engine_reads_them(server):  # noqa: F811
+    from tests.test_remote_accounts_v3 import app_session
+    from tests.test_remote_memory_page_v3 import browser, csrf_of, enter
+
+    base, _, _ = server
+    app_session(base, [("cognition_profile", {})], mode="signup", name="nora")
+    with browser() as client:
+        enter(client, base, "nora")
+        form_page = client.get(f"{base}/memory", params={"view": "cognition_profile"})
+        policy = form_page.headers["content-security-policy"]
+        nonce = re.search(r"script-src 'nonce-([^']+)'", policy).group(1)
+        assert f'<script nonce="{nonce}">' in form_page.text and "Qué te da cada saldo" in form_page.text
+        fields = {"action": "cognition_profile_save", "csrf": csrf_of(form_page), "version": "0",
+                  "supervisor_choice": "astra", "investigator_choice": "sol",
+                  "observer_choice": "local", "baseline_choice": "observer", "frequency": "daily",
+                  "monthly_limit_eur": "12"}
+        saved = client.post(f"{base}/memory", data=fields)
+        assert "Guardado como versión 1" in saved.text
+        assert 'name="observer_choice" value="local" checked' in saved.text
+        again = client.get(f"{base}/memory", params={"view": "cognition_profile"})
+        assert re.search(r"script-src 'nonce-([^']+)'", again.headers["content-security-policy"]).group(1) != nonce
+    (asked,), _, _ = app_session(base, [("cognition_profile", {})], name="nora")
+    policy = json.loads(asked)["policy"]
+    assert policy["mode"] == "hybrid" and policy["monthly_limit_eur"] == 12
+    assert policy["routes"]["supervisor"][0]["model"] == "gpt-6-astra"
+
 from tests.test_remote_accounts_v3 import server  # noqa: E402,F401  # the fixture

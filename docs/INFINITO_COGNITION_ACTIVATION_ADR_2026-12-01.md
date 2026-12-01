@@ -254,3 +254,47 @@ Pruebas mínimas:
 - funciona con un saldo de 0 €;
 - funciona con un papel en local (0 €);
 - un uso que cuesta más de lo esperado nunca deja el saldo en negativo.
+
+### 11.1 Lo construido: la calculadora en la página del motor, en modo demo (rama feat/cognition-credits-calculator-20261201)
+
+Dónde se ve: en `/memory?view=cognition_profile`, la página «Cómo trabaja tu motor cognitivo». Se ha rehecho para
+que se entienda a la primera:
+
+1. **Una tarjeta por modelo en cada papel** (supervisor, investigador y observador): «En tu PC» (gratis), Luna
+   (económico), Sol (equilibrado) y Astra (el más potente), cada una con lo que cuesta un uso. «Otro modelo» lleva a
+   «Ajustes avanzados», donde siguen los campos técnicos de antes.
+2. **Cuándo trabaja**, con tarjetas: una vez al día, de noche (revisión y estudio) o cada hora.
+3. **Workers, para planificar**: hasta 4, cada uno con su modelo y sus tareas al día. Aún no se activan desde aquí.
+4. **El tope al mes**. Con modelos de la nube se rellena con lo calculado. Un tope de 0 se rechaza, porque el ledger
+   del motor no deja gastar nada con 0.
+5. **Al lado, siempre a la vista**:
+   - el saldo (10, 20 o 50 €, u otra cantidad);
+   - «Con 20 € te llega para N días»;
+   - el gasto al día y al mes;
+   - qué papel gasta más;
+   - el cambio que más alarga el saldo.
+
+   En el móvil, una barra fija abajo dice lo mismo.
+6. **La tabla «Qué te da cada saldo»**: los usos de cada papel con cada cantidad, y los días con todo junto.
+
+Supuestos de la demo, en `src/infinito3/remote_credits.py` (`CREDITS`), para que Enrique los revise:
+
+- **Un crédito es un euro**, sin margen (`margin_percent: 0`), y los paquetes son de 10, 20 y 50 €. Nada se puede
+  comprar.
+- **Tokens de un uso:** la media de las llamadas reales a la nube en el diario del motor hasta el 01/12/2026.
+  - Supervisor: 8 revisiones.
+  - Investigador: 9 tandas.
+  - Observador: 13 pasadas, más su control, la línea base (10 llamadas).
+  - Noche de estudio: 6 noches de unas 13 pasadas más el cierre.
+
+  La salida incluye los tokens de razonamiento de Qwen, así que las cifras van por lo alto. Por ejemplo, Astra como
+  supervisor sale a unos 0,64 € por revisión, frente a los 0,39 € medidos con Astra en solo 3 revisiones.
+- **Una noche de estudio con Astra cuesta unos 4 €**, según esta estimación: es, con diferencia, lo más caro. La
+  página lo cuenta como un uso aparte del supervisor cuando se elige «De noche».
+- **Una tarea de worker no está medida:** se supone de 30.000 tokens de entrada y 8.000 de salida. La página dice que
+  es una suposición.
+- **Los modelos de la nube que se ofrecen son Luna, Sol y Astra** (la familia GPT-6, proveedor `openai`), porque son
+  los que el catálogo de la página puede nombrar. Qwen no está en ese catálogo: su endpoint es de un espacio de
+  trabajo concreto y la página nunca lleva direcciones.
+- **Hoy, elegir la nube guarda las rutas de OpenAI con `payment: byok`.** El PC las ejecuta con la clave que tenga, y
+  solo los equipos de prueba la tienen. Cuando exista el carril de créditos de F4, cambiará la ruta, no la página.
