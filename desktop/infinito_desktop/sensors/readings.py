@@ -151,3 +151,32 @@ def gpu(run=subprocess.run, find=shutil.which) -> Optional[Tuple[float, float, f
     except ValueError:
         return None
     return temperature, use, memory
+
+
+def memory_total() -> Optional[float]:
+    """The RAM this PC has, in GB (for the engine's local models: engine.py), or None."""
+    try:
+        _, kernel32 = _windows()
+        status = MEMORYSTATUSEX()
+        status.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+        return status.ullTotalPhys / 1024 ** 3
+    except (AttributeError, OSError):
+        return None
+
+
+def gpu_memory_total(run=subprocess.run, find=shutil.which) -> Optional[float]:
+    """The first NVIDIA card's memory, in GB, or None (no card nvidia-smi can read: never taken as enough)."""
+    program = find("nvidia-smi")
+    if not program:
+        return None
+    try:
+        done = run([program, "--query-gpu=memory.total", "--format=csv,noheader,nounits"], capture_output=True,
+                   text=True, timeout=GPU_TIMEOUT, creationflags=NO_WINDOW if hasattr(subprocess, "STARTUPINFO") else 0)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        return float(done.stdout.strip().splitlines()[0]) / 1024 if done.returncode == 0 else None
+    except (ValueError, IndexError):
+        return None

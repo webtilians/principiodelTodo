@@ -129,3 +129,26 @@ Its own folder is `~/.infinito/desktop/` (or `INFINITO_DESKTOP_HOME`). It holds:
 - `queue.dpapi`, the notes that wait;
 - `state.json`, which keeps the settings (shortcut, projects, start with Windows), what each check last said, the day
   each was last notified, the last note sent and the device id.
+
+## Motor cognitivo (F1 of docs/INFINITO_COGNITION_ACTIVATION_ADR_2026-12-01.md)
+
+The tray menu's **Motor cognitivo** switches the cognitive engine (`cognition/`, carried by the app) on this PC with
+no console. What the engine uses is chosen on the memory page (`/memory?view=cognition_profile`); the window shows
+each remaining step with its button:
+
+1. **Conectar con tu cuenta:** the browser opens INFINITO's page and the person approves it there (OAuth with PKCE:
+   a one-time code that expires in ten minutes, bound to the account signed in on that page; the password is never
+   typed in the app).
+2. **Elegir qué modelos usa:** the version the page asks for, in the person's words, with «Usar esta versión» or
+   «Rechazarla». Only the version shown is used (`profile pull --apply --version N`): a newer one is shown first.
+3. **Modelos en tu PC** (when it uses Ollama): this PC's RAM, graphics card and free disk; whether each model fits;
+   a model of the catalogue that fits when the chosen one does not; downloading what is missing (Ollama is installed
+   by the person from its own page); and taking out the catalogue's models the engine no longer uses. `qwen3.8-motor`
+   is made from `qwen3.8:27b` with a 40960-token context, as on Enrique's PC (`cognition/ollama.py`).
+4. **Permiso para trabajar:** what it may spend, asked in a dialog before it is given; withdrawn with one button.
+5. **Trabajar solo:** the scheduled tasks, which run the app itself (`INFINITO Desktop.exe --engine tick`, or
+   `pythonw desktop\infinito-desktop.pyw --engine tick` from a checkout). A task Desktop did not make (say, one from
+   `scripts/install_cognition_task.ps1`) is shown with what it runs and replaced only if the person says so.
+
+`--engine COMMAND` runs any engine command with the app's own copy of the engine, so the engine works on a PC without a
+Python of its own. The memory page warns when the PC has not reported for three hours (off, asleep or offline).
