@@ -80,8 +80,21 @@ class SealedOrchestrator(Orchestrator):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.label = "workers:v1:" + self.account
 
+    def _identity(self):
+        """Which snapshot file is on disk now: None if there is none."""
+        try:
+            found = self.path.stat()
+        except FileNotFoundError:
+            return None
+        return found.st_ino, found.st_size, found.st_mtime_ns
+
     def _restore(self, db):
-        if not self.path.exists():
+        # Under the lock no other writer is between mkstemp and rename, so a temporary
+        # snapshot left here is from a writer that crashed: remove it (P4).
+        for orphan in self.path.parent.glob(".workers-*"):
+            orphan.unlink(missing_ok=True)
+        self._seen = self._identity()
+        if self._seen is None:
             return
         if self.path.stat().st_size > MAX_BYTES + 64:
             raise ValueError("worker snapshot exceeds limit")
@@ -118,6 +131,11 @@ class SealedOrchestrator(Orchestrator):
         if len(plain) > MAX_BYTES:
             raise Refused("worker repository capacity")
         blob = MAGIC + _seal(self.key, plain, self.label)
+        # Every writer holds the lock, so the snapshot (and the lock file) can only have
+        # changed or gone during this transaction if the account was deleted or restored
+        # meanwhile. Then write nothing rather than bring a deleted repository back (P4).
+        if self._identity() != getattr(self, "_seen", None) or not self.path.with_suffix(".lock").exists():
+            raise OSError("worker repository changed during the transaction")
         fd, name = tempfile.mkstemp(prefix=".workers-", dir=self.path.parent)
         try:
             with os.fdopen(fd, "wb") as out:
@@ -125,6 +143,7 @@ class SealedOrchestrator(Orchestrator):
                 out.flush()
                 os.fsync(out.fileno())
             os.replace(name, self.path)
+            self._seen = self._identity()
             if os.name != "nt":
                 dirfd = os.open(self.path.parent, os.O_RDONLY)
                 try:
