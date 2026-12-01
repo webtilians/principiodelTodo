@@ -123,9 +123,21 @@ def address_of(request):
     return str(ip)
 
 
+def allowed_accounts():
+    """INFINITO_WORKERS_ACCOUNTS: the accounts that may use workers, separated by commas. Empty or unset: none."""
+    raw = os.environ.get("INFINITO_WORKERS_ACCOUNTS", "")
+    return frozenset(name.strip().lower() for name in raw.split(",") if name.strip())
+
+
+def allowed(account):
+    """Whether this account may see and use the worker routes, page and MCP tools (P3)."""
+    return isinstance(account, str) and account in allowed_accounts()
+
+
 def enabled(issuer):
+    """Workers are mounted only with an HTTPS issuer, INFINITO_WORKERS_ENABLED=1 and at least one allowed account."""
     return bool(issuer and issuer.startswith("https://")
-                and os.environ.get("INFINITO_WORKERS_ENABLED") == "1")
+                and os.environ.get("INFINITO_WORKERS_ENABLED") == "1" and allowed_accounts())
 
 
 def worker_key(memory_key):
@@ -229,7 +241,7 @@ def routes(accounts, grants, limits=None):
     """limits is the server's one Limits, shared with the MCP worker tools (remote.py)."""
     import anyio
     from starlette.requests import ClientDisconnect
-    from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
+    from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
     from starlette.routing import Route
     from .remote_memory import COOKIE, SESSION
     from . import remote_workers_page as portal
@@ -433,7 +445,27 @@ def routes(accounts, grants, limits=None):
 
         return await anyio.to_thread.run_sync(act)
 
-    return [Route(OWNER_PATH, owner, methods=["GET", "POST"]),
-            Route(WORKER_PATH, worker, methods=["POST"]),
-            Route(portal.PATH, manage, methods=["GET", "POST"]),
-            Route(device_workers.PATH, device_work, methods=["POST"])]
+    def only_allowed(endpoint, credential):
+        """P3: an account outside INFINITO_WORKERS_ACCOUNTS finds no route, as if workers were off (404).
+        A request without a valid credential goes on to the endpoint, which refuses it as before."""
+        async def guarded(request):
+            found = credential(request)
+            if found is not None and not allowed(found["account"]):
+                return PlainTextResponse("Not Found", status_code=404)
+            return await endpoint(request)
+        return guarded
+
+    def session_of(request):
+        return valid(SESSION, request.cookies.get(COOKIE, ""))
+
+    def worker_of(request):
+        header = request.headers.get("authorization", "")
+        return valid(GRANT, header[7:].strip() if header.lower().startswith("bearer ") else "")
+
+    def device_worker_of(request):
+        return valid(device_workers.GRANT, request.headers.get("x-infinito-worker", ""))
+
+    return [Route(OWNER_PATH, only_allowed(owner, session_of), methods=["GET", "POST"]),
+            Route(WORKER_PATH, only_allowed(worker, worker_of), methods=["POST"]),
+            Route(portal.PATH, only_allowed(manage, session_of), methods=["GET", "POST"]),
+            Route(device_workers.PATH, only_allowed(device_work, device_worker_of), methods=["POST"])]

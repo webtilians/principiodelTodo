@@ -55,7 +55,8 @@ def call(app, path, *, method="POST", data=None, cookie=None, token=None, csrf=N
 
 
 @pytest.fixture
-def world(tmp_path):
+def world(tmp_path, monkeypatch):
+    monkeypatch.setenv("INFINITO_WORKERS_ACCOUNTS", "alice,bob")  # P3: the accounts that may use workers
     accounts = Accounts(tmp_path)
     grants = Grants(tmp_path)
     owners = {}
@@ -92,10 +93,13 @@ def worker(world, credential, action, **args):
 
 def test_flag_default_off_and_https_only(monkeypatch):
     monkeypatch.delenv("INFINITO_WORKERS_ENABLED", raising=False)
+    monkeypatch.setenv("INFINITO_WORKERS_ACCOUNTS", "alice")
     assert not api.enabled("https://example.test")
     monkeypatch.setenv("INFINITO_WORKERS_ENABLED", "1")
     assert not api.enabled("http://example.test")
     assert api.enabled("https://example.test")
+    monkeypatch.setenv("INFINITO_WORKERS_ACCOUNTS", " , ")
+    assert not api.enabled("https://example.test")
 
 
 def test_owner_cookie_csrf_and_worker_grant_are_separate(world):

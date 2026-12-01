@@ -296,6 +296,35 @@ class _Router:
         await self.app(dict(scope, path="/mcp", raw_path=b"/mcp", state=state), receive, send)
 
 
+WORKER_TOOLS = frozenset({"worker_propose", "worker_delegate", "worker_recommend"})
+
+
+class _WorkerToolsFor:
+    """MCP middleware (P3): to an account outside INFINITO_WORKERS_ACCOUNTS, or a private address, the worker
+    tools are not listed and calling one answers as for a tool that does not exist."""
+
+    def __init__(self, allowed: Callable[[str], bool]):
+        self.allowed = allowed
+
+    def _may(self, ctx) -> bool:
+        state = (getattr(ctx.request, "scope", None) or {}).get("state") or {}
+        return state.get("infinito_memories") == "accounts" and self.allowed(state.get("infinito_person"))
+
+    async def __call__(self, ctx, call_next):
+        from mcp.types import CallToolResult, ListToolsResult, TextContent
+
+        name = (ctx.params or {}).get("name") if ctx.method == "tools/call" else None
+        if name in WORKER_TOOLS and not self._may(ctx):
+            return CallToolResult(content=[TextContent(type="text", text=f"Unknown tool: {name}")], is_error=True)
+        result = await call_next(ctx)
+        if ctx.method == "tools/list" and not self._may(ctx):
+            if isinstance(result, ListToolsResult):
+                result = result.model_copy(update={"tools": [t for t in result.tools if t.name not in WORKER_TOOLS]})
+            elif isinstance(result, dict) and isinstance(result.get("tools"), list):
+                result = {**result, "tools": [t for t in result["tools"] if t.get("name") not in WORKER_TOOLS]}
+        return result
+
+
 async def _plain(send, status: int, text: str, headers: Optional[list] = None) -> None:
     await send({"type": "http.response.start", "status": status,
                 "headers": [(b"content-type", b"text/plain; charset=utf-8")] + (headers or [])})
@@ -390,6 +419,10 @@ def build_app(people: People, issuer: Optional[str] = None):
 
     # With sign-in, the same words the memory page shows the person as what their AIs receive.
     server = MCPServer("infinito-memory", instructions=remote_memory.server_instructions() if issuer else INSTRUCTIONS)
+    from . import remote_workers
+    if remote_workers.enabled(issuer):
+        # Only the accounts in INFINITO_WORKERS_ACCOUNTS see the worker tools (P3).
+        server.middleware.append(_WorkerToolsFor(remote_workers.allowed))
     # OpenAI's apps (ChatGPT, Codex) also read, per tool, that it needs the person signed in with OAuth.
     # Every tool does: without a token the server answers 401, as the MCP specification asks.
     signed_in = {"securitySchemes": [{"type": "oauth2", "scopes": ["memory"]}]} if issuer else None
@@ -781,6 +814,8 @@ def build_app(people: People, issuer: Optional[str] = None):
                 state = ctx.request_context.request.scope["state"]
                 if state["infinito_memories"] != "accounts":
                     return remote_tasks.NEEDS_ACCOUNT
+                if not remote_workers.allowed(state["infinito_person"]):
+                    return "Unknown tool: worker_propose"
                 refusal = refused(ctx, "task_propose")
                 if refusal:
                     return refusal
@@ -810,6 +845,8 @@ def build_app(people: People, issuer: Optional[str] = None):
                 state = ctx.request_context.request.scope["state"]
                 if state["infinito_memories"] != "accounts" or not state.get("infinito_client"):
                     return "Not delegated: an authenticated app is required."
+                if not remote_workers.allowed(state["infinito_person"]):
+                    return "Unknown tool: worker_delegate"
                 refusal = refused(ctx, "task_propose")
                 if refusal:
                     return refusal
@@ -838,6 +875,8 @@ def build_app(people: People, issuer: Optional[str] = None):
                 state = ctx.request_context.request.scope["state"]
                 if state["infinito_memories"] != "accounts" or not state.get("infinito_client"):
                     return "Not available: an authenticated app is required."
+                if not remote_workers.allowed(state["infinito_person"]):
+                    return "Unknown tool: worker_recommend"
                 for permission in ("recall", "task_propose"):
                     refusal = refused(ctx, permission)
                     if refusal:

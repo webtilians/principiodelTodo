@@ -1,6 +1,6 @@
 # INFINITO Workers — W4 authenticated communication pilot
 
-Builds on merged PR #213 (W1–W3). This is a server protocol, not an installed worker service or a commercial multi-user deployment. It is disabled unless INFINITO_WORKERS_ENABLED=1 and the configured public issuer uses HTTPS. No configuration, daemon, subscription, provider spend or worker execution is enabled by merging.
+Builds on merged PR #213 (W1–W3). This is a server protocol, not an installed worker service or a commercial multi-user deployment. It is disabled unless INFINITO_WORKERS_ENABLED=1, the configured public issuer uses HTTPS and INFINITO_WORKERS_ACCOUNTS names at least one account (P3, below). No configuration, daemon, subscription, provider spend or worker execution is enabled by merging.
 
 ## Identity and storage
 
@@ -87,6 +87,22 @@ Tests: `tests/test_remote_workers_limits_v3.py` (with the server dependencies). 
 ## Before enabling a pilot
 
 Run tests/test_remote_workers_v3.py with server dependencies and tests/test_worker_orchestrator_v3.py. Use a disposable account and synthetic tasks; perform independent review of auth, grant revocation, rate limiting, TLS and CSRF, filesystem locking, failures after writes, retention and restore. Worker grants are excluded from backups. workers.sealed is in the copies and quarantined on restore (P2, above), so restoring is never permission to replay work; the retention window and the backup option are the owner's decision before real tasks. Do not expose the feature flag in production yet.
+
+## Allowed accounts (P3)
+
+`INFINITO_WORKERS_ACCOUNTS` lists, separated by commas, the accounts that may use workers once `INFINITO_WORKERS_ENABLED=1` (compared in lower case; spaces and empty entries are ignored). Empty or unset means nobody: `remote_workers.enabled()` is then false, so the routes are not mounted and the MCP worker tools are not registered, exactly as with the flag off. On a server without the flag, merging this changes nothing.
+
+With the flag on, for an account that is not on the list:
+
+- the four routes (`/memory/workers/v1`, `/api/workers/v1`, `/memory/workers`, `/api/devices/v1/work`) answer `404 Not Found`, as if they did not exist, whenever the request carries a valid credential of that account (owner session, worker grant or device-worker grant), and `workers.sealed` is not opened. A request without a valid credential has no known account: it reaches the route and is refused as before (401, or the redirect to `/memory` on the page);
+- `tools/list` does not show `worker_propose`, `worker_delegate` or `worker_recommend`, and calling one answers `Unknown tool: <name>`, as for a tool that does not exist (an MCP middleware in `remote.py`; each tool also checks the list itself). A private address (`/u/…/mcp`, no account) never sees them;
+- the memory page has no link to workers today, so nothing else needs hiding.
+
+The list is read on each request. Taking an account off it (and restarting the service, which is how a changed environment reaches it) stops its enrolled workers at their next call with 404, which the W5 client treats as a refusal and stops; their grants and repository stay untouched in case the account is put back.
+
+This is one more defence. It does not replace the isolated HTTPS pilot deployment (W8, P6).
+
+Tests: `tests/test_remote_workers_accounts_v3.py` (the list, the routes with valid credentials of every kind, taking an account off, the real router with the flag and list combinations, and the MCP tools listed and called over a loopback server).
 
 ## W5 handoff (Claude Code and Desktop)
 
