@@ -114,7 +114,13 @@ class Store:
         for _ in range(hops):
             following = []
             for key in frontier:
-                outgoing = sorted((e for e in self.edges if e.source == key),
+                # Authorization precedes degree/budget selection: forbidden edges
+                # must neither starve permitted paths nor appear in work counters.
+                access = access_now()
+                outgoing = sorted((e for e in self.edges if e.source == key
+                                   and e.origin != "hypothesis"
+                                   and all(self.visible(s, access, at) for s in
+                                           (*dependencies[key], e.target, *e.supports))),
                                   key=lambda e: (-e.weight, e.target))[:16]
                 for edge in outgoing:
                     if scanned >= max_edges:

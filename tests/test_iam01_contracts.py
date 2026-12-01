@@ -80,6 +80,15 @@ class IAMContracts(unittest.TestCase):
             return READ if len(calls) <= 2 else replace(READ, spaces=frozenset())
         self.assertEqual(store.walk(["a"], access, DAY)["ids"], [])
 
+    def test_foreign_edges_do_not_consume_degree_or_budget(self):
+        foreign = [record(f"hidden{i}", account="bob") for i in range(20)]
+        edges = [Edge("a", r.id, ("a",), weight=10) for r in foreign]
+        edges.append(Edge("a", "b", ("a",), weight=1))
+        store = Store([record("a"), record("b"), *foreign], edges)
+        result = store.walk(["a"], lambda: READ, DAY, max_edges=1)
+        self.assertEqual(result["ids"], ["a", "b"])
+        self.assertEqual(result["scanned_edges"], 1)
+
     def test_traversal_bounds_cycles_and_hypotheses(self):
         store = Store([record("a"), record("b"), record("c")],
                       [Edge("a", "b", ("a",)), Edge("b", "a", ("b",)),
@@ -94,7 +103,7 @@ class IAMContracts(unittest.TestCase):
         calls = []
         def access():
             calls.append(1)
-            return replace(READ, spaces=frozenset({"space", "extra"})) if len(calls) <= 2 else READ
+            return replace(READ, spaces=frozenset({"space", "extra"})) if len(calls) <= 3 else READ
         self.assertEqual(store.walk(["a"], access, DAY)["ids"], ["a"])
 
     def test_validity_uses_query_time(self):
