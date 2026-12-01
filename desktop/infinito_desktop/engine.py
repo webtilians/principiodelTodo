@@ -504,7 +504,7 @@ def _permission_step(facts: dict) -> Step:
     keys = facts.get("missing_keys") or []
     if keys:
         money += " Falta en este PC la clave de " + ", ".join(f"{who} ({name})" for who, name in keys) + \
-                 ": sin ella esa parte no trabaja (pronto podrás añadirla desde aquí)."
+                 ": sin ella esa parte no trabaja. Los modelos de la nube de INFINITO no la necesitan."
     if facts["authorized"]:
         return Step("permission", title, WARN if keys else OK, f"Tiene permiso. {money}".strip(),
                     [("Retirar el permiso", "deauthorize")])
