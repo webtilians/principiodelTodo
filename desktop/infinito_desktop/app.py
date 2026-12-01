@@ -1,10 +1,13 @@
 """The app: one per Windows user, an icon in the tray, a look at everything every few minutes, a notification only
 when something gets worse (alerts.py), since phase 2 the quick capture (Ctrl+Alt+I from anywhere, a note to the memory
 in two seconds), since phase 4 the passive sensors the person switched on, one look a minute, and since phase 5 the
-planner that lends the PC to a local model while it is unused (planner.py). Its timers are of minutes; between them it
-does nothing, except while the PC is lent, when the planner looks every two seconds to give it back at once."""
+planner that lends the PC to a local model while it is unused (planner.py), and since F1 of the engine's activation
+the window «Motor cognitivo», which switches the engine on with no console (engine.py). Its timers are of minutes;
+between them it does nothing, except while the PC is lent, when the planner looks every two seconds to give it back
+at once."""
 import ctypes
 import json
+import os
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog
 import queue
@@ -15,7 +18,7 @@ import webbrowser
 from datetime import datetime
 from typing import List, Optional, Tuple
 
-from . import NAME, alerts, capture, checks, look, outbox, panel, places, planner, sensors, startup, ui
+from . import NAME, alerts, capture, checks, engine, look, outbox, panel, places, planner, sensors, startup, ui
 from .session import Store
 from .workers import Service as WorkerService
 from .state import State
@@ -61,6 +64,10 @@ class App:
         self.signed: "queue.Queue" = queue.Queue()  # a sign-in that finished, from its worker thread
         self.sent: "queue.Queue" = queue.Queue()  # what happened to the notes sent, from the sending thread
         self.looking = self.sending = False
+        # The engine's window: one look or one action at a time, from a worker thread, told back through this queue.
+        self.engine_news: "queue.Queue" = queue.Queue()
+        self.engine_busy, self.engine_facts, self.engine_say = False, {}, None
+        self.engine_stop = threading.Event()
         from .tray import Tray
 
         self.tray = Tray(NAME, self.menu, self.show_status)
@@ -77,6 +84,7 @@ class App:
         items = [("Estado", self.show_status),
                  (f"Captura rápida ({self.shortcut()})", self.show_capture),
                  ("Qué recojo y qué envío", self.show_panel),
+                 ("Motor cognitivo", self.show_engine),
                  None,
                  (("*" if paused else "") + "Pausa", self.toggle_pause)]
         if self.switched_on():
@@ -154,6 +162,92 @@ class App:
 
     def show_status(self) -> None:
         self.windows.status(self.checks, self.when, self.look_now)
+
+    # The cognitive engine, switched on from here (F1 of docs/INFINITO_COGNITION_ACTIVATION_ADR_2026-12-01.md).
+
+    def show_engine(self, said: str = "") -> None:
+        """Looks at the engine in a thread (asking the page takes a moment) and opens its window with the steps."""
+        if self.engine_busy:
+            return
+        self.engine_busy = True
+
+        def work():
+            try:
+                self.engine_news.put(("facts", engine.look(places.cognition_home()), said))
+            except Exception as error:  # noqa: BLE001  # what cannot be looked at is said, never the app's end
+                self.engine_news.put(("facts", None, f"No he podido mirar el motor ({type(error).__name__})."))
+
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after(300, self._engine_news)
+
+    def engine_action(self, action: str) -> None:
+        """A button of the window. What spends or replaces something is asked first; then it runs in a thread."""
+        if action == "refresh":
+            self.show_engine()
+            return
+        if action.startswith("open:"):
+            ui.open_link(action[len("open:"):])
+            return
+        if action == "start_ollama":
+            found = engine.ollama_app()
+            if found:
+                os.startfile(str(found))  # noqa: S606  # Ollama, already installed by the person
+            self.root.after(5000, lambda: self.show_engine("Abriendo Ollama…"))
+            return
+        if self.engine_busy:
+            return
+        facts = self.engine_facts
+        asks = {"authorize": engine.consent(facts),
+                "replace_tasks": "La tarea del motor que hay ahora dejará de usarse y el motor funcionará con "
+                                 "INFINITO Desktop. ¿La sustituyo?",
+                "decline": "¿Rechazas lo que pide tu página? Tu página lo verá; puedes pedir otra versión cuando "
+                           "quieras.",
+                "remove": f"¿Quitas {action.partition(':')[2]} de este PC? Libera su espacio en disco. Si otro "
+                          "programa lo usa (por ejemplo, el etiquetado local de M3), también lo pierde, y si vuelves a "
+                          "elegirlo habrá que descargarlo otra vez."}
+        question = asks.get(action.partition(":")[0])
+        if question and not messagebox.askyesno(NAME, question, parent=self.root):
+            return
+        self.engine_busy = True
+        self.engine_stop.clear()
+        starting = {"connect": "Se abre tu navegador: apruébalo en tu página de INFINITO…",
+                    "pull": "Descargando el modelo con Ollama…"}.get(action.partition(":")[0], "Un momento…")
+        if self.engine_say:
+            self.engine_say(starting)
+
+        def progress(fraction, doing):
+            self.engine_news.put(("progress", None, f"{doing} {fraction:.0%}" if fraction is not None else doing))
+
+        def work():
+            try:
+                done, said = engine.act(action, facts, progress, self.engine_stop.is_set)
+            except Exception as error:  # noqa: BLE001
+                done, said = False, f"No se pudo ({type(error).__name__})."
+            self.engine_news.put(("done", done, said))
+
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after(300, self._engine_news)
+
+    def _engine_news(self) -> None:
+        try:
+            kind, value, said = self.engine_news.get_nowait()
+        except queue.Empty:
+            self.root.after(300, self._engine_news)
+            return
+        if kind == "progress":
+            if self.engine_say:
+                self.engine_say(said)
+            self.root.after(300, self._engine_news)
+            return
+        self.engine_busy = False
+        if kind == "done":
+            self.show_engine(said)  # what it did, on top of the steps as they are now
+            return
+        if value is None:
+            messagebox.showerror(NAME, said, parent=self.root)
+            return
+        self.engine_facts = value
+        self.engine_say = self.windows.engine(engine.view(value), said, self.engine_action)
 
     def show_panel(self) -> None:
         words = panel.lines(self.state, len(self.queue.items()), self.store.granted(), self.recorder.open_minutes(),
@@ -407,6 +501,7 @@ class App:
         self.root.after(LOOK_MINUTES * 60 * 1000, self.every_few_minutes)
 
     def quit(self) -> None:
+        self.engine_stop.set()  # a model being downloaded stops with the app; Ollama keeps what it already had
         self.workers.stop()
         if self.worker_quit_deadline is None:
             self.worker_quit_deadline = time.monotonic() + 6

@@ -1,9 +1,11 @@
-"""python -m infinito_desktop [--check | --login | --logout | --version]
+"""python -m infinito_desktop [--check | --login | --logout | --version | --engine COMMAND...]
 
     (nothing)   the app: an icon in the tray
     --check     one look at everything, printed as JSON, and out (for the CI and for finding out why)
     --login     sign this app in as a device: the browser opens INFINITO's page and you type your password there
     --logout    end its session, here and on the server
+    --engine    the cognitive engine that travels with the app (cognition/): what its scheduled task runs, as
+                «--engine tick», so the engine works on a PC with no Python of its own
 """
 import argparse
 import json
@@ -20,6 +22,16 @@ def _say(text: str) -> None:
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["--engine"]:
+        from cognition.__main__ import main as engine
+        from cognition.infinito import InfinitoError
+
+        try:
+            return engine(argv[1:]) or 0
+        except InfinitoError as error:
+            _say(f"INFINITO: {error}")
+            return 1
     parser = argparse.ArgumentParser(prog="infinito-desktop", description=NAME)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check", action="store_true", help="print the state as JSON and exit")

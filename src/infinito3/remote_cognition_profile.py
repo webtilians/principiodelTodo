@@ -1,7 +1,7 @@
 """How the person's cognitive engine works, chosen on their memory page: in their PC, in the cloud with their own key,
 or both. It is a request, versioned per account: the engine's PC brings it in, the person confirms it there, and only
 then does the engine use it (cognition/profiles.py). Consent to spend is never given here: it stays on the PC
-(«python -m cognition authorize»), bound to the exact profile.
+(«python -m cognition authorize», or INFINITO Desktop's «Motor cognitivo»), bound to the exact profile.
 
 What this page writes is a policy, not the engine's configuration: each route names a provider from a closed catalogue
 (CATALOG), a model, its prices and its limits. It never carries an address, an environment variable's name or a key:
@@ -19,7 +19,7 @@ import html
 import json
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, List, Optional
 
 from .remote_cognition import Refused, _clean
@@ -46,6 +46,8 @@ DEFAULT_ROUTE = {"provider": "ollama", "model": "qwen3.8-motor", "price_in": 0, 
 DEFAULT_POLICY = {"mode": "local", "payment": "free", "monthly_limit_eur": 0, "frequency": "night",
                   "night_hours": [4, 8], "fallback": False, "routes": {role: [dict(DEFAULT_ROUTE)] for role in ROLES}}
 STATUSES = ("applied", "declined")
+# The PC tells the page how it stands on every hourly tick, paused or not: a longer silence means it is not running.
+INACTIVE_HOURS = 3
 
 TOOL_DESCRIPTIONS = {
     "cognition_profile": "Only for INFINITO's cognitive engine: the profile the user asked for on their memory page "
@@ -70,20 +72,23 @@ TEXT = {
                         "confirmas allí, y el permiso para gastar se da siempre en el PC. Las claves nunca pasan por "
                         "aquí: cada proveedor usa su variable de entorno en tu PC.",
         "profile_pc": "En tu PC", "profile_asked": "Lo que pides",
-        "profile_no_report": "Tu PC aún no ha contado qué usa. Lo hará en su próxima pasada, o con "
-                             "«python -m cognition profile pull».",
+        "profile_no_report": "Tu PC aún no ha contado qué usa. Lo hará en su próxima pasada, o al abrir «Motor "
+                             "cognitivo» en INFINITO Desktop.",
         "profile_applied": "Usa la versión {version} de esta página, desde el {at}.",
         "profile_applied_local": "Usa una configuración propia del PC, no una versión de esta página.",
         "profile_legacy_used": "Funciona con la configuración de siempre, sin perfil.",
         "profile_declined": "Tu PC rechazó la versión {version}: {reason}",
-        "profile_waiting": "Tu PC aún no ha confirmado la versión {version}. En el PC: "
-                           "«python -m cognition profile pull», y si te parece bien, «--apply».",
+        "profile_waiting": "Tu PC aún no ha confirmado la versión {version}. En el PC, abre «Motor cognitivo» en "
+                           "INFINITO Desktop y pulsa «Usar esta versión».",
         "profile_authorized": {True: "Puede gastar: sí (lo autorizaste en el PC).",
-                               False: "Puede gastar: no. Se autoriza en el PC con «python -m cognition authorize»."},
+                               False: "Puede gastar: no. Se le da permiso en el PC, en «Motor cognitivo» de INFINITO "
+                                      "Desktop."},
         "profile_paused": {True: "En pausa.", False: "No está en pausa."},
         "profile_spent": "Gasto estimado: hoy {today} € de {cap} €; este mes {month} €{limit}.",
         "profile_spent_limit": " de {limit} €",
         "profile_reported": "Lo contó el {at} ({by}).",
+        "profile_inactive": "Tu PC no da señales desde el {at}: puede estar apagado o sin conexión, y mientras "
+                            "tanto tu motor no trabaja. Al volver, retoma lo pendiente sin repetir lo ya hecho.",
         "profile_none_asked": "Aún no has pedido ningún perfil: el motor sigue con su configuración de siempre.",
         "profile_version": "Versión {version}, guardada el {at}.",
         "profile_legacy_asked": "Pides volver a la configuración de siempre, sin perfil.",
@@ -138,21 +143,24 @@ TEXT = {
                         "confirm it there, and permission to spend is always given on the PC. Keys never go through "
                         "here: each provider uses its environment variable on your PC.",
         "profile_pc": "On your PC", "profile_asked": "What you ask for",
-        "profile_no_report": "Your PC has not said what it uses yet. It will on its next pass, or with "
-                             "«python -m cognition profile pull».",
+        "profile_no_report": "Your PC has not said what it uses yet. It will on its next pass, or when you open "
+                             "«Motor cognitivo» in INFINITO Desktop.",
         "profile_applied": "It uses version {version} of this page, since {at}.",
         "profile_applied_local": "It uses a configuration of the PC's own, not a version of this page.",
         "profile_legacy_used": "It runs on the usual configuration, without a profile.",
         "profile_declined": "Your PC declined version {version}: {reason}",
-        "profile_waiting": "Your PC has not confirmed version {version} yet. On the PC: "
-                           "«python -m cognition profile pull», and if it looks right, «--apply».",
+        "profile_waiting": "Your PC has not confirmed version {version} yet. On the PC, open «Motor cognitivo» in "
+                           "INFINITO Desktop and press «Usar esta versión».",
         "profile_authorized": {True: "May spend: yes (you authorized it on the PC).",
-                               False: "May spend: no. It is authorized on the PC with "
-                                      "«python -m cognition authorize»."},
+                               False: "May spend: no. Permission is given on the PC, in «Motor cognitivo» of "
+                                      "INFINITO Desktop."},
         "profile_paused": {True: "Paused.", False: "Not paused."},
         "profile_spent": "Estimated spending: today €{today} of €{cap}; this month €{month}{limit}.",
         "profile_spent_limit": " of €{limit}",
         "profile_reported": "Told on {at} ({by}).",
+        "profile_inactive": "Your PC has not been heard from since {at}: it may be off or offline, and meanwhile your "
+                            "engine does not work. When it is back, it takes up what is pending without redoing "
+                            "what was done.",
         "profile_none_asked": "You have not asked for a profile yet: the engine keeps its usual configuration.",
         "profile_version": "Version {version}, saved on {at}.",
         "profile_legacy_asked": "You ask to go back to the usual configuration, without a profile.",
@@ -413,7 +421,20 @@ def _options(chosen: str, items) -> str:
                    for value, label in items)
 
 
-def _status(t: dict, data: dict) -> str:
+def _quiet_since(told: Optional[dict], now: Optional[datetime] = None) -> Optional[str]:
+    """When the PC last told the page how it stands, if that is over INACTIVE_HOURS ago: it reports on every hourly
+    tick, paused or not, so a silence that long means the engine is not running (the PC off, asleep or offline)."""
+    try:
+        at = datetime.fromisoformat(str((told or {}).get("at")))
+    except ValueError:
+        return None
+    at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    if (now or datetime.now(timezone.utc)) - at > timedelta(hours=INACTIVE_HOURS):
+        return told["at"]
+    return None
+
+
+def _status(t: dict, data: dict, now: Optional[datetime] = None) -> str:
     e = html.escape
     found = state(data)
     asked, told = found["requested"], found["report"]
@@ -442,6 +463,9 @@ def _status(t: dict, data: dict) -> str:
     waiting = asked and (not told or (told["applied_version"] or 0) < asked["version"]) and not (
         told and told["status"] == "declined" and told["declined_version"] == asked["version"])
     pc = "".join(f"<p class=\"meta\">{e(line)}</p>" for line in lines)
+    quiet = _quiet_since(told, now) if told else None
+    if quiet:
+        pc = f'<p class="error" role="status">{e(t["profile_inactive"].format(at=_date(quiet)))}</p>' + pc
     if waiting:
         pc += f'<p class="ok" role="status">{e(t["profile_waiting"].format(version=asked["version"]))}</p>'
     if not asked:

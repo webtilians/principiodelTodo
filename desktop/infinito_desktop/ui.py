@@ -1,6 +1,6 @@
 """The app's windows (tkinter): the state of each check, the quick capture, «Qué recojo y qué envío» with the sensors'
-episodes to mark, and the settings with the sensors' switches, the projects' rules and, since phase 5, whether the PC
-is lent to INFINITO when unused."""
+episodes to mark, the settings with the sensors' switches, the projects' rules and, since phase 5, whether the PC
+is lent to INFINITO when unused, and since F1 of the engine's activation, «Motor cognitivo» with its steps."""
 import os
 import tkinter as tk
 import webbrowser
@@ -263,3 +263,42 @@ class Windows:
             ttk.Button(account, text="Entrar en mi cuenta", command=lambda: (window.destroy(), sign_in())).pack(
                 side="left")
         ttk.Button(account, text="Guardar", command=lambda: keep() and window.destroy()).pack(side="right")
+
+    def engine(self, steps, said: str, on_action: Callable[[str], None]) -> Callable[[str], None]:
+        """«Motor cognitivo»: each step of switching the engine on (engine.view), with its buttons, and a line at the
+        bottom for what the last action said. Returns how to change that line while an action runs."""
+        window = self._window("engine", "Motor cognitivo")
+        frame = ttk.Frame(window, padding=14)
+        frame.pack(fill="both")
+        ttk.Label(frame, text="Tu motor cognitivo en este PC", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        ttk.Label(frame, text="Lo que usa se elige en tu página; aquí se instala, se le da permiso y se deja "
+                              "trabajando. Nada de esto pide una clave ni la contraseña.", wraplength=PANEL_WIDTH - 40,
+                  justify="left", foreground="#6b6b78").pack(anchor="w")
+        dots = {"ok": DOTS["ok"], "warn": DOTS["warn"], "fail": DOTS["fail"], "todo": COBALT}
+        for step in steps:  # compact, so it fits a laptop's screen: the buttons to the right of what they move on
+            row = ttk.Frame(frame, padding=(0, 8, 0, 0))
+            row.pack(fill="x")
+            tk.Label(row, text="●", fg=dots.get(step.state, DOTS["unknown"]), font=("Segoe UI", 12)).pack(
+                side="left", anchor="n")
+            if step.actions:
+                buttons = ttk.Frame(row)
+                buttons.pack(side="right", anchor="n", padx=(8, 0))
+                for label, action in step.actions:
+                    ttk.Button(buttons, text=label, command=lambda chosen=action: on_action(chosen)).pack(
+                        fill="x", pady=(0, 2))
+            text = ttk.Frame(row)
+            text.pack(side="left", fill="x", expand=True, padx=6)
+            ttk.Label(text, text=step.title, font=("Segoe UI", 10, "bold")).pack(anchor="w")
+            ttk.Label(text, text=step.sentence, wraplength=PANEL_WIDTH - 260, justify="left").pack(anchor="w")
+        line = ttk.Label(frame, text=said, wraplength=PANEL_WIDTH - 40, justify="left", foreground=COBALT)
+        line.pack(anchor="w", pady=(12, 0))
+        bottom = ttk.Frame(frame, padding=(0, 10, 0, 0))
+        bottom.pack(fill="x")
+        ttk.Button(bottom, text="Comprobar otra vez", command=lambda: on_action("refresh")).pack(side="left")
+        ttk.Button(bottom, text="Cerrar", command=window.destroy).pack(side="right")
+
+        def say(sentence: str) -> None:
+            if window.winfo_exists():
+                line.configure(text=sentence)
+
+        return say

@@ -4,8 +4,10 @@
     models ROLE PROVIDER MODEL --price-in USD --price-out USD [--base-url URL --key-name ENV --timeout SECONDS]
                           choose a role's model and its price per million tokens (rounded up)
     profile example|show|apply FILE|clear   opt-in local/remote inference policy (apply/clear revoke authorization)
-    profile pull [--apply | --decline]     the profile asked for on your memory page: see it, use it or decline it
-    authorize             let it spend, within the daily budget; until then every review is a dry run
+    profile pull [--apply | --decline] [--version N] [--json]
+                          the profile asked for on your memory page: see it, use it or decline it; with --version,
+                          only if the page still asks for that version; --json says it as data (INFINITO Desktop)
+    authorize            let it spend, within the daily budget; until then every review is a dry run
     deauthorize           back to dry runs
     tick                  what the scheduled task runs every hour: a review if one is due, else an observer check
                           (with night_hours in config.json: only inside them, the review and then a study of older
@@ -21,11 +23,14 @@
     pause | resume        stop or restart it; nothing else changes
     purge MEMORY_ID...    delete what the diary and reports say about memories you forgot
     verify                check the diary's chain
+
+INFINITO Desktop runs these same commands without a console (main(argv, out=lines)): what they say goes to its window.
 """
 import argparse
+import contextvars
 import json
 import sys
-from typing import Optional
+from typing import List, Optional
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -39,6 +44,8 @@ from .notify import toast
 from .providers import make
 
 ROLES = ("observer", "investigator", "supervisor", "baseline")
+# Where _say writes while main(argv, out=...) runs: a list, in the caller's thread only, instead of the console.
+_OUT: "contextvars.ContextVar[Optional[List[str]]]" = contextvars.ContextVar("cognition_out", default=None)
 
 
 def _engine(folder: Path, conf: dict, *, guard: bool = True) -> Engine:
@@ -86,33 +93,54 @@ def _offer(folder: Path, conf: dict, requested: Optional[int]) -> None:
         return
     seen.write_text(str(requested), encoding="utf-8")
     if conf.get("notify", True):
-        toast("INFINITO: perfil del motor", f"Tu página pide la versión {requested} del perfil. Revísala en este PC "
-              "con «python -m cognition profile pull».", f"{conf['server']}/memory?view=cognition_profile", "Ver")
+        toast("INFINITO: perfil del motor", f"Tu página pide la versión {requested} del perfil. Revísala en este PC, "
+              "en INFINITO Desktop («Motor cognitivo»).", f"{conf['server']}/memory?view=cognition_profile", "Ver")
 
 
 def _say(text: str) -> None:
+    out = _OUT.get()
+    if out is not None:
+        out.append(text)
+        return
     if sys.stdout is None:  # pythonw, as the scheduled task runs it: no console
         return
     sys.stdout.buffer.write((text + "\n").encode("utf-8"))
     sys.stdout.flush()
 
 
-def _pull(folder: Path, conf: dict, diary: Diary, args) -> int:
-    """The profile the memory page asks for: shown, used (--apply, which revokes the consent to spend) or declined."""
-    try:
-        asked = json.loads(Infinito(folder / "session.json").call("cognition_profile"))
-    except (InfinitoError, ValueError) as error:
-        _say(f"No se pudo leer lo que pide tu página: {str(error) or type(error).__name__}")
-        return 2
+def requested(folder: Path, conf: dict) -> dict:
+    """What the memory page asks for, as this PC would use it: the version (0 when it asks for nothing), the one this PC
+    applied, the profile it would become (None: the usual configuration) or why it cannot be one. Raises
+    InfinitoError or ValueError when the page cannot be read."""
+    asked = json.loads(Infinito(folder / "session.json").call("cognition_profile"))
     version, policy = int(asked.get("version") or 0), asked.get("policy")
-    applied = (conf.get("profile_source") or {}).get("version") or 0
-    if not version:
-        _say("Tu página aún no pide ningún perfil.")
-        return 0
     try:
         new, problem = (profiles.from_policy(policy) if policy is not None else None), None
     except (ValueError, TypeError) as error:
         new, problem = None, str(error) or type(error).__name__
+    return {"version": version, "applied_version": (conf.get("profile_source") or {}).get("version") or 0,
+            "profile": new, "problem": problem, "at": asked.get("at")}
+
+
+def _pull(folder: Path, conf: dict, diary: Diary, args) -> int:
+    """The profile the memory page asks for: shown, used (--apply, which revokes the consent to spend) or declined.
+    With --version, only the version the person saw: a newer one is shown first, never used unseen."""
+    try:
+        found = requested(folder, conf)
+    except (InfinitoError, ValueError) as error:
+        _say(f"No se pudo leer lo que pide tu página: {str(error) or type(error).__name__}")
+        return 2
+    if args.json:
+        _say(json.dumps(found, ensure_ascii=False))
+        return 0
+    version, applied, new, problem = found["version"], found["applied_version"], found["profile"], found["problem"]
+    asked = {"at": found["at"]}
+    if not version:
+        _say("Tu página aún no pide ningún perfil.")
+        return 0
+    if args.version is not None and args.version != version and (args.apply or args.decline):
+        _say(f"Tu página ya pide la versión {version}, no la {args.version}: revísala antes de decidir.")
+        return 2
     head = f"Tu página pide la versión {version}" + (", que ya usa este PC." if version == applied else ".")
     if args.decline:
         _report(folder, conf, status="declined", declined_version=version,
@@ -146,7 +174,25 @@ def _pull(folder: Path, conf: dict, diary: Diary, args) -> int:
     return 0
 
 
-def main(argv=None) -> int:
+def main(argv=None, out: Optional[List[str]] = None) -> int:
+    """The command line. With out, what it says goes to that list instead of the console, and an InfinitoError comes
+    back as its words and the code 1 instead of rising (INFINITO Desktop runs the commands this way, in its own
+    thread)."""
+    if out is None:
+        return _main(argv)
+    token = _OUT.set(out)
+    try:
+        return _main(argv)
+    except InfinitoError as error:
+        _say(f"INFINITO: {error}")
+        return 1
+    except SystemExit as stop:  # argparse refusing the words: its code, never the app's end
+        return int(stop.code or 0) if isinstance(stop.code, int) else 2
+    finally:
+        _OUT.reset(token)
+
+
+def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m cognition", description="INFINITO's cognitive engine.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("login")
@@ -170,6 +216,8 @@ def main(argv=None) -> int:
     use = profile.add_mutually_exclusive_group()
     use.add_argument("--apply", action="store_true", help="with pull: use the profile your page asks for")
     use.add_argument("--decline", action="store_true", help="with pull: tell your page it is not used here")
+    use.add_argument("--json", action="store_true", help="with pull: what the page asks for, as data")
+    profile.add_argument("--version", type=int, help="with pull --apply/--decline: only if the page still asks for it")
     profile.add_argument("--why", default="", help="with --decline: why, for your page")
     commands.add_parser("authorize")
     commands.add_parser("deauthorize")

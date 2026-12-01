@@ -107,7 +107,7 @@ def _when(text: Optional[str]) -> Optional[datetime]:
 def engine(summary: Optional[dict], now: datetime, page: str) -> Check:
     title = "Motor cognitivo"
     if summary is None:
-        return Check("engine", UNKNOWN, title, "El motor cognitivo no tiene carpeta en este PC.")
+        return Check("engine", UNKNOWN, title, "No está activado en este PC: actívalo desde el menú «Motor cognitivo».")
     if summary.get("diary_problems"):
         return Check("engine", FAIL, title, "Su diario no está íntegro: " + "; ".join(summary["diary_problems"])[:200]
                      + ". Comprueba con python -m cognition verify.", page)
@@ -116,7 +116,7 @@ def engine(summary: Optional[dict], now: datetime, page: str) -> Check:
         return Check("engine", WARN, title, f"Está en pausa desde el {_day(since)} a las {since:%H:%M}." if since
                      else "Está en pausa.", page)
     if not summary.get("signed_in"):
-        return Check("engine", WARN, title, "No tiene sesión en INFINITO: python -m cognition login.", page)
+        return Check("engine", WARN, title, "No está conectado a tu cuenta: conéctalo desde el menú «Motor cognitivo».", page)
     review = summary.get("last_review")
     if not review:
         return Check("engine", UNKNOWN, title, "Aún no ha hecho ninguna revisión.", page)
