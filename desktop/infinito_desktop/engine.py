@@ -15,6 +15,7 @@ What this module never does: keep or show a key, download a program (Ollama is i
 page), or replace a scheduled task it did not make without the person saying so.
 """
 import json
+import ntpath
 import os
 import shutil
 import subprocess
@@ -306,7 +307,9 @@ def read_task(xml: str) -> Optional[dict]:
 
 
 def is_ours(task: Optional[dict], program: str) -> bool:
-    return bool(task) and os.path.normcase(task["program"].strip('"')) == os.path.normcase(program) and \
+    """Whether a task runs this app's engine. The paths are Windows' and compared as Windows does (any case, / or \\),
+    on any system: the tasks only exist on Windows, but this is tested everywhere."""
+    return bool(task) and ntpath.normcase(task["program"].strip('"')) == ntpath.normcase(program) and \
         "--engine tick" in task["arguments"]
 
 
