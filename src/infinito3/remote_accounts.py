@@ -640,7 +640,11 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
         """A short address to give someone: there is one guide to connecting, on the front page."""
         return RedirectResponse("/#connect", status_code=302, headers=_HEADERS)
 
-    from . import remote_home, remote_memory, remote_vault
+    async def memberships(request: Request):
+        """The plans, what the brain costs and a configurator to try it (remote_memberships.py). Nothing is sold there."""
+        return remote_memberships.memberships_page(_texts(request)["lang"], _STYLE, _HEADERS)
+
+    from . import remote_home, remote_memberships, remote_memory, remote_vault
 
     # The devices page and the devices' own apps (remote_device_api.py) go at one pace.
     pace = remote_devices.Pace()
@@ -659,7 +663,8 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
                                                 secure=issuer.startswith("https://"), issuer=issuer)
     app = Starlette(routes=routes + resource_routes + remote_vault.routes(accounts, grants, one_at_a_time) + memory_page
                     + [Route("/login", sign_in_page, methods=["GET"]), Route("/login", sign_in, methods=["POST"]),
-                       Route("/connect", connect, methods=["GET"]), Route("/", home, methods=["GET"])])
+                       Route("/connect", connect, methods=["GET"]), Route("/memberships", memberships, methods=["GET"]),
+                       Route("/", home, methods=["GET"])])
 
     def bearer(token: str) -> Optional[Tuple[str, bytes, Optional[str], str, List[str]]]:
         """Whose memory a token opens: the account, its key, the app's name, the app's client id and the scopes it
