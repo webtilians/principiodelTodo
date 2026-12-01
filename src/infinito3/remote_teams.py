@@ -315,7 +315,9 @@ class Teams:
             return None
         space = name.rsplit(".", 1)[0]
         with self._guard:
-            cache = self._caches.pop(space, None) or OrderedDict()
+            cache = self._caches.pop(space, None)
+            if cache is None:  # an empty cache is still this space's: «or» would hand out a new one every time
+                cache = OrderedDict()
             self._caches[space] = cache
             while len(self._caches) > CACHED_SPACES:
                 self._caches.popitem(last=False)

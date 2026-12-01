@@ -593,7 +593,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         response = HTMLResponse(
             f'<!doctype html><html lang="{t["lang"]}"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width, initial-scale=1"><title>{html.escape(title)} · INFINITO</title>'
-            f'<style>{_BASE_STYLE}{_STYLE}{remote_portal.STYLE}{remote_devices.STYLE}</style></head>'
+            f'<style>{_BASE_STYLE}{_STYLE}{remote_portal.STYLE}{remote_devices.STYLE}{remote_cognition_profile.STYLE}'
+            f'</style></head>'
             f'<body class="app">{page_html}</body></html>',
             status_code=status, headers=_HEADERS)
         response.headers["Content-Security-Policy"] = policy
@@ -736,10 +737,14 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
 
     async def cognition_profile_page(t: dict, session: dict, *, message: str = "", error: str = "",
                                      shown_policy=None, status: int = 200):
+        """Its own script, allowed by a nonce for this answer only: the credits calculator (remote_credits.py)."""
         data = await cognition_of(session)
+        nonce = secrets.token_urlsafe(16)
         body = remote_cognition_profile.body(t, data, session["data"]["csrf"], _hidden, message=message, error=error,
-                                             shown=shown_policy)
-        return await shown(t, session, t["profile_title"], body, status, active="cognition")
+                                             shown=shown_policy, nonce=nonce)
+        response = await shown(t, session, t["profile_title"], body, status, active="cognition")
+        response.headers["Content-Security-Policy"] = remote_cognition_profile.csp(policy, nonce)
+        return response
 
     async def on_cognition_profile(t: dict, session: dict, form):
         """Only here, signed in with their password, does the person ask for a profile. It is a request: their PC
