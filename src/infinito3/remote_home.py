@@ -19,7 +19,7 @@ REPO = "https://github.com/webtilians/principiodelTodo"
 
 TEXT = {
     "es": {
-        "title": "Una sola memoria para todas tus IAs", "page_enter": "Entrar a mi memoria",
+        "title": "Una sola memoria para todas tus IAs", "page_enter": "Entrar a mi memoria", "page_plans": "Membresías",
         "hero_a": "Cuéntaselo una vez.", "hero_b": "Que lo sepan todas.",
         "lead": "Hoy le explicas tu vida a ChatGPT. Mañana empiezas de cero con Claude. Pasado, otra vez con Grok. "
                 "<b>Se acabó.</b> INFINITO es la memoria que viaja contigo: lo que le cuentas a una, ya lo saben las demás.",
@@ -182,7 +182,7 @@ TEXT = {
         "menus": "Los nombres de los menús cambian a veces; los pasos son los mismos.",
     },
     "en": {
-        "title": "One memory for all your AIs", "page_enter": "Enter my memory",
+        "title": "One memory for all your AIs", "page_enter": "Enter my memory", "page_plans": "Memberships",
         "hero_a": "Tell it once.", "hero_b": "Every AI knows.",
         "lead": "Today you explain your life to ChatGPT. Tomorrow you start from zero with Claude. The day after, again with "
                 "Grok. <b>No more.</b> INFINITO is the memory that travels with you: what you tell one, the others already know.",
@@ -395,6 +395,9 @@ body.land { overflow-x: hidden; font-size: 17px; background:
 .bar .enter { margin-left: auto; padding: .5rem 1.15rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line);
   border-radius: 99rem; }
 .bar .enter:hover { border-color: var(--accent); color: #fff; }
+.bar .plans { margin-left: auto; padding: .5rem .9rem; color: var(--ink); text-decoration: none; }
+.bar .plans:hover { color: var(--accent); }
+.bar .plans + .enter { margin-left: 0; }
 .stage { position: relative; overflow: hidden; text-align: center; padding-bottom: 3rem; }
 .stars { position: absolute; inset: 0; pointer-events: none; opacity: .75; animation: twinkle 7s ease-in-out infinite; background-image:
     radial-gradient(1.5px 1.5px at 8% 18%, #bae6fd, transparent), radial-gradient(1.5px 1.5px at 17% 62%, #c4b5fd, transparent),
@@ -599,7 +602,8 @@ def home_page(lang: str, address: str, base_style: str, headers: dict):
     work = "".join(f"<li>{step}</li>" for step in t["work_steps"])
     body = (
         f'<div class="stage"><span class="stars"></span><div class="wrap"><div class="bar"><a class="logo" href="/" aria-label="INFINITO">'
-        f'{_LOGO}</a><span class="word">INFINITO</span><a class="enter" href="/memory">{t["page_enter"]}</a></div></div>'
+        f'{_LOGO}</a><span class="word">INFINITO</span><a class="plans" href="/memberships">{t["page_plans"]}</a>'
+        f'<a class="enter" href="/memory">{t["page_enter"]}</a></div></div>'
         f'<div class="brain"><img src="{BRAIN_PATH}" alt="" width="725" height="455"></div>'
         f'<div class="wrap"><p class="eyebrow">{t["title"]}</p><h1>{t["hero_a"]}<span>{t["hero_b"]}</span></h1>'
         f'<p class="lead">{t["lead"]}</p><div class="actions"><a class="go" href="#connect">{t["cta"]}</a>'
@@ -621,7 +625,8 @@ def home_page(lang: str, address: str, base_style: str, headers: dict):
         f'<div class="guides">{guides}</div>'
         f'<div class="after"><h3>{t["try"]}</h3><p>{t["try_text"]}</p><p class="note">{t["forget"]}</p>'
         f'<h3>{t["work"]}</h3><ul class="plain">{work}</ul><p class="note" style="margin-top:1.2rem">{t["menus"]}</p></div></div></section>'
-        f'<footer><div class="wrap">INFINITO · {t["slogan"]} · <a href="{REPO}">GitHub</a></div></footer>'
+        f'<footer><div class="wrap">INFINITO · {t["slogan"]} · <a href="/memberships">{t["page_plans"]}</a> · '
+        f'<a href="{REPO}">GitHub</a></div></footer>'
         # The only script on the site: the copy buttons. Where copying is refused, the text is selected instead.
         f'<script>document.querySelectorAll("[data-copy]").forEach(function(b){{b.onclick=function(){{'
         f'var a=document.getElementById(b.getAttribute("data-copy")),v=a.tagName=="INPUT"?a.value:a.textContent;'
