@@ -293,6 +293,8 @@ def test_an_event_the_server_does_not_know_yet_waits_for_it():
     assert sensors.capabilities(["notifications"]) == ["pc.notifications"]
     assert sensors.working(["notifications"], ["note"]) == set()
     assert sensors.working(["notifications"], ["note", "pc.notifications"]) == {"notifications"}
+    # A look a second (Enrique's decision, 02/12/2026): WhatsApp withdraws a notification as soon as its chat is read.
+    assert notifications.NOTIFY_SECONDS == 1 and "Cada segundo" in sensors.SENSORS["notifications"]["reads"]
 
 
 @pytest.mark.skipif(not notifications.database_path() or not notifications.database_path().is_file(),

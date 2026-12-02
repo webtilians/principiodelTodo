@@ -32,7 +32,9 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 from .events import episode_event
 
 CAPABILITY = "pc.notifications"
-NOTIFY_SECONDS = 10  # (proposal): WhatsApp withdraws a notification as soon as its chat is read
+# WhatsApp withdraws a notification as soon as its chat is read: a look a second misses almost none. One look
+# took 1.0 ms and reading the session's permission 0.25 ms on Enrique's PC (02/12/2026): 0.13 % of a core.
+NOTIFY_SECONDS = 1
 GAP_MINUTES = 15  # (proposal, as the other sensors' episodes)
 MAX_SPAN_HOURS = 12
 MAX_COUNT = 200  # (the server takes up to 500)

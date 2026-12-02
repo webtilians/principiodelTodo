@@ -70,11 +70,12 @@ away, and give it back the moment you return. The memory itself stays in your ac
   Telegram, the phone's through Enlace Móvil, a site's through the browser...) and sends them to your memory by app
   and conversation (`pc.notifications`, `sensors/notifications.py`).
   - **Where it reads them:** Windows' own notification database, `%LOCALAPPDATA%\Microsoft\Windows\Notifications\
-    wpndatabase.db`, opened read-only every 10 seconds. It never writes to it, never dismisses or marks anything, and
+    wpndatabase.db`, opened read-only every second. It never writes to it, never dismisses or marks anything, and
     never reads what arrived before it was switched on, during a pause or while the app was closed. The database is
     Windows' and undocumented: a feature update may change it [verificar after each one].
   - **What it may miss:** an app that withdraws its notification once it is read (WhatsApp does, when the chat is
-    opened) may withdraw it within those 10 seconds; and an app that sends none while it is in front sends none.
+    opened) may withdraw it within that second; and an app that sends none while it is in front sends none. A look takes
+    about 1 ms (1.25 ms with the session's permission, measured on Enrique's PC on 02/12/2026): 0.13 % of a core.
   - **Which apps:** those of messages, mail and calendar come ticked, the rest unticked (Windows' own, Claude,
     PowerShell...); you change any of them in *Elegir apps…*. A browser's notification is the site's that sent it
     (`web.whatsapp.com` is WhatsApp, `mail.google.com` is Gmail).
@@ -133,7 +134,7 @@ away, and give it back the moment you return. The memory itself stays in your ac
 | With the projects sensor on: the title of the window in front, while the PC is in use | `GetForegroundWindow`, `GetWindowTextW` | Never. Only the label of your rule that matched, inside the activity's episode |
 | With the resources sensor on: the CPU and the RAM in use, once a minute | `GetSystemTimes`, `GlobalMemoryStatusEx` | Only each episode: their averages and its times, a `pc.resources` event |
 | With lending on and work waiting: whether the PC is plugged in, how long since a key or the mouse was touched, the CPU and the RAM, once a minute (every 2 seconds while lent); the card's temperature only when everything else is free | `GetSystemPowerStatus`, `GetLastInputInfo`, `GetSystemTimes`, `GlobalMemoryStatusEx`, `nvidia-smi` | Never. Only `resources.json`, in the app's folder on this PC |
-| With the notifications sensor on: the notifications that arrived since the last look, every 10 seconds, and the apps that may notify (their ids); the name Windows keeps for an app | `wpndatabase.db` (read-only), `HKCU`/`HKLM\Software\Classes\AppUserModelId` | Only each episode of the apps you chose, without what looked like a code or a secret: app, kind, title, how many and, if you want, the first 6 texts, a `pc.notifications` event |
+| With the notifications sensor on: the notifications that arrived since the last look, every second, and the apps that may notify (their ids); the name Windows keeps for an app | `wpndatabase.db` (read-only), `HKCU`/`HKLM\Software\Classes\AppUserModelId` | Only each episode of the apps you chose, without what looked like a code or a secret: app, kind, title, how many and, if you want, the first 6 texts, a `pc.notifications` event |
 
 One module, `server.py`, talks to the server, from a closed list of paths. A test fails if any other module reaches
 the network.
