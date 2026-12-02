@@ -15,6 +15,11 @@ sealed with the memory's key in their own file (track.sealed), kept for TRACK_SE
 the route of a day is gone the next. The page can draw the last minutes of it, with no map under it. When the GPS is
 turned off, one memory says what the trip was: how far, how long, from where to where.
 
+A watch that broadcasts its heart rate over Bluetooth (the standard Heart Rate service, which a Huawei watch offers
+with «HR Data Broadcasts» on) connects to the page with Web Bluetooth, in Chrome on the phone or the computer. The heart
+rate shows live and goes with each episode while the watch is connected; it is kept only when the person saves it, or,
+when they disconnect the watch, as one summary: average, lowest and highest. The page never names the watch.
+
 The server checks them and writes the words of the memory itself, so a page cannot put anything else in the memory
 this way, and each episode is one memory, not a stream of readings. The memory says it came from the phone's sensors
 (its author), so an AI can tell what the person said from what a device saw.
@@ -66,15 +71,38 @@ TRIPS_PER_HOUR = 30
 STAYED_METRES = 25
 # Everything the page's script may ask of the server.
 ACTIONS = ("device_event", "device_place", "device_track_start", "device_track_point", "device_track_end",
-           "device_track_get", "device_track_clear")
+           "device_track_get", "device_track_clear", "device_pulse", "device_pulse_session")
+# A heart rate a watch can give: below or above this it is a misreading, as when the watch is off the wrist.
+MIN_BPM, MAX_BPM = 25, 250
+# A summary of the heart rate needs the watch connected this long at least, and covers a day at most.
+MIN_PULSE_SECONDS, MAX_PULSE_SECONDS = 10, 24 * 3600
 
 TEXT = {
     "es": {
         "nav_devices": "Dispositivos", "devices_title": "Tus dispositivos",
         "devices_intro": "Abre esta página en tu teléfono y conéctalo. Cuando lo muevas, INFINITO guardará lo que ha "
                          "pasado como un recuerdo: cuántas veces lo agitaste, cuánto se movió, cómo quedó al dejarlo "
-                         "quieto, dónde estaba y, si activas el GPS, por dónde ha ido. Después, tu IA podrá "
-                         "contártelo sin que escribas nada.",
+                         "quieto, dónde estaba, si activas el GPS, por dónde ha ido y, si conectas tu reloj, tu "
+                         "pulso. Después, tu IA podrá contártelo sin que escribas nada.",
+        "devices_watch": "Conectar reloj", "devices_watch_off": "Desconectar reloj",
+        "devices_watch_help": "Para conectar un reloj Huawei u otro que emita el pulso por Bluetooth, activa en él la "
+                              "emisión del pulso («HR Data Broadcasts», en los ajustes de frecuencia cardíaca) y usa "
+                              "Chrome en Android o en el ordenador.",
+        "devices_pulse": "Pulso", "devices_bpm": "lpm", "devices_pulse_save": "Guardar mi pulso",
+        "devices_watch_connecting": "Conectando con el reloj…",
+        "devices_watch_on": "Reloj conectado: tu pulso llega en directo.",
+        "devices_watch_none_chosen": "No se ha elegido ningún reloj.",
+        "devices_watch_failed": "No se ha podido conectar con el reloj. Activa en él la emisión del pulso y vuelve a "
+                                "intentarlo.",
+        "devices_watch_lost": "Se ha perdido la conexión con el reloj.",
+        "devices_watch_saved": "Reloj desconectado. El resumen de tu pulso se ha guardado en tu memoria.",
+        "devices_watch_stopped": "Reloj desconectado.",
+        "devices_no_bluetooth": "Este navegador no puede conectarse por Bluetooth. Usa Chrome en Android o en el "
+                                "ordenador.",
+        "devices_watch_no_pulse": "Todavía no llega tu pulso del reloj.",
+        "devices_pulse_saved": "Pulso guardado en tu memoria.",
+        "devices_bad_pulse": "Ese pulso no se ha entendido y no se ha guardado.",
+        "devices_pulse_source": "pulso del reloj (página Dispositivos de INFINITO)",
         "devices_connect": "Conectar este teléfono", "devices_connected": "Teléfono conectado",
         "devices_idle": "Todavía no está conectado.",
         "devices_listening": "Escuchando. Agita el teléfono y déjalo quieto.",
@@ -109,8 +137,10 @@ TEXT = {
                            "pulsar «Guardar dónde estoy» o mientras el GPS esté activado. Con el GPS activado, tu "
                            "recorrido se guarda cifrado solo 24 horas y fuera de las copias de seguridad; al apagarlo, "
                            "queda en tu memoria un recuerdo del trayecto (distancia, tiempo, inicio y fin), que verán "
-                           "las IAs que conectes. Todo funciona mientras esta página siga abierta, con la pantalla "
-                           "encendida, y tu sesión dure (15 minutos desde que entraste).",
+                           "las IAs que conectes. El pulso del reloj solo se guarda cuando pulsas «Guardar mi pulso» "
+                           "y, al desconectarlo, en un resumen (medio, mínimo y máximo). Todo funciona mientras esta "
+                           "página siga abierta, con la pantalla encendida, y tu sesión dure (15 minutos desde que "
+                           "entraste).",
         "devices_no_sensor": "Este navegador no da acceso al acelerómetro.",
         "devices_needs_https": "El navegador solo da los sensores en una página segura (https).",
         "devices_denied": "No se ha dado permiso para usar los sensores de movimiento.",
@@ -127,9 +157,26 @@ TEXT = {
     "en": {
         "nav_devices": "Devices", "devices_title": "Your devices",
         "devices_intro": "Open this page on your phone and connect it. When you move it, INFINITO keeps what happened as "
-                         "a memory: how many times you shook it, how long it moved, how it lay once you put it down and, "
-                         "where it was and, if you turn the GPS on, where it went. Later, your AI can tell you, "
-                         "without you typing anything.",
+                         "a memory: how many times you shook it, how long it moved, how it lay once you put it down, "
+                         "where it was, if you turn the GPS on, where it went and, if you connect your watch, your "
+                         "heart rate. Later, your AI can tell you, without you typing anything.",
+        "devices_watch": "Connect watch", "devices_watch_off": "Disconnect watch",
+        "devices_watch_help": "To connect a Huawei watch, or another that broadcasts the heart rate over Bluetooth, turn "
+                              "on its heart rate broadcast («HR Data Broadcasts», in the heart rate settings) and use "
+                              "Chrome on Android or on a computer.",
+        "devices_pulse": "Heart rate", "devices_bpm": "bpm", "devices_pulse_save": "Save my heart rate",
+        "devices_watch_connecting": "Connecting to the watch…",
+        "devices_watch_on": "Watch connected: your heart rate arrives live.",
+        "devices_watch_none_chosen": "No watch was chosen.",
+        "devices_watch_failed": "The watch could not be connected. Turn on its heart rate broadcast and try again.",
+        "devices_watch_lost": "The connection to the watch was lost.",
+        "devices_watch_saved": "Watch disconnected. The summary of your heart rate was saved in your memory.",
+        "devices_watch_stopped": "Watch disconnected.",
+        "devices_no_bluetooth": "This browser cannot connect over Bluetooth. Use Chrome on Android or on a computer.",
+        "devices_watch_no_pulse": "Your heart rate has not arrived from the watch yet.",
+        "devices_pulse_saved": "Heart rate saved in your memory.",
+        "devices_bad_pulse": "That heart rate was not understood and was not saved.",
+        "devices_pulse_source": "the watch's heart rate (INFINITO Devices page)",
         "devices_connect": "Connect this phone", "devices_connected": "Phone connected",
         "devices_idle": "Not connected yet.",
         "devices_listening": "Listening. Shake the phone and put it down.",
@@ -163,9 +210,10 @@ TEXT = {
                            "is still again. The location is sent only when you ask: when you press «Save where I am» or "
                            "while the GPS is on. With the GPS on, your route is kept encrypted for 24 hours only and "
                            "out of the backups; when you turn it off, a memory of the trip (distance, time, start and "
-                           "end) stays in your memory, and the AIs you connect will see it. All of it works while this "
-                           "page stays open, with the screen on, and your session lasts (15 minutes from when you "
-                           "signed in).",
+                           "end) stays in your memory, and the AIs you connect will see it. The watch's heart rate is "
+                           "kept only when you press «Save my heart rate» and, when you disconnect it, as a summary "
+                           "(average, lowest and highest). All of it works while this page stays open, with the screen "
+                           "on, and your session lasts (15 minutes from when you signed in).",
         "devices_no_sensor": "This browser gives no access to the accelerometer.",
         "devices_needs_https": "Browsers only give the sensors to a secure page (https).",
         "devices_denied": "Permission to use the motion sensors was not given.",
@@ -187,7 +235,10 @@ _SCRIPT_TEXTS = ("devices_connected", "devices_listening", "devices_moving", "de
                  "devices_session_over", "devices_positions", "devices_locating", "devices_place_saved",
                  "devices_no_gps", "devices_gps_denied", "devices_gps_failed", "devices_gps_on", "devices_gps_off",
                  "devices_gps_tracking", "devices_gps_stopped", "devices_gps_trip_saved", "devices_route_empty",
-                 "devices_route_caption", "devices_route_cleared")
+                 "devices_route_caption", "devices_route_cleared", "devices_watch", "devices_watch_off", "devices_bpm",
+                 "devices_watch_connecting", "devices_watch_on", "devices_watch_none_chosen", "devices_watch_failed",
+                 "devices_watch_lost", "devices_watch_saved", "devices_watch_stopped", "devices_no_bluetooth",
+                 "devices_watch_no_pulse", "devices_pulse_saved")
 
 
 def read_offset(form) -> Optional[int]:
@@ -222,16 +273,53 @@ def read_event(form) -> Optional[Dict[str, object]]:
         seconds = float(str(form.get("seconds", "")))
     except ValueError:
         return None
-    offset, (good_place, place) = read_offset(form), read_place(form)
+    offset, (good_place, place), (good_beat, beat) = read_offset(form), read_place(form), _bpm(form, "bpm")
     position = str(form.get("position", "unknown"))
-    if offset is None or not good_place or not (0 <= shakes <= MAX_SHAKES and 0 <= seconds <= MAX_SECONDS):
+    if offset is None or not good_place or not good_beat or not (0 <= shakes <= MAX_SHAKES and 0 <= seconds <= MAX_SECONDS):
         return None
     if position not in POSITIONS:
         return None
     if shakes == 0 and seconds < 1:  # a nudge is not an experience
         return None
     return {"shakes": shakes, "seconds": max(1, round(seconds)), "position": position, "offset": offset,
-            "place": place}
+            "place": place, "bpm": beat}
+
+
+def _bpm(form, name: str) -> Tuple[bool, Optional[int]]:
+    """A heart rate from the form: (True, None) if absent, (True, bpm) if it is one a watch can give, (False, None) if
+    not."""
+    raw = str(form.get(name, "")).strip()
+    if not raw:
+        return True, None
+    try:
+        beat = int(raw)
+    except ValueError:
+        return False, None
+    return (True, beat) if MIN_BPM <= beat <= MAX_BPM else (False, None)
+
+
+def read_pulse(form) -> Optional[Dict[str, int]]:
+    """The heart rate the person asked to save, from the watch: None if there is no good one."""
+    offset, (good, beat) = read_offset(form), _bpm(form, "bpm")
+    if offset is None or not good or beat is None:
+        return None
+    return {"bpm": beat, "offset": offset}
+
+
+def read_pulse_session(form) -> Optional[Dict[str, int]]:
+    """The summary of the heart rate while the watch was connected: average, lowest and highest, and for how long."""
+    offset = read_offset(form)
+    beats = [_bpm(form, name) for name in ("avg", "min", "max")]
+    try:
+        seconds = int(float(str(form.get("seconds", ""))))
+    except ValueError:
+        return None
+    if offset is None or not all(good and beat is not None for good, beat in beats):
+        return None
+    average, lowest, highest = (beat for _, beat in beats)
+    if not (lowest <= average <= highest and MIN_PULSE_SECONDS <= seconds <= MAX_PULSE_SECONDS):
+        return None
+    return {"avg": average, "min": lowest, "max": highest, "seconds": seconds, "offset": offset}
 
 
 def read_where(form) -> Optional[Dict[str, object]]:
@@ -264,7 +352,7 @@ def sentence(lang: str, event: Dict[str, object], now: datetime) -> str:
     """The words of the memory of an episode, written here and never taken from the page."""
     shakes, seconds, position = int(event["shakes"]), int(event["seconds"]), str(event["position"])
     lay = TEXT[lang]["devices_positions"][position] if position != "unknown" else ""
-    place = event.get("place")
+    place, beat = event.get("place"), event.get("bpm")
     at = f" {_at(lang, place)}" if place else ""
     when = _when(lang, now, int(event["offset"]))
     if lang == "es":
@@ -273,12 +361,36 @@ def sentence(lang: str, event: Dict[str, object], now: datetime) -> str:
                  else f"se movió durante {lasted} sin sacudidas")
         rest = f"quedó quieto, {lay}" if lay else "quedó quieto"
         rest = f"{rest},{at}" if place and lay else f"{rest}{at}"
-        return f"Mi teléfono {moved} y después {rest}, {when}."
+        pulse = f", con mi pulso a {beat} lpm" if beat else ""
+        return f"Mi teléfono {moved} y después {rest}{pulse}, {when}."
     lasted = f"{seconds} second{'s' if seconds != 1 else ''}"
     moved = (f"was shaken {shakes} time{'s' if shakes != 1 else ''} in {lasted}" if shakes
              else f"moved for {lasted} without being shaken")
     rest = f"came to rest {lay}" if lay else "came to rest"
-    return f"My phone {moved} and then {rest}{at}, {when}."
+    pulse = f", with my heart rate at {beat} bpm" if beat else ""
+    return f"My phone {moved} and then {rest}{at}{pulse}, {when}."
+
+
+def pulse_sentence(lang: str, pulse: Dict[str, int], now: datetime) -> str:
+    """The words of the memory of the heart rate the person asked to save."""
+    when = _when(lang, now, int(pulse["offset"]))
+    if lang == "es":
+        return f"Mi pulso, medido por mi reloj, era de {pulse['bpm']} lpm {when}."
+    return f"My heart rate, measured by my watch, was {pulse['bpm']} bpm {when}."
+
+
+def pulse_session_sentence(lang: str, session: Dict[str, int], now: datetime) -> str:
+    """The words of the memory of the heart rate while the watch was connected, at the times the person saw."""
+    end = now - timedelta(minutes=int(session["offset"]))
+    begin = end - timedelta(seconds=int(session["seconds"]))
+    lasted = _lasting(lang, int(session["seconds"]))
+    if lang == "es":
+        return (f"Con el reloj conectado durante {lasted}, mi pulso medio fue de {session['avg']} lpm (mínimo "
+                f"{session['min']}, máximo {session['max']}), el {begin:%d/%m/%Y} entre las {begin:%H:%M:%S} y las "
+                f"{end:%H:%M:%S}.")
+    return (f"With the watch connected for {lasted}, my average heart rate was {session['avg']} bpm (lowest "
+            f"{session['min']}, highest {session['max']}), on {begin:%Y-%m-%d} between {begin:%H:%M:%S} and "
+            f"{end:%H:%M:%S}.")
 
 
 def place_sentence(lang: str, where: Dict[str, object], now: datetime) -> str:
@@ -325,6 +437,8 @@ class Pace:
         self.event = Throttle(clock)
         self.point = Throttle(clock, min_gap=POINT_GAP_SECONDS, per_hour=3600)
         self.trip = Throttle(clock, min_gap=1, per_hour=TRIPS_PER_HOUR)
+        # The summary of the heart rate when the watch is disconnected may come right after a saved one.
+        self.pulse = Throttle(clock, min_gap=1, per_hour=TRIPS_PER_HOUR)
         self.note = Throttle(clock, min_gap=1, per_hour=self.NOTES_PER_HOUR)
         self.pc = Throttle(clock, min_gap=1, per_hour=self.PC_PER_HOUR)
 
@@ -545,9 +659,13 @@ def body(t: dict, saved: List[str], csrf: str, nonce: str) -> str:
             f'<div class="actions"><button type="button" class="connect" id="dev-connect">{t["devices_connect"]}</button>'
             f'<button type="button" class="place" id="dev-gps" aria-pressed="false">{t["devices_gps_on"]}</button>'
             f'<button type="button" class="place" id="dev-place">{t["devices_place"]}</button></div>'
+            f'<div class="actions"><button type="button" class="place" id="dev-watch" aria-pressed="false">'
+            f'{t["devices_watch"]}</button><button type="button" class="place" id="dev-pulse-save" disabled>'
+            f'{t["devices_pulse_save"]}</button></div><p class="hint">{t["devices_watch_help"]}</p>'
             f'<p class="note" id="dev-status" role="status" aria-live="polite">{t["devices_idle"]}</p>'
             f'<dl class="senses"><div><dt>{t["devices_motion"]}</dt><dd id="dev-motion">—</dd></div>'
             f'<div><dt>{t["devices_shakes"]}</dt><dd id="dev-shakes">0</dd></div>'
+            f'<div><dt>{t["devices_pulse"]}</dt><dd id="dev-pulse">—</dd></div>'
             f'<div><dt>{t["devices_position"]}</dt><dd id="dev-position">—</dd></div>'
             f'<div class="wide"><dt>{t["devices_location"]}</dt><dd id="dev-location">—</dd></div></dl>'
             f'<h2>{t["devices_route_title"]}</h2>'
@@ -573,9 +691,10 @@ button.place[aria-pressed=true] { color: #071022; font-weight: 600; background: 
 .senses div { padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 12px; }
 .senses dt { color: var(--soft); font-size: .8rem; }
 .senses dd { margin: .2rem 0 0; font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.senses .wide { grid-column: 1 / -1; }
+.senses .wide { grid-column: span 2; }
 .senses .wide dd { font-size: 1.05rem; overflow-wrap: anywhere; }
-@media (max-width: 30rem) { .senses { grid-template-columns: 1fr 1fr; } .senses div:nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 30rem) { .senses { grid-template-columns: 1fr 1fr; } .senses .wide { grid-column: 1 / -1; } }
+button.place:disabled { opacity: .45; cursor: default; }
 .trail { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
 .trail select { width: auto; padding: .62rem .7rem; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--line); border-radius: 9px; }
@@ -613,12 +732,13 @@ SCRIPT = r"""
       shakesOut = el('dev-shakes'), positionOut = el('dev-position'), log = el('dev-log'),
       placeButton = el('dev-place'), gpsButton = el('dev-gps'), locationOut = el('dev-location'),
       routeButton = el('dev-route'), routeWindow = el('dev-window'), routeClear = el('dev-route-clear'),
-      routeBox = el('dev-route-box'), routeSvg = el('dev-route-svg'), routeCaption = el('dev-route-caption');
+      routeBox = el('dev-route-box'), routeSvg = el('dev-route-svg'), routeCaption = el('dev-route-caption'),
+      watchButton = el('dev-watch'), pulseSave = el('dev-pulse-save'), pulseOut = el('dev-pulse');
 
   var MOVE = 1.5, STILL = 0.6, HIGH = 11, LOW = 4, REST_MS = 1500, BURST_GAP_MS = 300, PEAK_GAP_MS = 80;
   var POINT_GAP_MS = 5000, POINT_MOVE_M = 3, POINT_IDLE_MS = 30000, POINT_ACCURACY_M = 100, FIX_FRESH_MS = 120000;
   var listening = false, readings = 0, gravity = null, episode = null, orientation = null, stopped = false;
-  var fix = null, watching = null, lastSent = null, awake = false;
+  var fix = null, watching = null, lastSent = null, awake = false, watch = null, PULSE_FRESH_MS = 10000;
 
   function say(text) { statusOut.textContent = text; }
 
@@ -748,6 +868,7 @@ SCRIPT = r"""
       data.lon = fix.lon.toFixed(5);
       data.accuracy = Math.round(fix.accuracy);
     }
+    if (watch && watch.last && Date.now() - watch.lastAt < PULSE_FRESH_MS) { data.bpm = watch.last; }
     send('device_event', data, t.devices_saved);
   }
 
@@ -757,7 +878,7 @@ SCRIPT = r"""
     var ask = function () { navigator.wakeLock.request('screen').catch(function () {}); };
     ask();
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && (listening || watching !== null)) { ask(); }
+      if (document.visibilityState === 'visible' && (listening || watching !== null || watch)) { ask(); }
     });
   }
 
@@ -846,13 +967,101 @@ SCRIPT = r"""
 
   gpsButton.addEventListener('click', function () { if (watching !== null) { gpsOff(); } else { gpsOn(); } });
 
+  function summaryOf(connected) {  // the heart rate while the watch was connected, if there is enough of it
+    if (!connected || connected.count < 3) { return null; }
+    var seconds = Math.round((connected.lastAt - connected.since) / 1000);
+    if (seconds < 10) { return null; }
+    return {avg: Math.round(connected.sum / connected.count), min: connected.min, max: connected.max, seconds: seconds,
+            offset: new Date().getTimezoneOffset()};
+  }
+
+  function onPulse(event) {  // the Heart Rate Measurement of Bluetooth: flags, then the rate in 8 or 16 bits
+    var value = event.target.value;
+    if (!watch || !value || value.byteLength < 2) { return; }
+    var wide = value.getUint8(0) & 1;
+    if (wide && value.byteLength < 3) { return; }
+    var beat = wide ? value.getUint16(1, true) : value.getUint8(1);
+    if (beat < 25 || beat > 250) { return; }  // off the wrist, or a misreading
+    watch.last = beat;
+    watch.lastAt = Date.now();
+    watch.count++;
+    watch.sum += beat;
+    watch.min = Math.min(watch.min, beat);
+    watch.max = Math.max(watch.max, beat);
+    pulseOut.textContent = beat + ' ' + t.devices_bpm;
+  }
+
+  function watchIdle() {
+    watchButton.setAttribute('aria-pressed', 'false');
+    watchButton.textContent = t.devices_watch;
+    pulseSave.disabled = true;
+    pulseOut.textContent = '—';
+  }
+
+  function watchOff(lost) {
+    var was = watch;
+    watch = null;
+    watchIdle();
+    if (!was) { return; }
+    if (!lost && was.device.gatt.connected) { was.device.gatt.disconnect(); }
+    var summary = summaryOf(was);
+    if (!summary || stopped) { say(lost ? t.devices_watch_lost : t.devices_watch_stopped); return; }
+    say(t.devices_saving);
+    post('device_pulse_session', summary).then(function (result) {
+      if (result.status === 200 && result.answer.saved) {
+        remembered(result.answer.text);
+        say(lost ? t.devices_watch_lost : t.devices_watch_saved);
+      } else if (result.status !== 401) { say(result.answer.error || t.devices_watch_stopped); }
+    }).catch(function () { say(t.devices_offline); });
+  }
+
+  watchButton.addEventListener('click', function () {
+    if (watch) { watchOff(false); return; }
+    if (stopped) { say(t.devices_session_over); return; }
+    if (!navigator.bluetooth) { say(t.devices_no_bluetooth); return; }
+    var chosen = null;
+    navigator.bluetooth.requestDevice({filters: [{services: ['heart_rate']}]}).then(function (device) {
+      chosen = device;
+      say(t.devices_watch_connecting);
+      device.addEventListener('gattserverdisconnected', function () {
+        if (watch && watch.device === device) { watchOff(true); }
+      });
+      return device.gatt.connect();
+    }).then(function (server) { return server.getPrimaryService('heart_rate'); })
+      .then(function (service) { return service.getCharacteristic('heart_rate_measurement'); })
+      .then(function (characteristic) {
+        characteristic.addEventListener('characteristicvaluechanged', onPulse);
+        return characteristic.startNotifications();
+      }).then(function () {
+        watch = {device: chosen, since: Date.now(), last: null, lastAt: 0, count: 0, sum: 0, min: 999, max: 0};
+        watchButton.setAttribute('aria-pressed', 'true');
+        watchButton.textContent = t.devices_watch_off;
+        pulseSave.disabled = false;
+        say(t.devices_watch_on);
+        keepAwake();
+      }).catch(function (error) {
+        if (chosen && chosen.gatt.connected) { chosen.gatt.disconnect(); }
+        say(error && error.name === 'NotFoundError' ? t.devices_watch_none_chosen : t.devices_watch_failed);
+      });
+  });
+
+  pulseSave.addEventListener('click', function () {
+    if (!watch || !watch.last || Date.now() - watch.lastAt > PULSE_FRESH_MS) { say(t.devices_watch_no_pulse); return; }
+    send('device_pulse', {bpm: watch.last, offset: new Date().getTimezoneOffset()}, t.devices_pulse_saved);
+  });
+
   window.addEventListener('pagehide', function () {
-    if (watching === null || stopped || !navigator.sendBeacon) { return; }
-    var form = new URLSearchParams();
-    form.set('action', 'device_track_end');
-    form.set('csrf', csrf);
-    form.set('offset', String(new Date().getTimezoneOffset()));
-    navigator.sendBeacon('/memory', form);
+    if (stopped || !navigator.sendBeacon) { return; }
+    function beacon(action, data) {
+      var form = new URLSearchParams();
+      form.set('action', action);
+      form.set('csrf', csrf);
+      Object.keys(data).forEach(function (name) { form.set(name, String(data[name])); });
+      navigator.sendBeacon('/memory', form);
+    }
+    if (watching !== null) { beacon('device_track_end', {offset: new Date().getTimezoneOffset()}); }
+    var summary = summaryOf(watch);
+    if (summary) { beacon('device_pulse_session', summary); }
   });
 
   var SVG = 'http://www.w3.org/2000/svg';

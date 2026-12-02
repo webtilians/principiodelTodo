@@ -559,6 +559,7 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
     # pace, and at most so many trips an hour. The same pace as the devices' own apps.
     pace = pace or remote_devices.Pace()
     device_throttle, point_throttle, trip_throttle = pace.event, pace.point, pace.trip
+    pulse_throttle = pace.pulse
 
     # Only here: the sign-in page's form has to be able to send the browser on to the app that asked.
     policy = f"{_HEADERS['Content-Security-Policy']}; img-src 'self'; form-action 'self'; base-uri 'none'"
@@ -1033,17 +1034,26 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         now = datetime.now(timezone.utc)
         if action.startswith("device_track_"):
             return await device_track(t, session, form, action, now.timestamp())
+        throttle = device_throttle
         if action == "device_place":
             where = remote_devices.read_where(form)
             text = where and remote_devices.place_sentence(t["lang"], where, now)
             source, wrong = t["devices_place_source"], t["devices_bad_place"]
+        elif action in ("device_pulse", "device_pulse_session"):
+            if action == "device_pulse":
+                pulse = remote_devices.read_pulse(form)
+                text = pulse and remote_devices.pulse_sentence(t["lang"], pulse, now)
+            else:  # the summary when the watch is disconnected may come right after a saved heart rate
+                pulse, throttle = remote_devices.read_pulse_session(form), pulse_throttle
+                text = pulse and remote_devices.pulse_session_sentence(t["lang"], pulse, now)
+            source, wrong = t["devices_pulse_source"], t["devices_bad_pulse"]
         else:
             event = remote_devices.read_event(form)
             text = event and remote_devices.sentence(t["lang"], event, now)
             source, wrong = t["devices_source"], t["devices_bad_event"]
         if not text:
             return JSONResponse({"error": wrong}, status_code=400, headers=_HEADERS)
-        if not device_throttle.allow(session["account"]):
+        if not throttle.allow(session["account"]):
             return JSONResponse({"error": t["devices_too_soon"]}, status_code=429, headers=_HEADERS)
         said = await use(session, lambda memory: memory.remember(text, "fact", source, None, None,
                                                                  remote_devices.AUTHOR), writes=True)
