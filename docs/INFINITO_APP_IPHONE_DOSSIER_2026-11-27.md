@@ -10,6 +10,13 @@ acción (`/api/devices/<acción>`) y pasa a ser esa API. Cambian también las fa
 invariantes, las pruebas, los riesgos y las decisiones. Esa §5 es la fuente del contrato; aquí solo se dice cómo lo usa
 el teléfono.
 
+**Revisión 2 (02/12/2026).** Antes de construir la app, lee
+[INFINITO_IPHONE_RECOLECTOR_DOSSIER_2026-12-02.md](INFINITO_IPHONE_RECOLECTOR_DOSSIER_2026-12-02.md). Amplía el
+alcance a un recolector de contexto (Salud, calendario, clima, uso de apps por Atajos, mensajería y llamadas por Enlace
+Móvil e INFINITO Desktop, X e importadores), recomienda Swift nativo en vez de Capacitor (su R-1) y reordena estas
+fases. La fase 0 ya está en `master` desde el PR #199. Los invariantes, la mecánica de OAuth, el Llavero, la cola y la
+CI de este dossier siguen en pie.
+
 Este dossier es para el agente que construya la primera app de INFINITO para iPhone. Parte de la propuesta del
 27/11/2026 (recuerdo `4f025901`) y de la valoración de Hilo del mismo día (`e06d1761`). Lo marcado **[verificar]** no
 se ha comprobado y hay que mirarlo antes de dar por buena esa parte. Lo marcado **(propuesta)** es una cifra o un
