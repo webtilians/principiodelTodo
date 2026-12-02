@@ -58,6 +58,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_guidelines, remote_photos, remote_reflections,
                remote_shares, remote_tasks, remote_teams)
 from .mcp_server import INSTRUCTIONS, TOOL_DESCRIPTIONS, TOOL_HINTS, AgentMemory, MemoryItem, _line
+from . import memory_access
 from .persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
 
 DEFAULT_DIR = Path.home() / ".infinito-remote"
@@ -462,6 +463,20 @@ def build_app(people: People, issuer: Optional[str] = None):
     def list_memories(ctx: Context, project: Optional[str] = None, kind: Optional[str] = None) -> str:
         return with_guidelines(ctx, with_memory(ctx, "list_memories", lambda memory: memory.list_memories(project, kind),
                                                 writes=False))
+
+    @memory_tool("list_memories_page")
+    def list_memories_page(ctx: Context, project: Optional[str] = None, kind: Optional[str] = None,
+                           contains: Optional[str] = None, cursor: Optional[str] = None,
+                           page_size: int = memory_access.PAGE_SIZE,
+                           max_chars: int = memory_access.PAGE_DEFAULT_CHARS,
+                           include_untagged_matches: bool = False) -> str:
+        # Keep the JSON envelope intact; do not pass explicit scans through the textual fit().
+        return with_memory(ctx, "list_memories_page", lambda memory: memory.list_memories_page(
+            project, kind, contains, cursor, page_size, max_chars, include_untagged_matches), writes=False)
+
+    @memory_tool("get_memory")
+    def get_memory(memory_id: str, ctx: Context) -> str:
+        return with_memory(ctx, "get_memory", lambda memory: memory.get_memory(memory_id), writes=False)
 
     @memory_tool("overview")
     def overview(ctx: Context, stale_days: Optional[int] = None) -> str:
