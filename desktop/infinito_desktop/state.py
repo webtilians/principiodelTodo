@@ -1,8 +1,7 @@
 """What the app keeps besides its session, in plain JSON in its folder because none of it is secret: its settings, what
 each check last said and the day each was last notified, its device id (src/infinito3/remote_device_api.py), and since
-phase 4 which sensors are on, the projects' rules and the last episodes sent, as the server wrote them, since phase
-5 whether the PC is lent to INFINITO when unused, and in which hours, and since phase 6 which apps' notifications are
-collected. Of a notifications episode it keeps only who and how many: what the notifications said is never here."""
+phase 4 which sensors are on, the projects' rules and the last episodes sent, as the server wrote them, and since phase
+5 whether the PC is lent to INFINITO when unused, and in which hours."""
 import json
 import uuid
 from pathlib import Path
@@ -21,17 +20,11 @@ DEFAULTS = {
     # The passive sensors (phase 4), each off until the person switches it on; the rules of the projects sensor; until
     # when nothing is recorded («No registrar durante una hora»); and the last episodes sent, with whether the person
     # marked each as useful, for the gate of each sensor.
-    "sensors": {"activity": False, "projects": False, "resources": False, "notifications": False},
+    "sensors": {"activity": False, "projects": False, "resources": False},
     "project_rules": [],
     "quiet_until": 0,
     "episodes": [],
     "dropped": 0,
-    # The notifications sensor (phase 6): the apps the person ticked or unticked, by name (an app not here is
-    # collected if it is one of messages, mail or calendar), whether their texts go too, and how many were dropped on
-    # the PC for looking like a code or a secret.
-    "notification_apps": {},
-    "notification_text": True,
-    "notification_filtered": 0,
     # Lending the PC to a local model while it is unused (phase 5, part A of M3; planner.py): off until the person
     # switches it on, never on battery, and in these hours [from, until) or None for any hour (decision P-9).
     "lend": False,

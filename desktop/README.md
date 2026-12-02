@@ -1,4 +1,4 @@
-# INFINITO Desktop (phases 1 to 6)
+# INFINITO Desktop (phases 1 to 5)
 
 INFINITO's nervous system on a Windows PC, built phase by phase from
 [the dossier](../docs/INFINITO_DESKTOP_DOSSIER_2026-11-27.md). It is an icon in the tray. It says at a glance whether
@@ -65,36 +65,6 @@ away, and give it back the moment you return. The memory itself stays in your ac
     it reads and what it sends. *Ver lo que han enviado los sensores* lists the last episodes in the server's words,
     each with *Me sirve* and *No me sirve*: the gate of each sensor counts them, here on the PC.
   - An episode waits in the same sealed queue as the notes, and one waiting for its permission never holds up a note.
-- **Notifications of apps (phase 6), off until you switch them on** in *Ajustes* («Notificaciones de apps», with
-  *Elegir apps…*). It collects the notifications that reach the PC from the apps you choose (WhatsApp, Outlook, Teams,
-  Telegram, the phone's through Enlace Móvil, a site's through the browser...) and sends them to your memory by app
-  and conversation (`pc.notifications`, `sensors/notifications.py`).
-  - **Where it reads them:** Windows' own notification database, `%LOCALAPPDATA%\Microsoft\Windows\Notifications\
-    wpndatabase.db`, opened read-only every 10 seconds. It never writes to it, never dismisses or marks anything, and
-    never reads what arrived before it was switched on, during a pause or while the app was closed. The database is
-    Windows' and undocumented: a feature update may change it [verificar after each one].
-  - **What it may miss:** an app that withdraws its notification once it is read (WhatsApp does, when the chat is
-    opened) may withdraw it within those 10 seconds; and an app that sends none while it is in front sends none.
-  - **Which apps:** those of messages, mail and calendar come ticked, the rest unticked (Windows' own, Claude,
-    PowerShell...); you change any of them in *Elegir apps…*. A browser's notification is the site's that sent it
-    (`web.whatsapp.com` is WhatsApp, `mail.google.com` is Gmail).
-  - **Codes and secrets:** a notification that looks like a verification code, a PIN, a password, a key or a card
-    number (the memory's own filter, `src/infinito3/safety.py`, and a rule for codes) is dropped whole on the PC, never
-    queued nor sent; the panel counts them.
-  - **What goes:** for each app and conversation, after 15 minutes without another, one episode: the app, its kind
-    (messages, mail, calendar, system, other), the title (the chat or the sender), how many and, unless you untick it,
-    the text of the first 6 (240 characters each). Your project rules apply to the title: a WhatsApp group «Equipo
-    Paszoom» with the rule `Paszoom → Paszoom` is kept with the project Paszoom. The server writes the memory, quoting
-    what the notifications said as theirs: «Mi PC recibió 3 mensajes de WhatsApp de «Ana», el 02/12/2026 entre las
-    14:05 y las 14:20: «¿Vienes a cenar?», «Trae pan» y «Te espero».»
-  - **Nothing of them on disk unsealed:** an open episode lives in the app's memory only; `sensors.json` keeps only
-    the id of the last notification looked at, and *Ver lo que han enviado los sensores* keeps each episode's words up
-    to the quotes. A pause or closing the app sends what was open.
-  - **A server that does not know it yet** answers `unknown_capability`: the episode waits in the sealed queue (up to
-    7 days) until the server is updated, instead of being lost.
-  - **Tried on Enrique's PC** (02/12/2026): a toast of our own, shown with PowerShell, was read back from the real
-    database within 3 seconds, dropped whole while it carried a verification code, sent as one event without it, put
-    into words by the server's reader, and withdrawn.
 - **Lending the PC (phase 5, part A of [M3](../docs/INFINITO_M3_LOCAL_LABELS_PROTOCOL_2026-11-29.md)), off until you
   switch it on** in *Ajustes* («Prestar el PC a INFINITO cuando no lo uso»), with the hours you allow (empty: any
   hour). It sends nothing: it opens, on this PC, a window for INFINITO's engine to use a local model (Ollama), and
@@ -133,7 +103,6 @@ away, and give it back the moment you return. The memory itself stays in your ac
 | With the projects sensor on: the title of the window in front, while the PC is in use | `GetForegroundWindow`, `GetWindowTextW` | Never. Only the label of your rule that matched, inside the activity's episode |
 | With the resources sensor on: the CPU and the RAM in use, once a minute | `GetSystemTimes`, `GlobalMemoryStatusEx` | Only each episode: their averages and its times, a `pc.resources` event |
 | With lending on and work waiting: whether the PC is plugged in, how long since a key or the mouse was touched, the CPU and the RAM, once a minute (every 2 seconds while lent); the card's temperature only when everything else is free | `GetSystemPowerStatus`, `GetLastInputInfo`, `GetSystemTimes`, `GlobalMemoryStatusEx`, `nvidia-smi` | Never. Only `resources.json`, in the app's folder on this PC |
-| With the notifications sensor on: the notifications that arrived since the last look, every 10 seconds, and the apps that may notify (their ids); the name Windows keeps for an app | `wpndatabase.db` (read-only), `HKCU`/`HKLM\Software\Classes\AppUserModelId` | Only each episode of the apps you chose, without what looked like a code or a secret: app, kind, title, how many and, if you want, the first 6 texts, a `pc.notifications` event |
 
 One module, `server.py`, talks to the server, from a closed list of paths. A test fails if any other module reaches
 the network.

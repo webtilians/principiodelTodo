@@ -69,7 +69,7 @@ def local(at: float) -> str:
 
 def test_every_sensor_starts_off_and_reads_nothing_until_it_is_on_and_permitted(tmp_path):
     state = State(tmp_path)
-    assert state["sensors"] == {"activity": False, "projects": False, "resources": False, "notifications": False}
+    assert state["sensors"] == {"activity": False, "projects": False, "resources": False}
     assert state["project_rules"] == [] and state["quiet_until"] == 0
     reader = Reader()
     recorder = sensors.Recorder(tmp_path, DEVICE, reader)

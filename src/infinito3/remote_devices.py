@@ -432,8 +432,6 @@ class Pace:
     # The PC's episodes (remote_device_pc.py) last minutes, but a PC back on the network after days away sends what it
     # kept all at once, one a second.
     PC_PER_HOUR = 120
-    # The notifications of the PC (pc.notifications), one episode per app and conversation, with a pace of their own.
-    NOTIFICATIONS_PER_HOUR = 120
 
     def __init__(self, clock=time.monotonic):
         self.event = Throttle(clock)
@@ -443,7 +441,6 @@ class Pace:
         self.pulse = Throttle(clock, min_gap=1, per_hour=TRIPS_PER_HOUR)
         self.note = Throttle(clock, min_gap=1, per_hour=self.NOTES_PER_HOUR)
         self.pc = Throttle(clock, min_gap=1, per_hour=self.PC_PER_HOUR)
-        self.notifications = Throttle(clock, min_gap=1, per_hour=self.NOTIFICATIONS_PER_HOUR)
 
 
 _track_guard = threading.Lock()
