@@ -46,6 +46,7 @@ class Edge:
     supports: tuple[str, ...]
     weight: float = 1.0
     origin: str = "inferred"
+    relation: str = "RELATED_TO"
 
 
 class Store:
