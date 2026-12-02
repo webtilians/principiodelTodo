@@ -124,9 +124,10 @@ def propagate(store: Store, starts, access_now, at: date, *, hops=3,
                 for key, value in initial.items():
                     following[key] = following.get(key, 0) + amount * value
             else:
-                total = sum(e.weight for e in outgoing)
+                scale = max(e.weight for e in outgoing)
+                total = sum(e.weight / scale for e in outgoing)
                 for edge in outgoing:
-                    following[edge.target] = following.get(edge.target, 0) + amount * edge.weight / total
+                    following[edge.target] = following.get(edge.target, 0) + amount * (edge.weight / scale) / total
                     transitions += 1
         scores = following
         mass.append(sum(scores.values()))
