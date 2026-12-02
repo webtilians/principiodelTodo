@@ -413,6 +413,9 @@ brings them. Restoring an old copy brings back what was forgotten since; ask aga
 - Copies on the server do not survive losing the server. `deploy/windows/infinito-backup-pull.ps1 -Server
   root@<ip> -Install` schedules a Windows computer to bring them every day, check them and warn on screen if
   the newest is over 3 days old.
+  A copy that fails the check is deleted, and the task ends with 1 (this run failed) or 2 (it ran, but the
+  newest copy is too old) instead of 0, so its last result in the Task Scheduler and INFINITO Desktop's
+  check both say it. `pull.log` gives the reason, in the checker's own words.
 
 ## Run it on a server
 
