@@ -16,7 +16,7 @@ NOON = datetime(2026, 11, 26, 11, 3, 7, tzinfo=timezone.utc)
 
 def test_an_episode_is_three_bounded_facts_and_a_nudge_is_none():
     assert read_event({"shakes": "3", "seconds": "2.4", "position": "face_up", "offset": "-60"}) == {
-        "shakes": 3, "seconds": 2, "position": "face_up", "offset": -60, "place": None}
+        "shakes": 3, "seconds": 2, "position": "face_up", "offset": -60, "place": None, "bpm": None}
     assert read_event({"shakes": "0", "seconds": "0.4", "position": "face_up"}) is None  # a nudge
     assert read_event({"shakes": "0", "seconds": "6", "position": "upright"})["seconds"] == 6
     for wrong in ({"shakes": "-1", "seconds": "2"}, {"shakes": "51", "seconds": "2"}, {"shakes": "2", "seconds": "301"},
@@ -295,3 +295,59 @@ def test_with_the_gps_on_the_route_is_kept_drawn_and_its_trip_remembered(server,
     (listed,), _, _ = app_session(base, [("list_memories", {})], name="wanda")
     line = next(line for line in listed.splitlines() if "Con el GPS activado" in line)
     assert f"by: {AUTHOR}" in line and "GPS del teléfono" in line
+
+
+def test_a_heart_rate_is_one_a_watch_can_give_and_its_summary_adds_up():
+    assert remote_devices.read_pulse({"bpm": "74", "offset": "-60"}) == {"bpm": 74, "offset": -60}
+    for wrong in ({"bpm": "24"}, {"bpm": "251"}, {"bpm": "setenta"}, {"bpm": ""}, {"bpm": "74", "offset": "9999"}):
+        assert remote_devices.read_pulse(wrong) is None, wrong
+    session = {"avg": "78", "min": "62", "max": "131", "seconds": "720", "offset": "-60"}
+    assert remote_devices.read_pulse_session(session) == {"avg": 78, "min": 62, "max": 131, "seconds": 720, "offset": -60}
+    for wrong in ({**session, "min": "90"}, {**session, "max": "70"}, {**session, "seconds": "5"},
+                  {**session, "seconds": "90000"}, {**session, "avg": "300"}, {k: v for k, v in session.items() if k != "max"}):
+        assert remote_devices.read_pulse_session(wrong) is None, wrong
+    episode = {"shakes": "3", "seconds": "2", "position": "face_up", "offset": "-60"}
+    assert read_event({**episode, "bpm": "85"})["bpm"] == 85 and read_event({**episode, "bpm": "400"}) is None
+
+
+def test_the_heart_rate_is_said_in_the_servers_words():
+    assert remote_devices.pulse_sentence("es", {"bpm": 74, "offset": -60}, NOON) == (
+        "Mi pulso, medido por mi reloj, era de 74 lpm el 26/11/2026 a las 12:03:07.")
+    assert remote_devices.pulse_sentence("en", {"bpm": 74, "offset": -60}, NOON) == (
+        "My heart rate, measured by my watch, was 74 bpm on 2026-11-26 at 12:03:07.")
+    session = {"avg": 78, "min": 62, "max": 131, "seconds": 720, "offset": -60}
+    assert remote_devices.pulse_session_sentence("es", session, NOON) == (
+        "Con el reloj conectado durante 12 minutos, mi pulso medio fue de 78 lpm (mínimo 62, máximo 131), el "
+        "26/11/2026 entre las 11:51:07 y las 12:03:07.")
+    assert remote_devices.pulse_session_sentence("en", session, NOON).startswith(
+        "With the watch connected for 12 minutes, my average heart rate was 78 bpm (lowest 62, highest 131), on ")
+    shaken = read_event({"shakes": "3", "seconds": "2", "position": "face_up", "offset": "-60", "bpm": "85"})
+    assert sentence("es", shaken, NOON) == ("Mi teléfono se agitó 3 veces en 2 segundos y después quedó quieto, boca "
+                                            "arriba, con mi pulso a 85 lpm, el 26/11/2026 a las 12:03:07.")
+    assert sentence("en", shaken, NOON).endswith("came to rest face up, with my heart rate at 85 bpm, on 2026-11-26 at "
+                                                 "12:03:07.")
+
+
+def test_the_watch_sends_a_heart_rate_and_its_summary_to_the_memory(server, monkeypatch):  # noqa: F811
+    base, _, _ = server
+    memory_of(base, "xenia", ["Mi color favorito es el azul."])
+    with browser() as client:
+        csrf = csrf_of(enter(client, base, "xenia"))
+        devices = client.get(f"{base}/memory", params={"view": "devices"})
+        assert 'id="dev-watch" aria-pressed="false"' in devices.text and 'id="dev-pulse-save" disabled' in devices.text
+        assert "HR Data Broadcasts" in devices.text and 'id="dev-pulse"' in devices.text
+        saved = _ask(client, base, csrf, "device_pulse", bpm="74", offset="-60")
+        assert saved.status_code == 200 and saved.json()["text"].startswith("Mi pulso, medido por mi reloj, era de 74 lpm el ")
+        summary = _ask(client, base, csrf, "device_pulse_session", avg="78", min="62", max="131", seconds="720",
+                       offset="-60")  # right after the heart rate saved: it has its own pace
+        assert summary.status_code == 200 and "mi pulso medio fue de 78 lpm (mínimo 62, máximo 131)" in summary.json()["text"]
+        wrong = _ask(client, base, csrf, "device_pulse_session", avg="78", min="90", max="131", seconds="720")
+        assert wrong.status_code == 400 and "pulso no se ha entendido" in wrong.json()["error"]
+        assert _ask(client, base, csrf, "device_pulse", bpm="0").status_code == 400
+        monkeypatch.setattr(remote_devices.Throttle, "allow", lambda self, account: True)
+        shaken = _event(client, base, csrf, bpm="85")
+        assert shaken.status_code == 200 and "boca arriba, con mi pulso a 85 lpm, el " in shaken.json()["text"]
+    (listed, recalled), _, _ = app_session(base, [("list_memories", {}), ("recall", {"query": "mi pulso"})], name="xenia")
+    line = next(line for line in listed.splitlines() if "medido por mi reloj" in line)
+    assert f"by: {AUTHOR}" in line and "pulso del reloj" in line
+    assert "74 lpm" in recalled
