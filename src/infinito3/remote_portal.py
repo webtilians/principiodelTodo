@@ -15,7 +15,8 @@ PHOTO_PATH = "/memory/photo"
 
 TEXT = {
     "es": {
-        "nav_home": "Inicio", "nav_vault": "Bóveda", "nav_memories": "Recuerdos", "nav_projects": "Proyectos",
+        "nav_home": "Inicio", "nav_vault": "Bóveda", "nav_memories": "Recuerdos", "nav_calendar": "Calendario",
+        "nav_projects": "Proyectos",
         "nav_search": "Búsqueda", "nav_settings": "Ajustes", "find": "Buscar en tu memoria...",
         "pending_alert": "Lo pendiente", "help": "Cómo conectar tus IAs", "account": "Tu cuenta",
         "vault_lead": "Tu memoria segura e inteligente.",
@@ -36,7 +37,8 @@ TEXT = {
         "Tu memoria está sellada en el disco con AES-256-GCM, bajo una clave que solo se abre con tu contraseña.",
     },
     "en": {
-        "nav_home": "Home", "nav_vault": "Vault", "nav_memories": "Memories", "nav_projects": "Projects",
+        "nav_home": "Home", "nav_vault": "Vault", "nav_memories": "Memories", "nav_calendar": "Calendar",
+        "nav_projects": "Projects",
         "nav_search": "Search", "nav_settings": "Settings", "find": "Search your memory...",
         "pending_alert": "What is pending", "help": "How to connect your AIs", "account": "Your account",
         "vault_lead": "Your safe, smart memory.",
@@ -70,6 +72,8 @@ _ICONS = {
     "home": '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10"/>',
     "lock": '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
     "layers": '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 4.5 9-4.5" opacity=".7"/>',
+    "calendar": ('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
+                 '<path d="M8 14h2M14 14h2M8 17.5h2" opacity=".7"/>'),
     "folder": '<path d="M3 7a2 2 0 0 1 2-2h4.5l2 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
     "search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20.5 20.5-5.3-5.3"/>',
     "phone": '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/>',
@@ -313,6 +317,7 @@ def shell(t: dict, active: str, account: str, csrf: str, body: str, hidden_field
     e = html.escape
     items = (("home", "/", "nav_home", "home"), ("vault", "/memory", "nav_vault", "lock"),
              ("memories", "/memory?view=memories", "nav_memories", "layers"),
+             ("calendar", "/memory?view=calendar", "nav_calendar", "calendar"),
              ("projects", "/memory?view=projects", "nav_projects", "folder"),
              ("shares", "/memory?view=shares", "nav_shares", "people"),
              ("tasks", "/memory?view=tasks", "nav_tasks", "check"),

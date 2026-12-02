@@ -58,6 +58,10 @@ password signs every app out, so a lost phone stops working too.
 `https://<host>/memory` shows a person what is kept about them, and lets them search it, correct it and delete from it
 with no AI in between. There are no scripts on the page.
 
+- **A calendar** (`/memory?view=calendar`): the month, with how many memories each day has and a dot of each kind's
+  colour. A day opens its memories, with everything the list does with them. The list's filters (words, client, kind)
+  change the month's numbers too. Each memory sits on the day it happened or was said (`said_at`), and otherwise on the
+  day it was saved. Days are in UTC. «Delete all of this filter» on a day takes only that day.
 - **For what an app refuses.** ChatGPT does not run `forget`. The tool `memory_page` answers with a link instead, and
   the person confirms there which memories go; they can unmark any. It changes nothing by itself.
 - **A link opens nothing by itself,** because chat apps may fetch one first: it holds only which memories to confirm,
