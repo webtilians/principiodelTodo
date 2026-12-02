@@ -1,6 +1,6 @@
 # INFINITO y el correo: dossier de implementación (nivel 1)
 
-02/12/2026 · Hilo (Claude Code), a petición de Enrique · Estado: **propuesta, nada implementado**.
+02/12/2026 · Hilo (Claude Code), a petición de Enrique · Estado: **decisiones tomadas (P-1 a P-8, 02/12/2026); fase C0 en marcha, nada más implementado**.
 
 Este dossier es para el agente que construya el conector de correo de INFINITO. Parte de la idea de Enrique del
 02/12/2026 (memoria `84bde411`): que INFINITO conozca los correos que le llegan para ayudarle con su agenda y avisarle
@@ -184,8 +184,10 @@ Reglas del servidor:
 
 ### C0: registro de la app y prueba de lectura (puerta: lo que dice la documentación es cierto con la cuenta de Enrique)
 
+- Con una cuenta personal (Hotmail), el portal puede dejarte en el espacio «Microsoft Services», donde no se pueden registrar apps. Si pasa, hay que crear un tenant (directorio) de Microsoft Entra propio antes de registrar **[verificar]**: lo dicen respuestas del personal de Microsoft en sus foros, no la documentación.
 - Enrique registra «INFINITO Desktop» en Microsoft Entra (P-8): cuentas personales y de organización, plataforma «Aplicaciones móviles y de escritorio», redirección `http://localhost`, permisos delegados `Mail.ReadBasic` y `offline_access`. El id de cliente no es secreto y puede ir en el código; no hay secreto de cliente.
-- Un script de una sola vez, en el PC y sin enviar nada a INFINITO: entrar con PKCE y redirección local, pedir 20 correos de la Bandeja de entrada con el `$select` de la §4.1 y escribir en pantalla solo los nombres de los campos que llegan y cuántos son de Prioritarios.
+- El puerto de `http://localhost` no cuenta al comparar la redirección, así que el script usa uno libre cada vez.
+- El script de una sola vez es [scripts/mail_c0_probe.py](../scripts/mail_c0_probe.py), en el PC y sin enviar nada a INFINITO: entrar con PKCE y redirección local, pedir 20 correos de la Bandeja de entrada con el `$select` de la §4.1 y escribir en pantalla solo los nombres de los campos que llegan y cuántos son de Prioritarios.
 - Comprueba: que llega `subject` con `Mail.ReadBasic`; que el nombre conocido `inbox` sirve en la ruta delta; que Prioritarios está activo en su cuenta; y cuánto tarda una vuelta delta sin cambios.
 - **Puerta:** los cuatro puntos comprobados y anotados en este dossier. Si falla el asunto, se para y se vuelve a decidir P-2.
 
@@ -241,7 +243,9 @@ Reglas del servidor:
 C0: medio día de Hilo más el registro de Enrique. C1: 2 a 3 días. C2: 2 días, el servidor incluido. C3: 1 día. Cada
 fase con su PR, su CI y su prueba en el PC.
 
-## 12. Decisiones abiertas (para Enrique, antes de C0)
+## 12. Decisiones (tomadas por Enrique el 02/12/2026)
+
+Enrique aceptó las ocho recomendaciones tal cual el 02/12/2026. Lo que sigue es lo que se decidió, con lo que se descartó:
 
 - **P-1. Qué cuenta primero.** Outlook/Hotmail (recomendado: sin caducidad semanal ni verificación) o Gmail (volver a entrar cada 7 días, o verificar la app).
 - **P-2. Qué permiso.** `Mail.ReadBasic`, sin cuerpo ni vista previa (recomendado), o `Mail.Read` (lee los cuerpos; solo si C0 demuestra que `ReadBasic` no trae el asunto).
@@ -265,6 +269,8 @@ fase con su PR, su CI y su prueba en el PC.
 - Microsoft Graph, `message: delta`: https://learn.microsoft.com/en-us/graph/api/message-delta?view=graph-rest-1.0
 - Microsoft Graph, recurso `message` (`inferenceClassification`, `conversationId`, `flag`): https://learn.microsoft.com/en-us/graph/api/resources/message?view=graph-rest-1.0
 - Microsoft Graph, organizar los mensajes (Prioritarios): https://learn.microsoft.com/en-us/graph/outlook-organize-messages
+- Microsoft identity platform, redirecciones (el puerto de localhost no cuenta): https://learn.microsoft.com/en-us/entra/identity-platform/reply-url
+- Microsoft Q&A, registrar una app con una cuenta personal (hace falta un tenant): https://learn.microsoft.com/en-us/answers/questions/5678268/register-an-application-to-access-my-personal-oned
 - Microsoft Q&A, qué devuelve `Mail.ReadBasic` (asunto incluido, 2020): https://learn.microsoft.com/en-us/answers/questions/185916/can-someone-tell-me-what-are-all-the-attributes-ma
 - Google, OAuth 2.0 (caducidad de 7 días en modo de pruebas): https://developers.google.com/identity/protocols/oauth2
 - Google, verificación de permisos restringidos: https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification
