@@ -8,13 +8,17 @@ What they read stays on the PC: how long since a key was touched (never which), 
 (only to compare with the person's rules, and dropped at once) and the CPU and RAM in use. What leaves the PC is the
 episode, as an observed Device API event, and the server writes its words (src/infinito3/remote_device_pc.py).
 The episode still open is kept between two starts in sensors.json, in the app's folder, with no title in it.
+
+Since phase 6, the notifications sensor (notifications.py) collects the notifications of the apps the person chooses,
+every ten seconds and not every minute: an app may withdraw its notification as soon as it is read. What its open
+episodes hold is never written to disk; sensors.json keeps only the id of the last notification it looked at.
 """
 import json
 import time
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set
 
-from . import activity, projects, resources
+from . import activity, notifications, projects, resources
 from .episodes import MIN_MINUTES, MINUTE
 
 FILE = "sensors.json"
@@ -32,6 +36,12 @@ SENSORS: Dict[str, dict] = {
                   "reads": "Cada minuto, cuánta CPU y cuánta RAM están en uso.",
                   "sends": "Cada rato de 15 minutos o más con la CPU al 50 % o la RAM al 85 %: la media de las dos y "
                            "de qué hora a qué hora."},
+    "notifications": {"capability": notifications.CAPABILITY, "title": "Notificaciones de apps",
+                      "reads": "Cada 10 segundos, las notificaciones nuevas del centro de notificaciones de Windows, "
+                               "solo de las apps que elijas (sin tocar nada: no las borra ni las marca). Lo que parezca "
+                               "un código de verificación, un PIN o una contraseña se descarta entero en el PC.",
+                      "sends": "Por cada app y conversación, tras 15 minutos sin otra: de qué app, de quién, cuántas y, "
+                               "si lo eliges, el texto de las 6 primeras."},
 }
 
 
@@ -58,6 +68,7 @@ class Recorder:
         self.resources = resources.Resources(kept.get("resources"), min_minutes=min_minutes)
         self.last: Optional[float] = kept.get("last")
         self.times = tuple(kept["times"]) if kept.get("times") else None
+        self.notifications = notifications.Collector(kept.get("notifications_after"))
 
     def _load(self) -> dict:
         try:
@@ -70,7 +81,8 @@ class Recorder:
         if self.path is None:
             return
         data = {"activity": self.activity.episodes.open, "resources": self.resources.episodes.open, "last": self.last,
-                "times": list(self.times) if self.times else None}
+                "times": list(self.times) if self.times else None,
+                "notifications_after": self.notifications.after}  # an id: nothing any notification said
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(data), encoding="utf-8")
@@ -117,13 +129,49 @@ class Recorder:
         return self._events(which, closed) if keep else []
 
     def stop(self) -> List[dict]:
-        """A pause or the app closing: what was already an episode is kept, and the next look starts afresh."""
+        """A pause or the app closing: what was already an episode is kept, and the next look starts afresh. The
+        notifications that arrive until then are never read: the next look starts from the newest."""
         found = self.stop_one("activity", keep=True) + self.stop_one("resources", keep=True)
-        self.last, self.times = None, None
+        found += self._notification_events(self.notifications.close())
+        self.last, self.times, self.notifications.after = None, None, None
         self.save()
         return found
 
+    def looking(self) -> bool:
+        """Whether any sensor is in the middle of something a pause has to end."""
+        return self.last is not None or self.notifications.after is not None or bool(self.notifications.open)
+
+    def _notification_events(self, closed: List[dict]) -> List[dict]:
+        return [event for episode in closed for event in notifications.events(episode, self.device_id, self.zone)]
+
+    def look_notifications(self, on: bool, apps: Dict[str, bool], texts: bool, rules: List[dict],
+                           now: Optional[float] = None) -> List[dict]:
+        """One look of the notifications sensor (every NOTIFY_SECONDS): the events of the episodes that ended.
+
+        Off, it reads nothing, and what it had open goes unsent. On, its first look only finds where Windows'
+        database is, so nothing from before is ever read."""
+        at = time.time() if now is None else now
+        if not on:
+            if self.notifications.after is not None or self.notifications.open:
+                self.notifications.open, self.notifications.after = {}, None
+                self.save()
+            return []
+        read = self.reader.notifications(self.notifications.after)
+        if read is None:  # Windows' database could not be read: nothing is lost, the next look tries again
+            return self._notification_events(self.notifications.add([], apps, texts, rules, at))
+        newest, rows = read
+        first = self.notifications.after is None
+        closed = [] if first else self.notifications.add(rows, apps, texts, rules, at,
+                                                         getattr(self.reader, "app_name", lambda app_id: None))
+        if newest != self.notifications.after:
+            self.notifications.after = newest
+            self.save()
+        return self._notification_events(closed)
+
     def open_minutes(self) -> Dict[str, int]:
-        """How many minutes each sensor's open episode has, for the panel."""
-        return {name: (episodes.open or {}).get("minutes", 0)
-                for name, episodes in (("activity", self.activity.episodes), ("resources", self.resources.episodes))}
+        """How many minutes each sensor's open episode has, for the panel; for the notifications, how many wait in
+        their open episodes."""
+        found = {name: (episodes.open or {}).get("minutes", 0)
+                 for name, episodes in (("activity", self.activity.episodes), ("resources", self.resources.episodes))}
+        found["notifications"] = self.notifications.waiting()
+        return found

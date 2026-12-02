@@ -45,6 +45,23 @@ LEND_DOES = ("No envía nada. Abre en este PC una ventana para que el motor de I
              "trabaja, pide a Windows que no suspenda.")
 
 
+def notifications_line(state, waiting: int) -> str:
+    """Which apps it collects, whether with their texts, what waits and what it dropped."""
+    apps = dict(state["notification_apps"])
+    ticked = sorted((name for name, on in apps.items() if on), key=str.casefold)
+    unticked = sorted((name for name, on in apps.items() if not on), key=str.casefold)
+    said = "Apps: las de mensajes, correo y calendario" + (f", y además {', '.join(ticked)}" if ticked else "")
+    said += (f"; menos {', '.join(unticked)}." if unticked else ".")
+    said += " Con el texto de cada una." if state["notification_text"] else " Sin el texto: solo de quién y cuántas."
+    if waiting:
+        said += f" Esperando a que termine su conversación: {waiting}."
+    filtered = int(state["notification_filtered"] or 0)
+    if filtered:
+        said += (f" {filtered} descartada{'s' if filtered != 1 else ''} en el PC por parecer un código o un "
+                 "secreto.")
+    return said
+
+
 def lend_line(state, lending: Optional[str]) -> str:
     if not state["lend"]:
         return f"Apagado. Si lo enciendes, lee: {LEND_READS} {LEND_DOES}"
@@ -61,6 +78,8 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
         if name == "projects":
             rules = len(state["project_rules"])
             text += f" Tienes {rules} regla{'s' if rules != 1 else ''}."
+        elif name == "notifications":
+            text += " " + notifications_line(state, open_minutes.get(name, 0))
         else:
             minutes = open_minutes.get(name, 0)
             if minutes:
@@ -78,8 +97,8 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
                                "que enciendas y el préstamo del PC, arriba."),
         ("Qué envía", "Lo que escribes o dictas en la captura rápida, como nota tuya, y los episodios de los sensores "
                       "encendidos, como observados por este PC. Solo a tu servidor de INFINITO. Antes de salir del PC, "
-                      "la nota pasa por el filtro de secretos: lo que parezca una contraseña, una clave o un número de "
-                      "tarjeta no se guarda ni se envía."),
+                      "la nota y cada notificación pasan por el filtro de secretos: lo que parezca una contraseña, una "
+                      "clave, un código de verificación o un número de tarjeta no se guarda ni se envía."),
         ("Captura rápida", f"Ctrl+Alt+{state['hotkey']} desde cualquier sitio" + (
             " (ese atajo lo tiene otro programa: elige otra letra en Ajustes)." if hotkey_taken else ".")),
         ("Cola", (f"{waiting} envío{'s' if waiting != 1 else ''} esperando, cifrado{'s' if waiting != 1 else ''} en "
@@ -94,12 +113,20 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
     return found
 
 
+def without_quotes(text: str) -> str:
+    """A notifications episode's words up to what the notifications said: state.json, in plain text, never keeps it.
+    The server cleans « and » out of every title and text, so the first «: «» is where the quotes begin."""
+    head = text.split(": «", 1)[0]
+    return head if head.endswith(".") else head + "."
+
+
 def remember_sent(episodes: List[dict], happened: List[dict], now: datetime) -> List[dict]:
     """The episodes the server just kept, newest first, with the words it wrote; the person marks them later."""
     kept = list(episodes)
     for item in happened:
         if str(item.get("capability") or "").startswith("pc.") and item.get("outcome") == "kept" and item.get("text"):
-            kept.insert(0, {"event_id": item["event_id"], "capability": item["capability"], "text": item["text"],
+            text = item["text"] if item["capability"] != "pc.notifications" else without_quotes(item["text"])
+            kept.insert(0, {"event_id": item["event_id"], "capability": item["capability"], "text": text,
                             "at": f"{now:%d/%m %H:%M}", "useful": None})
     return kept[:MAX_EPISODES]
 
