@@ -12,21 +12,12 @@ Since phase 5 the planner (planner.py) also reads, for itself and never to send:
 - plugged_in: GetSystemPowerStatus, whether the PC runs on its charger (None when Windows does not know).
 - gpu: the graphics card's temperature, use and memory in use, from nvidia-smi, only when the planner asks for it,
   which is when work waits and everything else already lets the window open.
-
-Since phase 6, for the notifications sensor only (notifications.py):
-
-- notifications: the notifications that arrived in Windows' notification centre since the last look, read-only from
-  its database (wpndatabase.db, in the user's own folder).
-- notification_apps: Windows' id of every app that may notify, for the person to choose from (only the ids).
-- app_name: the name Windows keeps for an app that registered its notifications (HKCU or HKLM
-  Software\\Classes\\AppUserModelId), when the app's id does not say it.
 """
 import ctypes
-import functools
 import shutil
 import subprocess
 from ctypes import wintypes
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 
 GPU_TIMEOUT = 5
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: nvidia-smi never flashes a console
@@ -189,36 +180,3 @@ def gpu_memory_total(run=subprocess.run, find=shutil.which) -> Optional[float]:
         return float(done.stdout.strip().splitlines()[0]) / 1024 if done.returncode == 0 else None
     except (ValueError, IndexError):
         return None
-
-
-def notifications(after: Optional[int]):
-    """(how far it read, the notifications after that id), or None if Windows' database cannot be read."""
-    from .notifications import database_path, read_database
-
-    return read_database(database_path(), after)
-
-
-def notification_apps() -> List[Tuple[str, bool]]:
-    from .notifications import database_path, read_apps
-
-    return read_apps(database_path())
-
-
-@functools.lru_cache(maxsize=256)  # an app keeps its name: Windows' registry is asked once per app
-def app_name(app_id: str) -> Optional[str]:
-    """The name Windows keeps for an app's notifications, or None (a packaged app's name is resolved elsewhere)."""
-    try:
-        import winreg
-    except ImportError:
-        return None
-    if not app_id or len(app_id) > 512:
-        return None
-    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
-        try:
-            with winreg.OpenKey(hive, "Software\Classes\AppUserModelId\\" + app_id) as key:
-                value, _ = winreg.QueryValueEx(key, "DisplayName")
-        except OSError:
-            continue
-        if isinstance(value, str) and value.strip() and not value.startswith(("@", "ms-resource:")):
-            return value.strip()
-    return None

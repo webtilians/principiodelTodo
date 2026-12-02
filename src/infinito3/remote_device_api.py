@@ -55,7 +55,6 @@ CAPABILITIES: Dict[str, Dict[str, object]] = {
     "note": {"types": ("text",), "origin": "declared"},
     "pc.activity": {"types": ("episode",), "origin": "observed"},
     "pc.resources": {"types": ("episode",), "origin": "observed"},
-    "pc.notifications": {"types": ("episode",), "origin": "observed"},
 }
 NAME = re.compile(r"[a-z][a-z0-9_.]{0,39}")
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
@@ -88,12 +87,9 @@ TEXT = {
                         "phone.track": "tus trayectos con el GPS encendido",
                         "note": "las notas que le escribas o le dictes",
                         "pc.activity": "cuánto tiempo usas el PC y, si pones reglas, en qué proyecto",
-                        "pc.resources": "cuánto usa el PC de su CPU, su RAM y su gráfica",
-                        "pc.notifications": "las notificaciones que lleguen al PC de las apps que elijas: de quién, "
-                                            "cuántas y, si quieres, qué dicen"},
+                        "pc.resources": "cuánto usa el PC de su CPU, su RAM y su gráfica"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
-                        "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
-                        "pc.notifications": "notificaciones del PC"},
+                        "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC"},
         "device_observed": "observado por {device} ({what})",
         "device_declared": "dicho por la persona en {device} ({what})",
         "apps_device": "Dispositivo: solo añade a tu memoria lo que mide o lo que le dices, y nunca la lee.",
@@ -112,12 +108,9 @@ TEXT = {
         "device_caps": {"phone.motion": "what it feels when it moves", "phone.place": "where it is, when you ask",
                         "phone.track": "your trips with the GPS on", "note": "the notes you type or tell it",
                         "pc.activity": "how long you use the PC and, if you write rules, on which project",
-                        "pc.resources": "how much of its CPU, RAM and GPU the PC uses",
-                        "pc.notifications": "the notifications that reach the PC from the apps you choose: from "
-                                            "whom, how many and, if you want, what they say"},
+                        "pc.resources": "how much of its CPU, RAM and GPU the PC uses"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
-                        "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
-                        "pc.notifications": "PC notifications"},
+                        "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources"},
         "device_observed": "observed by {device} ({what})",
         "device_declared": "said by the person on {device} ({what})",
         "apps_device": "Device: it only adds to your memory what it measures or what you tell it, and never reads it.",
@@ -410,8 +403,7 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
         text, project = remote_device_pc.read(lang, capability, payload, begin, end, event["offset"])
         if not text:
             raise Refused(400, "bad_payload", remote_device_pc.HELP[capability])
-        # Notifications come in bursts: they keep a pace of their own, so they never hold up the PC's other episodes.
-        kind_, throttle, gap = "fact", pace.notifications if capability == "pc.notifications" else pace.pc, 1
+        kind_, throttle, gap = "fact", pace.pc, 1
     else:
         place = {name: payload[name] for name in ("lat", "lon", "accuracy") if name in payload}
         if capability == "phone.motion":

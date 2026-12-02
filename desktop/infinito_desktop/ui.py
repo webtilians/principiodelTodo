@@ -171,46 +171,10 @@ class Windows:
                     side="right", padx=(4, 0))
         ttk.Button(frame, text="Cerrar", command=window.destroy).pack(anchor="e", pady=(12, 0))
 
-    def notification_apps(self, apps: List[Tuple[str, str]], chosen: Callable[[str, str], bool], texts: bool,
-                          on_save: Callable[[Dict[str, bool], bool], None]) -> None:
-        """Which apps' notifications go to the memory, and whether with what they say. Apps of messages, mail and
-        calendar come ticked; the person changes any of them."""
-        window = self._window("notification_apps", "Notificaciones: qué apps")
-        frame = ttk.Frame(window, padding=14)
-        frame.pack(fill="both")
-        ttk.Label(frame, text="¿De qué apps guardo las notificaciones?", font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="Son las apps que Windows conoce en este PC. Las de mensajes, correo y calendario vienen "
-                              "marcadas. Una app que aparezca más adelante entra solo si es de mensajes, correo o "
-                              "calendario.", wraplength=WIDTH - 40, justify="left", foreground="#6b6b78").pack(anchor="w")
-        boxes: Dict[str, tk.BooleanVar] = {}
-        listing = ttk.Frame(frame)
-        listing.pack(fill="x", pady=(6, 0))
-        if not apps:
-            ttk.Label(listing, text="Windows aún no tiene apps con notificaciones en este PC.").pack(anchor="w")
-        from .sensors.notifications import SAID
-
-        for index, (name, category) in enumerate(apps[:40]):
-            boxes[name] = tk.BooleanVar(value=chosen(name, category))
-            ttk.Checkbutton(listing, text=f"{name} ({SAID.get(category, 'otras')})", variable=boxes[name]).grid(
-                row=index // 2, column=index % 2, sticky="w", padx=(0, 18))
-        with_text = tk.BooleanVar(value=texts)
-        ttk.Checkbutton(frame, text="Guardar también lo que dice cada notificación (si no, solo de quién y cuántas)",
-                        variable=with_text).pack(anchor="w", pady=(10, 0))
-        ttk.Label(frame, text="Lo que parezca un código de verificación, un PIN o una contraseña se descarta siempre en "
-                              "el PC, entero.", wraplength=WIDTH - 40, justify="left", foreground="#6b6b78").pack(
-            anchor="w")
-        buttons = ttk.Frame(frame, padding=(0, 12, 0, 0))
-        buttons.pack(fill="x")
-        ttk.Button(buttons, text="Guardar", command=lambda: (
-            on_save({name: bool(value.get()) for name, value in boxes.items()}, bool(with_text.get())),
-            window.destroy())).pack(side="right")
-        ttk.Button(buttons, text="Cancelar", command=window.destroy).pack(side="right", padx=(0, 6))
-
     def settings(self, state, signed_in: bool, server: str, on_start: Callable[[bool], None],
                  sign_in: Callable[[], None], sign_out: Callable[[], None], on_shortcut: Callable[[str], bool],
                  on_sensors: Callable[[Dict[str, bool]], None],
-                 on_lend: Callable[[bool, Optional[List[int]]], None] = lambda on, hours: None,
-                 on_notification_apps: Optional[Callable[[], None]] = None) -> None:
+                 on_lend: Callable[[bool, Optional[List[int]]], None] = lambda on, hours: None) -> None:
         window = self._window("settings", "Ajustes")
         frame = ttk.Frame(window, padding=14)
         frame.pack(fill="both")
@@ -239,15 +203,9 @@ class Windows:
         switches = {}
         for name, sensor in SENSORS.items():
             switches[name] = tk.BooleanVar(value=bool(dict(state["sensors"]).get(name)))
-            row = ttk.Frame(frame)
-            row.pack(fill="x")
-            ttk.Checkbutton(row, text=sensor["title"] + (f" (con {SENSORS[sensor['needs']]['title']})"
-                                                         if sensor.get("needs") else ""),
-                            variable=switches[name]).pack(side="left")
-            if name == "notifications" and on_notification_apps is not None:
-                link = ttk.Label(row, text="Elegir apps…", foreground=COBALT, cursor="hand2")
-                link.pack(side="left", padx=(8, 0))
-                link.bind("<Button-1>", lambda _event: on_notification_apps())
+            ttk.Checkbutton(frame, text=sensor["title"] + (f" (con {SENSORS[sensor['needs']]['title']})"
+                                                           if sensor.get("needs") else ""),
+                            variable=switches[name]).pack(anchor="w")
         ttk.Label(frame, text="Reglas de proyectos, una por línea: texto del título → Proyecto").pack(
             anchor="w", pady=(6, 0))
         rules = tk.Text(frame, width=60, height=4, wrap="none", font=("Segoe UI", 9))

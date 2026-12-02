@@ -2,9 +2,9 @@
 when something gets worse (alerts.py), since phase 2 the quick capture (Ctrl+Alt+I from anywhere, a note to the memory
 in two seconds), since phase 4 the passive sensors the person switched on, one look a minute, and since phase 5 the
 planner that lends the PC to a local model while it is unused (planner.py), and since F1 of the engine's activation
-the window «Motor cognitivo», which switches the engine on with no console (engine.py), and since phase 6 the
-notifications sensor, which looks every ten seconds while it is on. Its other timers are of minutes; between them it
-does nothing, except while the PC is lent, when the planner looks every two seconds to give it back at once."""
+the window «Motor cognitivo», which switches the engine on with no console (engine.py). Its timers are of minutes;
+between them it does nothing, except while the PC is lent, when the planner looks every two seconds to give it back
+at once."""
 import ctypes
 import json
 import os
@@ -267,56 +267,7 @@ class App:
 
     def show_settings(self) -> None:
         self.windows.settings(self.state, self.store.signed_in(), self.address(), self.set_start, self.sign_in,
-                              self.sign_out, self.set_shortcut, self.set_sensors, self.set_lend,
-                              self.show_notification_apps)
-
-    # The notifications sensor (phase 6).
-
-    def show_notification_apps(self) -> None:
-        from .sensors import readings
-
-        kept = dict(self.state["notification_apps"])
-        try:
-            found = readings.notification_apps()
-        except Exception:  # noqa: BLE001  # what cannot be read leaves the list with the apps already chosen
-            found = []
-        apps = sensors.notifications.apps_seen(found, kept, readings.app_name)
-        self.windows.notification_apps(apps, lambda name, category: sensors.notifications.chosen(name, category, kept),
-                                       bool(self.state["notification_text"]), self.set_notification_apps)
-
-    def set_notification_apps(self, apps: dict, texts: bool) -> None:
-        """What the person chose. An app unticked loses what it had waiting, and without texts none is kept."""
-        self.state["notification_apps"], self.state["notification_text"] = dict(apps), bool(texts)
-        collector = self.recorder.notifications
-        for key, episode in list(collector.open.items()):
-            if not sensors.notifications.chosen(episode["app"], episode["category"], apps):
-                collector.open.pop(key)
-            elif not texts:
-                episode["texts"] = []
-
-    def every_few_seconds(self) -> None:
-        try:
-            self.look_notifications()
-        except Exception:  # noqa: BLE001  # never the app's end; the next look tries again
-            pass
-        self.root.after(sensors.notifications.NOTIFY_SECONDS * 1000, self.every_few_seconds)
-
-    def look_notifications(self) -> None:
-        if self.state["paused"] or self.quiet_for_an_hour():
-            return  # the minute's look ends what was open and keeps it
-        switched = bool(dict(self.state["sensors"]).get("notifications"))
-        collector = self.recorder.notifications
-        if not switched and collector.after is None and not collector.open:
-            return  # off, with nothing open: nothing is read, not even the session
-        on = switched and "notifications" in sensors.working(["notifications"], self.store.granted())
-        dropped = collector.dropped
-        events = self.recorder.look_notifications(on, dict(self.state["notification_apps"]),
-                                                  bool(self.state["notification_text"]),
-                                                  list(self.state["project_rules"]))
-        if collector.dropped > dropped:
-            self.state["notification_filtered"] = int(self.state["notification_filtered"] or 0) + (
-                collector.dropped - dropped)
-        self.keep(events)
+                              self.sign_out, self.set_shortcut, self.set_sensors, self.set_lend)
 
     def set_start(self, on: bool) -> None:
         startup.set_on(on)
@@ -403,7 +354,7 @@ class App:
 
     def look_with_sensors(self) -> None:
         if self.state["paused"] or self.quiet_for_an_hour():
-            if self.recorder.looking():
+            if self.recorder.last is not None:
                 self.keep(self.recorder.stop())
             return
         working = sensors.working(self.switched_on(), self.store.granted()) if self.switched_on() else set()
@@ -570,7 +521,6 @@ class App:
     def run(self) -> None:
         self.root.after(2000, self.every_few_minutes)
         self.root.after(SENSOR_SECONDS * 1000, self.every_minute)
-        self.root.after(sensors.notifications.NOTIFY_SECONDS * 1000, self.every_few_seconds)
         self.root.mainloop()
 
 
