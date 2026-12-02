@@ -5,6 +5,8 @@ answer.
 - 400, 403 or 413: the server will never take it (a refused secret, a switched-off capability...): it leaves the queue,
   and the panel says why.
 - 401: the session is over; 429: too fast; no network: it stays, and is tried again later.
+- 400 unknown_capability: the server does not know this capability yet (an app newer than its server): it stays, for
+  as long as the queue keeps it, to go once the server is updated.
 
 An event the app's sign-in has no capability for (a sensor switched on before the person gave it permission) waits
 too, without holding up the others behind it.
@@ -25,6 +27,8 @@ def outcome(status: int, answer: dict) -> Tuple[str, str]:
     """(kept | refused | later, a sentence for the person)."""
     if status == 200 and answer.get("saved"):
         return "kept", ("Ya estaba en tu memoria." if answer.get("duplicate") else "Guardado en tu memoria.")
+    if status == 400 and answer.get("error") == "unknown_capability":
+        return "later", "Tu servidor aún no conoce este sensor: espera aquí, cifrado, hasta que se actualice."
     if status in FINAL:
         detail = str(answer.get("detail") or answer.get("error") or f"HTTP {status}")
         if detail.startswith("Not stored:"):
