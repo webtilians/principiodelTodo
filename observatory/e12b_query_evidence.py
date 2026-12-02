@@ -23,7 +23,7 @@ _NUM_REF = re.compile(r"\b(pr|pull\s+request|issue|ticket)\s*#?\s*(\d{1,12})(?![
 _KEY = re.compile(r"(?<![\w-])[A-Z]{2,12}-[0-9]{1,9}(?![\w-])")
 _ISO = re.compile(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])")
 _RELATIVE = r"\b(?:ayer|hoy|manana|anoche|yesterday|today|tomorrow|last\s+(?:week|month|year)|(?:ultima|pasada)\s+semana|(?:ultimo|pasado)\s+mes)\b"
-_TEMPORAL = r"\b(?:cronologia|timeline|evolucion|historico|historica|history|cuando|when|desde|hasta|entre|as\s+of|before|after|between|since|until|a\s+fecha\s+de|a\s+partir\s+de|antes\s+de|despues\s+de)\b"
+_TEMPORAL = r"\b(?:cronologia|timeline|evolucion|historico|historica|history|cuando|when|desde|hasta|as\s+of|before|after|since|until|a\s+fecha\s+de|a\s+partir\s+de|antes\s+de|despues\s+de)\b"
 _FACET_PATTERNS = (
     ("state", r"\b(?:estado|status|situacion\s+actual|current\s+state|como\s+(?:va|esta)|what\s+is\s+the\s+status)\b"),
     ("pending", r"\b(?:pendientes?|pending|outstanding|que\s+falta|whats?\s+left|what\s+remains)\b"),
