@@ -3,7 +3,7 @@ when something gets worse (alerts.py), since phase 2 the quick capture (Ctrl+Alt
 in two seconds), since phase 4 the passive sensors the person switched on, one look a minute, and since phase 5 the
 planner that lends the PC to a local model while it is unused (planner.py), and since F1 of the engine's activation
 the window «Motor cognitivo», which switches the engine on with no console (engine.py), and since phase 6 the
-notifications sensor, which looks every ten seconds while it is on. Its other timers are of minutes; between them it
+notifications sensor, which looks every second while it is on. Its other timers are of minutes; between them it
 does nothing, except while the PC is lent, when the planner looks every two seconds to give it back at once."""
 import ctypes
 import json

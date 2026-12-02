@@ -10,7 +10,7 @@ episode, as an observed Device API event, and the server writes its words (src/i
 The episode still open is kept between two starts in sensors.json, in the app's folder, with no title in it.
 
 Since phase 6, the notifications sensor (notifications.py) collects the notifications of the apps the person chooses,
-every ten seconds and not every minute: an app may withdraw its notification as soon as it is read. What its open
+every second and not every minute: an app may withdraw its notification as soon as it is read. What its open
 episodes hold is never written to disk; sensors.json keeps only the id of the last notification it looked at.
 """
 import json
@@ -37,7 +37,7 @@ SENSORS: Dict[str, dict] = {
                   "sends": "Cada rato de 15 minutos o más con la CPU al 50 % o la RAM al 85 %: la media de las dos y "
                            "de qué hora a qué hora."},
     "notifications": {"capability": notifications.CAPABILITY, "title": "Notificaciones de apps",
-                      "reads": "Cada 10 segundos, las notificaciones nuevas del centro de notificaciones de Windows, "
+                      "reads": "Cada segundo, las notificaciones nuevas del centro de notificaciones de Windows, "
                                "solo de las apps que elijas (sin tocar nada: no las borra ni las marca). Lo que parezca "
                                "un código de verificación, un PIN o una contraseña se descarta entero en el PC.",
                       "sends": "Por cada app y conversación, tras 15 minutos sin otra: de qué app, de quién, cuántas y, "
