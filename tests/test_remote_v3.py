@@ -82,15 +82,25 @@ def test_each_person_talks_to_their_own_memory_over_http(tmp_path):
         _, [luis_sees] = anyio.run(call, luis, ("list_memories", {}))
         _, [listed] = anyio.run(call, ana, ("list_memories", {}))
         leeds = [i for i in ids(listed) if f"[{i}]" in listed.split("Leeds")[0].splitlines()[-1]]
-        _, [forgot, recalled] = anyio.run(call, ana, ("forget", {"memory_ids": leeds}),
-                                          ("recall", {"query": "where do I live"}))
+        _, [page, exact] = anyio.run(call, ana, ("list_memories_page", {"page_size": 1}),
+                                     ("get_memory", {"memory_id": leeds[0]}))
+        _, [foreign_page, foreign_exact] = anyio.run(call, luis, ("list_memories_page", {}),
+                                                     ("get_memory", {"memory_id": leeds[0]}))
+        _, [forgot, recalled, deleted] = anyio.run(call, ana, ("forget", {"memory_ids": leeds}),
+                                                   ("recall", {"query": "where do I live"}),
+                                                   ("get_memory", {"memory_id": leeds[0]}))
         unknown = httpx2.post(f"{base}/u/{'x' * 43}/mcp", json={}).status_code
         health = httpx2.get(f"{base}/health").text
     finally:
         server.should_exit = True
         thread.join(timeout=10)
 
-    assert tools == ["briefing", "forget", "list_memories", "overview", "recall", "remember", "remember_many"]  # no vault from a server
+    assert tools == ["briefing", "forget", "get_memory", "list_memories", "list_memories_page",
+                     "overview", "recall", "remember", "remember_many"]  # no vault from a server
+    assert json.loads(page)["total"] == 2 and json.loads(page)["returned"] == 1
+    assert json.loads(exact)["memory"]["content"] == "I live in Leeds."
+    assert json.loads(foreign_page)["total"] == 0
+    assert not json.loads(foreign_exact)["found"] and not json.loads(deleted)["found"]
     assert luis_sees == "No memories yet."
     assert forgot.startswith("Deleted 1 memories")
     assert "Leeds" not in recalled and "data engineer" in recalled

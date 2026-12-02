@@ -121,12 +121,18 @@ def test_the_server_works_over_mcp_stdio(tmp_path):
                 await client.call_tool("remember", {"statement": "I work as a data engineer."})
                 listed = (await client.call_tool("list_memories", {})).content[0].text
                 leeds = [i for i in ids(listed) if f"[{i}]" in listed.split("Leeds")[0].splitlines()[-1]]
+                page = json.loads((await client.call_tool("list_memories_page", {"page_size": 1})).content[0].text)
+                exact = json.loads((await client.call_tool("get_memory", {"memory_id": leeds[0]})).content[0].text)
                 forgot = (await client.call_tool("forget", {"memory_ids": leeds})).content[0].text
                 recalled = (await client.call_tool("recall", {"query": "where do I live"})).content[0].text
-                return tools, forgot, recalled
+                deleted = json.loads((await client.call_tool("get_memory", {"memory_id": leeds[0]})).content[0].text)
+                return tools, forgot, recalled, page, exact, deleted
 
-    tools, forgot, recalled = anyio.run(session)
-    memory_tools = ["briefing", "forget", "list_memories", "overview", "recall", "remember", "remember_many"]
+    tools, forgot, recalled, page, exact, deleted = anyio.run(session)
+    assert page["total"] == 2 and page["returned"] == 1 and page["has_more"]
+    assert exact["memory"]["content"] == "I live in Leeds." and not deleted["found"]
+    memory_tools = ["briefing", "forget", "get_memory", "list_memories", "list_memories_page",
+                    "overview", "recall", "remember", "remember_many"]
     try:
         import pykeepass  # noqa: F401
         vault_tools = ["vault_add", "vault_list", "vault_lock", "vault_reveal", "vault_status", "vault_unlock"]
