@@ -638,3 +638,86 @@ def test_new_memories_are_limited_by_address_and_in_all_and_failed_tries_do_not_
     accounts = (folder / "accounts.json").read_text()
     assert "nueva-c" not in accounts and "nueva-e" not in accounts
     assert "203.0.113.7" not in accounts and "198.51.100.9" not in accounts  # an address never reaches the disk
+
+
+# The calendar (02/12/2026): the month, each day with its memories, and the list's filters on both.
+
+def test_the_calendar_dates_and_moves_through_months_without_the_server():
+    from src.infinito3.remote_memory import shift_month, valid_day, valid_month
+
+    assert shift_month("2026-12", 1) == "2027-01" and shift_month("2026-01", -1) == "2025-12"
+    assert shift_month("9999-12", 1) == "9999-12" and shift_month("0001-01", -1) == "0001-01"
+    assert valid_month("2026-12") == "2026-12"
+    assert [valid_month(value) for value in ("2026-13", "2026-00", "0000-05", "<b>", None, "2026-1")] == [""] * 6
+    assert valid_day("2024-02-29") == "2024-02-29"
+    assert [valid_day(value) for value in ("2026-02-30", "2026-12-2", "x", None, "2026-12-02T10:00")] == [""] * 5
+
+
+def test_the_calendar_shows_each_day_with_its_memories_and_filters_them(server):  # noqa: F811
+    base, _, _ = server
+    answers, _, _ = app_session(base, [
+        ("remember", {"statement": "El camión de Acme llega el lunes.", "kind": "pending", "project": "Acme",
+                      "date": "2026-11-27"}),
+        ("remember", {"statement": "Con Bosque cerramos el precio.", "kind": "decision", "project": "Bosque",
+                      "date": "2026-11-27"}),
+        ("remember", {"statement": "Mi dentista se llama Marta.", "date": "2026-12-01"}),
+        ("remember", {"statement": "La reunión de <b>octubre</b> fue en Sevilla.", "date": "2026-10-15"}),
+    ], mode="signup", name="yago")
+    assert all(answer.startswith("Remembered") for answer in answers), answers
+    with browser() as client:
+        enter(client, base, "yago")
+
+        def calendar(**params):
+            answer = client.get(f"{base}/memory", params={"view": "calendar", **params})
+            assert answer.status_code == 200
+            return answer.text
+
+        november = calendar(month="2026-11")
+        assert "<h2>Noviembre de 2026</h2>" in november and "2 recuerdos en noviembre de 2026" in november
+        assert 'aria-label="27 de noviembre de 2026: 2 recuerdos"' in november and "day=2026-11-27" in november
+        assert "day=2026-12-01" not in november and "camión" not in november  # no day chosen: no list yet
+        assert "Pulsa un día" in november and 'href="/memory?view=calendar" class=on' in november
+        assert "month=2026-10" in november and "month=2026-12" in november  # the months before and after
+        day = calendar(month="2026-11", day="2026-11-27")
+        assert "<h2>27 de noviembre de 2026</h2>" in day and "camión" in day and "Bosque cerramos" in day
+        assert "Marta" not in day and 'aria-current="date"' in day
+        pending = calendar(month="2026-11", day="2026-11-27", kind="pending")
+        assert "camión" in pending and "Bosque cerramos" not in pending
+        assert 'aria-label="27 de noviembre de 2026: 1 recuerdo"' in pending
+        assert "1 recuerdo en noviembre de 2026" in calendar(month="2026-11", project="Bosque")
+        assert "1 recuerdo en noviembre de 2026" in calendar(month="2026-11", q="CAMION")
+        assert "Marta" in calendar(month="2026-12", day="2026-12-01")
+        assert "<h2>Octubre de 2026</h2>" in calendar(day="2026-10-15")  # a day alone opens its month
+        october = calendar(month="2026-10", day="2026-10-15")
+        assert "&lt;b&gt;octubre" in october and "<b>octubre" not in october
+        assert "Ese día no tiene recuerdos" in calendar(day="2026-10-16")
+        for wrong in ({"month": "2026-13"}, {"day": "2026-02-30"}, {"month": "<script>alert(1)</script>"},
+                      {"month": "2026-11", "q": '"><script>alert(1)</script>'}, {"p": "x"}):
+            assert "<script>alert" not in calendar(**wrong)
+        # The list takes a day too, as the calendar's links do.
+        listed = client.get(f"{base}/memory", params={"day": "2026-11-27"}).text
+        assert "camión" in listed and "Marta" not in listed and "2 de 4 recuerdos" in listed
+    with httpx2.Client(headers={"accept-language": "en"}, follow_redirects=True) as client:
+        enter(client, base, "yago")
+        english = client.get(f"{base}/memory", params={"view": "calendar", "month": "2026-11"}).text
+        assert "<h2>November 2026</h2>" in english and 'aria-label="November 27, 2026: 2 memories"' in english
+
+
+def test_deleting_all_of_a_day_takes_only_that_day_and_still_asks(server):  # noqa: F811
+    base, _, _ = server
+    app_session(base, [("remember", {"statement": "Acme paga en enero.", "project": "Acme", "date": "2026-11-20"}),
+                       ("remember", {"statement": "Acme firma en marzo.", "project": "Acme", "date": "2026-11-21"}),
+                       ("remember", {"statement": "Bosque paga en mayo.", "project": "Bosque", "date": "2026-11-20"})],
+                mode="signup", name="zoe")
+    with browser() as client:
+        enter(client, base, "zoe")
+        day = client.get(f"{base}/memory", params={"view": "calendar", "day": "2026-11-20", "project": "Acme"})
+        assert "Borrar los 1 de este filtro" in day.text
+        assert 'name="day" value="2026-11-20"' in day.text  # the day goes with «delete all of this filter»
+        confirm = client.post(f"{base}/memory", data={"action": "review_found", "csrf": csrf_of(day),
+                                                      "project": "Acme", "q": "", "kind": "", "day": "2026-11-20"})
+        assert "enero" in confirm.text and "marzo" not in confirm.text and "mayo" not in confirm.text
+        marked = re.findall(r'name="id" value="([^"]+)"', confirm.text)
+        client.post(f"{base}/memory", data={"action": "delete", "csrf": csrf_of(confirm), "r": "", "id": marked})
+    (listed,), _, _ = app_session(base, [("list_memories", {})], name="zoe")
+    assert "enero" not in listed and "marzo" in listed and "mayo" in listed

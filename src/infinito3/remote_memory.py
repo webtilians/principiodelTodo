@@ -14,12 +14,14 @@ Whatever a person types to correct a memory goes through the same checks as what
 secret cannot reach the memory this way either, and what was typed is not sent back. The same goes for the words of a
 photo, which the person adds here and which is kept sealed (remote_photos.py).
 """
+import calendar as _calendar
 import functools
 import hmac
 import html
+import re
 import secrets
 import unicodedata
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Dict, List, Optional, Sequence
 from urllib.parse import urlencode
 
@@ -40,6 +42,9 @@ COOKIE = "infinito_memory"
 # Memories saved without saying what they are: mostly what someone told an app about themselves.
 NO_KIND = "none"
 NEURONS = KINDS + (NO_KIND,)
+# The calendar: a month (2026-12) and a day (2026-12-02), as the page's links carry them.
+MONTH = re.compile(r"\d{4}-\d{2}")
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 TOOL_DESCRIPTION = ("A link to the page where the user sees their memory and searches, corrects or deletes it "
                     "themselves. Give it memory_ids to have them confirm deleting those: use it when your app blocks "
@@ -79,6 +84,16 @@ TEXT = {
         "empty": "Tu memoria está vacía. Lo que le cuentes a tus IAs aparecerá aquí.",
         "nothing_found": "No hay nada con esa búsqueda.",
         "search": "Buscar", "search_hint": "Palabras que contenga",
+        "calendar_title": "Calendario", "calendar_prev": "Mes anterior", "calendar_next": "Mes siguiente",
+        "calendar_today": "Hoy", "calendar_month": "{month} de {year}", "calendar_day": "{day} de {month} de {year}",
+        "months": ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+                   "noviembre", "diciembre"),
+        "weekdays": (("L", "lunes"), ("M", "martes"), ("X", "miércoles"), ("J", "jueves"), ("V", "viernes"),
+                     ("S", "sábado"), ("D", "domingo")),
+        "calendar_in_month": "{count} en {month}", "calendar_pick": "Pulsa un día para ver sus recuerdos.",
+        "calendar_dated": "Cada recuerdo está en el día en que pasó o se dijo; si no se sabe, en el que se guardó. "
+                          "Los días van en hora UTC.",
+        "calendar_empty_day": "Ese día no tiene recuerdos con estos filtros.",
         "all_projects": "Todos los clientes", "all_kinds": "Todos los tipos", "clear": "Quitar filtros",
         "kinds": {"fact": "Hecho", "decision": "Decisión", "agreement": "Acuerdo", "pending": "Pendiente",
                   "proposal": "Propuesta", "assumption": "Suposición", "to_verify": "Por verificar", "none": "Sobre ti"},
@@ -143,6 +158,16 @@ TEXT = {
         "empty": "Your memory is empty. What you tell your AIs will appear here.",
         "nothing_found": "Nothing matches that search.",
         "search": "Search", "search_hint": "Words it contains",
+        "calendar_title": "Calendar", "calendar_prev": "Previous month", "calendar_next": "Next month",
+        "calendar_today": "Today", "calendar_month": "{month} {year}", "calendar_day": "{month} {day}, {year}",
+        "months": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                   "November", "December"),
+        "weekdays": (("M", "Monday"), ("T", "Tuesday"), ("W", "Wednesday"), ("T", "Thursday"), ("F", "Friday"),
+                     ("S", "Saturday"), ("S", "Sunday")),
+        "calendar_in_month": "{count} in {month}", "calendar_pick": "Click a day to see its memories.",
+        "calendar_dated": "Each memory sits on the day it happened or was said; if that is not known, on the day it "
+                          "was saved. Days are in UTC.",
+        "calendar_empty_day": "That day has no memories with these filters.",
         "all_projects": "All clients", "all_kinds": "All kinds", "clear": "Clear filters",
         "kinds": {"fact": "Fact", "decision": "Decision", "agreement": "Agreement", "pending": "Pending",
                   "proposal": "Proposal", "assumption": "Assumption", "to_verify": "To verify", "none": "About you"},
@@ -216,6 +241,31 @@ button.bad { color: #240a08; background: var(--bad); }
 button.bad-quiet { font-weight: 500; color: var(--bad); background: transparent; border: 1px solid var(--line); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; align-items: center; }
 .ok { font-weight: 600; margin: 0 0 1rem; }
+.cal-head { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; }
+.cal-head h2 { margin: 0; flex: 1; text-align: center; font-size: 1.25rem; }
+.cal-move, .cal-today { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem;
+  height: 2.2rem; padding: 0 .7rem; color: var(--accent); text-decoration: none; border: 1px solid var(--line);
+  border-radius: 9px; font-size: 1.1rem; }
+.cal-today { font-size: .9rem; font-weight: 600; }
+.cal-move:hover, .cal-today:hover { background: rgba(103, 232, 249, .08); }
+table.cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: .3rem; margin: .8rem 0 .3rem; }
+.cal th { color: var(--soft); font-size: .8rem; font-weight: 600; padding: 0 0 .2rem; }
+.cal th abbr { text-decoration: none; }
+.cal td { height: 4.6rem; vertical-align: top; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
+.cal td.out { border-color: transparent; }
+.cal td > span.n { display: block; padding: .35rem .45rem; color: var(--soft); font-size: .85rem; }
+.cal td.has { background: rgba(103, 232, 249, .05); }
+.cal td.today { border-color: var(--accent-2); }
+.cal td.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: rgba(103, 232, 249, .12); }
+.cal a { display: flex; flex-direction: column; height: 100%; padding: .35rem .45rem; color: var(--ink);
+  text-decoration: none; border-radius: 10px; }
+.cal a:hover { background: rgba(167, 139, 250, .12); }
+.cal a .n { font-size: .85rem; color: var(--soft); }
+.cal a .c { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.cal .dots { display: flex; flex-wrap: wrap; gap: .2rem; margin-top: auto; }
+.cal .dots i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--c); }
+@media (max-width: 34rem) { table.cal { border-spacing: .15rem; } .cal td { height: 3.4rem; }
+  .cal a, .cal td > span.n { padding: .2rem .25rem; } .cal a .c { font-size: .95rem; } }
 pre.preview { max-height: 22rem; overflow: auto; margin: .4rem 0 0; padding: .8rem .95rem; white-space: pre-wrap;
   overflow-wrap: anywhere; font: .82rem/1.5 ui-monospace, Consolas, monospace; background: rgba(5, 10, 30, .55);
   border: 1px solid var(--line); border-radius: 9px; }
@@ -266,13 +316,15 @@ def _kind_of(record: MemoryRecord) -> str:
     return kind if kind in KINDS else NO_KIND
 
 
-def _found(memory: AgentMemory, query: str, project: str, kind: str) -> dict:
+def _found(memory: AgentMemory, query: str, project: str, kind: str, day: str = "") -> dict:
     """Newest first, since what someone comes to fix is usually what was just said. The neurons count what the search
-    and the client leave, before choosing a kind, so choosing one does not empty the others."""
+    and the client leave, before choosing a kind, so choosing one does not empty the others. A day (2026-12-02) keeps
+    only the memories of that day, as the calendar shows them."""
     records = memory._active()
     projects = sorted({str(r.metadata["project"]) for r in records if r.metadata.get("project")}, key=str.casefold)
     words = _plain(query).split()
-    matching = [r for r in reversed(memory._active(project or None)) if _matches(r, words)]
+    matching = [r for r in reversed(memory._active(project or None)) if _matches(r, words)
+                and (not day or _day(r) == day)]
     kinds: Dict[str, int] = {}
     for record in matching:
         kinds[_kind_of(record)] = kinds.get(_kind_of(record), 0) + 1
@@ -457,10 +509,13 @@ def photo_body(t: dict, record: MemoryRecord) -> str:
 
 
 def list_body(t: dict, found: dict, csrf: str, *, query: str, project: str, kind: str, page: int, message: str = "",
-              error: str = "", can_add_photo: bool = False) -> str:
+              error: str = "", can_add_photo: bool = False, day: str = "", links: Optional[Dict[str, str]] = None,
+              with_filters: bool = True) -> str:
+    """The list of memories. The calendar shows a day's with it: its own filters above, and its view in every link
+    (links), so a page of the day stays a page of the day."""
     e = html.escape
     records, total = found["records"], found["total"]
-    filtering = bool(query or project or kind)
+    filtering = bool(query or project or kind or day)
     pages = max(1, (len(records) + PAGE_SIZE - 1) // PAGE_SIZE)
     page = min(max(1, page), pages)
     shown = records[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
@@ -478,15 +533,17 @@ def list_body(t: dict, found: dict, csrf: str, *, query: str, project: str, kind
                + f'</select><button class="wide" type="submit">{t["search"]}</button></form>')
 
     def link_to(number: int, label: str) -> str:
-        wanted = {name: value for name, value in (("q", query), ("project", project), ("kind", kind)) if value}
-        return f'<a href="/memory?{e(urlencode({**wanted, "p": number}))}">{label}</a>'
+        wanted = {name: value for name, value in (("q", query), ("project", project), ("kind", kind), ("day", day))
+                  if value}
+        return f'<a href="/memory?{e(urlencode({**(links or {}), **wanted, "p": number}))}">{label}</a>'
 
     moves = []
     if page > 1:
         moves.append(link_to(page - 1, t["newer"]))
     if page < pages:
         moves.append(link_to(page + 1, t["older"]))
-    filter_fields = _hidden(q=query, project=project, kind=kind) if filtering else ""
+    # «Delete all of this filter» finds them again from these fields: the day goes with them, or it would take more.
+    filter_fields = _hidden(q=query, project=project, kind=kind, **({"day": day} if day else {})) if filtering else ""
     delete_found = (f'<button class="bad-quiet" type="submit" name="action" value="review_found">'
                     f'{t["delete_found"].format(n=len(records))}</button>') if filtering and records else ""
     if shown:
@@ -496,13 +553,127 @@ def list_body(t: dict, found: dict, csrf: str, *, query: str, project: str, kind
                      f'{t["delete_marked"]}</button>{delete_found}</div></form>')
     else:
         listing = f'<p>{t["nothing_found"] if filtering else t["empty"]}</p>'
-    clear = f' · <a href="/memory">{t["clear"]}</a>' if filtering else ""
+    clear = f' · <a href="/memory">{t["clear"]}</a>' if filtering and with_filters else ""
     head = f'<p class="note" style="margin:0">{count}{clear}</p>'
     notice = ((f'<p class="ok" role="status">{e(message)}</p>' if message else "")
               + (f'<p class="error" role="alert">{e(error)}</p>' if error else ""))
     add = photo_form(t, csrf) if can_add_photo and not filtering else ""
-    return (f'{notice}{add}{filters}{head}{listing}'
+    return (f'{notice}{add}{filters if with_filters else ""}{head}{listing}'
             + (f'<p class="actions">{" · ".join(moves)}</p>' if moves else ""))
+
+
+def valid_month(value) -> str:
+    """A month of the calendar (2026-12), or "" for anything else."""
+    value = str(value or "")
+    return value if MONTH.fullmatch(value) and 1 <= int(value[:4]) <= 9999 and 1 <= int(value[5:]) <= 12 else ""
+
+
+def valid_day(value) -> str:
+    """A day that exists (2026-12-02), or "" for anything else."""
+    value = str(value or "")
+    if not DAY.fullmatch(value):
+        return ""
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return ""
+    return value
+
+
+def shift_month(month: str, step: int) -> str:
+    """The month step months away; the calendar has no month before year 1 or after 9999, so there it stays."""
+    index = int(month[:4]) * 12 + int(month[5:]) - 1 + step
+    year, number = divmod(index, 12)
+    return f"{year:04d}-{number + 1:02d}" if 1 <= year <= 9999 else month
+
+
+def month_days(records: Sequence[MemoryRecord], month: str) -> Dict[str, Dict[str, int]]:
+    """For each day of a month that has memories, how many of each kind: what each square of the calendar says."""
+    days: Dict[str, Dict[str, int]] = {}
+    for record in records:
+        day = _day(record)
+        if day[:7] == month:
+            kinds = days.setdefault(day, {})
+            kinds[_kind_of(record)] = kinds.get(_kind_of(record), 0) + 1
+    return days
+
+
+def _month_name(t: dict, month: str, title: bool = True) -> str:
+    """«Diciembre de 2026» as a title, «diciembre de 2026» inside a sentence (English capitalises it anyway)."""
+    name = t["calendar_month"].format(month=t["months"][int(month[5:]) - 1], year=int(month[:4]))
+    return name[:1].upper() + name[1:] if title else name
+
+
+def _day_name(t: dict, day: str) -> str:
+    return t["calendar_day"].format(day=int(day[8:]), month=t["months"][int(day[5:7]) - 1], year=int(day[:4]))
+
+
+def calendar_body(t: dict, found: dict, day_found: dict, csrf: str, *, month: str, day: str, today: str, query: str,
+                  project: str, kind: str, page: int, message: str = "", error: str = "") -> str:
+    """The month of the calendar: each day with how many memories it has and a dot of each kind's colour, the filters
+    of the list, and under it the memories of the day chosen, with all the list can do with them."""
+    e = html.escape
+    wanted = {name: value for name, value in (("q", query), ("project", project), ("kind", kind)) if value}
+
+    def href(**fields: str) -> str:
+        return "/memory?" + e(urlencode({"view": "calendar", **wanted, **fields}))
+
+    def option(value: str, label: str, chosen: str) -> str:
+        return f'<option value="{e(value)}"{" selected" if value == chosen else ""}>{e(label)}</option>'
+
+    days = month_days(found["records"], month)
+    in_month = sum(sum(kinds.values()) for kinds in days.values())
+    head = (f'<div class="cal-head"><a class="cal-move" href="{href(month=shift_month(month, -1))}" '
+            f'aria-label="{t["calendar_prev"]}">&lsaquo;</a><h2>{e(_month_name(t, month))}</h2>'
+            f'<a class="cal-move" href="{href(month=shift_month(month, 1))}" aria-label="{t["calendar_next"]}">&rsaquo;</a>'
+            f'<a class="cal-today" href="{href(day=today)}">{t["calendar_today"]}</a></div>')
+    filters = (f'<form method="get" action="/memory" class="filters">'
+               + _hidden(view="calendar", month=month, **({"day": day} if day else {}))
+               + f'<input class="wide" type="search" name="q" value="{e(query)}" placeholder="{t["search_hint"]}" '
+                 f'aria-label="{t["search_hint"]}"><select name="project" aria-label="{t["all_projects"]}">'
+               + option("", t["all_projects"], project) + "".join(option(p, p, project) for p in found["projects"])
+               + f'</select><select name="kind" aria-label="{t["all_kinds"]}">{option("", t["all_kinds"], kind)}'
+               + "".join(option(k, t["kinds"][k], kind) for k in NEURONS)
+               + f'</select><button class="wide" type="submit">{t["search"]}</button></form>')
+    kept = {"view": "calendar", "month": month, **({"day": day} if day else {})}
+    clear = f' · <a href="/memory?{e(urlencode(kept))}">{t["clear"]}</a>' if wanted else ""
+    count = t["calendar_in_month"].format(count=_counted(t, "count", in_month), month=_month_name(t, month, False))
+    rows = []
+    for week in _calendar.Calendar(firstweekday=0).monthdayscalendar(int(month[:4]), int(month[5:])):
+        cells = []
+        for number in week:
+            if not number:
+                cells.append('<td class="out"></td>')
+                continue
+            this = f"{month}-{number:02d}"
+            kinds = days.get(this, {})
+            classes = " ".join(name for name, on in (("has", kinds), ("today", this == today), ("on", this == day)) if on)
+            mark = f' class="{classes}"' if classes else ""
+            if not kinds:
+                cells.append(f'<td{mark}><span class="n">{number}</span></td>')
+                continue
+            total = sum(kinds.values())
+            dots = "".join(f'<i style="--c:{remote_portal.KIND_COLOURS[name]}" title="{e(t["kinds"][name])}: {n}"></i>'
+                           for name, n in sorted(kinds.items(), key=lambda item: NEURONS.index(item[0])))
+            label = f'{_day_name(t, this)}: {_counted(t, "count", total)}'
+            current = ' aria-current="date"' if this == day else ""
+            cells.append(f'<td{mark}><a href="{href(month=month, day=this)}" aria-label="{e(label)}"{current}>'
+                         f'<span class="n">{number}</span><span class="c">{total}</span>'
+                         f'<span class="dots">{dots}</span></a></td>')
+        rows.append(f'<tr>{"".join(cells)}</tr>')
+    weekdays = "".join(f'<th scope="col"><abbr title="{e(full)}">{e(short)}</abbr></th>' for short, full in t["weekdays"])
+    grid = f'<table class="cal"><thead><tr>{weekdays}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+    notice = ((f'<p class="ok" role="status">{e(message)}</p>' if message else "")
+              + (f'<p class="error" role="alert">{e(error)}</p>' if error else ""))
+    top = (f'{notice}{head}{filters}<p class="note" style="margin:0">{count}{clear}</p>{grid}'
+           f'<p class="hint">{t["calendar_dated"]}</p>')
+    if not day:
+        return top + f'<p>{t["calendar_pick"]}</p>'
+    if not day_found["records"]:
+        return top + f'<h2>{e(_day_name(t, day))}</h2><p>{t["calendar_empty_day"]}</p>'
+    return top + f'<h2>{e(_day_name(t, day))}</h2>' + list_body(
+        t, day_found, csrf, query=query, project=project, kind=kind, page=page, day=day,
+        links={"view": "calendar", "month": month}, with_filters=False)
 
 
 def vault_body(t: dict, items: List[Dict[str, str]], csrf: str) -> str:
@@ -994,19 +1165,42 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
     async def listing(t: dict, session: dict, params, **notices):
         query, project = str(params.get("q", ""))[:200], str(params.get("project", ""))[:200]
         kind = str(params.get("kind", "")) if str(params.get("kind", "")) in NEURONS else ""
+        day = valid_day(params.get("day"))
         try:
             page_number = int(str(params.get("p", "1")))
         except ValueError:
             page_number = 1
-        found = await use(session, lambda memory: _found(memory, query, project, kind), writes=False)
+        found = await use(session, lambda memory: _found(memory, query, project, kind, day), writes=False)
         found["shared"] = await on_shelf(session, lambda shelf: remote_shares.index(shelf.people(), shelf.account))
         if str(params.get("added", "")):
             notices.setdefault("message", t["photo_saved"])
         body = list_body(t, found, session["data"]["csrf"], query=query, project=project, kind=kind, page=page_number,
-                         can_add_photo=accounts.vault_allowed(session["account"]), **notices)
+                         can_add_photo=accounts.vault_allowed(session["account"]), day=day, **notices)
         searching = str(params.get("view", "")) == "search"
         return await shown(t, session, t["nav_search"] if searching else t["nav_memories"], body,
                            active="search" if searching else "memories", query=query)
+
+    async def calendar_page(t: dict, session: dict, params):
+        """The month of the calendar, with the list's filters, and the memories of the day chosen under it."""
+        query, project = str(params.get("q", ""))[:200], str(params.get("project", ""))[:200]
+        kind = str(params.get("kind", "")) if str(params.get("kind", "")) in NEURONS else ""
+        today = datetime.now(timezone.utc).date().isoformat()
+        day = valid_day(params.get("day"))
+        month = day[:7] if day else (valid_month(params.get("month")) or today[:7])
+        try:
+            page_number = int(str(params.get("p", "1")))
+        except ValueError:
+            page_number = 1
+
+        def read(memory):
+            found = _found(memory, query, project, kind)
+            return found, {**found, "records": [record for record in found["records"] if _day(record) == day]}
+
+        found, day_found = await use(session, read, writes=False)
+        day_found["shared"] = await on_shelf(session, lambda shelf: remote_shares.index(shelf.people(), shelf.account))
+        body = calendar_body(t, found, day_found, session["data"]["csrf"], month=month, day=day, today=today,
+                             query=query, project=project, kind=kind, page=page_number)
+        return await shown(t, session, t["calendar_title"], body, active="calendar")
 
     async def home(t: dict, session: dict):
         data = await use(session, lambda memory: _home(t, memory), writes=False)
@@ -1151,6 +1345,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         wanted = params.get("view", "")
         if wanted == "projects":
             return await projects(t, session)
+        if wanted == "calendar":
+            return await calendar_page(t, session, params)
         if wanted == "shares":
             return await shares_page(t, session)
         if wanted == "vault":
@@ -1172,7 +1368,7 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         if wanted == "settings":
             return await shown(t, session, t["settings_title"], remote_portal.settings_body(t, session["account"]),
                                active="settings")
-        if wanted in ("memories", "search") or any(name in params for name in ("q", "project", "kind", "p")):
+        if wanted in ("memories", "search") or any(name in params for name in ("q", "project", "kind", "p", "day")):
             return await listing(t, session, params)
         return await home(t, session)
 
@@ -1267,8 +1463,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await confirming(t, session, memory_ids)
         if action == "review_found":
             query, project = str(form.get("q", "")), str(form.get("project", ""))
-            kind = str(form.get("kind", ""))
-            found = await use(session, lambda memory: _found(memory, query, project, kind), writes=False)
+            kind, day = str(form.get("kind", "")), valid_day(form.get("day"))
+            found = await use(session, lambda memory: _found(memory, query, project, kind, day), writes=False)
             return await confirming(t, session, [record.id for record in found["records"]][:MAX_IDS])
         if action == "delete":
             memory_ids = [str(value) for value in form.getlist("id")][:MAX_IDS]
