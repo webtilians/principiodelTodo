@@ -5,7 +5,7 @@ through more than 50 protocols. Every number below comes from a preregistered
 report; follow the links for denominators, controls and limits. Reports are in
 Spanish.
 
-Last updated: 2026-11-23.
+Last updated: 2026-11-30.
 
 ## Memory for LLM assistants (product line)
 
@@ -183,6 +183,23 @@ Two hard gates were not met:
 
 Flat retrieval stays.
 [Results](INFINITO_M1_FRACTAL_MEMORY_RESULTS_2026-11-23.md)
+
+**M2: layered memory with summaries did not beat flat retrieval on 20-year histories (2026-11-30).** The test used 8
+synthetic Spanish personas, a 1,024-token packet and a local reader. It compared:
+
+- flat semantic RAG (A0);
+- the same with month, year and life summaries in its index (A0+);
+- a descent from life to year to month summaries to originals (L).
+
+With 20 years of history, L covered fully 10.0% of the questions that span years, against 32.5% for A0. Its F1 on
+those questions was 38.1 against 67.9, and on details 24.3 against 94.8. No hypothesis passes; all four hard gates
+(forgetting, summary fidelity, scoring, integrity) pass.
+
+What was measured is the problem. At a fixed budget, flat RAG's full coverage of those questions falls from 82.9% at
+2 years to 32.5% at 20 years (−50.4 points, 95% CI [30.9, 71.9]). L falls further, to 10.0%. The 8B summary writer
+wrote up to three times the words asked for, so the life summary often filled L's summary budget and stopped the descent
+before any original memory. Flat retrieval stays, and this form of layers is closed.
+[Results](INFINITO_M2_LAYERED_MEMORY_RESULTS_2026-11-30.md)
 
 ## Memory in agents (research line)
 
