@@ -1,6 +1,6 @@
 # INFINITO y el correo: dossier de implementación (nivel 1)
 
-02/12/2026 · Hilo (Claude Code), a petición de Enrique · Estado: **decisiones tomadas (P-1 a P-8, 02/12/2026); fase C0 en marcha, nada más implementado**.
+02/12/2026 · Hilo (Claude Code), a petición de Enrique · Estado: **decisiones tomadas (P-1 a P-8, 02/12/2026), Gmail primero desde el mismo día (§14); fase C0 en marcha, nada más implementado**.
 
 Este dossier es para el agente que construya el conector de correo de INFINITO. Parte de la idea de Enrique del
 02/12/2026 (memoria `84bde411`): que INFINITO conozca los correos que le llegan para ayudarle con su agenda y avisarle
@@ -247,7 +247,8 @@ fase con su PR, su CI y su prueba en el PC.
 
 Enrique aceptó las ocho recomendaciones tal cual el 02/12/2026. Lo que sigue es lo que se decidió, con lo que se descartó:
 
-- **P-1. Qué cuenta primero.** Outlook/Hotmail (recomendado: sin caducidad semanal ni verificación) o Gmail (volver a entrar cada 7 días, o verificar la app).
+- **P-1 cambió el mismo 02/12/2026: Gmail primero** (§14). Con su cuenta personal de Microsoft, Entra respondió que la cuenta no existe (AADSTS50020): hace falta una cuenta gratuita de Azure, con tarjeta, para tener un tenant. Enrique prefirió empezar por Gmail.
+- **P-1 (original). Qué cuenta primero.** Outlook/Hotmail (recomendado: sin caducidad semanal ni verificación) o Gmail (volver a entrar cada 7 días, o verificar la app).
 - **P-2. Qué permiso.** `Mail.ReadBasic`, sin cuerpo ni vista previa (recomendado), o `Mail.Read` (lee los cuerpos; solo si C0 demuestra que `ReadBasic` no trae el asunto).
 - **P-3. Qué es «de una persona».** Solo Prioritarios y sin remitentes automáticos (recomendado), o toda la Bandeja de entrada.
 - **P-4. Qué es «trabajado».** Contestado, archivado, completado o «No hace falta» (recomendado), o solo contestado.
@@ -274,3 +275,46 @@ Enrique aceptó las ocho recomendaciones tal cual el 02/12/2026. Lo que sigue es
 - Microsoft Q&A, qué devuelve `Mail.ReadBasic` (asunto incluido, 2020): https://learn.microsoft.com/en-us/answers/questions/185916/can-someone-tell-me-what-are-all-the-attributes-ma
 - Google, OAuth 2.0 (caducidad de 7 días en modo de pruebas): https://developers.google.com/identity/protocols/oauth2
 - Google, verificación de permisos restringidos: https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification
+
+## 14. Gmail primero (decisión de Enrique del 02/12/2026)
+
+Al intentar C0, el centro de administración de Microsoft Entra dijo que la cuenta personal de Enrique no existe. Es el
+error AADSTS50020: una cuenta personal entra en el tenant «Microsoft Services», donde no se registran apps. La salida
+que da Microsoft es una cuenta gratuita de Azure, que crea un tenant propio, pero pide tarjeta. Enrique decidió empezar
+por Gmail. Todo lo de las §3 a §13 sigue igual, cambiando estas piezas:
+
+| Pieza | Outlook (Microsoft Graph) | Gmail (Gmail API) |
+|---|---|---|
+| Permiso mínimo | `Mail.ReadBasic` | `https://www.googleapis.com/auth/gmail.metadata`: etiquetas y cabeceras, nunca el cuerpo. No admite el parámetro de búsqueda `q` |
+| Qué se lee | `$select` de la §4.1 | `messages.get` con `format=metadata` y solo las cabeceras `From`, `Subject` y `Date`, más `labelIds` y `threadId` |
+| «De una persona» | Prioritarios | `INBOX` con `CATEGORY_PERSONAL` (pestaña Principal), sin remitentes automáticos |
+| Sincronizar | delta por carpeta | `history.list` desde el último `historyId`; un 404 significa que caducó y hay que volver a leer entera la bandeja |
+| «Contestado» | correo enviado en la conversación | un mensaje con `SENT` en el mismo `threadId` después del recibido |
+| «Archivado» | sale de la Bandeja de entrada | pierde la etiqueta `INBOX` |
+| «Completado» | marca de seguimiento completada | no hay equivalente: quedan contestado, archivado y «No hace falta» |
+| Registro | Microsoft Entra | Proyecto de Google Cloud con la Gmail API, pantalla de consentimiento «Externo» en modo de pruebas con Enrique como usuario de prueba, y un cliente OAuth de tipo «Aplicación de escritorio» |
+| Redirección | `http://localhost`, cualquier puerto | `http://127.0.0.1` o `localhost`, cualquier puerto, sin registrarla |
+| Caducidad | ninguna conocida | en modo de pruebas, Google caduca el permiso a los 7 días: Desktop tiene que avisar «Vuelve a conectar Gmail» cada semana |
+
+Lo marcado **[verificar] en C0**:
+
+- que `messages.list` acepte `labelIds` con `gmail.metadata` (la documentación no lo dice);
+- que `format=full` se rechace con este permiso, es decir, que el cuerpo no llegue nunca;
+- que el cliente de escritorio admita PKCE además de su `client_secret`;
+- que `gmail.metadata` sea un permiso restringido. Para usarlo uno mismo en modo de pruebas no cambia nada, salvo el
+  aviso «Google no ha verificado esta app», pero sí para publicar la app.
+
+El fichero que da Google para el cliente de escritorio trae un `client_secret`. En una app de escritorio no es
+confidencial, pero se trata como privado: no va al repositorio, ni al chat, ni a la memoria. Se queda en
+`%USERPROFILE%\.infinito\` y Desktop lo sellará con DPAPI.
+
+La prueba de C0 para Gmail es [scripts/mail_c0_probe_gmail.py](../scripts/mail_c0_probe_gmail.py), con las mismas
+reglas que la de Microsoft: Enrique la ejecuta en su PC, entra en Google en su navegador y solo se imprimen recuentos.
+Fuentes de Google:
+
+- Permisos de la Gmail API: https://developers.google.com/workspace/gmail/api/auth/scopes
+- `users.messages.list` (`q` no se admite con `gmail.metadata`): https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list
+- Sincronizar con `history.list`: https://developers.google.com/workspace/gmail/api/guides/sync
+- Etiquetas del sistema (`INBOX`, `SENT`, `CATEGORY_PERSONAL`): https://developers.google.com/workspace/gmail/api/guides/labels
+- OAuth 2.0 para apps de escritorio (redirección local): https://developers.google.com/identity/protocols/oauth2/native-app
+- Microsoft, error AADSTS50020: https://learn.microsoft.com/en-us/troubleshoot/entra/entra-id/app-integration/error-code-aadsts50020-user-account-identity-provider-does-not-exist
