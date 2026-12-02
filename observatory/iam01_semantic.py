@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from datetime import date
 import http.client
 import json
-from pathlib import Path
 import re
 import time
 import unicodedata
@@ -220,13 +219,22 @@ class LocalBlocked(RuntimeError):
 
 def local_ask(prompt):
     """Pinned existing model through real Desktop window; never changes settings."""
-    from cognition import local
+    from cognition import config, local
     desktop = local.desktop_home()
-    paused = Path.home()/'.infinito'/'cognition'/'PAUSED'
+    paused = config.home()/'PAUSED'
     def available():
         return not paused.exists() and local.window(desktop)[0]
-    if not available():
-        raise LocalBlocked('BLOCKED_LOCAL_WINDOW: Desktop window closed or motor paused')
+    if paused.exists():
+        raise LocalBlocked('BLOCKED_LOCAL_PAUSED: motor paused')
+    # The planner does not consider opening a window until a worker asks.
+    # This is a work request, never permission to bypass its real conditions.
+    # Keep the shared request until its existing 15-minute expiry: deleting it
+    # here could cancel another worker's concurrent request.
+    local.want(desktop, 'iam01-semantic')
+    is_open, reason = local.window(desktop)
+    if not is_open or paused.exists():
+        raise LocalBlocked('BLOCKED_LOCAL_WINDOW: work requested; ' +
+                           ('motor paused' if paused.exists() else reason))
     connection = http.client.HTTPConnection('127.0.0.1',11434,timeout=5)
     try:
         connection.request('GET','/api/tags')

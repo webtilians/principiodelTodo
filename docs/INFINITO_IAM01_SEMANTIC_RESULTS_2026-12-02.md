@@ -74,3 +74,35 @@ al modelo. No se fabricó una ventana ni se alteró la pausa.
 CONFIRM/reserva y semillas selladas permanecen cerrados. No cambia producto,
 protocolos congelados ni umbrales. Sin despliegue, fusión, descarga de modelos
 ni gasto externo. Commits con [skip ci] para evitar ejecuciones remotas.
+
+## Corrección de integración Desktop, posterior al primer informe
+
+La conexión a la cuenta no equivale a una ventana de recursos concedida. Se
+confirmó Desktop.exe en ejecución y sesión local con estado ok; el motor no
+estaba pausado. El adaptador omitía local.want antes de consultar local.window.
+Ahora anuncia el trabajo con el mecanismo existente, respeta la pausa en
+cognition.config.home() y conserva el motivo concreto de espera del planificador.
+La petición compartida caduca por el plazo existente de 15 minutos: no se borra
+al terminar una llamada, para no cancelar solicitudes de otros trabajadores.
+No lanza ninguna tarea en segundo plano ni concede permisos por sí misma.
+
+Validación actualizada: 136 pruebas PASS (21 del extractor), 7.85 s.
+La nueva regresión comprueba que planner.wanted reconoce la solicitud real antes
+de comprobar la ventana, sin crear resources.json ni modificar state.json.
+Otra comprueba que la pausa del motor impide solicitar recursos o llamar al modelo.
+Todas las pruebas del adaptador usan carpetas temporales para no escribir en
+la instalación real desde los tests.
+
+Comprobación real: local_ask escribió wanted.json y planner.wanted devolvió True.
+La ventana sigue ausente. Se inspeccionó, sin ejecutar ni modificar, el inventario
+de módulos del archivo PyInstaller del ejecutable instalado en
+C:/Users/ENRIQUE/Documents/INFINITO-Desktop/INFINITO Desktop.exe. Incluye la app y
+los sensores, pero no infinito_desktop.planner ni infinito_desktop.engine.
+Esto concreta la incompatibilidad del ejecutable instalado con la ventana de
+recursos requerida; no es una desconexión de la cuenta. No se asigna un número
+de versión que el binario no expone.
+
+Para ejecutar inferencia real falta una versión de Desktop que incluya el
+planificador y que conceda la ventana según sus ajustes. No se reemplazó el
+ejecutable ni se modificaron ajustes, respetando el alcance sin despliegue.
+La validación semántica real y la auditoría humana siguen pendientes.

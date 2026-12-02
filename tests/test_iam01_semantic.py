@@ -1,6 +1,9 @@
 from dataclasses import replace
 from datetime import date
+from datetime import datetime
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -26,6 +29,15 @@ def claims(r,subject,predicate,obj,**kwargs):
 
 
 class SemanticTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.local_folder = Path(folder.name)
+        for target in ('cognition.local.desktop_home', 'cognition.config.home'):
+            patcher = patch(target, return_value=self.local_folder)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def test_typed_chain_without_quotes(self):
         a=record('a','El proyecto Atlas tiene como responsable a Ana.')
         b=record('b','Ana trabaja en Archivo.')
@@ -166,6 +178,30 @@ class SemanticTests(unittest.TestCase):
             with self.assertRaises(LocalBlocked):
                 local_ask('synthetic')
             conn.assert_not_called(); generate.assert_not_called()
+
+    def test_request_reaches_real_planner_before_window_check(self):
+        from desktop.infinito_desktop.planner import wanted, settled
+        def window(folder):
+            now = datetime.now().astimezone()
+            self.assertTrue(wanted(folder,now))
+            self.assertIsNone(settled({'lend':True},wanted(folder,now),now))
+            return False,'Esperando a que no uses el PC durante 10 minutos.'
+        with patch('cognition.local.window',side_effect=window), patch('http.client.HTTPConnection') as conn:
+            with self.assertRaisesRegex(LocalBlocked,'10 minutos'):
+                local_ask('synthetic')
+            conn.assert_not_called()
+        body=json.loads((self.local_folder/'wanted.json').read_text(encoding='utf-8'))
+        self.assertEqual(body['by'],'iam01-semantic')
+        self.assertFalse((self.local_folder/'resources.json').exists())
+        self.assertFalse((self.local_folder/'state.json').exists())
+
+    def test_configured_motor_pause_prevents_request_and_inference(self):
+        (self.local_folder/'PAUSED').touch()
+        with patch('cognition.local.want') as want, patch('http.client.HTTPConnection') as conn:
+            with self.assertRaisesRegex(LocalBlocked,'BLOCKED_LOCAL_PAUSED'):
+                local_ask('synthetic')
+            want.assert_not_called()
+            conn.assert_not_called()
 
     def test_source_forget_or_replacement_during_model_discards_claims(self):
         a=record('a','Ana trabaja en Archivo.')
