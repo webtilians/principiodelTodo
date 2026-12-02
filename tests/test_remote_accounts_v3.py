@@ -252,7 +252,8 @@ def test_apps_are_told_which_tools_only_read_so_they_need_not_ask_first(server):
     base, _, _ = server
     _, _, app = app_session(base, [], mode="signup", name="pepa")
     reads = {tool.name: tool.annotations.read_only_hint for tool in app.tools}
-    assert reads == {"recall": True, "list_memories": True, "remember": False, "remember_many": False,
+    assert reads == {"recall": True, "list_memories": True, "get_memory": True, "list_memories_page": True,
+                     "remember": False, "remember_many": False,
                      "forget": False, "vault_add": True, "vault_reveal": True, "vault_list": True,
                      "shared_memories": True,
                      # These two only answer with a link: nothing changes until the person acts on the page.
