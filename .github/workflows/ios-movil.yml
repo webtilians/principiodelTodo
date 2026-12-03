@@ -1,0 +1,91 @@
+# INFINITO para iPhone (movil/ios), built on one of GitHub's Macs with Xcode 26, as DH Trails is: there is no Mac.
+# Every change to movil/ is generated with XcodeGen, tested on a simulator and compiled unsigned. By hand (Actions →
+# iPhone (INFINITO) → Run workflow) it is signed and sent to TestFlight with this repository's secrets: ASC_KEY_ID,
+# ASC_ISSUER_ID, ASC_KEY_P8 (the App Store Connect key, the .p8 file's text), APPLE_TEAM_ID and CERTIFICATE_PRIVATE_KEY
+# (the distribution certificate's private key, the same as DH Trails'). The app's record in App Store Connect, with the
+# bundle id com.infinitomemory.app, is made by hand once.
+name: iPhone (INFINITO)
+on:
+  push:
+    paths: ["movil/**", ".github/workflows/ios-movil.yml"]
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Firmar y subir a TestFlight"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: movil/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] || { echo "::error::No hay Xcode 26 en este Mac de GitHub"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Proyecto (XcodeGen)
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pruebas (simulador)
+        if: github.event_name == 'push' || !inputs.testflight
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = [(runtime, d["udid"]) for runtime, devices in json.load(sys.stdin)["devices"].items()
+                   if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")]
+          print(sorted(found)[-1][1] if found else "")')
+          [ -n "$DEVICE" ] || { echo "::error::No hay ningún simulador de iPhone"; xcrun simctl list devices available; exit 1; }
+          xcodebuild test -project INFINITO.xcodeproj -scheme INFINITO -destination "id=$DEVICE" \
+            CODE_SIGNING_ALLOWED=NO -quiet
+
+      - name: Compilar (sin firmar)
+        if: github.event_name == 'push' || !inputs.testflight
+        run: >
+          xcodebuild -project INFINITO.xcodeproj -scheme INFINITO -configuration Release
+          -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build -quiet
+
+      # Signed while it is built, with the distribution certificate and an App Store profile, made through the App
+      # Store Connect API the first time and reused after (Codemagic's command line tools). On a failure, the lines
+      # that say why come out as the run's annotations.
+      - name: Firmar y subir a TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.testflight
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          fail() {
+            grep -iE "error|failed|no profiles|no signing|denied|not found|unable|invalid|exception" "$1" | head -25 |
+              while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+          for name in APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || { echo "::error::Falta un secreto ($name)"; exit 1; }
+          done
+          LOG="$RUNNER_TEMP/firma.log"
+          pipx install codemagic-cli-tools > "$LOG" 2>&1 || fail "$LOG"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD;/" INFINITO.xcodeproj/project.pbxproj
+          {
+            keychain initialize &&
+            app-store-connect fetch-signing-files com.infinitomemory.app --type IOS_APP_STORE --create &&
+            keychain add-certificates &&
+            xcode-project use-profiles --project INFINITO.xcodeproj &&
+            xcode-project build-ipa --project INFINITO.xcodeproj --scheme INFINITO --config Release &&
+            app-store-connect publish --path build/ios/ipa/INFINITO.ipa
+          } >> "$LOG" 2>&1 || fail "$LOG"
+          tail -5 "$LOG"
