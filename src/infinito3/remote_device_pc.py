@@ -219,8 +219,13 @@ def _at_or_between(lang: str, begin: datetime, end: datetime, offset: int) -> st
     return between(lang, begin, end, offset)
 
 
-def notifications_sentence(lang: str, found: Dict[str, object], begin: datetime, end: datetime, offset: int) -> str:
-    """The words of the memory of a pc.notifications episode. What the notifications said is quoted as theirs."""
+WHOSE = {"es": {"pc": "Mi PC", "phone": "Mi teléfono"}, "en": {"pc": "My PC", "phone": "My phone"}}
+
+
+def notifications_sentence(lang: str, found: Dict[str, object], begin: datetime, end: datetime, offset: int,
+                           device: str = "pc") -> str:
+    """The words of the memory of a pc.notifications episode, or of the phone's (remote_device_phone.py). What the
+    notifications said is quoted as theirs."""
     one, many = NOUNS[lang][str(found["category"])]
     count, title, label = int(found["count"]), found.get("title"), found.get("label")
     what = one if count == 1 else f"{count} {many}"
@@ -238,10 +243,10 @@ def notifications_sentence(lang: str, found: Dict[str, object], begin: datetime,
     if lang == "es":
         who = f" de «{title}»" if title else ""
         project = f", del proyecto {label}" if label else ""
-        return f"Mi PC recibió {what} de {found['app']}{who}{project}, {when}{said}."
+        return f"{WHOSE['es'][device]} recibió {what} de {found['app']}{who}{project}, {when}{said}."
     who = f" from “{title}”" if title else ""
     project = f", for the project {label}" if label else ""
-    return f"My PC received {what} on {found['app']}{who}{project}, {when}{said}."
+    return f"{WHOSE['en'][device]} received {what} on {found['app']}{who}{project}, {when}{said}."
 
 
 def read(lang: str, capability: str, payload: dict, begin: datetime, end: datetime,

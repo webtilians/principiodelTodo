@@ -248,8 +248,8 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
 
 - **Sign-in.** The device registers and signs the person in with OAuth and PKCE, like any app, asking for the scope
   `infinito:device` and one scope per capability: `infinito:device:phone.motion`, `infinito:device:phone.place`,
-  `infinito:device:phone.track`, `infinito:device:note`, `infinito:device:pc.activity` or
-  `infinito:device:pc.resources`. The sign-in page says it is a device and what it will be able to add. A refresh cannot add a capability, and the server metadata does not advertise these scopes, so an app
+  `infinito:device:phone.track`, `infinito:device:note`, `infinito:device:pc.activity`,
+  `infinito:device:pc.resources` or `infinito:device:pc.notifications`. The sign-in page says it is a device and what it will be able to add. A refresh cannot add a capability, and the server metadata does not advertise these scopes, so an app
   that asks for everything it is offered never becomes a device.
 - **Only events.** Its token opens `POST /api/devices/v1/events` and nothing else: on `/mcp` it gets `403`, whatever
   its level, so it cannot read, forget or reach the vault.
@@ -268,9 +268,25 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
   | `pc.activity` | `episode` | `minutes` in use (a whole number, at most the episode's length); optionally `label`, a project's name from the person's rules in the app (up to 4 words and 40 characters of letters, digits and `- _ . & +`), which becomes the memory's project. An episode lasts 1 minute to 24 hours |
   | `pc.resources` | `episode` | the average `cpu` and `ram` used, and `gpu` if the PC has one, each a whole percent from 0 to 100. An episode lasts 1 minute to 24 hours |
 
+  | `phone.notifications` | `notification` | one notification of the iPhone, as a shortcut sends it: `app` (as for `pc.notifications`); optionally `category` (`message` if none), `title` (the chat, the sender), `subtitle` and `text`, up to 4000 characters each, cut to the PC's lengths |
+
   A PC never sends what it read to sum an episode up (window titles, paths, process names, single samples): only the
   episode. Its events go at their own pace, one a second and 120 an hour, so a PC back after days away sends what it
   kept without taking the phone's turn.
+
+- **The iPhone's notifications, from a shortcut** (`remote_device_phone.py`, phase N1 of
+  [the iPhone collector dossier](../docs/INFINITO_IPHONE_RECOLECTOR_DOSSIER_2026-12-02.md)). With iOS 27 a shortcut of
+  the person's runs when a notification of an app they choose arrives, and sends it here. A shortcut cannot keep an
+  OAuth sign-in alive, so it signs with a **send key** the person makes on their Apps page («Atajos del iPhone»): a
+  device of its own, for `phone.notifications` only, shown once, kept only as a hash and wrapping the memory's key as a
+  token does. It opens this route and nothing else (not `/mcp`, and the OAuth server does not know its client, so it
+  cannot sign in or refresh), lasts a year and goes with **Disconnect**, a new password or a restore. The server joins
+  the notifications of one device, app and title that come less than 15 minutes apart (on the phone's clock) into one
+  episode, sealed in `devices.sealed` while it is open, and writes it as one memory when it ends: when that device's
+  next notification comes after the gap, after 12 hours or at 200 notifications. A notification that looks like a code
+  or a secret (the same test as INFINITO Desktop's) is dropped whole: `200 {"saved": false, "reason":
+  "looks_secret"}`. A notification joined to an episode is answered `200 {"saved": true, "grouped": true}`, with the
+  `memory_ids` of the episodes it ended. They go at a pace of their own, 600 an hour with no gap.
 
 - **Sent again, saved once.** An `event_id` already taken is answered `200 {"saved": true, "duplicate": true,
   "memory_id": …}` for 30 days, so a device may resend whatever it is not sure arrived. The event's key is kept inside

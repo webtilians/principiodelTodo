@@ -314,7 +314,14 @@ encendido. Va antes que la app y no la necesita.
 
 Si falla cualquiera de las cuatro, la fase N se para y las notificaciones siguen por Enlace Móvil (C0-a).
 
-**N1, servidor (`src/infinito3`), solo después de pasar N0.**
+**N1, servidor (`src/infinito3`).** Estaba previsto después de N0, pero Enrique pidió el 02/12/2026 empezarla ya. Está
+construida en la rama `feat/phone-notifications-n1-20261202`, con su propio PR. Si N0 sale mal, ese PR se cierra sin
+fusionar. Dos cambios respecto a lo que sigue:
+
+- el hueco de 15 minutos se mide con la hora del iPhone, para que una cola que llega tarde no cierre cada episodio al
+  instante;
+- un episodio solo se cierra cuando llega otra notificación de ese dispositivo, porque el servidor solo tiene la llave
+  de la memoria mientras alguien envía. El último del día se escribe con la primera notificación del día siguiente.
 
 - **La capacidad `phone.notifications`**, con el mismo evento y el mismo lector que `pc.notifications`.
   `remote_device_pc.read_notifications` ya acepta una sola notificación como un episodio sin duración. Las frases dicen

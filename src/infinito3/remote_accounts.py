@@ -372,11 +372,12 @@ class Grants:
     def apps_of(self, account: str) -> List[dict]:
         """The apps that hold a live sign-in to this memory, first connected first: their client id, the name they
         registered with, the host they sign in from, the day they first connected and the scopes they signed in with
-        (a device's say what it can send, remote_device_api.py)."""
+        (a device's say what it can send, remote_device_api.py). A send key the person made for their shortcuts is a
+        device too (device-send-v1)."""
         with self._lock:
             rows = self._db.execute(
                 "SELECT g.client_id, c.info, c.since, g.data FROM grants g JOIN clients c ON c.id = g.client_id "
-                "WHERE g.account = ? AND g.kind IN ('access', 'refresh') AND g.expires > ? "
+                "WHERE g.account = ? AND g.kind IN ('access', 'refresh', 'device-send-v1') AND g.expires > ? "
                 "ORDER BY c.since", (account, time.time())).fetchall()
         scopes: Dict[str, set] = {}
         firsts = []
@@ -403,8 +404,8 @@ class Grants:
     def drop_client(self, account: str, client_id: str) -> None:
         """Signs one app out of one memory: its tokens stop working, and it has to sign in again."""
         with self._lock, self._db:
-            self._db.execute("DELETE FROM grants WHERE account = ? AND client_id = ? AND kind IN ('access', 'refresh')",
-                             (account, client_id))
+            self._db.execute("DELETE FROM grants WHERE account = ? AND client_id = ? "
+                             "AND kind IN ('access', 'refresh', 'device-send-v1')", (account, client_id))
             # A disconnected device must be explicitly re-enrolled as a worker,
             # even if it later signs in with the same OAuth client identifier.
             self._db.execute("DELETE FROM grants WHERE account=? AND kind='device-worker-v1' "
@@ -465,6 +466,8 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
 
     class Provider:
         async def get_client(self, client_id: str) -> Optional[OAuthClientInformationFull]:
+            if remote_device_api.is_shortcuts(client_id):  # a send key's device never signs in, nor refreshes
+                return None
             info = grants.client(client_id)
             return OAuthClientInformationFull.model_validate_json(info) if info else None
 

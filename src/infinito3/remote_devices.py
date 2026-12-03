@@ -434,6 +434,9 @@ class Pace:
     PC_PER_HOUR = 120
     # The notifications of the PC (pc.notifications), one episode per app and conversation, with a pace of their own.
     NOTIFICATIONS_PER_HOUR = 120
+    # The phone's notifications come one by one, as a shortcut sends each (remote_device_phone.py), and a busy group
+    # sends many in a minute: no gap between them, and many more an hour. (proposal, dossier N1)
+    PHONE_NOTIFICATIONS_PER_HOUR = 600
 
     def __init__(self, clock=time.monotonic):
         self.event = Throttle(clock)
@@ -444,6 +447,7 @@ class Pace:
         self.note = Throttle(clock, min_gap=1, per_hour=self.NOTES_PER_HOUR)
         self.pc = Throttle(clock, min_gap=1, per_hour=self.PC_PER_HOUR)
         self.notifications = Throttle(clock, min_gap=1, per_hour=self.NOTIFICATIONS_PER_HOUR)
+        self.phone_notifications = Throttle(clock, min_gap=0, per_hour=self.PHONE_NOTIFICATIONS_PER_HOUR)
 
 
 _track_guard = threading.Lock()
