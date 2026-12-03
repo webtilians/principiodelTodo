@@ -610,6 +610,9 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
             if key is None:
                 return again(t["bad_code"])
             grants.drop_account(name)  # a new password signs every app out
+            # ...and what their devices left waiting to be a memory goes: no device can close it any more.
+            await anyio.to_thread.run_sync(remote_device_api.drop_waiting, accounts.memory_folder(name), key, name,
+                                           set())
         elif not accounts.exists(name):
             # Most people who try to sign in to a name that does not exist have not created it yet:
             # the page offers to, with the name already filled in.

@@ -280,13 +280,20 @@ Device API v1 (`src/infinito3/remote_device_api.py`, designed in §5 of
   OAuth sign-in alive, so it signs with a **send key** the person makes on their Apps page («Atajos del iPhone»): a
   device of its own, for `phone.notifications` only, shown once, kept only as a hash and wrapping the memory's key as a
   token does. It opens this route and nothing else (not `/mcp`, and the OAuth server does not know its client, so it
-  cannot sign in or refresh), lasts a year and goes with **Disconnect**, a new password or a restore. The server joins
+  cannot sign in or refresh), lasts a year and goes with **Disconnect**, a new password or a restore. A memory holds at
+  most five send keys; the page that makes one shows it once, and the same form sent again (a reloaded page) makes no
+  second one. Its memories are written in the language of the page it was made on, whatever the shortcut's requests
+  say. What a device no longer signed in left waiting (a key past its day, every device after a new password) goes
+  when the person opens their Apps page or changes their password. The server joins
   the notifications of one device, app and title that come less than 15 minutes apart (on the phone's clock) into one
   episode, sealed in `devices.sealed` while it is open, and writes it as one memory when it ends: when that device's
   next notification comes after the gap, after 12 hours or at 200 notifications. A notification that looks like a code
   or a secret (the same test as INFINITO Desktop's) is dropped whole: `200 {"saved": false, "reason":
-  "looks_secret"}`. A notification joined to an episode is answered `200 {"saved": true, "grouped": true}`, with the
-  `memory_ids` of the episodes it ended. They go at a pace of their own, 600 an hour with no gap.
+  "looks_secret"}`. When an episode ends its notifications are looked at again together: if they give a code or a
+  secret away between them, or the memory refuses their words, the memory keeps who, how many and when, without what
+  they said. A notification joined to an episode is answered `200 {"saved": true, "grouped": true}`, with the
+  `memory_ids` of the episodes it ended. They go at a pace of their own, 600 an hour with no gap, checked before the
+  sealed registry is opened.
 
 - **Sent again, saved once.** An `event_id` already taken is answered `200 {"saved": true, "duplicate": true,
   "memory_id": …}` for 30 days, so a device may resend whatever it is not sure arrived. The event's key is kept inside

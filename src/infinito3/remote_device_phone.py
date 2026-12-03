@@ -15,7 +15,10 @@ person is signed in: the last episode of the day is written with the device's ne
 
 A notification that looks like a code or a secret is dropped whole when it arrives, and never kept, as on the PC: the
 memory's own filter would otherwise refuse the whole episode it joined. looks_secret is the same test as INFINITO
-Desktop's (desktop/infinito_desktop/sensors/notifications.py), and a test keeps the two the same.
+Desktop's (desktop/infinito_desktop/sensors/notifications.py), and a test keeps the two the same. When an episode
+closes, its notifications are looked at again together (said_together): if they give away a code or a secret between
+them, or the memory refuses their words, the memory keeps who, how many and when, without what they said
+(remote_device_api._episode_memory).
 
 What iOS really gives a shortcut (whether WhatsApp can be chosen, what the title and the subtitle hold, whether it runs
 with the iPhone locked) is still to be checked on the iPhone: phase N0 of docs/INFINITO_IPHONE_RECOLECTOR_DOSSIER_2026-12-02.md.
@@ -104,6 +107,12 @@ def read_notification(payload: dict, begin: datetime, end: datetime) -> Optional
 def said(found: Dict[str, object]) -> str:
     """Everything a notification says, as looks_secret reads it."""
     return " ".join(str(part) for part in (found.get("title"), found.get("text")) if part)
+
+
+def said_together(episode: Dict[str, object]) -> str:
+    """Everything an episode's notifications say, one after another, as looks_secret reads it when the episode closes:
+    a code may come in the notification after its words, and a password in the one after «contraseña:»."""
+    return " ".join(str(part) for part in [episode.get("title"), *(episode.get("texts") or [])] if part)
 
 
 def group(found: Dict[str, object]) -> str:
