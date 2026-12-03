@@ -113,18 +113,42 @@ def _device_row(t: dict, app: dict, device: dict, csrf: str, hidden_fields) -> s
             f'</form></div></div>')
 
 
+def _shortcuts(t: dict, csrf: str, hidden_fields, created: Optional[dict], address: str) -> str:
+    """The way to make a send key for the person's iPhone shortcuts and, right after making one, the key, once."""
+    import html
+
+    from . import remote_device_api
+
+    e = html.escape
+    d = remote_device_api.TEXT[t.get("lang", "es")]
+    shown = ""
+    if created:
+        shown = (f'<div class="memo" role="status"><div><p>{e(d["shortcuts_created"].format(name=created["name"]))}</p>'
+                 f'<p><code>{e(address)}</code></p><p>{e(d["shortcuts_header"])}</p>'
+                 f'<p><code class="code">Authorization: Bearer {e(created["key"])}</code></p>'
+                 f'<p class="meta">{e(d["shortcuts_keep"].format(day=created["until"]))}</p></div></div>')
+    return (f'<h2>{e(d["shortcuts_title"])}</h2>{shown}<p class="note">{e(d["shortcuts_about"])}</p>'
+            f'<form method="post" action="/memory" class="actions">{hidden_fields(action="shortcuts_key", csrf=csrf)}'
+            f'<div class="filters" style="margin:0;flex:1 1 16rem;grid-template-columns:1fr"><input name="name" '
+            f'maxlength="{remote_device_api.MAX_SHORTCUTS_NAME}" value="{e(d["shortcuts_default"])}" '
+            f'aria-label="{e(d["shortcuts_name"])}"></div>'
+            f'<button class="quiet" type="submit">{e(d["shortcuts_create"])}</button></form>')
+
+
 def apps_body(t: dict, apps: list, levels: Dict[str, str], csrf: str, hidden_fields, message: str = "",
-              devices: Optional[Dict[str, dict]] = None) -> str:
+              devices: Optional[Dict[str, dict]] = None, created: Optional[dict] = None, address: str = "") -> str:
     """One row per connected app: its name and where it signs in from, its level, and a way to disconnect it. A device
-    (remote_device_api.py) has no level: it shows its last activity and a switch for each of its capabilities."""
+    (remote_device_api.py) has no level: it shows its last activity and a switch for each of its capabilities. Below,
+    the way to make a send key for the iPhone's shortcuts, and the key just made (created), shown this once."""
     import html
 
     from .remote_device_api import is_device
 
     e = html.escape
     notice = f'<p class="ok" role="status">{e(message)}</p>' if message else ""
+    shortcuts = _shortcuts(t, csrf, hidden_fields, created, address)
     if not apps:  # the last one may have just been disconnected: the page still says so
-        return f'{notice}<p>{t["apps_empty"]}</p>'
+        return f'{notice}<p>{t["apps_empty"]}</p>{shortcuts}'
     rows = []
     for app in apps:
         if is_device(app.get("scopes")):
@@ -144,4 +168,4 @@ def apps_body(t: dict, apps: list, levels: Dict[str, str], csrf: str, hidden_fie
             f'</form></div></div>')
     names = [app["name"] for app in apps]
     twice = f'<p class="note">{t["apps_same_name"]}</p>' if len(set(names)) < len(names) else ""
-    return f'{notice}<p class="note">{t["apps_note"]}</p>{"".join(rows)}{twice}'
+    return f'{notice}<p class="note">{t["apps_note"]}</p>{"".join(rows)}{twice}{shortcuts}'

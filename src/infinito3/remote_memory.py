@@ -951,11 +951,21 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         """The memory's devices (remote_device_api.py), sealed with its key: where and what to read or change."""
         return accounts.memory_folder(session["account"]), session["key"], session["account"]
 
-    async def apps_page(t: dict, session: dict, message: str = ""):
+    async def apps_page(t: dict, session: dict, message: str = "", created: Optional[dict] = None):
         devices = await anyio.to_thread.run_sync(lambda: remote_device_api.read(*device_registry(session)))
         body = remote_apps.apps_body(t, grants.apps_of(session["account"]), accounts.app_levels(session["account"]),
-                                     session["data"]["csrf"], _hidden, message=message, devices=devices["devices"])
+                                     session["data"]["csrf"], _hidden, message=message, devices=devices["devices"],
+                                     created=created, address=f"{issuer}{remote_device_api.PATH}")
         return await shown(t, session, t["apps_title"], body, active="apps")
+
+    async def on_shortcuts_key(t: dict, session: dict, form):
+        """A send key for the person's iPhone shortcuts: only here, signed in, and shown this once."""
+        name = str(form.get("name", ""))[:remote_device_api.MAX_SHORTCUTS_NAME]
+        client_id, key = remote_device_api.send_key(grants, session["account"], session["key"], name)
+        app = next((app for app in grants.apps_of(session["account"]) if app["client_id"] == client_id), None)
+        until = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() + remote_device_api.SEND_SECONDS,
+                                       timezone.utc).date().isoformat()
+        return await apps_page(t, session, created={"name": app["name"] if app else name, "key": key, "until": until})
 
     async def on_device(t: dict, session: dict, form):
         """What the person lets one of their devices send, or disconnecting it: only here, signed in."""
@@ -1508,6 +1518,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await on_shares(t, session, form, action)
         if action == "device_capabilities":
             return await on_device(t, session, form)
+        if action == "shortcuts_key":
+            return await on_shortcuts_key(t, session, form)
         if action == "app_level":
             client_id, level = str(form.get("client", "")), str(form.get("level", ""))
             if client_id not in {app["client_id"] for app in grants.apps_of(session["account"])}:

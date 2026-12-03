@@ -24,7 +24,13 @@ data: nothing in it makes the server do anything else.
 
 What the server keeps of each device (when it was last heard from, what the person switched off) and the ids it has
 seen are sealed with the memory's key in their own file, devices.sealed, out of the backups like the route: a restore
-signs every app out (remote_backup.py), so every device signs in again.
+signs every app out (remote_backup.py), so every device signs in again. The phone's notifications that have not yet
+become a memory wait there too, sealed (remote_device_phone.py).
+
+A shortcut of iOS cannot sign in with OAuth and keep refreshing its sign-in, as an app does. For it, the person makes
+a send key on their Apps page (send_key): a device of its own, with only the capabilities in SENDS, whose key opens
+this route and nothing else, not /mcp and not a sign-in (the OAuth server does not know its client, remote_accounts.py
+get_client), wraps the memory's key as a token does, lasts SEND_SECONDS and goes when the person disconnects it.
 """
 import functools
 import hashlib
@@ -34,11 +40,12 @@ import os
 import re
 import threading
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from . import remote_device_pc, remote_devices, remote_locks
+from . import remote_device_pc, remote_device_phone, remote_devices, remote_locks
 
 SCOPE = "infinito:device"
 CAPABILITY_PREFIX = SCOPE + ":"
@@ -56,7 +63,15 @@ CAPABILITIES: Dict[str, Dict[str, object]] = {
     "pc.activity": {"types": ("episode",), "origin": "observed"},
     "pc.resources": {"types": ("episode",), "origin": "observed"},
     "pc.notifications": {"types": ("episode",), "origin": "observed"},
+    # One notification at a time, as a shortcut sends it: the server joins them into episodes (remote_device_phone.py).
+    "phone.notifications": {"types": ("notification",), "origin": "observed"},
 }
+# A send key: what a shortcut uses in place of a sign-in. (proposal, dossier N1: a year, and the person disconnects it)
+SEND_GRANT = "device-send-v1"
+SEND_SECONDS = 365 * 86400
+SENDS = ("phone.notifications",)
+SHORTCUTS = "shortcuts-"  # the start of a send key's client id: the OAuth server never knows such a client
+MAX_SHORTCUTS_NAME = 60
 NAME = re.compile(r"[a-z][a-z0-9_.]{0,39}")
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 REMEMBERED = re.compile(r"Remembered as (\S+?)\.")
@@ -90,10 +105,24 @@ TEXT = {
                         "pc.activity": "cuánto tiempo usas el PC y, si pones reglas, en qué proyecto",
                         "pc.resources": "cuánto usa el PC de su CPU, su RAM y su gráfica",
                         "pc.notifications": "las notificaciones que lleguen al PC de las apps que elijas: de quién, "
-                                            "cuántas y, si quieres, qué dicen"},
+                                            "cuántas y, si quieres, qué dicen",
+                        "phone.notifications": "las notificaciones que lleguen al iPhone de las apps a las que pongas "
+                                               "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
-                        "pc.notifications": "notificaciones del PC"},
+                        "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone"},
+        "shortcuts_title": "Atajos del iPhone",
+        "shortcuts_about": "Con iOS 27, un atajo tuyo puede mandar a tu memoria las notificaciones de las apps que "
+                           "elijas, sin el PC. Para eso necesita una clave de envío: solo sirve para añadir esas "
+                           "notificaciones, nunca para leer tu memoria, y la quitas con Desconectar.",
+        "shortcuts_name": "Nombre",
+        "shortcuts_default": "Atajos del iPhone",
+        "shortcuts_create": "Crear una clave de envío",
+        "shortcuts_created": "Esta es la clave de envío de «{name}». Cópiala ahora: no se vuelve a enseñar. Va en tu "
+                             "atajo, en «Obtener contenido de URL», con el método POST, a esta dirección:",
+        "shortcuts_header": "y con esta cabecera:",
+        "shortcuts_keep": "Quien tenga esta clave puede añadir notificaciones a tu memoria hasta el {day}, pero no "
+                          "leerla. Si la pierdes o compartes el atajo, desconéctala aquí y crea otra.",
         "device_observed": "observado por {device} ({what})",
         "device_declared": "dicho por la persona en {device} ({what})",
         "apps_device": "Dispositivo: solo añade a tu memoria lo que mide o lo que le dices, y nunca la lee.",
@@ -114,10 +143,25 @@ TEXT = {
                         "pc.activity": "how long you use the PC and, if you write rules, on which project",
                         "pc.resources": "how much of its CPU, RAM and GPU the PC uses",
                         "pc.notifications": "the notifications that reach the PC from the apps you choose: from "
-                                            "whom, how many and, if you want, what they say"},
+                                            "whom, how many and, if you want, what they say",
+                        "phone.notifications": "the notifications that reach the iPhone from the apps you give a "
+                                               "shortcut: from whom, how many and, if the shortcut sends it, what "
+                                               "they say"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
-                        "pc.notifications": "PC notifications"},
+                        "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications"},
+        "shortcuts_title": "iPhone shortcuts",
+        "shortcuts_about": "With iOS 27, a shortcut of yours can send your memory the notifications of the apps you "
+                           "choose, without the PC. It needs a send key for that: it only adds those notifications, "
+                           "never reads your memory, and Disconnect takes it away.",
+        "shortcuts_name": "Name",
+        "shortcuts_default": "iPhone shortcuts",
+        "shortcuts_create": "Make a send key",
+        "shortcuts_created": "This is the send key of “{name}”. Copy it now: it is not shown again. It goes in your "
+                             "shortcut, in “Get Contents of URL”, with the POST method, to this address:",
+        "shortcuts_header": "and with this header:",
+        "shortcuts_keep": "Whoever has this key can add notifications to your memory until {day}, but not read it. "
+                          "If you lose it or share the shortcut, disconnect it here and make another.",
         "device_observed": "observed by {device} ({what})",
         "device_declared": "said by the person on {device} ({what})",
         "apps_device": "Device: it only adds to your memory what it measures or what you tell it, and never reads it.",
@@ -165,6 +209,27 @@ def asking(lang: str, who: str, caps: Sequence[str]) -> str:
                                                                              t["device_nothing"]))
 
 
+def is_shortcuts(client_id: str) -> bool:
+    """Whether a client is a send key's, which never signs in through OAuth."""
+    return isinstance(client_id, str) and client_id.startswith(SHORTCUTS)
+
+
+def send_key(grants, account: str, key: bytes, name: str, caps: Sequence[str] = SENDS) -> Tuple[str, str]:
+    """A new device for the person's shortcuts, and its send key: (client id, key). Only the person makes one, signed
+    in on their own page; the key is shown to them once and the server keeps only its hash (Grants)."""
+    wanted = sorted({cap for cap in caps if cap in SENDS})
+    if not wanted:
+        raise ValueError(f"a send key is for {', '.join(SENDS)}")
+    named = "".join(char for char in str(name or "") if char.isprintable()).strip()[:MAX_SHORTCUTS_NAME]
+    scopes = [SCOPE] + [CAPABILITY_PREFIX + cap for cap in wanted]
+    client_id = SHORTCUTS + uuid.uuid4().hex
+    grants.add_client(client_id, json.dumps({"client_name": named or TEXT["es"]["shortcuts_default"],
+                                             "redirect_uris": [], "scope": " ".join(scopes)}))
+    token = grants.issue(SEND_GRANT, client_id=client_id, seconds=SEND_SECONDS, account=account, key=key,
+                         data={"scopes": scopes})
+    return client_id, token
+
+
 # The registry: one sealed file per memory, one change at a time.
 
 _guard = threading.Lock()
@@ -191,12 +256,16 @@ def _read(folder: Path, key: bytes, account: str) -> dict:
     if plain is None:  # a registry this key cannot open is no one's: the devices start again
         return _empty()
     data = json.loads(plain.decode("utf-8"))
-    return {"devices": dict(data.get("devices") or {}), "seen": dict(data.get("seen") or {})}
+    found = {"devices": dict(data.get("devices") or {}), "seen": dict(data.get("seen") or {})}
+    if data.get("open"):  # the phone's notifications still waiting to be a memory, by device
+        found["open"] = dict(data["open"])
+    return found
 
 
 def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
     from .remote_accounts import _seal
 
+    data = {name: value for name, value in data.items() if name != "open" or value}
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     temporary = folder / (FILE + ".tmp")
@@ -233,10 +302,14 @@ def forget_device(folder: Path, key: bytes, account: str, client_id: str) -> Non
     remote_devices.track_clear(folder, remote_devices.device_track(client_id))
     with _lock(folder):
         data = _read(folder, key, account)
-        if client_id not in data["devices"] and not any(kept[3] == client_id for kept in data["seen"].values()):
+        waiting = (data.get("open") or {}).get(client_id)
+        if (client_id not in data["devices"] and not waiting
+                and not any(kept[3] == client_id for kept in data["seen"].values())):
             return
         data["devices"].pop(client_id, None)
         data["seen"] = {digest: kept for digest, kept in data["seen"].items() if kept[3] != client_id}
+        # What it sent and was not yet a memory goes with it: disconnecting is the person saying stop.
+        (data.get("open") or {}).pop(client_id, None)
         _write(folder, key, account, data)
 
 
@@ -321,8 +394,58 @@ def _kept_as(memory, digest: str) -> Optional[str]:
     return next((record.id for record in memory.store.all() if record.metadata.get("event") == digest), None)
 
 
+def _episode_memory(episode: dict, *, device: str, lang: str, use: Callable) -> Optional[str]:
+    """One closed episode of the phone's notifications, kept as one memory, or None if the memory refused it. Its key
+    is its first event's, in the same sealed write: written again after a failure, it finds its memory."""
+    text = remote_device_phone.sentence(lang, episode)
+    source = _source(lang, {"origin": "observed", "capability": "phone.notifications"}, device)
+    said_at = datetime.fromtimestamp(float(episode["last"]), timezone.utc).isoformat()
+
+    def act(memory) -> str:
+        kept = _kept_as(memory, episode["key"])
+        if kept:
+            return f"Already remembered as {kept}."
+        return memory.remember(text, "fact", source, None, said_at, device, origin="observed", event=episode["key"])
+
+    try:
+        return _saved(use(act))[0]
+    except Refused:  # the memory's filter said no to the words: the episode goes, and never holds the others up
+        return None
+
+
+def _phone_notification(event: dict, *, registry: dict, digest: str, client_id: str, account: str, device: str,
+                        lang: str, pace, use: Callable, now: float) -> dict:
+    """One notification of the phone: the episodes that end now become memories, and it joins its own episode, which
+    stays sealed in the registry until it ends (remote_device_phone.py)."""
+    found = remote_device_phone.read_notification(event["payload"], event["from"], event["to"])
+    if not found:
+        raise Refused(400, "bad_payload", remote_device_phone.HELP)
+    if not pace.phone_notifications.allow(account):
+        raise Refused(429, "too_fast", "too many notifications in an hour", 60)
+    episodes = registry.setdefault("open", {}).setdefault(client_id, {})
+    # The gap is measured on the phone's own clock, by when this notification arrived there: a queue the shortcut
+    # sends late still joins its notifications as they came, instead of closing each episode at once.
+    at = event["to"].timestamp()
+    written = [_episode_memory(episodes.pop(name), device=device, lang=lang, use=use)
+               for name in remote_device_phone.due(episodes, at)]
+    answer: dict
+    if remote_device_phone.looks_secret(remote_device_phone.said(found)):
+        answer = {"saved": False, "reason": "looks_secret"}
+    else:
+        name = remote_device_phone.add(episodes, found, at, event["offset"], digest)
+        ended = remote_device_phone.crowded(episodes, name)
+        if episodes[name]["count"] >= remote_device_phone.MAX_COUNT:
+            ended.append(name)
+        written += [_episode_memory(episodes.pop(name_), device=device, lang=lang, use=use) for name_ in ended]
+        answer = {"saved": True, "grouped": True}
+    if not episodes:
+        registry["open"].pop(client_id, None)
+    kept = [memory_id for memory_id in written if memory_id]
+    return {**answer, **({"memory_ids": kept} if kept else {})}
+
+
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
-         pace, use: Callable, now: float) -> Tuple[dict, bool]:
+         pace, use: Callable, now: float, registry: Optional[dict] = None) -> Tuple[dict, bool]:
     """What the event does, and whether its id is kept: a route point is not, the route itself knows it.
 
     An event that makes a memory carries its key (digest) into that memory, in the same sealed write and under the
@@ -391,6 +514,10 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
             *where, lambda kept: kept.update(started=None, trip=None) if kept.get("started") == trip["started"] else None,
             now=now, name=name)
         return result, True
+    if capability == "phone.notifications":
+        return _phone_notification(event, registry=registry if registry is not None else {}, digest=digest,
+                                   client_id=client_id, account=account, device=device, lang=lang, pace=pace, use=use,
+                                   now=now), True
     if capability == "note":
         from .mcp_server import KINDS, MAX_STATEMENT
 
@@ -460,7 +587,7 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
             if event["capability"] in entry.get("off", []):
                 raise Refused(403, "switched_off", "the person switched this capability off on their Apps page")
             answer, kept = _act(event, digest=digest, client_id=client_id, folder=folder, key=key, account=account,
-                                device=device, lang=lang, pace=pace, use=use, now=moment)
+                                device=device, lang=lang, pace=pace, use=use, now=moment, registry=data)
             fresh = not bound
             if kept or fresh or moment - float(entry.get("last") or 0) >= LAST_SEEN_STEP:
                 data["devices"][client_id] = {**entry, "device_id": bound or event["device_id"],
@@ -489,7 +616,8 @@ def routes(accounts, grants, memories, pace) -> list:
     async def events(request):
         header = request.headers.get("authorization", "")
         token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        found = grants.find("access", token) if token else None
+        # A device's sign-in, or a send key the person made for their shortcuts: both carry the memory's key.
+        found = (grants.find("access", token) or grants.find(SEND_GRANT, token)) if token else None
         if not found or found["key"] is None or not accounts.exists(found["account"]):
             # The device refreshes its sign-in when it reads this, as an app does on /mcp.
             return answer({"error": "invalid_token"}, 401, {"WWW-Authenticate": 'Bearer error="invalid_token"'})
