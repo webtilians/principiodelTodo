@@ -20,7 +20,7 @@ struct NoteIntent: AppIntent {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return .result(dialog: "No me has dicho nada que anotar.") }
         let outcome = await Sender.shared.send(DeviceEvent.note(words))
-        return .result(dialog: IntentDialog(stringLiteral: outcome.spoken))
+        return .result(dialog: "\(outcome.spoken)")
     }
 }
 
