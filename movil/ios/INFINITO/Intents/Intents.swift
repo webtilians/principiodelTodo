@@ -29,9 +29,8 @@ struct NoteIntent: AppIntent {
 /// shortcut), keeps it if there is no network, and the server joins a conversation's notifications into one memory.
 struct NotificationIntent: AppIntent {
     static let title: LocalizedStringResource = "Mandar notificación a INFINITO"
-    static let description = IntentDescription(
-        "Para la automatización «Al recibir una notificación»: manda a tu memoria de qué app es, de quién y, si "
-        + "quieres, qué dice. Si parece un código o una clave, INFINITO no la guarda.")
+    // One literal: IntentDescription takes a localizable literal, not a String built with +.
+    static let description = IntentDescription("Para la automatización «Al recibir una notificación»: manda a tu memoria de qué app es, de quién y, si quieres, qué dice. Si parece un código o una clave, INFINITO no la guarda.")
     static let openAppWhenRun = false
 
     @Parameter(title: "App", description: "El nombre de la app, por ejemplo WhatsApp.")
