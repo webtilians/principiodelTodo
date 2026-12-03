@@ -118,9 +118,9 @@ final class DeviceEventTests: XCTestCase {
 }
 
 final class PKCETests: XCTestCase {
-    /// RFC 7636, appendix B.
+    /// RFC 7636, appendix B: the verifier made from its 32 octets, and the challenge it gives.
     func testTheChallengeIsTheRFCs() {
-        XCTAssertEqual(PKCE.challenge(for: "dBjftJeZ4CVP-mJ92hKfFDB9chZeXL9N7wd3OMDUgrqGjXgOmA"),
+        XCTAssertEqual(PKCE.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
                        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
     }
 
