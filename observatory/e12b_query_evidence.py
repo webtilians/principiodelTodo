@@ -31,7 +31,7 @@ _FACET_PATTERNS = (
     ("decision", r"\b(?:decisiones?|decisions?|acuerdos?|agreements?|que\s+acordamos|what\s+did\s+we\s+agree)\b"),
     ("proposal", r"\b(?:propuestas?|proposals?|ideas?\s+propuestas)\b"),
     ("document", r"\b(?:dossier|dosier|documento|document|todas\s+las\s+partes|all\s+parts)\b"),
-    ("relation", r"\b(?:relaciones?|relaciona|relacionado|relationship|related|asociacion|association|connected|conectado|vinculo|link\s+between)\b"),
+    ("relation", r"\b(?:relacion(?:es)?|relaciona|relacionado|relationship|related|asociacion|association|connected|conectado|vinculo|link\s+between)\b"),
     ("count", r"\b(?:cuantos?|cuantas?|how\s+many|count\s+of|numero\s+de|number\s+of)\b"),
     ("timeline", r"\b(?:cronologia|timeline|evolucion|historial|history)\b"),
 )
