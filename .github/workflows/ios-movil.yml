@@ -47,13 +47,25 @@ jobs:
                    if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")]
           print(sorted(found)[-1][1] if found else "")')
           [ -n "$DEVICE" ] || { echo "::error::No hay ningún simulador de iPhone"; xcrun simctl list devices available; exit 1; }
+          xcrun simctl list devices available | grep "$DEVICE"
           # Signed "to run locally" (ad hoc, identity -), which needs no certificate: an Apple silicon simulator does
           # not launch unsigned code, so CODE_SIGNING_ALLOWED=NO left the tests waiting for their host app.
-          xcodebuild test -project INFINITO.xcodeproj -scheme INFINITO -destination "id=$DEVICE,arch=arm64" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -quiet
+          # A failure shows why: the lines that say so, the end of the log and the result bundle's summary.
+          RESULT="$RUNNER_TEMP/pruebas.xcresult"
+          LOG="$RUNNER_TEMP/pruebas.log"
+          if ! xcodebuild test -project INFINITO.xcodeproj -scheme INFINITO -destination "id=$DEVICE,arch=arm64" \
+            -resultBundlePath "$RESULT" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > "$LOG" 2>&1; then
+            grep -nE "error:|failed|Failing|timed out|Early unexpected|crash|Underlying|Test Case .* failed" "$LOG" | head -60
+            echo "----- final del registro -----"
+            tail -80 "$LOG"
+            echo "----- resumen -----"
+            xcrun xcresulttool get test-results summary --path "$RESULT" --compact 2>&1 | head -c 12000 || true
+            exit 1
+          fi
+          grep -E "Executed|Test Suite 'All tests'" "$LOG" | tail -3
 
       - name: Compilar (sin firmar)
-        if: github.event_name == 'push' || !inputs.testflight
+        if: ${{ !cancelled() && (github.event_name == 'push' || !inputs.testflight) }}
         run: >
           xcodebuild -project INFINITO.xcodeproj -scheme INFINITO -configuration Release
           -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build -quiet
