@@ -8,7 +8,7 @@ import json
 
 from infinito3.persistent_memory import SQLiteCognitiveMemoryStore, HashEmbeddingProvider
 from infinito3.types import MemoryKind, MemoryRecord, MemoryStatus
-from test_mam_link_gate_v3 import CASES
+from tests.test_mam_link_gate_v3 import CASES
 
 
 @dataclass(frozen=True)
