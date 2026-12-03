@@ -952,16 +952,34 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         return accounts.memory_folder(session["account"]), session["key"], session["account"]
 
     async def apps_page(t: dict, session: dict, message: str = "", created: Optional[dict] = None):
-        devices = await anyio.to_thread.run_sync(lambda: remote_device_api.read(*device_registry(session)))
-        body = remote_apps.apps_body(t, grants.apps_of(session["account"]), accounts.app_levels(session["account"]),
+        apps = grants.apps_of(session["account"])
+        live = {app["client_id"] for app in apps}
+
+        def devices_now() -> dict:
+            # What a device no longer signed in left waiting goes first (a send key past its day): no one else could.
+            remote_device_api.drop_waiting(*device_registry(session), live)
+            return remote_device_api.read(*device_registry(session))
+
+        devices = await anyio.to_thread.run_sync(devices_now)
+        body = remote_apps.apps_body(t, apps, accounts.app_levels(session["account"]),
                                      session["data"]["csrf"], _hidden, message=message, devices=devices["devices"],
                                      created=created, address=f"{issuer}{remote_device_api.PATH}")
         return await shown(t, session, t["apps_title"], body, active="apps")
 
     async def on_shortcuts_key(t: dict, session: dict, form):
-        """A send key for the person's iPhone shortcuts: only here, signed in, and shown this once."""
+        """A send key for the person's iPhone shortcuts: only here, signed in, and shown this once. The form's own value
+        (once) makes a reloaded page show no second key, and a memory holds at most MAX_SEND_KEYS."""
         name = str(form.get("name", ""))[:remote_device_api.MAX_SHORTCUTS_NAME]
-        client_id, key = remote_device_api.send_key(grants, session["account"], session["key"], name)
+        once = str(form.get("once", ""))
+        if not remote_device_api.ONCE.fullmatch(once):
+            return await apps_page(t, session, message=t["bad_form"])
+        words = remote_device_api.TEXT[t["lang"]]
+        try:
+            client_id, key = remote_device_api.send_key(grants, session["account"], session["key"], name,
+                                                        lang=t["lang"], once=once)
+        except remote_device_api.KeyRefused as refused:
+            return await apps_page(t, session, message=words["shortcuts_" + refused.reason].format(
+                n=remote_device_api.MAX_SEND_KEYS))
         app = next((app for app in grants.apps_of(session["account"]) if app["client_id"] == client_id), None)
         until = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() + remote_device_api.SEND_SECONDS,
                                        timezone.utc).date().isoformat()
@@ -1527,6 +1545,9 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             if str(form.get("what", "")) == "disconnect":
                 grants.drop_client(session["account"], client_id)
                 accounts.set_app_level(session["account"], client_id, None)
+                # A device disconnected this way goes from the registry too, with what it left waiting.
+                await anyio.to_thread.run_sync(
+                    lambda: remote_device_api.forget_device(*device_registry(session), client_id))
                 return await apps_page(t, session, message=t["apps_disconnected"])
             if level not in remote_apps.LEVELS:
                 return await apps_page(t, session)

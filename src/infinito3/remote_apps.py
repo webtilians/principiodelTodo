@@ -114,13 +114,16 @@ def _device_row(t: dict, app: dict, device: dict, csrf: str, hidden_fields) -> s
 
 
 def _shortcuts(t: dict, csrf: str, hidden_fields, created: Optional[dict], address: str) -> str:
-    """The way to make a send key for the person's iPhone shortcuts and, right after making one, the key, once."""
+    """The way to make a send key for the person's iPhone shortcuts and, right after making one, the key, once. Each
+    form carries a fresh value of its own (once): sent again, as a reloaded page does, it makes no second key."""
     import html
+    import secrets
 
     from . import remote_device_api
 
     e = html.escape
     d = remote_device_api.TEXT[t.get("lang", "es")]
+    once = secrets.token_hex(16)
     shown = ""
     if created:
         shown = (f'<div class="memo" role="status"><div><p>{e(d["shortcuts_created"].format(name=created["name"]))}</p>'
@@ -128,7 +131,8 @@ def _shortcuts(t: dict, csrf: str, hidden_fields, created: Optional[dict], addre
                  f'<p><code class="code">Authorization: Bearer {e(created["key"])}</code></p>'
                  f'<p class="meta">{e(d["shortcuts_keep"].format(day=created["until"]))}</p></div></div>')
     return (f'<h2>{e(d["shortcuts_title"])}</h2>{shown}<p class="note">{e(d["shortcuts_about"])}</p>'
-            f'<form method="post" action="/memory" class="actions">{hidden_fields(action="shortcuts_key", csrf=csrf)}'
+            f'<form method="post" action="/memory" class="actions">'
+            f'{hidden_fields(action="shortcuts_key", csrf=csrf, once=once)}'
             f'<div class="filters" style="margin:0;flex:1 1 16rem;grid-template-columns:1fr"><input name="name" '
             f'maxlength="{remote_device_api.MAX_SHORTCUTS_NAME}" value="{e(d["shortcuts_default"])}" '
             f'aria-label="{e(d["shortcuts_name"])}"></div>'

@@ -72,6 +72,11 @@ SEND_SECONDS = 365 * 86400
 SENDS = ("phone.notifications",)
 SHORTCUTS = "shortcuts-"  # the start of a send key's client id: the OAuth server never knows such a client
 MAX_SHORTCUTS_NAME = 60
+# The send keys one memory may hold at once: one per iPhone, and room to make a new one before disconnecting the old.
+MAX_SEND_KEYS = 5
+# The Apps page's form to make one carries a fresh value of its own, kept with the key: the same form sent again (the
+# page reloaded) makes no second key.
+ONCE = re.compile(r"[0-9a-f]{32}")
 NAME = re.compile(r"[a-z][a-z0-9_.]{0,39}")
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 REMEMBERED = re.compile(r"Remembered as (\S+?)\.")
@@ -123,6 +128,9 @@ TEXT = {
         "shortcuts_header": "y con esta cabecera:",
         "shortcuts_keep": "Quien tenga esta clave puede añadir notificaciones a tu memoria hasta el {day}, pero no "
                           "leerla. Si la pierdes o compartes el atajo, desconéctala aquí y crea otra.",
+        "shortcuts_made": "Esa clave de envío ya se creó y no se vuelve a enseñar. Si no la copiaste, desconéctala "
+                          "aquí y crea otra.",
+        "shortcuts_too_many": "Ya tienes {n} claves de envío. Desconecta una antes de crear otra.",
         "device_observed": "observado por {device} ({what})",
         "device_declared": "dicho por la persona en {device} ({what})",
         "apps_device": "Dispositivo: solo añade a tu memoria lo que mide o lo que le dices, y nunca la lee.",
@@ -162,6 +170,9 @@ TEXT = {
         "shortcuts_header": "and with this header:",
         "shortcuts_keep": "Whoever has this key can add notifications to your memory until {day}, but not read it. "
                           "If you lose it or share the shortcut, disconnect it here and make another.",
+        "shortcuts_made": "That send key was already made and is not shown again. If you did not copy it, disconnect "
+                          "it here and make another.",
+        "shortcuts_too_many": "You already have {n} send keys. Disconnect one before making another.",
         "device_observed": "observed by {device} ({what})",
         "device_declared": "said by the person on {device} ({what})",
         "apps_device": "Device: it only adds to your memory what it measures or what you tell it, and never reads it.",
@@ -214,20 +225,51 @@ def is_shortcuts(client_id: str) -> bool:
     return isinstance(client_id, str) and client_id.startswith(SHORTCUTS)
 
 
-def send_key(grants, account: str, key: bytes, name: str, caps: Sequence[str] = SENDS) -> Tuple[str, str]:
+class KeyRefused(ValueError):
+    """Why no send key was made: "made" (that form already made one) or "too_many" (MAX_SEND_KEYS live)."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def send_key(grants, account: str, key: bytes, name: str, caps: Sequence[str] = SENDS, *, lang: str = "es",
+             once: str = "") -> Tuple[str, str]:
     """A new device for the person's shortcuts, and its send key: (client id, key). Only the person makes one, signed
-    in on their own page; the key is shown to them once and the server keeps only its hash (Grants)."""
+    in on their own page; the key is shown to them once and the server keeps only its hash (Grants).
+
+    lang is the person's, from their page: the memories the key makes are written in it, whatever language the
+    shortcut's requests say. once is the form's own value: the same form sent again makes no second key."""
     wanted = sorted({cap for cap in caps if cap in SENDS})
     if not wanted:
         raise ValueError(f"a send key is for {', '.join(SENDS)}")
+    live = [app["client_id"] for app in grants.apps_of(account) if is_shortcuts(app["client_id"])]
+    if once and any(_once_of(grants.client(client)) == once for client in live):
+        raise KeyRefused("made")
+    if len(live) >= MAX_SEND_KEYS:
+        raise KeyRefused("too_many")
     named = "".join(char for char in str(name or "") if char.isprintable()).strip()[:MAX_SHORTCUTS_NAME]
     scopes = [SCOPE] + [CAPABILITY_PREFIX + cap for cap in wanted]
     client_id = SHORTCUTS + uuid.uuid4().hex
     grants.add_client(client_id, json.dumps({"client_name": named or TEXT["es"]["shortcuts_default"],
-                                             "redirect_uris": [], "scope": " ".join(scopes)}))
+                                             "redirect_uris": [], "scope": " ".join(scopes),
+                                             **({"once": once} if once else {})}))
     token = grants.issue(SEND_GRANT, client_id=client_id, seconds=SEND_SECONDS, account=account, key=key,
-                         data={"scopes": scopes})
+                         data={"scopes": scopes, "lang": lang if lang in TEXT else "es"})
     return client_id, token
+
+
+def _once_of(info: Optional[str]) -> Optional[str]:
+    try:
+        return json.loads(info).get("once") if info else None
+    except (ValueError, AttributeError):
+        return None
+
+
+def sending_lang(data: Optional[dict]) -> Optional[str]:
+    """The language a send key's memories are written in, if it says one (send_key)."""
+    lang = (data or {}).get("lang")
+    return lang if lang in TEXT else None
 
 
 # The registry: one sealed file per memory, one change at a time.
@@ -310,6 +352,21 @@ def forget_device(folder: Path, key: bytes, account: str, client_id: str) -> Non
         data["seen"] = {digest: kept for digest, kept in data["seen"].items() if kept[3] != client_id}
         # What it sent and was not yet a memory goes with it: disconnecting is the person saying stop.
         (data.get("open") or {}).pop(client_id, None)
+        _write(folder, key, account, data)
+
+
+def drop_waiting(folder: Path, key: bytes, account: str, live) -> None:
+    """What devices no longer signed in left waiting to be a memory goes: the notifications of a send key past its
+    day, or of every device after a new password. No one can close those episodes any more, and the person could not
+    see or disconnect them. live is the client ids still signed in (Grants.apps_of)."""
+    with _lock(folder):
+        data = _read(folder, key, account)
+        waiting = data.get("open") or {}
+        gone = [client_id for client_id in waiting if client_id not in live]
+        if not gone:
+            return
+        for client_id in gone:
+            waiting.pop(client_id)
         _write(folder, key, account, data)
 
 
@@ -396,32 +453,51 @@ def _kept_as(memory, digest: str) -> Optional[str]:
 
 def _episode_memory(episode: dict, *, device: str, lang: str, use: Callable) -> Optional[str]:
     """One closed episode of the phone's notifications, kept as one memory, or None if the memory refused it. Its key
-    is its first event's, in the same sealed write: written again after a failure, it finds its memory."""
-    text = remote_device_phone.sentence(lang, episode)
+    is its first event's, in the same sealed write: written again after a failure, it finds its memory.
+
+    Each notification was looked at alone when it came; together they may give away what none did (a code in the
+    one after its words, a password after «contraseña:»). Then, or if the memory refuses the words as they are
+    quoted, the memory keeps the episode without what the notifications said: who, how many and when, never a
+    secret, and one sender's message never takes the rest of the chat with it."""
     source = _source(lang, {"origin": "observed", "capability": "phone.notifications"}, device)
     said_at = datetime.fromtimestamp(float(episode["last"]), timezone.utc).isoformat()
+    quiet = {**episode, "texts": []}
+    tries = [quiet] if remote_device_phone.looks_secret(remote_device_phone.said_together(episode)) else [episode]
+    if tries[0]["texts"]:
+        tries.append(quiet)
+    for kept_episode in tries:
+        text = remote_device_phone.sentence(lang, kept_episode)
 
-    def act(memory) -> str:
-        kept = _kept_as(memory, episode["key"])
-        if kept:
-            return f"Already remembered as {kept}."
-        return memory.remember(text, "fact", source, None, said_at, device, origin="observed", event=episode["key"])
+        def act(memory, text=text) -> str:
+            kept = _kept_as(memory, episode["key"])
+            if kept:
+                return f"Already remembered as {kept}."
+            return memory.remember(text, "fact", source, None, said_at, device, origin="observed",
+                                   event=episode["key"])
 
-    try:
-        return _saved(use(act))[0]
-    except Refused:  # the memory's filter said no to the words: the episode goes, and never holds the others up
-        return None
+        try:
+            return _saved(use(act))[0]
+        except Refused:  # the memory's filter said no to the words: never holds the other episodes up
+            continue
+    return None
 
 
-def _phone_notification(event: dict, *, registry: dict, digest: str, client_id: str, account: str, device: str,
-                        lang: str, pace, use: Callable, now: float) -> dict:
-    """One notification of the phone: the episodes that end now become memories, and it joins its own episode, which
-    stays sealed in the registry until it ends (remote_device_phone.py)."""
+def read_phone_notification(event: dict, account: str, pace) -> Dict[str, object]:
+    """One phone.notifications event's notification, read and paced before the sealed registry is opened: what a
+    send key that got out can make the server do is bounded by PHONE_NOTIFICATIONS_PER_HOUR, never more decrypting."""
     found = remote_device_phone.read_notification(event["payload"], event["from"], event["to"])
     if not found:
         raise Refused(400, "bad_payload", remote_device_phone.HELP)
     if not pace.phone_notifications.allow(account):
         raise Refused(429, "too_fast", "too many notifications in an hour", 60)
+    return found
+
+
+def _phone_notification(event: dict, *, found: Dict[str, object], registry: dict, digest: str, client_id: str,
+                        device: str, lang: str, use: Callable) -> dict:
+    """One notification of the phone, already read (read_phone_notification): the episodes that end now become
+    memories, and it joins its own episode, which stays sealed in the registry until it ends
+    (remote_device_phone.py)."""
     episodes = registry.setdefault("open", {}).setdefault(client_id, {})
     # The gap is measured on the phone's own clock, by when this notification arrived there: a queue the shortcut
     # sends late still joins its notifications as they came, instead of closing each episode at once.
@@ -445,7 +521,8 @@ def _phone_notification(event: dict, *, registry: dict, digest: str, client_id: 
 
 
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
-         pace, use: Callable, now: float, registry: Optional[dict] = None) -> Tuple[dict, bool]:
+         pace, use: Callable, now: float, registry: Optional[dict] = None,
+         notification: Optional[Dict[str, object]] = None) -> Tuple[dict, bool]:
     """What the event does, and whether its id is kept: a route point is not, the route itself knows it.
 
     An event that makes a memory carries its key (digest) into that memory, in the same sealed write and under the
@@ -515,9 +592,9 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
             now=now, name=name)
         return result, True
     if capability == "phone.notifications":
-        return _phone_notification(event, registry=registry if registry is not None else {}, digest=digest,
-                                   client_id=client_id, account=account, device=device, lang=lang, pace=pace, use=use,
-                                   now=now), True
+        found = notification if notification is not None else read_phone_notification(event, account, pace)
+        return _phone_notification(event, found=found, registry=registry if registry is not None else {},
+                                   digest=digest, client_id=client_id, device=device, lang=lang, use=use), True
     if capability == "note":
         from .mcp_server import KINDS, MAX_STATEMENT
 
@@ -570,6 +647,10 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
         event = read_envelope(event, datetime.fromtimestamp(moment, timezone.utc))
         if event["capability"] not in capabilities(scopes):
             raise Refused(403, "not_declared", "this device did not sign in with this capability")
+        # The phone's notifications are what a send key sends: read and paced before the registry is opened, so a
+        # flood is refused without decrypting it. (An event sent again counts against the pace too.)
+        notification = (read_phone_notification(event, account, pace)
+                        if event["capability"] == "phone.notifications" else None)
         with _lock(folder):
             data = _read(folder, key, account)
             _prune(data, moment)
@@ -587,7 +668,8 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
             if event["capability"] in entry.get("off", []):
                 raise Refused(403, "switched_off", "the person switched this capability off on their Apps page")
             answer, kept = _act(event, digest=digest, client_id=client_id, folder=folder, key=key, account=account,
-                                device=device, lang=lang, pace=pace, use=use, now=moment, registry=data)
+                                device=device, lang=lang, pace=pace, use=use, now=moment, registry=data,
+                                notification=notification)
             fresh = not bound
             if kept or fresh or moment - float(entry.get("last") or 0) >= LAST_SEEN_STEP:
                 data["devices"][client_id] = {**entry, "device_id": bound or event["device_id"],
@@ -637,7 +719,8 @@ def routes(accounts, grants, memories, pace) -> list:
         work = functools.partial(
             handle, folder=accounts.memory_folder(account), key=key, account=account, client_id=found["client_id"],
             device=_app_name(grants.client(found["client_id"])) or DEFAULT_DEVICE, scopes=scopes, raw=bytes(raw),
-            lang=_texts(request)["lang"], pace=pace,
+            # A send key writes in the person's language, from their page: a shortcut may say none, or another.
+            lang=sending_lang(found["data"]) or _texts(request)["lang"], pace=pace,
             use=lambda action, writes=True: memories.use(account, key, action, writes=writes))
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)

@@ -471,6 +471,14 @@ Mac.
 - **R-8. Telegram.** Recomendado: solo la exportación. Alternativa: TDLib en vivo, después de leer sus condiciones.
 - **R-9. Credencial para los Atajos de la fase N.** Recomendado: la clave de envío de N1, con su revisión de
   seguridad. Alternativa: esperar a la app (M1) y que el atajo llame a su App Intent, que retrasa la fase N.
+  - **Revisión del 03/12/2026 (PR #245, ya fusionado).** Sin fallos críticos: por la API, la clave no lee, no entra
+    por `/mcp` ni por OAuth y solo manda `phone.notifications`. Los arreglos de lo que encontró van en el PR
+    `fix/phone-n1-review-20261203`: comillas en inglés, idioma de la clave, secretos repartidos entre notificaciones,
+    episodios huérfanos, enrolamiento W8, ritmo antes del registro y tope de claves.
+  - **Sigue abierto, decide Enrique:** la clave envuelve la llave de la memoria durante 365 días, así que la clave
+    junto con una copia de `grants.db` y `memory.sealed` descifra la memoria. Opciones: una bandeja sellada con la
+    clave pública de la cuenta (`Accounts.public_key`), que deja la clave en solo escritura de verdad y escribe los
+    recuerdos cuando haya llave; o una vida de 90 días o menos, con renovación desde Apps.
 - **R-10. Agrupado de notificaciones.** Recomendado: agrupar en el servidor (N1). Alternativa: un recuerdo por
   notificación, solo durante la prueba.
 - **P-7 del 27/11. Prioridad frente al hito RAG**, y si sigue en pie la decisión del 07/11 de empezar por Home

@@ -149,10 +149,15 @@ def resources_sentence(lang: str, found: Dict[str, Optional[int]], begin: dateti
     return f"My PC used on average {joined}, {when}."
 
 
+# The quotes a memory's words put around what a notification said: « » in Spanish, “ ” in English, and their kin.
+QUOTES = "«»“”„‟‹›"
+
+
 def clean_line(value: str) -> str:
     """One line of what a notification said, as the memory may quote it: every space a plain one, no control or
-    invisible characters, and no « or », so what it says never closes the quote that holds it. The PC cleans with this
-    same function before it sends, and the server cleans again whatever arrives."""
+    invisible characters, and none of the QUOTES (each becomes a plain "), so what it says never closes the quote that
+    holds it, in either language. The PC cleans with this same function before it sends, and the server cleans again
+    whatever arrives."""
     kept = []
     for char in value:
         category = unicodedata.category(char)
@@ -161,7 +166,7 @@ def clean_line(value: str) -> str:
         elif category.startswith("C"):
             continue
         else:
-            kept.append('"' if char in "«»" else char)
+            kept.append('"' if char in QUOTES else char)
     return " ".join("".join(kept).split())
 
 

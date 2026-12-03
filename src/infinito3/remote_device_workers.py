@@ -21,6 +21,9 @@ def project(worker):
 
 def enrollment(accounts, grants, identity, repository, device_client):
     _token(device_client)
+    if remote_device_api.is_shortcuts(device_client):
+        # A send key's device only sends notifications: it has no sign-in that could ever check in for work.
+        raise Refused("device sign-in unavailable")
     account, key = identity["account"], identity["key"]
     live = next((app for app in grants.apps_of(account) if app["client_id"] == device_client
                  and remote_device_api.is_device(app["scopes"])), None)
