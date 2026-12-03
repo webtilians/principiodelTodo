@@ -1,0 +1,85 @@
+import SwiftUI
+
+@main
+struct InfinitoApp: App {
+    @StateObject private var model = AppModel()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(model)
+                .tint(Color.accentColor)
+        }
+        .onChange(of: phase) { _, now in
+            model.scene(active: now == .active)
+        }
+    }
+}
+
+/// What the screen shows, and the person's few actions.
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var signedIn = Auth.load() != nil
+    @Published private(set) var busy = false
+    @Published var problem: String?
+    @Published private(set) var journal = Journal.lines()
+    @Published private(set) var waiting = 0
+    /// The person's switch for the motion sense: off until they turn it on (invariant 7).
+    @Published var motionOn = UserDefaults.standard.bool(forKey: "motion_on") {
+        didSet {
+            UserDefaults.standard.set(motionOn, forKey: "motion_on")
+            applyMotion()
+        }
+    }
+
+    let motion = MotionWatcher()
+    private var active = true
+
+    init() {
+        NotificationCenter.default.addObserver(forName: Journal.changed, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.refresh() }
+        }
+    }
+
+    func scene(active now: Bool) {
+        active = now
+        applyMotion()
+        if now { Task { await sendWaiting() } }
+    }
+
+    private func applyMotion() {
+        if signedIn && motionOn && active { motion.start() } else { motion.stop() }
+    }
+
+    func refresh() async {
+        signedIn = Auth.load() != nil
+        journal = Journal.lines()
+        waiting = await Outbox.shared.count()
+        applyMotion()
+    }
+
+    func sendWaiting() async {
+        await Sender.shared.flush()
+        await refresh()
+    }
+
+    func signIn() async {
+        busy = true
+        problem = nil
+        do {
+            try await Auth.signIn()
+        } catch AuthError.cancelled {
+        } catch {
+            problem = error.localizedDescription
+        }
+        busy = false
+        await refresh()
+    }
+
+    func signOut() async {
+        motionOn = false
+        await Auth.signOut()
+        await refresh()
+    }
+}

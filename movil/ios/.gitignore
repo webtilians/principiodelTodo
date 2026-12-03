@@ -1,0 +1,12 @@
+# Generated on GitHub's Mac by XcodeGen from project.yml, and Xcode's own files.
+INFINITO.xcodeproj/
+Generated/
+build/
+DerivedData/
+*.ipa
+xcuserdata/
+
+# The repository ignores *.json and *.png (results and figures of the experiments): the app's asset catalog needs them.
+!INFINITO/Resources/Assets.xcassets/**/*.json
+!INFINITO/Resources/Assets.xcassets/*.json
+!INFINITO/Resources/Assets.xcassets/**/*.png
