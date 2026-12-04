@@ -46,7 +46,10 @@ jobs:
       - name: CPU dependencies for technical tests
         run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -r observatory/requirements_f9.txt -r lab_portal/requirements.txt gymnasium==1.4.0 httpx scikit-learn
+          # FastAPI 0.165.1 passes positional arguments to get_logger; API 1.46.0 made them keyword-only.
+          # Remove this job-only constraint once the admitted FastAPI version passes against 1.46+.
+          printf '%s\n' 'opentelemetry-api==1.45.3' > "$RUNNER_TEMP/f9-ci-constraints.txt"
+          python -m pip install -r observatory/requirements_f9.txt -r lab_portal/requirements.txt gymnasium==1.4.0 httpx scikit-learn -c "$RUNNER_TEMP/f9-ci-constraints.txt"
       - name: F9 technical contracts, including both F9-I studies and F9-R
         run: |
           python - <<'PY'
