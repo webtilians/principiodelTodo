@@ -679,7 +679,7 @@ class Teams:
                 if stored and note:
                     existing = memory.store.get(stored.group(1))
                     if existing and existing.metadata.get("kind") == "decision":
-                        return answer + " Repeated an existing decision; this app did not confirm it."
+                        return answer + " An existing decision was kept unchanged; this app did not confirm it."
                     return answer + note
                 return answer
 

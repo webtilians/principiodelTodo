@@ -54,6 +54,12 @@ def test_selected_confirmation_preserves_one_text_and_both_actors(on, confirm_as
         assert "decision" in line and f"by: {account}, confirmed:" in line and "proposed by: bea · Prueba" in line
         (after,), _, _ = app_session(base, [write], storage=writer, name="bea")
         assert "this app did not confirm it" in after
+        # Normalized variants can still reinforce weight, but must not be presented
+        # as another approval or as different wording that was confirmed.
+        variant = "No aplazamos la revisión de Alfa."
+        (nearby,), _, _ = app_session(base, [(write[0], {**write[1], "statement": variant})],
+                                     storage=writer, name="bea")
+        assert "An existing decision was kept unchanged" in nearby
         (replayed,), _, _ = app_session(base, [("company_recall", {"org_id": org, "query": "revisión",
             "space_ids": [alfa], "limit": 2})], storage=reader, name="ceo")
         assert replayed == answer
