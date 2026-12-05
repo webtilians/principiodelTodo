@@ -720,21 +720,38 @@ class Teams:
                 if expected_version != _proposal_version(record):
                     raise Refused(PROPOSAL_CHANGED)
                 if record.metadata.get("kind") == "decision" and record.metadata.get("teams_confirmation"):
-                    return False
+                    return False, record.metadata["teams_confirmation"]
                 if record.metadata.get("kind") != "proposal":
                     raise Refused(PROPOSAL_CHANGED)
-                return memory.store.update_active_metadata(memory_id, {
-                    "kind": "decision",
-                    "author": account,
-                    "teams_confirmation": {"version": expected_version, "at": _now(),
-                                           "proposed_by": record.metadata.get("author") or ""},
-                })
+                receipt = {"version": expected_version, "at": _now(), "actor": account,
+                           "audit_event": secrets.token_hex(16), "proposed_by": record.metadata.get("author") or ""}
+                if not memory.store.update_active_metadata(memory_id, {
+                    "kind": "decision", "author": account, "teams_confirmation": receipt,
+                }):
+                    raise Refused(NOT_FOUND)
+                return True, receipt
 
-            changed = self._use(policy, space_id, space_key, confirm, writes=True)
-            if changed:
-                self._audit(policy, account, "confirm_proposal", space_id)
+            changed, receipt = self._use(policy, space_id, space_key, confirm, writes=True)
+            # The sealed receipt is authoritative. The policy's recent audit view may lag if its
+            # independent write fails; use the original actor and time on a permitted resubmission.
+            if self._project_confirmation_audit(policy, space_id, receipt):
                 self._save(policy)
             return changed
+
+    @staticmethod
+    def _project_confirmation_audit(policy: dict, space_id: str, receipt: dict) -> bool:
+        event_id = receipt.get("audit_event")
+        previous = policy.get("audit", [])
+        if not event_id or any(row.get("event_id") == event_id for row in previous):
+            return False
+        event = {"at": receipt["at"], "actor": receipt["actor"], "action": "confirm_proposal",
+                 "target": space_id, "outcome": "done", "event_id": event_id}
+        # Keep the existing bound and chronological view; a retry isn't a recent new decision.
+        kept = sorted([*previous, event], key=lambda row: row["at"])[-MAX_AUDIT:]
+        if event not in kept:
+            return False
+        policy["audit"] = kept
+        return True
 
     def forget(self, org_id: str, space_id: str, account: str, key: bytes, memory_id: str) -> bool:
         """A memory leaves a space: its author may take it back, the owner and managers may take any."""

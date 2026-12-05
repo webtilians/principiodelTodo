@@ -18,3 +18,15 @@ Normalized equivalents need not mean the same thing: compare exact UTF-8 bytes
 for the displayed revision, without changing ordinary reinforcement in this PR.
 No effect on app grants or non-Teams writes. Run existing Teams/keys and core
 suites. No deployment.
+
+## Interrupted audit projection
+
+Inject one failure saving the organization audit after the encrypted space
+write. Baseline: a reader already sees the decision, but replaying the
+original page submit does not restore the organization audit entry. Candidate:
+treat the sealed confirmation as authoritative and make its content-free
+organization audit projection reconstructable on an authorized resubmit.
+Gate: one confirmation, original actor and time, and one audit event even
+if another currently eligible person retries. Outside the bounded audit
+retention window only the sealed receipt remains authoritative. This is
+not atomic cross-file commit, offline recovery, or autonomous reconciliation.

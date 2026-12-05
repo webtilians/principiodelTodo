@@ -120,3 +120,78 @@ def test_org_admin_without_a_space_seat_has_no_confirmation_control(on):
     finally:
         ceo.close()
         bea.close()
+
+
+@pytest.mark.parametrize("fails", ["before-audit-save", "after-audit-save"])
+def test_confirmation_audit_recovers_after_interrupted_submit(on, monkeypatch, fails):
+    from src.infinito3.remote_accounts import Accounts
+    from src.infinito3.remote_teams import Teams
+
+    base, _, folder = on
+    ceo, bea, org, alfa = acme_with_alfa(base, folder)
+    space_url = f"/teams?org={org}&space={alfa}"
+    try:
+        assert send(ceo, action="add_member", org=org, space=alfa, target="bea", role="manager",
+                    write="1").status_code == 303
+        _, _, writer = app_session(base, [("company_list_orgs", {})], name="bea")
+        assert send(bea, action="app_level", org=org, client=writer.client.client_id, level="add").status_code == 303
+        app_session(base, [("company_remember", {"org_id": org, "space_id": alfa,
+            "statement": PROPOSAL, "kind": "decision"})], storage=writer, name="bea")
+        owner_form = form_on(ceo.get(space_url))
+        manager_form = form_on(bea.get(space_url))
+        assert owner_form["expected_version"] == manager_form["expected_version"]
+
+        backend = Teams(Accounts(folder))
+        original = Teams._save
+        injected = []
+
+        def confirmation_audit(policy):
+            return [row for row in policy["audit"] if row["action"] == "confirm_proposal"]
+
+        def flaky(self, policy):
+            if policy["id"] == org and confirmation_audit(policy) and not injected:
+                injected.append(True)
+                if fails == "after-audit-save":
+                    original(self, policy)
+                raise OSError("fixture: confirmation audit write interrupted")
+            original(self, policy)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Teams, "_save", flaky)
+            assert send(ceo, **owner_form).status_code == 500
+        assert injected == [True]
+        (visible,), _, _ = app_session(base, [("company_recall", {"org_id": org,
+            "query": "revisión", "space_ids": [alfa]})], storage=writer, name="bea")
+        assert visible.count(PROPOSAL) == 1 and "by: ceo, confirmed:" in visible
+        timestamp = re.search(r"by: ceo, confirmed: ([^,]+),", visible).group(1)
+        assert len(confirmation_audit(backend._load(org))) == (fails == "after-audit-save")
+
+        # A current manager can resubmit the same displayed revision. The sealed
+        # receipt, not the current submitter, supplies the audit attribution.
+        assert send(bea, **manager_form).status_code == 303
+        assert send(ceo, **owner_form).status_code == 303
+        [event] = confirmation_audit(backend._load(org))
+        assert event["actor"] == "ceo" and event["at"] == timestamp and event["target"] == alfa
+        assert PROPOSAL not in str(event)
+        (after,), _, _ = app_session(base, [("company_recall", {"org_id": org,
+            "query": "revisión", "space_ids": [alfa]})], storage=writer, name="bea")
+        assert after == visible
+    finally:
+        ceo.close()
+        bea.close()
+
+
+def test_confirmation_replay_does_not_restore_entries_outside_audit_window(monkeypatch):
+    from src.infinito3 import remote_teams
+
+    monkeypatch.setattr(remote_teams, "MAX_AUDIT", 2)
+    recent = {"at": "2026-12-05T19:00:00+00:00", "actor": "ceo", "action": "remember"}
+    newest = {**recent, "at": "2026-12-05T19:00:10+00:00"}
+    policy = {"audit": [recent, newest]}
+    stale = {"at": "2026-12-05T18:59:00+00:00", "actor": "ceo", "audit_event": "stale"}
+    assert not remote_teams.Teams._project_confirmation_audit(policy, "alfa", stale)
+    assert policy["audit"] == [recent, newest]
+    repair = {**stale, "at": "2026-12-05T19:00:05+00:00", "audit_event": "repair"}
+    assert remote_teams.Teams._project_confirmation_audit(policy, "alfa", repair)
+    assert [row["at"] for row in policy["audit"]] == [repair["at"], newest["at"]]
+    assert not remote_teams.Teams._project_confirmation_audit(policy, "alfa", repair)
