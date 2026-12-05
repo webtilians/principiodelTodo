@@ -151,7 +151,8 @@ TEXT = {
                         "add_member": "añadió a {who} a {space} como {role}",
                         "confirm": "dio acceso a {who} en {space}", "remove_from_space": "quitó a {who} de {space}",
                         "left_space": "salió de {space}", "new_key": "se renovó la llave de {space}",
-                        "remember": "guardó un recuerdo en {space}", "forget": "retiró un recuerdo de {space}"},
+                        "remember": "guardó un recuerdo en {space}", "forget": "retiró un recuerdo de {space}",
+                        "confirm_proposal": "confirmó una propuesta en {space}"},
         "audit_refused": "intentó algo que no le estaba permitido ({action})",
         "space_of": {GENERAL: "Espacio general de {org}: lo ve toda la organización.",
                      "project": "Proyecto de {org}: solo lo ven las personas añadidas."},
@@ -161,6 +162,8 @@ TEXT = {
         "empty": "Este espacio aún no tiene recuerdos. Añade el primero o pídeselo a tu IA.",
         "add_memory": "Añadir un recuerdo", "statement": "Qué hay que recordar", "kind": "Tipo",
         "add": "Guardar recuerdo", "forget": "Retirar",
+        "confirm_proposal": "Confirmar como decisión", "proposed_by": "Propuesta por",
+        "proposal_changed": "La propuesta cambió. Revísala antes de confirmar.",
         "kinds_memory": {"fact": "hecho", "decision": "decisión", "agreement": "acuerdo", "proposal": "propuesta",
                          "pending": "pendiente", "assumption": "supuesto", "to_verify": "por verificar"},
         "space_members": "Quién está en este espacio", "owner_row": "lee y gestiona todos los espacios",
@@ -270,7 +273,8 @@ TEXT = {
                         "add_member": "added {who} to {space} as {role}", "confirm": "gave {who} access to {space}",
                         "remove_from_space": "removed {who} from {space}", "left_space": "left {space}",
                         "new_key": "{space} got a new key", "remember": "kept a memory in {space}",
-                        "forget": "took back a memory from {space}"},
+                        "forget": "took back a memory from {space}",
+                        "confirm_proposal": "confirmed a proposal in {space}"},
         "audit_refused": "tried something they were not allowed to ({action})",
         "space_of": {GENERAL: "General space of {org}: the whole organization sees it.",
                      "project": "Project of {org}: only the people added see it."},
@@ -280,6 +284,8 @@ TEXT = {
         "empty": "This space has no memories yet. Add the first one, or ask your AI to.",
         "add_memory": "Add a memory", "statement": "What to remember", "kind": "Kind", "add": "Save memory",
         "forget": "Take back",
+        "confirm_proposal": "Confirm as a decision", "proposed_by": "Proposed by",
+        "proposal_changed": "The proposal changed. Review it again before confirming.",
         "kinds_memory": {"fact": "fact", "decision": "decision", "agreement": "agreement", "proposal": "proposal",
                          "pending": "pending", "assumption": "assumption", "to_verify": "to verify"},
         "space_members": "Who is in this space", "owner_row": "reads and runs every space",
@@ -311,6 +317,8 @@ def _hidden(**fields) -> str:
 
 
 def _said(t: dict, refused: Refused) -> str:
+    if str(refused) == remote_teams.PROPOSAL_CHANGED:
+        return t["proposal_changed"]
     return t["refusals"].get(str(refused), str(refused))
 
 
@@ -533,8 +541,14 @@ def space_body(t: dict, org: dict, space: dict, memories: Optional[List[dict]], 
             mine = memory["by"] == account or memory["by"].startswith(f"{account} · ")
             take_back = (_button(t, t["forget"], "small bad", action="forget", csrf=csrf, memory=memory["id"], **ids)
                          if mine or space["manage"] else "")
+            confirm = (_button(t, t["confirm_proposal"], action="confirm_proposal", csrf=csrf, memory=memory["id"],
+                               expected_version=memory["proposal_version"], **ids)
+                       if space["manage"] and memory.get("proposal_version") else "")
+            proposed = (f' · {e(t["proposed_by"])}: {e(memory["proposed_by"])}'
+                        if memory.get("proposed_by") else "")
             out.append(f'<div class="row"><div class="grow">{e(memory["text"])}<div class="meta">{e(memory["day"])}'
-                       f'{" · " + e(kind) if kind else ""} · {e(memory["by"])}</div></div>{take_back}</div>')
+                       f'{" · " + e(kind) if kind else ""} · {e(memory["by"])}{proposed}</div></div>'
+                       f'{confirm}{take_back}</div>')
         if not memories:
             out.append(f'<p class="note">{t["empty"]}</p>')
     if space["write"]:
@@ -779,6 +793,10 @@ def routes(accounts, grants, teams, limiter, secure: bool, issuer: str = "") -> 
                 if said.startswith("Remembered") or said.startswith("Already"):
                     return back_to(org=org_id, space=space_id)
                 return await space_page(t, session, org_id, space_id, error=said)
+            if action == "confirm_proposal":
+                await run(teams.confirm_proposal, org_id, space_id, account, key,
+                          str(form.get("memory", "")), str(form.get("expected_version", "")))
+                return back_to(org=org_id, space=space_id)
             if action == "forget":
                 await run(teams.forget, org_id, space_id, account, key, str(form.get("memory", "")))
                 return back_to(org=org_id, space=space_id)
