@@ -2,11 +2,11 @@ import AppIntents
 import Foundation
 
 /// «Anotar en INFINITO»: what the person says to Siri, types, or passes from the share sheet through a shortcut, kept
-/// in their memory as their own words (a note, origin declared). The server's filter refuses a secret in it.
+/// as a note sent from this device. The input does not establish who wrote the text.
 struct NoteIntent: AppIntent {
     static let title: LocalizedStringResource = "Anotar en INFINITO"
     static let description = IntentDescription(
-        "Guarda en tu memoria de INFINITO lo que digas o escribas, como dicho por ti.")
+        "Guarda el texto en tu memoria de INFINITO como nota enviada desde este dispositivo.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Texto", requestValueDialog: "¿Qué quieres que recuerde?")
