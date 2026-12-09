@@ -87,7 +87,11 @@ final class TripWatcher: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func reconcileSession() {
-        if let capture, !matches(capture), !sending { discard() }
+        // The initial SwiftUI refresh also restores a pending trip, even if scenePhase
+        // has not changed since launch. Never restore while the app is in the background.
+        if active && !loaded { restore() }
+        if let capture, !sending,
+           !matches(capture) || now - capture.started >= TripCapture.maxAge { discard() }
         if authorizedSession() == nil { cancelStart() }
     }
 
