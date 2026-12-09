@@ -8,8 +8,8 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
 ## Qué hace
 
 - **Entrar**: OAuth con PKCE en una sesión privada del navegador del sistema. La app se registra como
-  «INFINITO para iPhone» y pide el ámbito `infinito:device` y cinco capacidades: `phone.motion`, `note`,
-  `phone.notifications`, `phone.place` y `phone.track`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
+  «INFINITO para iPhone» y pide el ámbito `infinito:device` y seis capacidades: `phone.motion`, `note`,
+  `phone.notifications`, `phone.place`, `phone.track` y `phone.visit`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
 - **Movimiento** (`phone.motion`): solo si lo enciendes y con la app abierta. Usa el mismo recuento de sacudidas que
   la página Dispositivos, y manda un evento por episodio cuando el iPhone se queda quieto.
 - **«Anotar en INFINITO»** (`note`): una acción de Siri y Atajos («Oye Siri, anota en INFINITO»). Para compartir
@@ -32,6 +32,14 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   ID de memoria del servidor o descartarlo. Un reenvío conserva el UUID. Caduca a las 24 h del inicio.
   Requiere servidor con GPS-2A (#285) desplegado, además de volver a autorizar el nuevo scope.
   Pruebas físicas pendientes: pantalla bloqueada, consumo, permisos, cierre, sin red y reenvío.
+- **Visitas automáticas (GPS-3)**: función independiente, apagada inicialmente. Requiere permiso Siempre
+  y nuevo scope phone.visit. Usa el servicio CLVisit de iOS, no GPS continuo. Solo acepta llegadas y salidas
+  conocidas, dentro de siete días y posteriores a la activación. Las horas y el lugar son aproximados,
+  no se identifica establecimiento. Cola de hasta 100 visitas en archivo protegido excluido de copias.
+  Se envían automáticamente al abrir la app o por botón; iOS puede entregar eventos con retraso y no
+  garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
+  Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
+  ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.

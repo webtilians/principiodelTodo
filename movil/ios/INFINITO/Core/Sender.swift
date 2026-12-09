@@ -64,6 +64,14 @@ actor Sender {
         guard event.capability == "phone.track", event.type == "completed" else {
             return .refused("Tipo de trayecto incorrecto.")
         }
+        return await sendConfirmedObservation(event, clientID: clientID)
+    }
+
+    /// The caller owns a protected persistent queue and removes an event only after a real receipt.
+    func sendConfirmedObservation(_ event: DeviceEvent, clientID: String) async -> Outcome {
+        guard ["phone.track", "phone.visit"].contains(event.capability), event.type == "completed" else {
+            return .refused("Tipo de observación incorrecto.")
+        }
         switch await post(event, expectedClient: clientID) {
         case .ok(let answer):
             guard let saved = answer["saved"] as? Bool else { return .waiting }
@@ -105,7 +113,7 @@ actor Sender {
 
     private func matchesTripSession(_ event: DeviceEvent, client: String) -> Bool {
         guard let session = Auth.load(), session.clientID == client,
-              Config.hasCapability("phone.track", in: session.scope),
+              Config.hasCapability(event.capability, in: session.scope),
               let data = Keychain.read("device_id"),
               String(data: data, encoding: .utf8) == event.device_id else { return false }
         return true

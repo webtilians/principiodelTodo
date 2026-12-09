@@ -117,13 +117,43 @@ private struct TripReadout: View {
     }
 }
 
+private struct VisitReadout: View {
+    @ObservedObject var visits: VisitWatcher
+    let authorized: Bool
+
+    var body: some View {
+        if authorized {
+            if visits.enabled {
+                LabeledContent("Detección", value: visits.monitoring ? "Activada" : "En pausa")
+                if !visits.monitoring {
+                    Button("Autorizar ubicación siempre") { visits.requestPermission() }
+                }
+                LabeledContent("Visitas pendientes", value: "\(visits.waiting)")
+                if visits.waiting > 0 {
+                    Button("Enviar visitas pendientes") { Task { await visits.flush() } }
+                        .disabled(visits.sending)
+                }
+                Button("Desactivar y borrar pendientes", role: .destructive) { _ = visits.disable() }
+            } else {
+                Button("Activar detección de visitas") { visits.enable() }
+            }
+        } else {
+            Text("Para autorizar visitas, envía antes los eventos pendientes, sal y vuelve a entrar.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        if visits.sending { ProgressView() }
+        if let status = visits.status { Text(status).font(.callout).foregroundStyle(.secondary) }
+    }
+}
+
 private struct TripSignOut: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var trip: TripWatcher
+    @ObservedObject var visits: VisitWatcher
 
     var body: some View {
         Button("Salir", role: .destructive) { Task { await model.signOut() } }
-            .disabled(trip.sending)
+            .disabled(trip.sending || visits.sending)
     }
 }
 
@@ -164,6 +194,17 @@ private struct SignedInView: View {
             }
 
             Section {
+                VisitReadout(visits: model.visits, authorized: model.visitAuthorized)
+            } header: {
+                Text("Visitas automáticas")
+            } footer: {
+                Text("Desactivado de inicio. Si lo activas y concedes Siempre, iOS detecta estancias "
+                     + "aproximadas incluso en segundo plano. Se guardan visitas completas al volver a abrir "
+                     + "la app; las horas pueden llegar con retraso. Desactivar borra las pendientes locales, "
+                     + "no los recuerdos ya enviados ni un envío que esté en curso.")
+            }
+
+            Section {
                 Text("«Oye Siri, anota en INFINITO…» guarda lo que digas, como dicho por ti.")
                 Text("En Atajos, la automatización «Al recibir una notificación» puede usar la acción «Mandar "
                      + "notificación a INFINITO». No hace falta la clave de envío.")
@@ -194,6 +235,7 @@ private struct SignedInView: View {
                 Text("Solo habla con infinitomemory.com. Del movimiento, manda las "
                      + "sacudidas, el tiempo y la posición; de una ubicación solicitada, coordenadas y precisión; "
                      + "de un trayecto voluntario, hasta 120 posiciones muestreadas; "
+                     + "de visitas activadas, coordenadas aproximadas, llegada y salida; "
                      + "de una nota, lo que dijiste; de una notificación, lo que "
                      + "le pase tu atajo. El servidor escribe las palabras de cada recuerdo y dice que lo vio el "
                      + "iPhone. Los trayectos se pueden enviar dentro de las 24 horas desde su inicio; los demás eventos esperan hasta 7 días.")
@@ -203,7 +245,7 @@ private struct SignedInView: View {
             }
 
             Section {
-                TripSignOut(trip: model.trip)
+                TripSignOut(trip: model.trip, visits: model.visits)
             } footer: {
                 Text("Salir borra del iPhone el permiso, el trayecto local y lo que espera. Lo que ya está en tu memoria se queda. Para "
                      + "quitarle el permiso también en el servidor, desconecta el iPhone en tu página Apps.")
