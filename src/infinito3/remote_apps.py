@@ -17,7 +17,7 @@ from typing import Dict, Optional
 LEVELS = ("all", "add", "read")
 DEFAULT = "all"
 
-READS = frozenset({"recall", "list_memories", "list_memories_page", "get_memory", "overview", "briefing",
+READS = frozenset({"recall", "list_memories", "list_memories_page", "get_memory", "device_timeline", "overview", "briefing",
                    "photo_show", "task_list", "reflection_due",
                    "reflection_context", "reflection_list", "reflection_history", "shared_memories",
                    "cognition_decisions", "cognition_profile"})

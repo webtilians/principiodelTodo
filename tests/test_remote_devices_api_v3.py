@@ -993,3 +993,25 @@ def test_visit_keeps_both_observed_offsets_and_dates():
     text = remote_device_api.read_visit(read_envelope(body, NOW), NOW.timestamp(), "es")
     assert "2026-11-27T23:00:00+02:00" in text
     assert "2026-11-28T00:00:00+02:00" in text
+
+
+def test_device_timeline_metadata_from_real_event_and_owner_only(server):
+    base, _, _ = server
+    device = device_sign_in(base, name="ana", scope=scope_of(["phone.visit"]))
+    token = device["tokens"]["access_token"]
+    end = datetime.now(MADRID) - timedelta(seconds=10)
+    visit = event("phone.visit", "completed", end=end, seconds=600,
+                  payload={"lat": 36.72, "lon": -4.42, "accuracy": 30})
+    saved = send(base, token, visit)
+    assert saved.status_code == 200 and saved.json()["memory_id"]
+    forbidden = mcp_call(base, token, params={"name": "device_timeline",
+                                              "arguments": {"day": end.date().isoformat(), "tz": "Europe/Madrid"}})
+    assert forbidden.status_code == 403
+    args = {"day": end.date().isoformat(), "tz": "Europe/Madrid"}
+    [answer], _, _ = app_session(base, [("device_timeline", args)], name="ana")
+    result = json.loads(answer)
+    assert result["total"] == 1
+    assert result["records"][0]["memory_id"] == saved.json()["memory_id"]
+    assert result["records"][0]["time_precision"] == "interval"
+    [foreign], _, _ = app_session(base, [("device_timeline", args)], mode="signup", name="bea")
+    assert json.loads(foreign)["total"] == 0

@@ -131,7 +131,7 @@ def test_the_server_works_over_mcp_stdio(tmp_path):
     tools, forgot, recalled, page, exact, deleted = anyio.run(session)
     assert page["total"] == 2 and page["returned"] == 1 and page["has_more"]
     assert exact["memory"]["content"] == "I live in Leeds." and not deleted["found"]
-    memory_tools = ["briefing", "forget", "get_memory", "list_memories", "list_memories_page",
+    memory_tools = ["briefing", "device_timeline", "forget", "get_memory", "list_memories", "list_memories_page",
                     "overview", "recall", "remember", "remember_many"]
     try:
         import pykeepass  # noqa: F401
