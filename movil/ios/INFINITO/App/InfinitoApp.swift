@@ -12,6 +12,7 @@ struct InfinitoApp: App {
                 .tint(Color.accentColor)
         }
         .onChange(of: phase) { _, now in
+            if now == .background { model.location.cancel() }
             model.scene(active: now == .active)
         }
     }
@@ -33,6 +34,10 @@ final class AppModel: ObservableObject {
         }
     }
 
+    @Published private(set) var placeAuthorized = Auth.load().map {
+        Config.hasCapability("phone.place", in: $0.scope)
+    } ?? false
+    let location = LocationWatcher()
     let motion = MotionWatcher()
     private var active = true
 
@@ -53,7 +58,10 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() async {
-        signedIn = Auth.load() != nil
+        let tokens = Auth.load()
+        signedIn = tokens != nil
+        placeAuthorized = tokens.map { Config.hasCapability("phone.place", in: $0.scope) } ?? false
+        if !signedIn || !placeAuthorized { location.cancel() }
         journal = Journal.lines()
         waiting = await Outbox.shared.count()
         applyMotion()
@@ -79,6 +87,7 @@ final class AppModel: ObservableObject {
 
     func signOut() async {
         motionOn = false
+        location.cancel()
         await Auth.signOut()
         await refresh()
     }

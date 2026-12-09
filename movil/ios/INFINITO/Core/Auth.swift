@@ -100,7 +100,7 @@ enum Auth {
     }
 
     /// /token, for a code or a refresh.
-    static func exchange(_ form: [String: String], clientID: String) async throws -> Tokens {
+    static func exchange(_ form: [String: String], clientID: String, fallbackScope: String = Config.scope) async throws -> Tokens {
         var request = URLRequest(url: Config.url("/token"), timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -117,7 +117,7 @@ enum Auth {
         }
         let seconds = (answer?["expires_in"] as? Double) ?? 3600
         return Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds),
-                      clientID: clientID, scope: (answer?["scope"] as? String) ?? Config.scope)
+                      clientID: clientID, scope: (answer?["scope"] as? String) ?? fallbackScope)
     }
 }
 
@@ -139,7 +139,7 @@ actor TokenStore {
         guard let old = Auth.load() else { throw AuthError.signedOut }
         let task = Task { () throws -> Tokens in
             try await Auth.exchange(["grant_type": "refresh_token", "refresh_token": old.refresh,
-                                     "client_id": old.clientID], clientID: old.clientID)
+                                     "client_id": old.clientID], clientID: old.clientID, fallbackScope: old.scope)
         }
         refreshing = task
         defer { refreshing = nil }
