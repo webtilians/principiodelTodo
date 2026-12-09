@@ -8,8 +8,8 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
 ## Qué hace
 
 - **Entrar**: OAuth con PKCE en una sesión privada del navegador del sistema. La app se registra como
-  «INFINITO para iPhone» y pide el ámbito `infinito:device` y tres capacidades: `phone.motion`, `note` y
-  `phone.notifications`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
+  «INFINITO para iPhone» y pide el ámbito `infinito:device` y cuatro capacidades: `phone.motion`, `note`,
+  `phone.notifications` y `phone.place`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
 - **Movimiento** (`phone.motion`): solo si lo enciendes y con la app abierta. Usa el mismo recuento de sacudidas que
   la página Dispositivos, y manda un evento por episodio cuando el iPhone se queda quieto.
 - **«Anotar en INFINITO»** (`note`): una acción de Siri y Atajos («Oye Siri, anota en INFINITO»). Para compartir
@@ -17,6 +17,13 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
 - **«Mandar notificación a INFINITO»** (`phone.notifications`): para la automatización de iOS 27 «Al recibir una
   notificación de…». Firma con la sesión de la app, así que el atajo no lleva ninguna clave. El servidor agrupa por
   conversación; esa parte llega con el PR #245.
+- **Ubicación puntual** (`phone.place`, fase GPS-1): el botón «Guardar mi ubicación actual» solicita un único dato
+  de Core Location con permiso de uso de la app. Envía coordenadas redondeadas a cuatro decimales, precisión y
+  hora observada; rechaza datos inválidos, futuros o de más de un minuto. No hay acceso permanente ni rutas.
+  Tras actualizar desde M1, envía antes los eventos pendientes, sal y vuelve a entrar para conceder el nuevo ámbito.
+  La captura se cancela al pasar a segundo plano; si ya se entregó a la cola, conserva el comportamiento normal de reenvío.
+  Prueba física pendiente: permiso denegado/revocado, precisión reducida, sin red y reenvío, recuperar el recuerdo
+  desde otro agente y verificar su procedencia. No se da por probado con el simulador.
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.

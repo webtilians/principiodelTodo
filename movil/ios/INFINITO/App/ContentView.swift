@@ -27,7 +27,7 @@ private struct WelcomeView: View {
         List {
             Section {
                 Text("Este iPhone puede contarle a tu memoria de INFINITO lo que tú decidas: lo que le dictes, las "
-                     + "notificaciones que le pase un atajo tuyo y, con la app abierta, cómo se mueve.")
+                     + "notificaciones que le pase un atajo tuyo, cómo se mueve y dónde está cuando tú se lo pidas.")
                 Text("La app solo añade a tu memoria. Nunca la lee, no puede borrar nada ni abrir tu bóveda, y "
                      + "cada sentido empieza apagado.")
                     .foregroundStyle(.secondary)
@@ -61,6 +61,29 @@ private struct MotionReadout: View {
     }
 }
 
+private struct LocationReadout: View {
+    @ObservedObject var location: LocationWatcher
+    let authorized: Bool
+
+    var body: some View {
+        if authorized {
+            Button("Guardar mi ubicación actual") { location.capture() }
+                .disabled(location.busy)
+            if location.busy {
+                ProgressView()
+                Button("Cancelar", role: .cancel) { location.cancel() }
+            }
+            if let status = location.status {
+                Text(status).font(.callout).foregroundStyle(.secondary)
+            }
+        } else {
+            Text("Para autorizar la ubicación en una instalación anterior, envía primero lo que espera, "
+                 + "sal de INFINITO y vuelve a entrar. Salir elimina los envíos pendientes.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+}
+
 private struct SignedInView: View {
     @EnvironmentObject private var model: AppModel
 
@@ -76,6 +99,15 @@ private struct SignedInView: View {
             } footer: {
                 Text("Con la app abierta, cuenta las sacudidas y cómo queda el iPhone al pararse, y manda ese "
                      + "resumen cuando se queda quieto.")
+            }
+
+            Section {
+                LocationReadout(location: model.location, authorized: model.placeAuthorized)
+            } header: {
+                Text("Ubicación")
+            } footer: {
+                Text("Solo cuando pulses el botón: envía a tu memoria una posición, su hora y precisión. "
+                     + "No registra rutas ni pide acceso permanente. Puedes revocar el permiso en Ajustes o Apps.")
             }
 
             Section {
@@ -107,7 +139,8 @@ private struct SignedInView: View {
 
             Section {
                 Text("Solo habla con infinitomemory.com. Manda resúmenes, nunca lecturas: del movimiento, las "
-                     + "sacudidas, el tiempo y la posición; de una nota, lo que dijiste; de una notificación, lo que "
+                     + "sacudidas, el tiempo y la posición; de una ubicación solicitada, coordenadas y precisión; "
+                     + "de una nota, lo que dijiste; de una notificación, lo que "
                      + "le pase tu atajo. El servidor escribe las palabras de cada recuerdo y dice que lo vio el "
                      + "iPhone. Lo que no se puede mandar espera en el iPhone hasta 7 días.")
                     .font(.callout)
