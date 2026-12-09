@@ -58,7 +58,7 @@ ORIGINS = ("observed", "declared", "inferred")
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
-    "phone.track": {"types": ("start", "point", "end"), "origin": "observed"},
+    "phone.track": {"types": ("start", "point", "end", "completed"), "origin": "observed"},
     "note": {"types": ("text",), "origin": "declared"},
     "pc.activity": {"types": ("episode",), "origin": "observed"},
     "pc.resources": {"types": ("episode",), "origin": "observed"},
@@ -87,6 +87,12 @@ MAGIC = b"DEV1"
 SEEN_SECONDS = 30 * 86400
 MAX_SEEN = 20_000
 MAX_BODY = 16 * 1024
+# GPS-2A: a bounded, completed sampled trip, submitted as one event rather than hundreds of
+# independent point requests. The existing streaming protocol remains unchanged.
+MAX_TRIP_SAMPLES = 120
+MAX_COMPLETED_TRIP_SECONDS = 2 * 3600
+MAX_TRIP_SAMPLE_ACCURACY = 100
+MIN_TRIP_SAMPLE_GAP = 2
 # An event that happened longer ago than this is not taken: a device's queue keeps a week at most. A route point, a day,
 # which is all the route keeps (remote_devices.TRACK_SECONDS).
 MAX_AGE_SECONDS = 7 * 86400
@@ -341,8 +347,9 @@ def switch_off(folder: Path, key: bytes, account: str, client_id: str, off: Sequ
 
 def forget_device(folder: Path, key: bytes, account: str, client_id: str) -> None:
     """A disconnected device goes from the registry, with the ids it sent and its own route."""
-    remote_devices.track_clear(folder, remote_devices.device_track(client_id))
     with _lock(folder):
+        remote_devices.track_clear(folder, remote_devices.device_track(client_id))
+        remote_devices.track_clear(folder, completed_track_name(client_id))
         data = _read(folder, key, account)
         waiting = (data.get("open") or {}).get(client_id)
         if (client_id not in data["devices"] and not waiting
@@ -520,6 +527,43 @@ def _phone_notification(event: dict, *, found: Dict[str, object], registry: dict
     return {**answer, **({"memory_ids": kept} if kept else {})}
 
 
+def completed_track_name(client_id: str) -> str:
+    """A completed batch never replaces or mixes points with the legacy live track."""
+    return remote_devices.device_track(client_id).replace(".sealed", "-completed.sealed")
+
+
+def read_completed_track(event: dict, now: float) -> dict:
+    """Validate all samples before any write. Times are integer UTC epoch seconds, coordinates are
+    observations, not a client-provided distance or a claim of continuous tracking."""
+    begin, end = event["from"].timestamp(), event["to"].timestamp()
+    samples = event["payload"].get("samples")
+    if not (0 < end - begin <= MAX_COMPLETED_TRIP_SECONDS):
+        raise Refused(400, "bad_payload", "a completed trip lasts more than zero and at most two hours")
+    if end > now or begin < now - remote_devices.TRACK_SECONDS:
+        raise Refused(400, "bad_time", "a completed trip must be within the last 24 hours")
+    if not isinstance(samples, list) or not 2 <= len(samples) <= MAX_TRIP_SAMPLES:
+        raise Refused(400, "bad_payload", "a completed trip has 2 to 120 samples")
+    points = []
+    for sample in samples:
+        if not isinstance(sample, list) or len(sample) != 4:
+            raise Refused(400, "bad_payload", "a sample is [epoch_seconds, lat, lon, accuracy]")
+        at, lat, lon, accuracy = sample
+        if (type(at) is not int or not begin <= at <= end
+                or (points and at - points[-1][0] < MIN_TRIP_SAMPLE_GAP)):
+            raise Refused(400, "bad_payload", "sample times must be in the trip and at least two seconds apart")
+        if (type(lat) not in (int, float) or not -90 <= lat <= 90
+                or type(lon) not in (int, float) or not -180 <= lon <= 180
+                or type(accuracy) not in (int, float) or not 0 <= accuracy <= MAX_TRIP_SAMPLE_ACCURACY):
+            raise Refused(400, "bad_payload", "sample coordinates or accuracy are invalid")
+        good, place = remote_devices.read_place({"lat": lat, "lon": lon, "accuracy": accuracy},
+                                                decimals=remote_devices.TRACK_DECIMALS)
+        if not good or place is None:
+            raise Refused(400, "bad_payload", "invalid GPS sample")
+        points.append([at, place["lat"], place["lon"], place["accuracy"]])
+    return {"started": begin, "ended": end, "first": points[0], "last": points[-1],
+            "count": len(points), "metres": remote_devices.travelled(points), "points": points}
+
+
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
          pace, use: Callable, now: float, registry: Optional[dict] = None,
          notification: Optional[Dict[str, object]] = None) -> Tuple[dict, bool]:
@@ -550,6 +594,26 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
     if capability == "phone.track":
         # Each device keeps its own route: two at once, or the devices page, never mix points or end each other's trip.
         where, name = (folder, key, account), remote_devices.device_track(client_id)
+        if kind == "completed":
+            trip = read_completed_track(event, now)
+            if not pace.trip.allow(account):
+                raise Refused(429, "too_fast", "too many trips in an hour", 1)
+            text = remote_devices.trip_sentence(lang, trip, event["offset"])
+            count = trip["count"]
+            text += (f" Estimación a partir de {count} posiciones GPS, no un registro continuo."
+                     if lang == "es" else
+                     f" Estimated from {count} GPS samples, not a continuous record.")
+            # The durable memory is idempotent by digest. If the sealed route write fails, a
+            # retry finds that memory and completes the route write before the registry marks
+            # the event seen. A delayed older trip cannot replace the newest completed route.
+            result = answered(text, use(remember(text, "fact")))
+
+            def keep_latest(route: dict) -> None:
+                if route.get("completed_at", 0) <= trip["ended"]:
+                    route.update(started=None, points=trip["points"], completed_at=trip["ended"])
+
+            remote_devices.track_change(*where, keep_latest, now=now, name=completed_track_name(client_id))
+            return result, True
         if kind == "point":
             good, place = remote_devices.read_place({name_: payload.get(name_, "") for name_ in ("lat", "lon", "accuracy")},
                                                     decimals=remote_devices.TRACK_DECIMALS)
