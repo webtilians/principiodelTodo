@@ -37,6 +37,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var placeAuthorized = Auth.load().map {
         Config.hasCapability("phone.place", in: $0.scope)
     } ?? false
+    @Published private(set) var trackAuthorized = Auth.load().map {
+        Config.hasCapability("phone.track", in: $0.scope)
+    } ?? false
+    let trip = TripWatcher()
     let location = LocationWatcher()
     let motion = MotionWatcher()
     private var active = true
@@ -50,6 +54,7 @@ final class AppModel: ObservableObject {
     func scene(active now: Bool) {
         active = now
         applyMotion()
+        trip.scene(active: now)
         if now { Task { await sendWaiting() } }
     }
 
@@ -62,6 +67,8 @@ final class AppModel: ObservableObject {
         signedIn = tokens != nil
         placeAuthorized = tokens.map { Config.hasCapability("phone.place", in: $0.scope) } ?? false
         if !signedIn || !placeAuthorized { location.cancel() }
+        trackAuthorized = tokens.map { Config.hasCapability("phone.track", in: $0.scope) } ?? false
+        trip.reconcileSession()
         journal = Journal.lines()
         waiting = await Outbox.shared.count()
         applyMotion()
@@ -86,6 +93,11 @@ final class AppModel: ObservableObject {
     }
 
     func signOut() async {
+        guard !trip.sending else { return }
+        guard trip.discardForSignOut() else {
+            problem = "No se pudo borrar el trayecto local. Vuelve a intentarlo."
+            return
+        }
         motionOn = false
         location.cancel()
         await Auth.signOut()

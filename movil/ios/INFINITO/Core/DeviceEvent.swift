@@ -5,11 +5,13 @@ enum JSONValue: Codable, Equatable {
     case string(String)
     case int(Int)
     case double(Double)
+    case array([JSONValue])
 
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer()
         if let int = try? value.decode(Int.self) { self = .int(int) }
         else if let double = try? value.decode(Double.self) { self = .double(double) }
+        else if let array = try? value.decode([JSONValue].self) { self = .array(array) }
         else { self = .string(try value.decode(String.self)) }
     }
 
@@ -19,6 +21,7 @@ enum JSONValue: Codable, Equatable {
         case .string(let text): try value.encode(text)
         case .int(let number): try value.encode(number)
         case .double(let number): try value.encode(number)
+        case .array(let array): try value.encode(array)
         }
     }
 }

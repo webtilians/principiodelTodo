@@ -145,10 +145,14 @@ actor TokenStore {
         defer { refreshing = nil }
         do {
             let fresh = try await task.value
+            // A refresh that completes after sign-out must not restore the former session.
+            guard let current = Auth.load(), current.clientID == old.clientID,
+                  current.refresh == old.refresh else { throw AuthError.signedOut }
             Auth.save(fresh)
             return fresh
         } catch AuthError.signedOut {
-            Keychain.delete("tokens")  // the server let this sign-in go (disconnected on the Apps page, or expired)
+            if let current = Auth.load(), current.clientID == old.clientID,
+               current.refresh == old.refresh { Keychain.delete("tokens") }  // the server let this sign-in go (disconnected on the Apps page, or expired)
             throw AuthError.signedOut
         }
     }
