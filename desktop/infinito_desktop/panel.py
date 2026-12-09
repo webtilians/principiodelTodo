@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from .planner import hours_said
 from .sensors import SENSORS, working
+from .waiting import MAX_DAYS
 
 MAX_EPISODES = 30
 
@@ -69,8 +70,15 @@ def lend_line(state, lending: Optional[str]) -> str:
             f"{lending or 'aún no ha mirado.'} Lee: {LEND_READS} {LEND_DOES}")
 
 
+def oldest_line(oldest: float) -> str:
+    """Since when the oldest waits, and when it is lost if it does not leave (waiting.MAX_DAYS)."""
+    lost = datetime.fromtimestamp(oldest + MAX_DAYS * 86400)
+    return (f" El más antiguo espera desde el {datetime.fromtimestamp(oldest):%d/%m %H:%M}; si no sale, se perderá el "
+            f"{lost:%d/%m} hacia las {lost:%H:%M}.")
+
+
 def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, int], hotkey_taken: bool,
-          now: float, lending: Optional[str] = None) -> List[Tuple[str, str]]:
+          now: float, lending: Optional[str] = None, oldest: Optional[float] = None) -> List[Tuple[str, str]]:
     granted = list(granted)
     found = []
     for name, sensor in SENSORS.items():
@@ -102,7 +110,7 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
         ("Captura rápida", f"Ctrl+Alt+{state['hotkey']} desde cualquier sitio" + (
             " (ese atajo lo tiene otro programa: elige otra letra en Ajustes)." if hotkey_taken else ".")),
         ("Cola", (f"{waiting} envío{'s' if waiting != 1 else ''} esperando, cifrado{'s' if waiting != 1 else ''} en "
-                  "este PC." if waiting else "Vacía.") + (
+                  "este PC." if waiting else "Vacía.") + (oldest_line(oldest) if waiting and oldest else "") + (
             (" 1 episodio no cupo en la cola llena y no se envió." if state["dropped"] == 1 else
              f" {state['dropped']} episodios no cupieron en la cola llena y no se enviaron.") if state["dropped"]
             else "")),

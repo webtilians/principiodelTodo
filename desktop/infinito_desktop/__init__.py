@@ -8,6 +8,8 @@ Phase 5 adds the planner (planner.py), also off until switched on: it lends the 
 away, and gives it back the moment they return; it sends nothing. Phase 6 adds the notifications sensor
 (sensors/notifications.py), off until switched on: the notifications of the apps the person chooses (WhatsApp, mail...),
 one episode per app and conversation, with whatever looks like a code or a secret dropped on the PC.
+Since 0.5.2 what waits to be sent is one more check (checks.waiting), told once a day while it waits, so a session that
+fails no longer lets the queue age in silence until its events are lost.
 The app signs in as a device (src/infinito3/remote_device_api.py), with a scope that only lets it add what it was given:
 it opens no part of the memory, not even reading it. It reads only INFINITO's own files on this PC, and what the
 sensors switched on read.
@@ -18,7 +20,7 @@ executable carries both.
 import sys
 from pathlib import Path
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 NAME = "INFINITO Desktop"
 
 _ROOT = Path(__file__).resolve().parents[2]

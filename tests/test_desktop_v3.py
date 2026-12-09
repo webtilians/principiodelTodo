@@ -266,7 +266,8 @@ def test_the_check_command_never_shows_the_session(tmp_path, monkeypatch, capsys
     out = capsys.readouterr().out
     said = json.loads(out)
     assert "secret" not in out and {check["key"] for check in said["checks"]} == {
-        "session", "server", "hooks", "engine", "backups", "tasks"}
+        "session", "server", "waiting", "hooks", "engine", "backups", "tasks"}
+    assert next(c for c in said["checks"] if c["key"] == "waiting")["state"] == OK  # nothing waits in a new folder
     assert next(c for c in said["checks"] if c["key"] == "session")["state"] == OK
 
 
@@ -393,3 +394,112 @@ def test_signing_in_again_ends_the_session_before(tmp_path, monkeypatch):
     store.sign_in("https://x")
     assert store.load()["client_id"] == "new" and [s["client_id"] for s in revoked] == ["old"]
     assert store.may_send_notes()
+
+
+# 0.5.2: what waits to be sent. From 04/12/2026 the session failed, it was told once on 05/12, and by 09/12 159 events
+# waited in the queue, a week away from being lost, with nothing more said.
+
+from desktop.infinito_desktop import look, panel  # noqa: E402
+
+LATER = datetime(2026, 12, 9, 17, 0, tzinfo=MADRID).timestamp()
+DAY = 86400
+
+
+def waiting_queue(tmp_path, ages_in_days):
+    """A real sealed queue (with the test seal) holding one notification episode per age, each with a private text."""
+    queue = Queue(tmp_path, fake_seal, fake_seal)
+    for number, age in enumerate(ages_in_days):
+        event = {"event_id": f"e-{number}", "capability": "pc.notifications",
+                 "text": f"Quedada del sábado número {number}, nos vemos en el bar"}
+        queue.add(event, now=LATER - age * DAY)
+    return queue
+
+
+def checks_of(**states):
+    return [checks.Check(key, state, key, "s") for key, state in states.items()]
+
+
+def test_what_waits_says_how_much_since_when_and_when_the_first_is_lost(tmp_path):
+    assert checks.waiting([], LATER).state == OK
+    young = waiting_queue(tmp_path / "young", [0.1, 0.5])
+    assert checks.waiting(young.items(LATER), LATER).state == OK  # a moment without network is not news
+
+    days = [4.8] + [4.8 - n * 0.03 for n in range(1, 159)]
+    stuck = waiting_queue(tmp_path / "stuck", days)
+    found = checks.waiting(stuck.items(LATER), LATER, checks_of(session=FAIL, server=OK))
+    oldest = LATER - 4.8 * DAY
+    lost = datetime.fromtimestamp(oldest + MAX_DAYS * DAY)
+    assert found.state == WARN and found.key == "waiting" and found.title == "Cola de envío"
+    assert found.sentence.startswith(f"159 eventos de este PC esperan para enviarse desde el "
+                                     f"{datetime.fromtimestamp(oldest):%d/%m}.")
+    assert f"se perderá el {lost:%d/%m} hacia las {lost:%H:%M}" in found.sentence
+    assert "«Volver a entrar»" in found.sentence
+    assert "Quedada" not in found.sentence and "bar" not in found.sentence  # what waits is never said
+
+    # A day before the first is lost, and a queue near full, are failures; the cause is said when it is known.
+    assert checks.waiting(waiting_queue(tmp_path / "six", [6.0]).items(LATER), LATER).state == FAIL
+    near_full = waiting_queue(tmp_path / "full", [0.1] * int(0.8 * MAX_ITEMS))
+    full = checks.waiting(near_full.items(LATER), LATER, checks_of(session=OK, server=FAIL))
+    assert full.state == FAIL and f"La cola lleva 160 de {MAX_ITEMS}" in full.sentence
+    assert full.sentence.endswith("Causa: el servidor no responde.")
+    one = checks.waiting(waiting_queue(tmp_path / "one", [2]).items(LATER), LATER, checks_of(session=UNKNOWN))
+    assert one.state == WARN and one.sentence.startswith("1 evento de este PC espera para enviarse desde el")
+    assert ". Si no sale, se perderá el " in one.sentence
+    assert one.sentence.endswith("¿Sin conexión?")
+
+
+def test_what_waits_is_told_each_day_while_it_waits_and_once_more_when_it_fails():
+    seen, told = {}, {}
+
+    def notify(day, **states):
+        found = checks_of(**states)
+        news = alerts.due(found, seen, told, day)
+        alerts.remember(found, seen, told, news, day)
+        return sorted(check.key for check in news)
+
+    assert notify("2026-12-05", session=FAIL, waiting=WARN) == ["session", "waiting"]
+    assert notify("2026-12-05", session=FAIL, waiting=WARN) == []  # once a day
+    assert notify("2026-12-05", session=FAIL, waiting=FAIL) == ["waiting"]  # and once more the day it fails
+    assert notify("2026-12-05", session=FAIL, waiting=FAIL) == []
+    # The next days the session stays bad and is not news, but what waits is told again each day.
+    assert notify("2026-12-06", session=FAIL, waiting=FAIL) == ["waiting"]
+    assert notify("2026-12-07", session=FAIL, waiting=FAIL) == ["waiting"]
+    assert notify("2026-12-07", session=FAIL, waiting=FAIL) == []
+    assert notify("2026-12-08", session=OK, waiting=OK) == []  # signed in again: it all left
+
+
+def test_a_look_reads_when_each_waits_and_the_app_hands_it_its_own_queue(tmp_path, monkeypatch):
+    class Lost:
+        def renew(self):
+            return "expired"
+
+    monkeypatch.setattr(server, "answers", lambda address: 200)
+    monkeypatch.setattr(look, "_schtasks", lambda: None)
+    monkeypatch.setattr(look, "_engine_summary", lambda: None)
+    queue = waiting_queue(tmp_path, [4.8, 3, 1.5])
+    found = look.everything(Lost(), "https://x", datetime.fromtimestamp(LATER).astimezone(),
+                            waiting=lambda: queue.items(LATER))
+    assert [check.key for check in found][:3] == ["session", "server", "waiting"]
+    said = next(check for check in found if check.key == "waiting")
+    assert said.state == WARN and "Volver a entrar" in said.sentence
+    news = alerts.due(found, {}, {}, "2026-12-09")
+    assert "waiting" in [check.key for check in news]
+
+    def broken():
+        raise ValueError("unreadable")
+
+    still = look.everything(Lost(), "https://x", datetime.fromtimestamp(LATER).astimezone(), waiting=broken)
+    assert next(check for check in still if check.key == "waiting").state == UNKNOWN  # never «bien» unread
+    source = (PACKAGE / "app.py").read_text(encoding="utf-8")
+    assert "waiting=self.queue.items" in source  # the app's look reads the app's own queue
+
+
+def test_the_panel_says_since_when_the_oldest_waits_and_when_it_is_lost(tmp_path):
+    state = State(tmp_path)
+    oldest = LATER - 4.8 * DAY
+    lost = datetime.fromtimestamp(oldest + MAX_DAYS * DAY)
+    said = dict(panel.lines(state, 159, ["note"], {}, False, LATER, oldest=oldest))["Cola"]
+    assert said.startswith("159 envíos esperando, cifrados en este PC.")
+    assert f"desde el {datetime.fromtimestamp(oldest):%d/%m %H:%M}" in said
+    assert f"se perderá el {lost:%d/%m} hacia las {lost:%H:%M}" in said
+    assert dict(panel.lines(state, 0, ["note"], {}, False, LATER))["Cola"] == "Vacía."

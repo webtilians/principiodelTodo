@@ -7,9 +7,10 @@ import ctypes
 import os
 import subprocess
 from datetime import datetime
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from . import checks, places, server
+from .waiting import Queue
 
 NO_WINDOW = 0x08000000
 
@@ -32,18 +33,23 @@ def _schtasks() -> Optional[str]:
     return done.stdout.decode(f"cp{ctypes.windll.kernel32.GetOEMCP()}", errors="replace")
 
 
-def everything(store, address: str = places.SERVER, now: Optional[datetime] = None) -> List[checks.Check]:
+def everything(store, address: str = places.SERVER, now: Optional[datetime] = None,
+               waiting: Optional[Callable[[], List[dict]]] = None) -> List[checks.Check]:
+    """waiting gives what waits to be sent (the app's waiting.Queue.items); without it, this app's folder's queue."""
     now = now or datetime.now().astimezone()
+    waiting = waiting or Queue(places.home()).items
     page = f"{address}/memory?view=cognition"
+    found: List[checks.Check] = []
     looks = [
         ("session", lambda: checks.session(store.renew(), address)),
         ("server", lambda: checks.server(lambda: server.answers(address), address)),
+        # After those two, which it reads for the likely cause of what does not leave.
+        ("waiting", lambda: checks.waiting(waiting(), now.timestamp(), found)),
         ("hooks", lambda: checks.hooks(places.claude_settings(), places.hooks_session())),
         ("engine", lambda: checks.engine(_engine_summary(), now, page)),
         ("backups", lambda: checks.backups(places.backups(), now)),
         ("tasks", lambda: checks.tasks(None if (text := _schtasks()) is None else checks.scheduled_tasks(text))),
     ]
-    found = []
     for key, look in looks:
         try:
             found.append(look())
