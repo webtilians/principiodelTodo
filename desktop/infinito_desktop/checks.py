@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
 
+from .waiting import MAX_DAYS, MAX_ITEMS
+
 OK, WARN, FAIL, UNKNOWN = "ok", "warn", "fail", "unknown"
 # How bad each is, for the icon's colour and for telling the person only when something gets worse.
 RANK = {OK: 0, UNKNOWN: 1, WARN: 2, FAIL: 3}
@@ -235,3 +237,44 @@ def session(outcome: str, address: str) -> Check:
         return Check("session", FAIL, title, "Su sesión caducó o se desconectó desde el portal: vuelve a entrar.",
                      f"{address}/memory?view=apps")
     return Check("session", UNKNOWN, title, "No he podido renovar la sesión: ¿sin conexión?")
+
+
+# What waits to be sent (waiting.py). From 04/12/2026 the app's session failed, it said so once on 05/12 and never
+# again, and by 09/12 159 events waited in the queue, which keeps MAX_ITEMS for MAX_DAYS and then lets them go. This
+# check says how much waits, since when and when the first is lost; alerts.py repeats it each day while it lasts.
+WAITING_WARN_DAYS = 1  # a day unsent is no longer a moment without network
+WAITING_FAIL_DAYS = MAX_DAYS - 1  # a day before the first is lost
+WAITING_FAIL_SHARE = 0.8  # of MAX_ITEMS: past it, a full queue is near and what comes next is not kept
+
+
+def _moment(stamp: float) -> str:
+    return f"{datetime.fromtimestamp(stamp):%d/%m} hacia las {datetime.fromtimestamp(stamp):%H:%M}"
+
+
+def waiting(items: Iterable[dict], now: float, found: Iterable[Check] = ()) -> Check:
+    """items are the queue's (waiting.Queue.items): only when each was added is read, never what it says. found are
+    the checks of the same look, for the likely cause: this app's session or the server."""
+    title = "Cola de envío"
+    added = [float(item["added"]) for item in items]
+    if not added:
+        return Check("waiting", OK, title, "No hay nada esperando para enviarse.")
+    count, oldest = len(added), min(added)
+    age = (now - oldest) / 86400
+    full = count >= WAITING_FAIL_SHARE * MAX_ITEMS
+    if age < WAITING_WARN_DAYS and not full:
+        return Check("waiting", OK, title, f"{count} esperando desde hace poco: saldrán en cuanto se pueda.")
+    many = count != 1
+    said = (f"{count} evento{'s' if many else ''} de este PC espera{'n' if many else ''} para enviarse desde el "
+            f"{datetime.fromtimestamp(oldest):%d/%m}. "
+            f"{'Si no salen, el primero' if many else 'Si no sale,'} se perderá el "
+            f"{_moment(oldest + MAX_DAYS * 86400)}.")
+    if full:
+        said += f" La cola lleva {count} de {MAX_ITEMS}: cuando se llene, lo nuevo no se guardará."
+    states = {check.key: check.state for check in found}
+    if states.get("session") in (WARN, FAIL):
+        said += " Causa: la app no tiene sesión. Arréglalo en Ajustes → «Volver a entrar»."
+    elif states.get("server") == FAIL:
+        said += " Causa: el servidor no responde."
+    elif states.get("session") == UNKNOWN:
+        said += " ¿Sin conexión?"
+    return Check("waiting", FAIL if full or age >= WAITING_FAIL_DAYS else WARN, title, said)

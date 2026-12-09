@@ -250,8 +250,10 @@ class App:
         self.engine_say = self.windows.engine(engine.view(value), said, self.engine_action)
 
     def show_panel(self) -> None:
-        words = panel.lines(self.state, len(self.queue.items()), self.store.granted(), self.recorder.open_minutes(),
-                            self.hotkey_taken, time.time(), self.planner.reason if self.state["lend"] else None)
+        waiting = self.queue.items()
+        words = panel.lines(self.state, len(waiting), self.store.granted(), self.recorder.open_minutes(),
+                            self.hotkey_taken, time.time(), self.planner.reason if self.state["lend"] else None,
+                            oldest=min((item["added"] for item in waiting), default=None))
         self.windows.panel(words, len(self.state["episodes"]), self.show_episodes)
 
     def show_episodes(self) -> None:
@@ -521,7 +523,8 @@ class App:
         if self.looking:
             return
         self.looking = True
-        threading.Thread(target=lambda: self.results.put(look.everything(self.store, self.address())),
+        threading.Thread(target=lambda: self.results.put(look.everything(self.store, self.address(),
+                                                                         waiting=self.queue.items)),
                          daemon=True).start()
         self.root.after(500, self._looked)
 
