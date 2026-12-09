@@ -474,6 +474,12 @@ def build_app(people: People, issuer: Optional[str] = None):
         return with_memory(ctx, "list_memories_page", lambda memory: memory.list_memories_page(
             project, kind, contains, cursor, page_size, max_chars, include_untagged_matches), writes=False)
 
+    @memory_tool("device_timeline")
+    def device_timeline(day: str, ctx: Context, tz: str = "UTC", cursor: Optional[str] = None,
+                        page_size: int = 20, max_chars: int = 16_000) -> str:
+        return with_memory(ctx, "device_timeline", lambda memory: memory.device_timeline(
+            day, tz, cursor, page_size, max_chars), writes=False)
+
     @memory_tool("get_memory")
     def get_memory(memory_id: str, ctx: Context) -> str:
         return with_memory(ctx, "get_memory", lambda memory: memory.get_memory(memory_id), writes=False)

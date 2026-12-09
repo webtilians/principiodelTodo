@@ -95,7 +95,7 @@ def test_each_person_talks_to_their_own_memory_over_http(tmp_path):
         server.should_exit = True
         thread.join(timeout=10)
 
-    assert tools == ["briefing", "forget", "get_memory", "list_memories", "list_memories_page",
+    assert tools == ["briefing", "device_timeline", "forget", "get_memory", "list_memories", "list_memories_page",
                      "overview", "recall", "remember", "remember_many"]  # no vault from a server
     assert json.loads(page)["total"] == 2 and json.loads(page)["returned"] == 1
     assert json.loads(exact)["memory"]["content"] == "I live in Leeds."

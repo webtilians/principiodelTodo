@@ -608,14 +608,20 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
     said_at = end.isoformat()
     project: Optional[str] = None
 
-    def remember(text: str, kind_: Optional[str]) -> Callable:
+    def remember(text: str, kind_: Optional[str], observation_start: Optional[datetime] = None) -> Callable:
         """Kept as the device's: its name is the author, and the source and the origin say how it knew."""
         def act(memory) -> str:
             kept = _kept_as(memory, digest)
             if kept:
                 return f"Already remembered as {kept}."
+            extra = {}
+            if capability in ("phone.place", "phone.visit", "phone.track"):
+                observed_start = observation_start or (end if capability == "phone.place" else begin)
+                extra["observation"] = {"capability": capability, "type": kind,
+                                        "observed_from": observed_start.isoformat(),
+                                        "observed_to": end.isoformat()}
             return memory.remember(text, kind_, _source(lang, event, device), project, said_at, device,
-                                   origin=event["origin"], event=digest)
+                                   origin=event["origin"], event=digest, **extra)
         return act
 
     def answered(text: str, said: str) -> dict:
@@ -687,7 +693,9 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
         if trip is None:
             return {"saved": False, "reason": "no_trip"}, True
         text = remote_devices.trip_sentence(lang, trip, event["offset"])
-        result = answered(text, use(remember(text, "fact")))
+        # The legacy stream's end envelope is instantaneous; use its actual stored start time.
+        started = datetime.fromtimestamp(trip["started"], timezone.utc)
+        result = answered(text, use(remember(text, "fact", observation_start=started)))
         remote_devices.track_change(
             *where, lambda kept: kept.update(started=None, trip=None) if kept.get("started") == trip["started"] else None,
             now=now, name=name)
