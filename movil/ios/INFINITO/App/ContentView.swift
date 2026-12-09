@@ -63,12 +63,13 @@ private struct MotionReadout: View {
 
 private struct LocationReadout: View {
     @ObservedObject var location: LocationWatcher
+    @ObservedObject var trip: TripWatcher
     let authorized: Bool
 
     var body: some View {
         if authorized {
             Button("Guardar mi ubicación actual") { location.capture() }
-                .disabled(location.busy)
+                .disabled(location.busy || trip.recording || trip.awaitingPermission)
             if location.busy {
                 ProgressView()
                 Button("Cancelar", role: .cancel) { location.cancel() }
@@ -81,6 +82,48 @@ private struct LocationReadout: View {
                  + "sal de INFINITO y vuelve a entrar. Salir elimina los envíos pendientes.")
                 .font(.callout).foregroundStyle(.secondary)
         }
+    }
+}
+
+private struct TripReadout: View {
+    @ObservedObject var trip: TripWatcher
+    @ObservedObject var location: LocationWatcher
+    let authorized: Bool
+
+    var body: some View {
+        if authorized {
+            if trip.recording {
+                LabeledContent("Posiciones", value: "\(trip.sampleCount)")
+                Button("Finalizar trayecto") { trip.finish() }
+            } else if trip.awaitingPermission {
+                ProgressView()
+                Button("Cancelar inicio", role: .cancel) { trip.cancelStart() }
+            } else if trip.pending {
+                LabeledContent("Posiciones pendientes", value: "\(trip.sampleCount)")
+                Button("Guardar trayecto en INFINITO") { Task { await trip.send() } }
+                    .disabled(trip.sending)
+                Button("Descartar trayecto local", role: .destructive) { trip.discard() }
+                    .disabled(trip.sending)
+            } else {
+                Button("Iniciar trayecto") { trip.start() }
+                    .disabled(location.busy || trip.storageBlocked)
+            }
+        } else {
+            Text("Para autorizar trayectos, envía antes los eventos pendientes, sal y vuelve a entrar.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        if trip.sending { ProgressView() }
+        if let status = trip.status { Text(status).font(.callout).foregroundStyle(.secondary) }
+    }
+}
+
+private struct TripSignOut: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var trip: TripWatcher
+
+    var body: some View {
+        Button("Salir", role: .destructive) { Task { await model.signOut() } }
+            .disabled(trip.sending)
     }
 }
 
@@ -102,12 +145,22 @@ private struct SignedInView: View {
             }
 
             Section {
-                LocationReadout(location: model.location, authorized: model.placeAuthorized)
+                LocationReadout(location: model.location, trip: model.trip, authorized: model.placeAuthorized)
             } header: {
                 Text("Ubicación")
             } footer: {
                 Text("Solo cuando pulses el botón: envía a tu memoria una posición, su hora y precisión. "
-                     + "No registra rutas ni pide acceso permanente. Puedes revocar el permiso en Ajustes o Apps.")
+                     + "No inicia rutas ni pide acceso permanente. Puedes revocar el permiso en Ajustes o Apps.")
+            }
+
+            Section {
+                TripReadout(trip: model.trip, location: model.location, authorized: model.trackAuthorized)
+            } header: {
+                Text("Trayectos GPS")
+            } footer: {
+                Text("Solo registra un trayecto que inicies tú, hasta dos horas, incluso con pantalla bloqueada "
+                     + "si iOS lo permite. Las posiciones quedan en el iPhone hasta que pulses Guardar. "
+                     + "Si cierras la app, recupera lo registrado sin continuar automáticamente.")
             }
 
             Section {
@@ -138,22 +191,21 @@ private struct SignedInView: View {
             }
 
             Section {
-                Text("Solo habla con infinitomemory.com. Manda resúmenes, nunca lecturas: del movimiento, las "
+                Text("Solo habla con infinitomemory.com. Del movimiento, manda las "
                      + "sacudidas, el tiempo y la posición; de una ubicación solicitada, coordenadas y precisión; "
+                     + "de un trayecto voluntario, hasta 120 posiciones muestreadas; "
                      + "de una nota, lo que dijiste; de una notificación, lo que "
                      + "le pase tu atajo. El servidor escribe las palabras de cada recuerdo y dice que lo vio el "
-                     + "iPhone. Lo que no se puede mandar espera en el iPhone hasta 7 días.")
+                     + "iPhone. Los trayectos se pueden enviar dentro de las 24 horas desde su inicio; los demás eventos esperan hasta 7 días.")
                     .font(.callout)
             } header: {
                 Text("Qué envío")
             }
 
             Section {
-                Button("Salir", role: .destructive) {
-                    Task { await model.signOut() }
-                }
+                TripSignOut(trip: model.trip)
             } footer: {
-                Text("Salir borra del iPhone el permiso y lo que espera. Lo que ya está en tu memoria se queda. Para "
+                Text("Salir borra del iPhone el permiso, el trayecto local y lo que espera. Lo que ya está en tu memoria se queda. Para "
                      + "quitarle el permiso también en el servidor, desconecta el iPhone en tu página Apps.")
             }
         }

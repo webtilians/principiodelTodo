@@ -35,7 +35,9 @@ targets:
           queda al pararse. Solo manda ese resumen a tu memoria, nunca las lecturas.
         NSLocationWhenInUseUsageDescription: >-
           Al pulsar Guardar mi ubicación actual, INFINITO envía una posición, su hora y precisión a tu memoria.
-          No registra trayectos ni accede a tu ubicación en segundo plano.
+          Si inicias un trayecto, registra posiciones mientras dure, incluso con la pantalla bloqueada.
+          No inicia el registro por su cuenta. Tú decides si guardas el trayecto en tu memoria.
+        UIBackgroundModes: [location]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.infinitomemory.app

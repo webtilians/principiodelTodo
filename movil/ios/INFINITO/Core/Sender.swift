@@ -58,6 +58,24 @@ actor Sender {
         waiting.forEach { $0.resume() }
     }
 
+    /// A completed trip has its own durable local file. Do not copy it into the general outbox
+    /// (which can evict entries). Only a receipt with a memory ID permits deletion by the caller.
+    func sendCompletedTrip(_ event: DeviceEvent, clientID: String) async -> Outcome {
+        guard event.capability == "phone.track", event.type == "completed" else {
+            return .refused("Tipo de trayecto incorrecto.")
+        }
+        switch await post(event, expectedClient: clientID) {
+        case .ok(let answer):
+            guard let saved = answer["saved"] as? Bool else { return .waiting }
+            guard saved else { return .refused(answer["reason"] as? String ?? "no guardado") }
+            guard let id = answer["memory_id"] as? String, !id.isEmpty else { return .waiting }
+            return .saved(answer["text"] as? String)
+        case .later: return .waiting
+        case .refused(let why): return .refused(why)
+        case .signedOut: return .signedOut
+        }
+    }
+
     private func drain() async {
         var tried = Set<String>()
         while let event = await Outbox.shared.all().first(where: { !tried.contains($0.event_id) }) {
@@ -85,11 +103,21 @@ actor Sender {
         if lastOutcomes.count > 50 { lastOutcomes.removeAll() }
     }
 
-    private func post(_ event: DeviceEvent, again: Bool = false) async -> Posted {
+    private func matchesTripSession(_ event: DeviceEvent, client: String) -> Bool {
+        guard let session = Auth.load(), session.clientID == client,
+              Config.hasCapability("phone.track", in: session.scope),
+              let data = Keychain.read("device_id"),
+              String(data: data, encoding: .utf8) == event.device_id else { return false }
+        return true
+    }
+
+    private func post(_ event: DeviceEvent, again: Bool = false, expectedClient: String? = nil) async -> Posted {
+        if let expectedClient, !matchesTripSession(event, client: expectedClient) { return .signedOut }
         let token: String
         do { token = try await TokenStore.shared.access() } catch AuthError.signedOut { return .signedOut } catch {
             return .later
         }
+        if let expectedClient, !matchesTripSession(event, client: expectedClient) { return .signedOut }
         var request = URLRequest(url: Config.url(Config.eventsPath), timeoutInterval: 15)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -103,7 +131,12 @@ actor Sender {
             return .ok(answer)
         case 401:
             // The access token ended or the server forgot it: one refresh, and once more.
-            if !again, (try? await TokenStore.shared.refresh()) != nil { return await post(event, again: true) }
+            if !again {
+                if let expectedClient, !matchesTripSession(event, client: expectedClient) { return .signedOut }
+                if (try? await TokenStore.shared.refresh()) != nil {
+                    return await post(event, again: true, expectedClient: expectedClient)
+                }
+            }
             return Auth.load() == nil ? .signedOut : .later
         case 429, 500...:
             return .later
