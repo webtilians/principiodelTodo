@@ -133,6 +133,6 @@ final class PKCETests: XCTestCase {
     func testTheScopeAsksOnlyForADevicesCapabilities() {
         XCTAssertEqual(Config.scope,
                        "infinito:device infinito:device:phone.motion infinito:device:note "
-                       + "infinito:device:phone.notifications infinito:device:phone.place infinito:device:phone.track")
+                       + "infinito:device:phone.notifications infinito:device:phone.place infinito:device:phone.track infinito:device:phone.visit")
     }
 }

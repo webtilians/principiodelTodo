@@ -58,6 +58,7 @@ ORIGINS = ("observed", "declared", "inferred")
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
+    "phone.visit": {"types": ("completed",), "origin": "observed"},
     "phone.track": {"types": ("start", "point", "end", "completed"), "origin": "observed"},
     "note": {"types": ("text",), "origin": "declared"},
     "pc.activity": {"types": ("episode",), "origin": "observed"},
@@ -112,6 +113,7 @@ TEXT = {
         "device_and": " y ",
         "device_caps": {"phone.motion": "lo que sienta al moverse", "phone.place": "dónde está, cuando se lo pidas",
                         "phone.track": "tus trayectos con el GPS encendido",
+                        "phone.visit": "las visitas a lugares que detecte si activas esa función",
                         "note": "las notas que le escribas o le dictes",
                         "pc.activity": "cuánto tiempo usas el PC y, si pones reglas, en qué proyecto",
                         "pc.resources": "cuánto usa el PC de su CPU, su RAM y su gráfica",
@@ -120,6 +122,7 @@ TEXT = {
                         "phone.notifications": "las notificaciones que lleguen al iPhone de las apps a las que pongas "
                                                "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
+                        "phone.visit": "visitas detectadas por el sistema",
                         "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
                         "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone"},
         "shortcuts_title": "Atajos del iPhone",
@@ -153,7 +156,8 @@ TEXT = {
         "device_nothing": "nothing yet",
         "device_and": " and ",
         "device_caps": {"phone.motion": "what it feels when it moves", "phone.place": "where it is, when you ask",
-                        "phone.track": "your trips with the GPS on", "note": "the notes you type or tell it",
+                        "phone.track": "your trips with the GPS on",
+                        "phone.visit": "visits to places detected if you enable that feature", "note": "the notes you type or tell it",
                         "pc.activity": "how long you use the PC and, if you write rules, on which project",
                         "pc.resources": "how much of its CPU, RAM and GPU the PC uses",
                         "pc.notifications": "the notifications that reach the PC from the apps you choose: from "
@@ -162,6 +166,7 @@ TEXT = {
                                                "shortcut: from whom, how many and, if the shortcut sends it, what "
                                                "they say"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
+                        "phone.visit": "system-detected visits",
                         "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
                         "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications"},
         "shortcuts_title": "iPhone shortcuts",
@@ -564,6 +569,32 @@ def read_completed_track(event: dict, now: float) -> dict:
             "count": len(points), "metres": remote_devices.travelled(points), "points": points}
 
 
+def read_visit(event: dict, now: float, lang: str) -> str:
+    """A completed OS-detected visit, not a GPS trace or proof that the person was there.
+    Preserve both offsets (including a change of time zone), and never trust a venue name from the client."""
+    begin, end = event["from"], event["to"]
+    seconds = (end - begin).total_seconds()
+    if not 60 <= seconds <= MAX_AGE_SECONDS or begin.timestamp() < now - MAX_AGE_SECONDS or end.timestamp() > now:
+        raise Refused(400, "bad_time", "a completed visit lasts at least a minute and lies within the last seven days")
+    payload = event["payload"]
+    for field in ("lat", "lon", "accuracy"):
+        if type(payload.get(field)) not in (int, float):
+            raise Refused(400, "bad_payload", "a visit needs numeric lat, lon and accuracy")
+    if not 0 <= payload["accuracy"] <= 5000:
+        raise Refused(400, "bad_payload", "visit accuracy must be between 0 and 5000 metres")
+    good, place = remote_devices.read_place(payload)
+    if not good or place is None:
+        raise Refused(400, "bad_payload", "invalid visit coordinates")
+    where = remote_devices._at(lang, place)
+    duration = remote_devices._lasting(lang, seconds)
+    start, stop = begin.isoformat(timespec="seconds"), end.isoformat(timespec="seconds")
+    if lang == "es":
+        return (f"El sistema de ubicación de mi teléfono detectó una visita aproximada {where}, "
+                f"desde {start} hasta {stop} ({duration}). Horas estimadas por el sistema; no identifica el establecimiento.")
+    return (f"My phone's location system detected an approximate visit {where}, "
+            f"from {start} to {stop} ({duration}). System-estimated times; the venue is not identified.")
+
+
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
          pace, use: Callable, now: float, registry: Optional[dict] = None,
          notification: Optional[Dict[str, object]] = None) -> Tuple[dict, bool]:
@@ -590,6 +621,12 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
     def answered(text: str, said: str) -> dict:
         memory_id, already = _saved(said)
         return {"saved": True, **({"duplicate": True} if already else {"text": text}), "memory_id": memory_id}
+
+    if capability == "phone.visit":
+        text = read_visit(event, now, lang)
+        if not pace.event.allow(account):
+            raise Refused(429, "too_fast", "too many events in a row", remote_devices.MIN_GAP_SECONDS)
+        return answered(text, use(remember(text, "fact"))), True
 
     if capability == "phone.track":
         # Each device keeps its own route: two at once, or the devices page, never mix points or end each other's trip.

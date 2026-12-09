@@ -931,3 +931,65 @@ def test_completed_trip_rejects_overlong_and_expired_capture():
         body = event("phone.track", "completed", end=end, seconds=duration, payload={"samples": samples})
         with pytest.raises(Refused):
             remote_device_api.read_completed_track(read_envelope(body, NOW), NOW.timestamp())
+
+
+def test_visit_is_observed_scoped_and_idempotent(tmp_path):
+    from src.infinito3.mcp_server import AgentMemory
+
+    memory = AgentMemory(str(tmp_path / "memory.db"))
+    clock = [1000.0]
+    pace = remote_devices.Pace(clock=lambda: clock[0])
+    key = os.urandom(32)
+    folder = tmp_path / "ana"
+    body = event("phone.visit", "completed", end=NOW, seconds=3600,
+                 payload={"lat": 36.721234, "lon": -4.421267, "accuracy": 45, "name": "untrusted venue"})
+
+    def submit(scopes, body=body):
+        clock[0] += 10
+        return handle(folder=folder, key=key, account="ana", client_id="c1", device="INFINITO para iPhone",
+                      scopes=scope_of(scopes).split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
+                      use=lambda action, writes=True: action(memory), now=NOW.timestamp())
+
+    assert submit(["phone.place"])[0] == 403
+    status, saved, _ = submit(["phone.visit"])
+    assert status == 200 and saved["memory_id"]
+    assert "36.7212, -4.4213" in saved["text"] and "45 m" in saved["text"]
+    assert "untrusted venue" not in saved["text"] and "visita aproximada" in saved["text"]
+    assert submit(["phone.visit"])[1] == {"saved": True, "duplicate": True, "memory_id": saved["memory_id"]}
+    [record] = memory._active()
+    assert record.metadata["origin"] == "observed"
+    assert "visitas detectadas por el sistema" in record.metadata["source"]
+    memory.close()
+
+
+@pytest.mark.parametrize("payload", [
+    {}, {"lat": True, "lon": -4, "accuracy": 8},
+    {"lat": 91, "lon": -4, "accuracy": 8},
+    {"lat": 36, "lon": -181, "accuracy": 8},
+    {"lat": 36, "lon": -4, "accuracy": -1},
+    {"lat": 36, "lon": -4, "accuracy": 5001},
+    {"lat": float("nan"), "lon": -4, "accuracy": 8},
+    {"lat": "36", "lon": -4, "accuracy": 8},
+])
+def test_visit_rejects_bad_position(payload):
+    body = event("phone.visit", "completed", end=NOW, seconds=600, payload=payload)
+    with pytest.raises(Refused):
+        remote_device_api.read_visit(read_envelope(body, NOW), NOW.timestamp(), "es")
+
+
+@pytest.mark.parametrize("age, duration", [(0, 0), (0, 59), (0, 604801), (604790, 60), (-1, 60)])
+def test_visit_rejects_unknown_stale_future_or_short_interval(age, duration):
+    body = event("phone.visit", "completed", end=NOW - timedelta(seconds=age), seconds=duration,
+                 payload={"lat": 36, "lon": -4, "accuracy": 8})
+    with pytest.raises(Refused):
+        remote_device_api.read_visit(read_envelope(body, NOW), NOW.timestamp(), "es")
+
+
+def test_visit_keeps_both_observed_offsets_and_dates():
+    body = event("phone.visit", "completed", end=NOW, seconds=3600,
+                 payload={"lat": 36, "lon": -4, "accuracy": 8})
+    body["observed_from"] = "2026-11-27T23:00:00+02:00"
+    body["observed_to"] = "2026-11-28T00:00:00+02:00"
+    text = remote_device_api.read_visit(read_envelope(body, NOW), NOW.timestamp(), "es")
+    assert "2026-11-27T23:00:00+02:00" in text
+    assert "2026-11-28T00:00:00+02:00" in text
