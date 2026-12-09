@@ -53,6 +53,9 @@ def test_repeated_text_different_devices_or_events_not_collapsed(memory):
     b = observed(memory, "El teléfono registró una estancia.", "2026-12-09T10:00:00Z",
                  "2026-12-09T11:00:00Z", "b")
     assert a != b and day(memory)["total"] == 2
+    memory.remember("El teléfono registró una estancia.", "fact", "agent repeat")
+    memory.store.consolidate()
+    assert day(memory)["total"] == 2
     assert memory.forget([a], []).startswith("Deleted")
     assert [r["memory_id"] for r in day(memory)["records"]] == [b]
 

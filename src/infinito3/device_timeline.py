@@ -56,7 +56,7 @@ def _observation(record):
     data = meta.get("device_observation")
     if isinstance(data, dict):
         cap = data.get("capability")
-        if cap not in GEO:
+        if not isinstance(cap, str) or cap not in GEO:
             return None
         begin, end = _instant(data.get("observed_from")), _instant(data.get("observed_to"))
         if begin is None or end is None or end < begin:

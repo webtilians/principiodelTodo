@@ -257,10 +257,15 @@ class SQLiteCognitiveMemoryStore:
         with self._lock, self._conn:
             now = self._tick()
             record.updated_at = now
-            exact = None if alone else self._conn.execute(
-                "SELECT * FROM memories WHERE normalized_content = ? AND status = ? LIMIT 1",
-                (normalized, MemoryStatus.ACTIVE.value),
-            ).fetchone()
+            # A device observation remains a separate episode even when an agent repeats its words.
+            exact = None
+            if not alone:
+                matches = self._conn.execute(
+                    "SELECT * FROM memories WHERE normalized_content = ? AND status = ? ORDER BY rowid",
+                    (normalized, MemoryStatus.ACTIVE.value),
+                )
+                exact = next((row for row in matches
+                              if not json.loads(row["metadata_json"] or "{}").get("device_observation")), None)
             if exact is not None:
                 return self._reinforce(exact, record)
 
@@ -523,6 +528,9 @@ class SQLiteCognitiveMemoryStore:
         active = self.all()
         groups: Dict[Tuple[str, ...], List[MemoryRecord]] = defaultdict(list)
         for record in active:
+            # Distinct observed intervals must survive maintenance, not just insertion.
+            if record.metadata.get("device_observation"):
+                continue
             if record.fact_subject and record.fact_predicate and record.fact_value:
                 key = ("fact", record.fact_subject, record.fact_predicate, record.fact_value)
             else:

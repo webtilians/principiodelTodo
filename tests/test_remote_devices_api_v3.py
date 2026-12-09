@@ -1007,8 +1007,11 @@ def test_device_timeline_metadata_from_real_event_and_owner_only(server):
     forbidden = mcp_call(base, token, params={"name": "device_timeline",
                                               "arguments": {"day": end.date().isoformat(), "tz": "Europe/Madrid"}})
     assert forbidden.status_code == 403
-    _, answers, _ = app_session(base, [("device_timeline", {"day": end.date().isoformat(),
-                                                            "tz": "Europe/Madrid"})], mode="login", name="ana")
-    # The helper returns the tool's actual text, not the device's HTTP result.
-    text = answers[0]
-    assert saved.json()["memory_id"] in str(text)
+    args = {"day": end.date().isoformat(), "tz": "Europe/Madrid"}
+    [answer], _, _ = app_session(base, [("device_timeline", args)], name="ana")
+    result = json.loads(answer)
+    assert result["total"] == 1
+    assert result["records"][0]["memory_id"] == saved.json()["memory_id"]
+    assert result["records"][0]["time_precision"] == "interval"
+    [foreign], _, _ = app_session(base, [("device_timeline", args)], mode="signup", name="bea")
+    assert json.loads(foreign)["total"] == 0
