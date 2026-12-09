@@ -13,6 +13,7 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     private let manager = CLLocationManager()
     private let file = VisitFile()
+    private let optInKey = "visit_monitoring_opt_in"
     private var ledger: VisitLedger?
     private var loaded = false
     private var storageBlocked = false
@@ -39,8 +40,9 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
             ledger = try file.load()
             loaded = true
             storageBlocked = false
-            enabled = ledger != nil
+            enabled = ledger != nil && UserDefaults.standard.bool(forKey: optInKey)
             waiting = ledger?.pending.count ?? 0
+            if !enabled && ledger != nil { _ = disable() }
         } catch {
             storageBlocked = true
             stop()
@@ -71,10 +73,15 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     func reconcile() {
         restore()
-        guard let item = ledger, !storageBlocked else { stop(); return }
-        // If protected data is temporarily unavailable, stop but do not delete a valid queue.
-        guard UIApplication.shared.isProtectedDataAvailable else { stop(); return }
-        guard matches(item) else { _ = disable(); return }
+        guard UserDefaults.standard.bool(forKey: optInKey), let item = ledger, !storageBlocked else {
+            stop(); return
+        }
+        // AfterFirstUnlock Keychain and file protection allow capture when locked. Missing credentials
+        // may mean the first unlock has not happened yet: pause without destroying the queue.
+        guard let current = session(), let device = Keychain.read("device_id") else { stop(); return }
+        guard current.clientID == item.clientID, String(data: device, encoding: .utf8) == item.deviceID else {
+            _ = disable(); return
+        }
         guard manager.authorizationStatus == .authorizedAlways else {
             stop()
             status = "Visitas en pausa: falta el permiso Siempre."
@@ -98,6 +105,7 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
               UIApplication.shared.applicationState == .active else { return }
         let item = VisitLedger(clientID: tokens.clientID, deviceID: Keychain.deviceID, enabledAt: Date())
         guard persist(item) else { return }
+        UserDefaults.standard.set(true, forKey: optInKey)
         requestPermission()
     }
 
@@ -119,6 +127,8 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     @discardableResult
     func disable() -> Bool {
+        // Persist the user's off switch even if deletion fails; never restart on next launch.
+        UserDefaults.standard.set(false, forKey: optInKey)
         stop()
         do {
             try file.clear()
@@ -146,7 +156,8 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func locationManager(_ manager: CLLocationManager, didVisit visit: CLVisit) {
-        guard monitoring, !storageBlocked, manager.authorizationStatus == .authorizedAlways,
+        guard UserDefaults.standard.bool(forKey: optInKey), monitoring, !storageBlocked,
+              manager.authorizationStatus == .authorizedAlways,
               var item = ledger, matches(item) else { return }
         guard let event = VisitCapture.event(arrival: visit.arrivalDate, departure: visit.departureDate,
                                              coordinate: visit.coordinate, accuracy: visit.horizontalAccuracy,
@@ -157,7 +168,8 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func flush() async {
-        guard !sending, !storageBlocked, UIApplication.shared.applicationState == .active,
+        guard UserDefaults.standard.bool(forKey: optInKey), !sending, !storageBlocked,
+              UIApplication.shared.applicationState == .active,
               manager.authorizationStatus == .authorizedAlways, var item = ledger, matches(item) else { return }
         if item.prune(now: Date()) > 0 {
             guard persist(item) else { return }
@@ -167,11 +179,13 @@ final class VisitWatcher: NSObject, ObservableObject, CLLocationManagerDelegate 
         defer { sending = false; reconcile() }
         // Leave the rest durable if the user backgrounds the app, the network fails or the server throttles us.
         for _ in 0..<10 {
-            guard UIApplication.shared.applicationState == .active, manager.authorizationStatus == .authorizedAlways,
+            guard UserDefaults.standard.bool(forKey: optInKey),
+                  UIApplication.shared.applicationState == .active, manager.authorizationStatus == .authorizedAlways,
                   let current = ledger, matches(current), current.enabledAt == item.enabledAt,
                   let event = current.pending.first else { return }
             let result = await Sender.shared.sendConfirmedObservation(event, clientID: current.clientID)
-            guard var next = ledger, next.enabledAt == current.enabledAt, matches(next) else { return }
+            guard UserDefaults.standard.bool(forKey: optInKey),
+                  var next = ledger, next.enabledAt == current.enabledAt, matches(next) else { return }
             switch result {
             case .saved:
                 next.pending.removeAll { $0.id == event.id }
