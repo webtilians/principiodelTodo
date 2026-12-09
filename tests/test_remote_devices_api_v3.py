@@ -856,3 +856,78 @@ def test_what_infinito_desktops_sensors_make_is_what_the_server_reads(tmp_path):
     words = " ".join(record.content for record in memory._active())
     assert len(memory._active()) == 3 and "YouTube" not in words and "Visual Studio" not in words
     memory.close()
+
+
+def test_completed_trip_batch_is_idempotent_and_does_not_mix_with_live_route(tmp_path):
+    from src.infinito3.mcp_server import AgentMemory
+
+    memory = AgentMemory(str(tmp_path / "memory.db"))
+    clock = [1000.0]
+    pace = remote_devices.Pace(clock=lambda: clock[0])
+    key, folder = os.urandom(32), tmp_path / "ana"
+    lat, lon = VALENCIA
+
+    def submit(body, scopes=None):
+        clock[0] += 10
+        return handle(folder=folder, key=key, account="ana", client_id="c1", device="INFINITO para iPhone",
+                      scopes=scope_of().split() if scopes is None else scopes, raw=json.dumps(body).encode(),
+                      lang="es", pace=pace, use=lambda action, writes=True: action(memory), now=NOW.timestamp())
+
+    def batch(end, event_id):
+        return event("phone.track", "completed", end=end, seconds=60, event_id=event_id,
+                     payload={"samples": [[int(end.timestamp()) - 50, lat, lon, 8],
+                                          [int(end.timestamp()) - 10, lat + .01, lon, 9]],
+                              "distance": 999999, "text": "never trust this"})
+
+    latest = batch(NOW, "completed-route-latest")
+    live = remote_devices.device_track("c1")
+    remote_devices.track_change(folder, key, "ana", lambda route: remote_devices.start_trip(route, NOW.timestamp()),
+                                now=NOW.timestamp(), name=live)
+    status, saved, _ = submit(latest)
+    assert status == 200 and saved["memory_id"]
+    assert "1,1 km" in saved["text"] and "2 posiciones GPS" in saved["text"]
+    assert "never trust" not in saved["text"]
+    assert submit(latest)[1] == {"saved": True, "duplicate": True, "memory_id": saved["memory_id"]}
+    assert submit(batch(NOW - timedelta(minutes=10), "completed-route-older"))[0] == 200
+    name = remote_device_api.completed_track_name("c1")
+    route = remote_devices.track_read(folder, key, "ana", now=NOW.timestamp(), name=name)
+    assert len(route["points"]) == 2 and route["completed_at"] == NOW.timestamp()
+    assert remote_devices.track_read(folder, key, "ana", now=NOW.timestamp(), name=live)["started"] == NOW.timestamp()
+    assert len(memory._active()) == 2
+    assert all(record.metadata["origin"] == "observed" for record in memory._active())
+    assert submit(batch(NOW, "completed-no-scope"), scope_of(["phone.motion"]).split())[0] == 403
+    assert remote_devices.track_read(folder, key, "ana", now=NOW.timestamp() + 86401, name=name)["points"] == []
+    remote_device_api.forget_device(folder, key, "ana", "c1")
+    assert not (folder / name).exists() and not (folder / live).exists()
+    assert len(memory._active()) == 2  # disconnecting does not erase the person's saved memories
+    memory.close()
+
+
+@pytest.mark.parametrize("samples", [
+    [], [[1, 2, 3, 4]],
+    [[0, 0, 0, 1]] * 121,
+    [[-50, 36, -4, 8], [-50, 36, -4, 8]],
+    [[-10, 36, -4, 8], [-50, 36, -4, 8]],
+    [[-61, 36, -4, 8], [-10, 36, -4, 8]],
+    [[-50, 36, -4, 8], [1, 36, -4, 8]],
+    [[-50, 91, -4, 8], [-10, 36, -4, 8]],
+    [[-50, 36, -181, 8], [-10, 36, -4, 8]],
+    [[-50, 36, -4, 101], [-10, 36, -4, 8]],
+    [[-50, True, -4, 8], [-10, 36, -4, 8]],
+    [[-50, float("nan"), -4, 8], [-10, 36, -4, 8]],
+])
+def test_completed_trip_rejects_bad_samples_before_writing(samples):
+    stamp = int(NOW.timestamp())
+    samples = [[stamp + row[0], *row[1:]] for row in samples]
+    body = event("phone.track", "completed", end=NOW, seconds=60, payload={"samples": samples})
+    with pytest.raises(Refused):
+        remote_device_api.read_completed_track(read_envelope(body, NOW), NOW.timestamp())
+
+
+def test_completed_trip_rejects_overlong_and_expired_capture():
+    for age, duration in [(0, 7201), (86390, 60)]:
+        end = NOW - timedelta(seconds=age)
+        samples = [[int(end.timestamp()) - 50, 36, -4, 8], [int(end.timestamp()) - 10, 36, -4, 8]]
+        body = event("phone.track", "completed", end=end, seconds=duration, payload={"samples": samples})
+        with pytest.raises(Refused):
+            remote_device_api.read_completed_track(read_envelope(body, NOW), NOW.timestamp())
