@@ -10,6 +10,11 @@ WorkingDirectory=/var/lib/infinito-remote
 Environment=INFINITO_REMOTE_DIR=/var/lib/infinito-remote PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 # The model that finds memories by meaning (semantic.py): about 80 MB of RAM, its vectors memory-mapped.
 Environment=INFINITO_EMBEDDINGS=/opt/infinito-remote-models/potion-multilingual-int8
+# Each request opens a whole memory (a 7 MB sealed file opened as SQLite, 09/12/2026) in one of the server's
+# threads, and glibc keeps a heap ("arena") for each thread that never shrinks back: on 09/12 seven arenas held
+# 197 of the service's 380 MB after Desktop sent a week of events. Two arenas bound that; with one CPU, more
+# threads gain nothing from more of them.
+Environment=MALLOC_ARENA_MAX=2
 # The public URL lets people sign in (OAuth needs to name itself); setup.sh writes the host.
 # $$ is a literal $ for systemd.
 ExecStart=/bin/sh -c 'exec /opt/infinito-remote-venv/bin/infinito-remote serve --port 8500 --url "https://$$(cat /etc/infinito-remote/host)"'
@@ -20,9 +25,11 @@ Nice=10
 CPUWeight=20
 IOWeight=10
 # Past MemoryHigh the kernel throttles every allocation, and with no swap the service hangs instead of
-# slowing down: keep it well above what the service holds.
-MemoryHigh=300M
-MemoryMax=400M
+# slowing down: keep it well above what the service holds. On 09/12/2026 it held 330 MB against 300M and hung for
+# half an hour (sign-ins, device events and /mcp all waited) until the limit was raised; it then settled at 380 MB.
+# The server has 1.9 GB, which LAIN (about 260 MB), the lab (up to 600M) and the demo (220M) share.
+MemoryHigh=500M
+MemoryMax=600M
 TasksMax=64
 UMask=0077
 # A master password is in this process's memory while a vault page is answered: no core dumps of it.
