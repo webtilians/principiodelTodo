@@ -266,7 +266,7 @@ def test_a_trip_from_the_phone_is_sealed_and_one_memory(server):
     assert [words for words, _ in kept(folder)] == [ended["text"]]
 
 
-def test_a_note_is_the_persons_own_words_and_a_secret_or_an_order_stays_out(server):
+def test_a_note_keeps_the_text_and_a_secret_or_an_order_stays_out(server):
     base, _, folder = server
     token = device_sign_in(base)["tokens"]["access_token"]
 
@@ -286,7 +286,39 @@ def test_a_note_is_the_persons_own_words_and_a_secret_or_an_order_stays_out(serv
     [(words, metadata)] = kept(folder)
     assert words == "Comprar pilas para el reloj"
     assert metadata["origin"] == "declared" and metadata["kind"] == "pending"
-    assert metadata["source"] == "dicho por la persona en INFINITO para iPhone (nota)"
+    assert metadata["source"] == "enviado desde INFINITO para iPhone (nota); autor original no verificado"
+
+
+def test_device_notes_credit_the_sender_without_claiming_who_composed_them(server):
+    base, _, folder = server
+    token = device_sign_in(base)["tokens"]["access_token"]
+    # The capture route is a fixture premise. It is not conveyed by DeviceEvent.note.
+    cases = (
+        ("La maqueta de olivo llevará un círculo ámbar", SPANISH,
+         "enviado desde INFINITO para iPhone (nota); autor original no verificado"),
+        ("La maqueta de esparto llevará un triángulo malva", {"accept-language": "en"},
+         "sent from INFINITO para iPhone (note); original author not verified"),
+    )
+    ids = []
+    for i, (words, lang, _) in enumerate(cases):
+        if i:
+            time.sleep(1.05)
+        answer = send(base, token, event("note", "text", origin="declared", seconds=0,
+                                        payload={"text": words}), language=lang)
+        assert answer.status_code == 200 and answer.json()["saved"] is True, answer.text
+        ids.append(answer.json()["memory_id"])
+    steps = [("recall", {"query": "maqueta"})]
+    steps += [("get_memory", {"memory_id": memory_id}) for memory_id in ids]
+    (recalled, *exact), _, _ = app_session(base, steps)
+    stored = dict(kept(folder))
+    assert len(set(ids)) == 2 and len(stored) == 2
+    records = [json.loads(item)["memory"] for item in exact]
+    expected_sources = [source for _, _, source in cases]
+    assert [record["content"] for record in records] == [words for words, _, _ in cases]
+    assert [record["source"] for record in records] == expected_sources
+    for words, _, source in cases:
+        assert words in recalled and source in recalled
+        assert stored[words]["origin"] == "declared"
 
 
 def test_the_devices_page_and_the_devices_apps_go_at_one_pace(server):
@@ -368,7 +400,7 @@ def test_a_device_scope_is_a_device_even_next_to_others():
 
 def test_infinito_desktop_signs_in_as_a_device_that_opens_no_part_of_the_memory(server):
     """The PC app (desktop/) signs in with the sign-in every app on the PC shares, coming back to 127.0.0.1, and its
-    quick capture keeps each note once, as the person's words, with its project."""
+    quick capture keeps each note once, as captured, with its project."""
     from desktop.infinito_desktop import capture
     from desktop.infinito_desktop import server as desktop
 

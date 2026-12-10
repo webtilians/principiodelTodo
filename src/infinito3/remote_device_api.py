@@ -141,7 +141,7 @@ TEXT = {
                           "aquí y crea otra.",
         "shortcuts_too_many": "Ya tienes {n} claves de envío. Desconecta una antes de crear otra.",
         "device_observed": "observado por {device} ({what})",
-        "device_declared": "dicho por la persona en {device} ({what})",
+        "device_declared": "enviado desde {device} ({what}); autor original no verificado",
         "apps_device": "Dispositivo: solo añade a tu memoria lo que mide o lo que le dices, y nunca la lee.",
         "apps_device_last": "última actividad: {when}",
         "apps_device_never": "aún no ha enviado nada",
@@ -185,7 +185,7 @@ TEXT = {
                           "it here and make another.",
         "shortcuts_too_many": "You already have {n} send keys. Disconnect one before making another.",
         "device_observed": "observed by {device} ({what})",
-        "device_declared": "said by the person on {device} ({what})",
+        "device_declared": "sent from {device} ({what}); original author not verified",
         "apps_device": "Device: it only adds to your memory what it measures or what you tell it, and never reads it.",
         "apps_device_last": "last activity: {when}",
         "apps_device_never": "has not sent anything yet",
@@ -445,6 +445,7 @@ def read_envelope(event, now: datetime) -> dict:
 
 def _source(lang: str, event: dict, device: str) -> str:
     t = TEXT[lang]
+    # A declared note can be dictated, typed or shared. The device is authenticated; the writer is not.
     template = t["device_declared"] if event["origin"] == "declared" else t["device_observed"]
     return template.format(device=device, what=t["device_what"][event["capability"]])
 
