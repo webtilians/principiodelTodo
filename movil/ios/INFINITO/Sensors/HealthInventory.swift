@@ -161,6 +161,7 @@ struct HealthMetricResult: Identifiable, Equatable {
     let history: [HealthDayValue]
     let cardiac: [HealthCardiacDay]
     let sleep: [SleepNightResult]
+    let workouts: [WorkoutEntry]
     let sourceFailed: Bool
     let totalFailed: Bool
 
@@ -177,6 +178,7 @@ protocol HealthReading {
     func dailyTotals(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: Double]
     func cardiacStatistics(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: HealthCardiacStats]
     func sleepSamples(window: HealthReadWindow) async throws -> [SleepSample]
+    func workoutRecords(window: HealthReadWindow) async throws -> [WorkoutRecord]
 }
 
 private enum HealthReadError: Error { case unavailable, requestIncomplete, unexpectedInterval, tooManySamples }
@@ -204,7 +206,8 @@ final class LocalHealthReader: HealthReading {
         guard let type = metric.sampleType else { throw HealthReadError.unavailable }
         let lower = metric == .sleep ? (window.sleepNights.first?.start ?? window.recentStart) : window.recentStart
         let upper = metric == .sleep ? (window.sleepNights.last?.end ?? window.end) : window.end
-        let predicate = HKQuery.predicateForSamples(withStart: lower, end: upper, options: [])
+        let options: HKQueryOptions = metric == .workouts ? .strictEndDate : []
+        let predicate = HKQuery.predicateForSamples(withStart: lower, end: upper, options: options)
         return try await withCheckedThrowingContinuation { continuation in
             let query = HKSourceQuery(sampleType: type, samplePredicate: predicate) { _, sources, error in
                 if let error { continuation.resume(throwing: error); return }
@@ -306,6 +309,34 @@ final class LocalHealthReader: HealthReading {
             store.execute(query)
         }
     }
+    func workoutRecords(window: HealthReadWindow) async throws -> [WorkoutRecord] {
+        let predicate = HKQuery.predicateForSamples(withStart: window.recentStart, end: window.end,
+                                                     options: .strictEndDate)
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: predicate,
+                                      limit: 501, sortDescriptors: nil) { _, results, error in
+                if let error { continuation.resume(throwing: error); return }
+                let samples = results ?? []
+                guard samples.count <= 500 else {
+                    continuation.resume(throwing: HealthReadError.tooManySamples)
+                    return
+                }
+                // Read only recorded workout summaries. No route, heart-rate or other sample queries.
+                let visible = samples.compactMap { sample -> WorkoutRecord? in
+                    guard let workout = sample as? HKWorkout else { return nil }
+                    let source = workout.sourceRevision.source
+                    // These workout-level quantities may be absent, even when the workout itself is visible.
+                    return WorkoutRecord(id: workout.uuid, activity: workout.workoutActivityType.rawValue,
+                        start: workout.startDate, end: workout.endDate, duration: workout.duration,
+                        kilometers: workout.totalDistance?.doubleValue(for: .meterUnit(with: .kilo)),
+                        activeKilocalories: workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()),
+                        source: HealthSourceInfo(name: source.name, bundle: source.bundleIdentifier))
+                }
+                continuation.resume(returning: visible)
+            }
+            store.execute(query)
+        }
+    }
 }
 
 /// Ephemeral UI state. Clearing the view invalidates every outstanding read before it can repopulate it.
@@ -357,6 +388,7 @@ final class HealthInventory: ObservableObject {
             var history: [HealthDayValue] = []
             var cardiac: [HealthCardiacDay] = []
             var sleep: [SleepNightResult] = []
+            var workouts: [WorkoutEntry] = []
             do { sources = try await reader.sources(for: metric, window: window) }
             catch { sourceFailed = true }
             guard generation == ticket, !Task.isCancelled else { return }
@@ -380,9 +412,17 @@ final class HealthInventory: ObservableObject {
                     }
                 } catch { totalFailed = true }
                 guard generation == ticket, !Task.isCancelled else { return }
+            } else if metric == .workouts {
+                do {
+                    let records = try await reader.workoutRecords(window: window)
+                    guard generation == ticket, !Task.isCancelled else { return }
+                    workouts = WorkoutHistory.entries(records, window: window)
+                } catch { totalFailed = true }
+                guard generation == ticket, !Task.isCancelled else { return }
             }
             results.append(HealthMetricResult(metric: metric, sources: sources, history: history, cardiac: cardiac,
-                                              sleep: sleep, sourceFailed: sourceFailed, totalFailed: totalFailed))
+                                              sleep: sleep, workouts: workouts,
+                                              sourceFailed: sourceFailed, totalFailed: totalFailed))
         }
         rows = results
         readAt = now

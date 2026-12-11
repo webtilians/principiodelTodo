@@ -19,6 +19,10 @@ private final class FakeHealthReader: HealthReading {
     var sleepValues: [SleepSample] = []
     var failSleep = false
     var onSleep: (() -> Void)?
+    var workoutsQueried = 0
+    var workoutValues: [WorkoutRecord] = []
+    var failWorkouts = false
+    var onWorkout: (() -> Void)?
     var visibleSources: [HealthMetric: [HealthSourceInfo]] = [:]
     var failSources: Set<HealthMetric> = []
     var onAuthorize: (() -> Void)?
@@ -54,6 +58,13 @@ private final class FakeHealthReader: HealthReading {
         onSleep?()
         if failSleep { throw TestError.failed }
         return sleepValues
+    }
+
+    func workoutRecords(window: HealthReadWindow) async throws -> [WorkoutRecord] {
+        workoutsQueried += 1
+        onWorkout?()
+        if failWorkouts { throw TestError.failed }
+        return workoutValues
     }
 
     enum TestError: Error { case failed }
@@ -260,6 +271,48 @@ final class HealthInventoryTests: XCTestCase {
         XCTAssertNil(model.readAt)
         XCTAssertFalse(model.busy)
         reader.onSleep = nil
+    }
+
+    @MainActor
+    func testWorkoutSelectionAndFailure() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        model.selection = [.steps]
+        await model.read()
+        XCTAssertEqual(reader.workoutsQueried, 0)
+        model.selection = [.steps, .workouts]
+        reader.totals[.steps] = 100
+        reader.failWorkouts = true
+        await model.read()
+        XCTAssertEqual(reader.workoutsQueried, 1)
+        XCTAssertEqual(model.rows.first?.history.last?.value, 100)
+        XCTAssertEqual(model.rows.last?.totalFailed, true)
+        reader.failWorkouts = false
+        let now = Date(timeIntervalSince1970: 1_798_000_000)
+        let record = WorkoutRecord(id: UUID(), activity: HKWorkoutActivityType.cycling.rawValue,
+            start: now.addingTimeInterval(-3600), end: now, duration: 3000,
+            kilometers: 12, activeKilocalories: nil,
+            source: HealthSourceInfo(name: "Example", bundle: "example.health"))
+        reader.workoutValues = [record]
+        await model.read(now: now)
+        XCTAssertEqual(model.rows.last?.workouts.first?.record, record)
+        XCTAssertEqual(model.rows.last?.totalFailed, false)
+        XCTAssertTrue(reader.cardiacQueried.isEmpty)
+        XCTAssertEqual(reader.sleepQueried, 0)
+    }
+
+    @MainActor
+    func testClearDuringWorkoutReadDiscardsLateResult() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        model.selection = [.workouts]
+        reader.onWorkout = { model.clear() }
+        await model.read()
+        XCTAssertEqual(reader.workoutsQueried, 1)
+        XCTAssertTrue(model.rows.isEmpty)
+        XCTAssertNil(model.readAt)
+        XCTAssertFalse(model.busy)
+        reader.onWorkout = nil
     }
 
     @MainActor
