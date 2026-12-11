@@ -42,6 +42,13 @@ targets:
           aunque no esté abierta la app. Guarda llegada, salida y coordenadas en tu memoria personal.
           Puedes desactivar esta función y borrar las visitas pendientes en cualquier momento.
         UIBackgroundModes: [location]
+        NSHealthShareUsageDescription: >-
+          INFINITO te muestra, solo cuando tú lo solicitas, tu actividad física y las fuentes de datos de
+          Apple Salud para ayudarte a conocer tu bienestar. En esta versión no envía ni guarda esos datos.
+    entitlements:
+      path: Generated/INFINITO.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.infinitomemory.app

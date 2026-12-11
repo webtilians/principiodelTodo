@@ -40,6 +40,14 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
   Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
   ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
+- **Apple Salud (HEALTH-1)**: vista local de bienestar con permiso de solo lectura por categoría.
+  Selecciona qué consultar, autoriza en Salud y pulsa el botón. Muestra pasos y distancia andando/corriendo
+  de hoy cuando están disponibles y fuentes que han aportado datos en los últimos siete días civiles:
+  pasos, distancia, energía activa, frecuencia cardíaca, variabilidad cardíaca, sueño y entrenamientos.
+  No interpreta ausencia de datos como permiso denegado ni como cero actividad. No suma muestras crudas
+  de varios dispositivos. No se guarda ni transmite información de Salud, ni se solicita escritura,
+  acceso clínico o lectura en segundo plano. La vista se limpia al salir o pasar a segundo plano.
+  Requiere capacidad HealthKit en App ID y perfil de distribución compatibles antes de firmar.
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.
