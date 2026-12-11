@@ -68,6 +68,13 @@ struct HealthReadout: View {
                                     SleepHistoryReadout(nights: row.sleep)
                                 }
                             }
+                            if row.metric == .workouts {
+                                if row.totalFailed {
+                                    Text("No se pudieron consultar los entrenamientos.").foregroundStyle(.secondary)
+                                } else {
+                                    WorkoutHistoryReadout(entries: row.workouts)
+                                }
+                            }
                             if row.sourceFailed {
                                 Text("No se pudieron consultar las fuentes.").foregroundStyle(.secondary)
                             } else if row.sources.isEmpty {
@@ -209,6 +216,51 @@ private struct SleepHistoryReadout: View {
             Text("Cada fecha agrupa desde las 12:00 del día anterior hasta las 12:00 de esa fecha (o hasta la consulta). " +
                  "Puede incluir siestas. Las fases son estimaciones registradas. En cama no equivale a dormido; " +
                  "los huecos no se interpretan como vigilia.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .privacySensitive()
+    }
+}
+
+
+private struct WorkoutHistoryReadout: View {
+    let entries: [WorkoutEntry]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if entries.isEmpty {
+                Text("Sin entrenamientos visibles en este período.").foregroundStyle(.secondary)
+            }
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(entry.record.activityTitle).font(.subheadline)
+                    Text("\(entry.startLabel) – \(entry.endLabel)")
+                    if let seconds = entry.record.duration {
+                        Text("Duración registrada: \((seconds / 60).formatted(.number.precision(.fractionLength(0...1)))) min")
+                    } else {
+                        Text("Duración no disponible")
+                    }
+                    if let km = entry.record.kilometers {
+                        Text("Distancia: \(km.formatted(.number.precision(.fractionLength(0...2)))) km")
+                    } else {
+                        Text("Distancia no disponible")
+                    }
+                    if let kcal = entry.record.activeKilocalories {
+                        Text("Energía registrada: \(kcal.formatted(.number.precision(.fractionLength(0)))) kcal")
+                    } else {
+                        Text("Energía no disponible")
+                    }
+                    Text(entry.record.source.label).foregroundStyle(.secondary)
+                    if entry.overlapsAnother {
+                        Text("Se solapa con otro registro; posible duplicado o actividad simultánea.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption)
+            }
+            Text("Sesiones terminadas en los últimos siete días civiles. " +
+                 "Duración y cantidades según cada registro; no se suman sesiones solapadas. " +
+                 "La energía es estimada. No se consultan rutas GPS ni otras muestras asociadas.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .privacySensitive()
