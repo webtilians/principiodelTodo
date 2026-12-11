@@ -393,6 +393,7 @@ final class HealthInventory: ObservableObject {
     }
     @Published private(set) var busy = false
     @Published private(set) var rows: [HealthMetricResult] = []
+    @Published private(set) var wellbeing: WellbeingSummary?
     @Published private(set) var status: String?
     @Published private(set) var readAt: Date?
     private let reader: any HealthReading
@@ -408,6 +409,7 @@ final class HealthInventory: ObservableObject {
         generation = UUID()
         busy = false
         rows = []
+        wellbeing = nil
         status = nil
         readAt = nil
     }
@@ -495,6 +497,7 @@ final class HealthInventory: ObservableObject {
                                               sourceFailed: sourceFailed, totalFailed: totalFailed))
         }
         rows = results
+        wellbeing = WellbeingSummary.build(results: results, window: window)
         readAt = now
         status = "Consulta local terminada. Los permisos de lectura denegados y la falta de muestras pueden verse igual."
     }
