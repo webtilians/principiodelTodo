@@ -205,6 +205,15 @@ private struct SignedInView: View {
             }
 
             Section {
+                NavigationLink("Consultar Apple Salud") { HealthReadout() }
+            } header: {
+                Text("Salud y actividad")
+            } footer: {
+                Text("Consulta local y voluntaria de actividad física y fuentes disponibles de Apple Salud. " +
+                     "No envía datos a INFINITO.")
+            }
+
+            Section {
                 Text("«Oye Siri, anota en INFINITO…» guarda lo que digas, como dicho por ti.")
                 Text("En Atajos, la automatización «Al recibir una notificación» puede usar la acción «Mandar "
                      + "notificación a INFINITO». No hace falta la clave de envío.")
