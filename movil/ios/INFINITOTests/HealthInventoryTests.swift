@@ -11,6 +11,10 @@ private final class FakeHealthReader: HealthReading {
     var totals: [HealthMetric: Double] = [:]
     var historyQueried: [HealthMetric] = []
     var failTotals: Set<HealthMetric> = []
+    var cardiacQueried: [HealthMetric] = []
+    var cardiacTotals: [HealthMetric: HealthCardiacStats] = [:]
+    var failCardiac: Set<HealthMetric> = []
+    var onCardiac: (() -> Void)?
     var visibleSources: [HealthMetric: [HealthSourceInfo]] = [:]
     var failSources: Set<HealthMetric> = []
     var onAuthorize: (() -> Void)?
@@ -33,6 +37,14 @@ private final class FakeHealthReader: HealthReading {
         return [window.todayStart: value]
     }
 
+    func cardiacStatistics(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: HealthCardiacStats] {
+        cardiacQueried.append(metric)
+        onCardiac?()
+        if failCardiac.contains(metric) { throw TestError.failed }
+        guard let value = cardiacTotals[metric] else { return [:] }
+        return [window.todayStart: value]
+    }
+
     enum TestError: Error { case failed }
 }
 
@@ -43,6 +55,14 @@ final class HealthInventoryTests: XCTestCase {
         XCTAssertEqual(HealthMetric.sleep.sampleType?.identifier, HKCategoryTypeIdentifier.sleepAnalysis.rawValue)
         XCTAssertNotNil(HealthMetric.workouts.sampleType)
         XCTAssertNil(HealthMetric.heartRate.dailyUnit)
+        XCTAssertNotNil(HealthMetric.heartRate.cardiacUnit)
+        XCTAssertNotNil(HealthMetric.heartRateVariability.cardiacUnit)
+        XCTAssertNil(HealthMetric.steps.cardiacUnit)
+        XCTAssertEqual(HealthMetric.heartRateVariability.sampleType?.identifier,
+                       HKQuantityTypeIdentifier.heartRateVariabilitySDNN.rawValue)
+        XCTAssertTrue(HealthMetric.heartRate.display(72)?.hasSuffix(" lpm") == true)
+        XCTAssertTrue(HealthMetric.heartRateVariability.display(40)?.hasSuffix(" ms") == true)
+        XCTAssertNil(HealthMetric.heartRate.display(0))
         XCTAssertNotNil(HealthMetric.activeEnergy.dailyUnit)
         XCTAssertTrue(HealthMetric.activeEnergy.display(12)?.hasSuffix(" kcal") == true)
         XCTAssertNil(HealthMetric.steps.display(nil))
@@ -80,6 +100,9 @@ final class HealthInventoryTests: XCTestCase {
         XCTAssertEqual(reader.authorized, Set([.steps, .heartRate]))
         XCTAssertEqual(reader.queried, [.steps, .heartRate])
         XCTAssertEqual(reader.historyQueried, [.steps])
+        XCTAssertEqual(reader.cardiacQueried, [.heartRate])
+        XCTAssertEqual(model.rows.last?.cardiac.count, 7)
+        XCTAssertTrue(model.rows.last?.cardiac.allSatisfy { $0.statistics == nil } == true)
         XCTAssertEqual(model.rows.first?.history.count, 7)
         XCTAssertTrue(model.rows.first?.history.dropLast().allSatisfy { $0.value == nil } == true)
         XCTAssertEqual(model.rows.first?.history.last?.value, 123)
@@ -137,6 +160,60 @@ final class HealthInventoryTests: XCTestCase {
         model.clear()
         XCTAssertTrue(model.rows.isEmpty)
         XCTAssertNil(model.readAt)
+    }
+
+    func testCardiacValidationAndMissingDays() throws {
+        XCTAssertNil(HealthCardiacStats(minimum: -1, average: 2, maximum: 3))
+        XCTAssertNil(HealthCardiacStats(minimum: 1, average: .nan, maximum: 3))
+        XCTAssertNil(HealthCardiacStats(minimum: 1, average: 4, maximum: 3))
+        XCTAssertNil(HealthCardiacStats(minimum: 1, average: 2, maximum: .infinity))
+        let window = HealthReadWindow(now: Date(timeIntervalSince1970: 1_798_000_000))
+        let stats = try XCTUnwrap(HealthCardiacStats(minimum: 55, average: 72, maximum: 110))
+        let zero = try XCTUnwrap(HealthCardiacStats(minimum: 0, average: 0, maximum: 0))
+        let rows = window.cardiacHistory([window.todayStart: stats, window.recentStart: zero], metric: .heartRate)
+        XCTAssertEqual(rows.count, 7)
+        XCTAssertNil(rows.first?.statistics)
+        XCTAssertTrue(rows.dropLast().allSatisfy { $0.statistics == nil })
+        XCTAssertEqual(rows.last?.statistics, stats)
+        XCTAssertEqual(rows.last?.day.partial, true)
+        XCTAssertEqual(window.cardiacHistory([window.recentStart: zero], metric: .heartRateVariability)
+            .first?.statistics, zero)
+        XCTAssertTrue(window.cardiacHistory([window.todayStart: stats], metric: .steps).isEmpty)
+    }
+
+    @MainActor
+    func testCardiacSelectionAndIndependentFailure() async throws {
+        let reader = FakeHealthReader()
+        let stats = try XCTUnwrap(HealthCardiacStats(minimum: 55, average: 72, maximum: 110))
+        reader.cardiacTotals[.heartRate] = stats
+        reader.failCardiac = [.heartRateVariability]
+        let model = HealthInventory(reader: reader)
+        model.selection = [.heartRate, .heartRateVariability, .sleep]
+        await model.read()
+        XCTAssertEqual(reader.authorized, Set([.heartRate, .heartRateVariability, .sleep]))
+        XCTAssertEqual(reader.cardiacQueried, [.heartRate, .heartRateVariability])
+        XCTAssertTrue(reader.historyQueried.isEmpty)
+        XCTAssertEqual(model.rows.first?.cardiac.last?.statistics, stats)
+        XCTAssertEqual(model.rows[1].totalFailed, true)
+        XCTAssertTrue(model.rows[1].cardiac.isEmpty)
+        XCTAssertTrue(model.rows[2].cardiac.isEmpty)
+        XCTAssertFalse(model.busy)
+    }
+
+    @MainActor
+    func testClearDuringCardiacReadDiscardsLateResult() async throws {
+        let reader = FakeHealthReader()
+        reader.cardiacTotals[.heartRate] = try XCTUnwrap(HealthCardiacStats(minimum: 55, average: 72, maximum: 110))
+        let model = HealthInventory(reader: reader)
+        model.selection = [.heartRate, .heartRateVariability]
+        reader.onCardiac = { model.clear() }
+        await model.read()
+        XCTAssertEqual(reader.cardiacQueried, [.heartRate])
+        XCTAssertTrue(model.rows.isEmpty)
+        XCTAssertNil(model.readAt)
+        XCTAssertNil(model.status)
+        XCTAssertFalse(model.busy)
+        reader.onCardiac = nil
     }
 
     @MainActor

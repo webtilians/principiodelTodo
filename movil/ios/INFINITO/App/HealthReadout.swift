@@ -54,6 +54,13 @@ struct HealthReadout: View {
                                     ActivityHistoryReadout(metric: row.metric, days: row.history)
                                 }
                             }
+                            if row.metric.cardiacUnit != nil {
+                                if row.totalFailed {
+                                    Text("No se pudo consultar el historial cardíaco.").foregroundStyle(.secondary)
+                                } else {
+                                    CardiacHistoryReadout(metric: row.metric, days: row.cardiac)
+                                }
+                            }
                             if row.sourceFailed {
                                 Text("No se pudieron consultar las fuentes.").foregroundStyle(.secondary)
                             } else if row.sources.isEmpty {
@@ -117,6 +124,42 @@ private struct ActivityHistoryReadout: View {
                     }
                 }
             }
+        }
+        .privacySensitive()
+    }
+}
+
+
+/// No diagnostic ranges or alerts. Daily summaries only describe the visible recordings.
+private struct CardiacHistoryReadout: View {
+    let metric: HealthMetric
+    let days: [HealthCardiacDay]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(days) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(entry.day.partial ? "Hoy (parcial)" : entry.day.label)
+                        Spacer()
+                        if let stats = entry.statistics {
+                            Text("Media: \(metric.display(stats.average) ?? "—")").monospacedDigit()
+                        } else {
+                            Text("Sin datos").foregroundStyle(.secondary)
+                        }
+                    }
+                    if let stats = entry.statistics, let low = metric.display(stats.minimum),
+                       let high = metric.display(stats.maximum) {
+                        Text("Mín. \(low) · Máx. \(high)").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption)
+            }
+            Text(metric == .heartRate
+                 ? "Resumen de pulsaciones registradas; no equivale a frecuencia en reposo ni a monitorización continua."
+                 : "HRV: SDNN registrado en milisegundos. No equivale a RMSSD ni a una puntuación de recuperación.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .privacySensitive()
     }

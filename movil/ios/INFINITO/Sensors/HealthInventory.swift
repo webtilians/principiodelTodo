@@ -32,12 +32,20 @@ enum HealthMetric: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Cumulative activity metrics only. Other categories still show source availability.
+    /// Cumulative activity metrics only; cardiac samples use separate discrete statistics.
     var dailyUnit: HKUnit? {
         switch self {
         case .steps: return .count()
         case .walkingDistance: return .meterUnit(with: .kilo)
         case .activeEnergy: return .kilocalorie()
+        default: return nil
+        }
+    }
+
+    var cardiacUnit: HKUnit? {
+        switch self {
+        case .heartRate: return HKUnit.count().unitDivided(by: .minute())
+        case .heartRateVariability: return .secondUnit(with: .milli)
         default: return nil
         }
     }
@@ -48,6 +56,10 @@ enum HealthMetric: String, CaseIterable, Identifiable {
         case .steps: return value.formatted(.number.precision(.fractionLength(0)))
         case .walkingDistance: return value.formatted(.number.precision(.fractionLength(0...2))) + " km"
         case .activeEnergy: return value.formatted(.number.precision(.fractionLength(0))) + " kcal"
+        case .heartRate:
+            return value > 0 ? value.formatted(.number.precision(.fractionLength(0...1))) + " lpm" : nil
+        case .heartRateVariability:
+            return value.formatted(.number.precision(.fractionLength(0...1))) + " ms"
         default: return nil
         }
     }
@@ -64,6 +76,27 @@ struct HealthActivityDay: Identifiable, Equatable {
 struct HealthDayValue: Identifiable, Equatable {
     let day: HealthActivityDay
     let value: Double?
+    var id: Date { day.start }
+}
+
+/// Descriptive statistics of the visible samples, not continuous monitoring.
+struct HealthCardiacStats: Equatable {
+    let minimum: Double
+    let average: Double
+    let maximum: Double
+
+    init?(minimum: Double, average: Double, maximum: Double) {
+        guard minimum.isFinite, average.isFinite, maximum.isFinite,
+              minimum >= 0, minimum <= average, average <= maximum else { return nil }
+        self.minimum = minimum
+        self.average = average
+        self.maximum = maximum
+    }
+}
+
+struct HealthCardiacDay: Identifiable, Equatable {
+    let day: HealthActivityDay
+    let statistics: HealthCardiacStats?
     var id: Date { day.start }
 }
 
@@ -104,6 +137,15 @@ struct HealthReadWindow: Equatable {
             return HealthDayValue(day: day, value: valid)
         }
     }
+
+    func cardiacHistory(_ values: [Date: HealthCardiacStats], metric: HealthMetric) -> [HealthCardiacDay] {
+        guard metric.cardiacUnit != nil else { return [] }
+        return days.map { day in
+            var value = values[day.start]
+            if metric == .heartRate, let stats = value, stats.minimum <= 0 { value = nil }
+            return HealthCardiacDay(day: day, statistics: value)
+        }
+    }
 }
 
 struct HealthSourceInfo: Equatable, Hashable {
@@ -117,6 +159,7 @@ struct HealthMetricResult: Identifiable, Equatable {
     let metric: HealthMetric
     let sources: [HealthSourceInfo]
     let history: [HealthDayValue]
+    let cardiac: [HealthCardiacDay]
     let sourceFailed: Bool
     let totalFailed: Bool
 
@@ -131,6 +174,7 @@ protocol HealthReading {
     func authorize(_ metrics: Set<HealthMetric>) async throws
     func sources(for metric: HealthMetric, window: HealthReadWindow) async throws -> [HealthSourceInfo]
     func dailyTotals(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: Double]
+    func cardiacStatistics(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: HealthCardiacStats]
 }
 
 private enum HealthReadError: Error { case unavailable, requestIncomplete, unexpectedInterval }
@@ -197,6 +241,40 @@ final class LocalHealthReader: HealthReading {
             store.execute(query)
         }
     }
+
+    func cardiacStatistics(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: HealthCardiacStats] {
+        guard let type = metric.sampleType as? HKQuantityType, let unit = metric.cardiacUnit else { return [:] }
+        // Only completed samples wholly inside the requested period; no future readings.
+        let predicate = HKQuery.predicateForSamples(withStart: window.recentStart, end: window.end,
+                                                     options: [.strictStartDate, .strictEndDate])
+        var interval = DateComponents(day: 1)
+        interval.calendar = window.calendar
+        interval.timeZone = window.calendar.timeZone
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
+                options: [.discreteMin, .discreteAverage, .discreteMax], anchorDate: window.todayStart,
+                intervalComponents: interval)
+            query.initialResultsHandler = { _, collection, error in
+                if let error { continuation.resume(throwing: error); return }
+                var totals: [Date: HealthCardiacStats] = [:]
+                for day in window.days where day.start < window.end {
+                    guard let stat = collection?.statistics(for: day.start) else { continue }
+                    guard stat.startDate == day.start, stat.endDate == day.nextStart else {
+                        continuation.resume(throwing: HealthReadError.unexpectedInterval)
+                        return
+                    }
+                    guard let minimum = stat.minimumQuantity()?.doubleValue(for: unit),
+                          let average = stat.averageQuantity()?.doubleValue(for: unit),
+                          let maximum = stat.maximumQuantity()?.doubleValue(for: unit),
+                          let summary = HealthCardiacStats(minimum: minimum, average: average, maximum: maximum)
+                    else { continue }
+                    totals[day.start] = summary
+                }
+                continuation.resume(returning: totals)
+            }
+            store.execute(query)
+        }
+    }
 }
 
 /// Ephemeral UI state. Clearing the view invalidates every outstanding read before it can repopulate it.
@@ -246,6 +324,7 @@ final class HealthInventory: ObservableObject {
             var sourceFailed = false
             var totalFailed = false
             var history: [HealthDayValue] = []
+            var cardiac: [HealthCardiacDay] = []
             do { sources = try await reader.sources(for: metric, window: window) }
             catch { sourceFailed = true }
             guard generation == ticket, !Task.isCancelled else { return }
@@ -253,8 +332,15 @@ final class HealthInventory: ObservableObject {
                 do { history = window.history(try await reader.dailyTotals(for: metric, window: window)) }
                 catch { totalFailed = true }
                 guard generation == ticket, !Task.isCancelled else { return }
+            } else if metric.cardiacUnit != nil {
+                do {
+                    let stats = try await reader.cardiacStatistics(for: metric, window: window)
+                    guard generation == ticket, !Task.isCancelled else { return }
+                    cardiac = window.cardiacHistory(stats, metric: metric)
+                } catch { totalFailed = true }
+                guard generation == ticket, !Task.isCancelled else { return }
             }
-            results.append(HealthMetricResult(metric: metric, sources: sources, history: history,
+            results.append(HealthMetricResult(metric: metric, sources: sources, history: history, cardiac: cardiac,
                                               sourceFailed: sourceFailed, totalFailed: totalFailed))
         }
         rows = results

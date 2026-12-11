@@ -40,11 +40,13 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
   Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
   ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
-- **Apple Salud (HEALTH-1/2)**: vista local de bienestar con permiso de solo lectura por categoría.
+- **Apple Salud (HEALTH-1/2/3)**: vista local de bienestar con permiso de solo lectura por categoría.
   Selecciona qué consultar, autoriza en Salud y pulsa el botón. Muestra un historial de siete días civiles
   de pasos, distancia andando/corriendo y energía activa estimada (hoy parcial), con totales agregados por
   HealthKit y barras locales; distingue cero real, datos ausentes y error. Muestra fuentes visibles:
   pasos, distancia, energía activa, frecuencia cardíaca, variabilidad cardíaca, sueño y entrenamientos.
+  Frecuencia cardíaca (lpm) y HRV SDNN (ms): media, mínimo y máximo de las muestras visibles por día,
+  no monitorización continua ni frecuencia en reposo. No convierte SDNN a RMSSD ni a recuperación.
   No interpreta ausencia de datos como permiso denegado ni como cero actividad. No suma muestras crudas
   de varios dispositivos. No se guarda ni transmite información de Salud, ni se solicita escritura,
   acceso clínico o lectura en segundo plano. La vista se limpia al salir o pasar a segundo plano.
