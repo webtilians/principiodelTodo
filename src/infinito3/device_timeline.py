@@ -69,6 +69,62 @@ def _observation(record):
     return None
 
 
+def _union_seconds(intervals):
+    """Elapsed seconds of a union of UTC intervals; repeated/overlapping spans count once."""
+    if not intervals:
+        return 0
+    ordered = sorted(intervals)
+    start, end = ordered[0]
+    elapsed = timedelta()
+    for left, right in ordered[1:]:
+        if left <= end:
+            end = max(end, right)
+        else:
+            elapsed += end - start
+            start, end = left, right
+    return (elapsed + end - start).total_seconds()
+
+
+def _day_summary(found, lower, upper):
+    """Aggregate the whole matching snapshot, never just a page. An interval is not a GPS trace.
+
+    Do not infer motion, a person's presence, missing visits or activities from the length
+    of a sensor session. Do not add visit and trip durations when they overlap.
+    """
+    counts = {cap: 0 for cap in sorted(GEO)}
+    spans = {cap: [] for cap in sorted(GEO)}
+    for _, _, _, item in found:
+        cap = item["capability"]
+        counts[cap] += 1
+        if cap == "phone.place" or item["time_precision"] != "interval":
+            continue
+        begin = _instant(item["observed_from"])
+        end = _instant(item["observed_to"])
+        if begin is None or end is None:
+            continue
+        start, stop = max(begin, lower), min(end, upper)
+        if stop > start:
+            spans[cap].append((start, stop))
+    visit = _union_seconds(spans["phone.visit"])
+    trip = _union_seconds(spans["phone.track"])
+    combined = _union_seconds(spans["phone.visit"] + spans["phone.track"])
+    day_seconds = (upper - lower).total_seconds()
+    return {
+        "scope": "all_matching_records",
+        "counts": counts,
+        "civil_day_seconds": day_seconds,
+        "visit_interval_seconds": visit,
+        "trip_interval_seconds": trip,
+        "visit_trip_overlap_seconds": visit + trip - combined,
+        "union_interval_seconds": combined,
+        "seconds_outside_known_intervals": day_seconds - combined,
+        "interpretation": ("Intervals are estimated sensor sessions, not proof of movement or presence. "
+                           "Point observations and end-only history add no duration. "
+                           "Outside intervals is unknown, not inactivity; includes any future part of the day. "
+                           "Use all record pages and memory IDs before drawing conclusions.")
+    }
+
+
 def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
              page_size: int = 20, max_chars: int = 16_000) -> str:
     """Bounded JSON. The cursor is invalidated by changes to visible matching records."""
@@ -117,7 +173,10 @@ def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
     found.sort(key=lambda item: item[:3])
     records = [item[3] for item in found]
     total = len(records)
-    snapshot = hashlib.sha256(_json({"day": day, "tz": tz, "records": records}).encode("utf-8")).hexdigest()
+    summary = _day_summary(found, lower, upper)
+    # Include the derived view in the snapshot; a cursor cannot silently cross a report-version change.
+    snapshot = hashlib.sha256(_json({"day": day, "tz": tz, "records": records,
+                                    "day_summary": summary}).encode("utf-8")).hexdigest()
     offset = 0
     if cursor is not None:
         match = re.fullmatch(r"d1:([0-9]{1,12}):([0-9a-f]{64})", cursor)
@@ -136,7 +195,7 @@ def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
                       "legacy_end_only_total": sum(item["time_precision"] == "end_only" for item in records),
                       "has_more": stop < total, "snapshot": snapshot,
                       "next_cursor": f"d1:{stop}:{snapshot}" if stop < total else None,
-                      "coverage": COVERAGE, "records": records[offset:stop],
+                      "coverage": COVERAGE, "day_summary": summary, "records": records[offset:stop],
                       "notice": memory_access.NOTICE})
     stop = min(offset + page_size, total)
     while stop > offset:
@@ -145,6 +204,10 @@ def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
             return result
         stop -= 1
     if offset == total:
-        return page(offset)
+        result = page(offset)
+        if len(result) <= max_chars:
+            return result
+        return error("summary_exceeds_budget", total=total, offset=offset,
+                     required_chars=len(result), retry_cursor=cursor)
     return error("record_exceeds_budget", total=total, offset=offset,
                  required_chars=len(page(offset + 1)), retry_cursor=cursor)
