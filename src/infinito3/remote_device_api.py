@@ -14,10 +14,12 @@ Apps page.
 
 Each event carries its own event_id. One already accepted is answered as it was and never saved twice, so a device can
 send again whatever it is not sure arrived: the event's key goes into the memory it makes, in the same sealed write, so
-not even a failure between that write and the registry's makes a second one. A sign-in is one device: the first event
-it has accepted binds its device_id, and another id with that sign-in is refused. Each device keeps its own route,
-apart from the others' and from the devices page's. The event says when it happened (observed_from, observed_to), and
-whether
+not even a failure between that write and the registry's makes a second one. A position (phone.place) is keyed by
+what it observed instead, the instant and the place: asked for twice within a minute, iOS answers the second request
+with the position it already had, and that same observation under a new event_id is the memory already made, not a
+second one (_place_key). A sign-in is one device: the first event it has accepted binds its device_id, and another
+id with that sign-in is refused. Each device keeps its own route, apart from the others' and from the devices page's.
+The event says when it happened (observed_from, observed_to), and whether
 the device measured it (observed) or the person said it (declared); the memory's own creation time is when it arrived.
 Only a declared note carries free text, and the memory's filter refuses a secret in it, as from any app. An event is
 data: nothing in it makes the server do anything else.
@@ -384,6 +386,21 @@ def drop_waiting(folder: Path, key: bytes, account: str, live) -> None:
 
 def _digest(client_id: str, event_id: str) -> str:
     return hashlib.sha256(f"{client_id}\n{event_id}".encode("utf-8")).hexdigest()[:32]
+
+
+def _place_key(client_id: str, event: dict) -> Optional[str]:
+    """A position's key: the device, the instant (in UTC) and the place as the server keeps it, never its event_id.
+
+    The iPhone makes a new event_id for each request, and iOS may answer a request with a position it already had (up
+    to a minute old): the same observation sent twice is one memory. A new reading, at another instant or another place,
+    is another. None when the event names no good place; its reader refuses it then."""
+    good, place = remote_devices.read_place(event["payload"])
+    if not good or place is None:
+        return None
+    decimals = remote_devices.DECIMALS
+    instant = event["to"].astimezone(timezone.utc).isoformat()
+    seen = f"{place['lat']:.{decimals}f}\n{place['lon']:.{decimals}f}\n{place['accuracy']}"
+    return _digest(client_id, f"phone.place\n{event['device_id']}\n{instant}\n{seen}")
 
 
 # One event.
@@ -771,6 +788,8 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
                 raise Refused(403, "device_mismatch", "this sign-in belongs to another device: a reinstalled app "
                                                       "signs in again")
             digest = _digest(client_id, event["event_id"])
+            if event["capability"] == "phone.place" and digest not in data["seen"]:
+                digest = _place_key(client_id, event) or digest  # an id seen before this key existed is still its own
             if digest in data["seen"]:
                 _, memory_id, saved, _ = data["seen"][digest]
                 return 200, {"saved": saved, "duplicate": True, "memory_id": memory_id}, 0
