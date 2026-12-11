@@ -97,3 +97,63 @@ def test_input_limits_and_read_only_access(memory):
     assert day(memory, max_chars=500)["reason"] == "invalid_max_chars"
     assert allowed("read", "device_timeline")
     assert allowed("add", "device_timeline")
+
+
+def test_day_summary_clips_and_unions_without_inventing_coverage(memory):
+    observed(memory, "Visita estimada anterior al día.", "2026-12-08T23:30:00+01:00",
+             "2026-12-09T01:00:00+01:00", "visit-a")
+    observed(memory, "Visita estimada solapada.", "2026-12-09T00:30:00+01:00",
+             "2026-12-09T02:00:00+01:00", "visit-b")
+    observed(memory, "Sesión GPS con muestras.", "2026-12-09T01:00:00+01:00",
+             "2026-12-09T03:00:00+01:00", "track", cap="phone.track")
+    observed(memory, "Ubicación puntual guardada.", "2026-12-09T12:00:00+01:00",
+             "2026-12-09T12:00:00+01:00", "point", cap="phone.place")
+    memory.remember("Recorrido antiguo de mi teléfono.", "fact",
+                    "observado por INFINITO para iPhone (GPS)",
+                    date="2026-12-09T18:00:00+01:00", author="INFINITO para iPhone",
+                    origin="observed", event="legacy")
+    result = day(memory, page_size=1)
+    summary = result["day_summary"]
+    assert summary["scope"] == "all_matching_records"
+    assert result["total"] == 5 and result["returned"] == 1
+    assert summary["counts"] == {"phone.place": 1, "phone.track": 2, "phone.visit": 2}
+    assert summary["visit_interval_seconds"] == 7200
+    assert summary["trip_interval_seconds"] == 7200
+    assert summary["visit_trip_overlap_seconds"] == 3600
+    assert summary["union_interval_seconds"] == 10800
+    assert summary["seconds_outside_known_intervals"] == 75600
+    assert day(memory, cursor=result["next_cursor"], page_size=2)["day_summary"] == summary
+
+
+@pytest.mark.parametrize("civil_day,seconds", [("2026-03-29", 82800), ("2026-10-25", 90000)])
+def test_day_summary_respects_dst_and_empty_evidence(memory, civil_day, seconds):
+    result = day(memory, civil_day)
+    assert result["total"] == 0
+    summary = result["day_summary"]
+    assert summary["civil_day_seconds"] == seconds
+    assert summary["union_interval_seconds"] == 0
+    assert summary["seconds_outside_known_intervals"] == seconds
+    assert "unknown, not inactivity" in summary["interpretation"]
+
+
+def test_summary_recomputed_after_forget_without_saved_copy(memory):
+    first = observed(memory, "Visita estimada de una hora.", "2026-12-09T09:00:00+01:00",
+                     "2026-12-09T10:00:00+01:00", "visit-a")
+    observed(memory, "Otra visita estimada de una hora.", "2026-12-09T11:00:00+01:00",
+             "2026-12-09T12:00:00+01:00", "visit-b")
+    before = day(memory, page_size=1)
+    assert before["day_summary"]["union_interval_seconds"] == 7200
+    memory.forget([first], [])
+    assert day(memory, cursor=before["next_cursor"])["reason"] == "snapshot_changed"
+    after = day(memory)
+    assert after["total"] == 1
+    assert after["day_summary"]["union_interval_seconds"] == 3600
+    assert first not in json.dumps(after)
+
+
+def test_empty_summary_obeys_budget(memory):
+    response = day(memory, max_chars=1000)
+    if response["status"] == "error":
+        assert response["reason"] == "summary_exceeds_budget"
+        response = day(memory, max_chars=response["required_chars"])
+    assert response["status"] == "ok" and response["total"] == 0
