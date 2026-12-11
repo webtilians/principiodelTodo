@@ -962,6 +962,50 @@ def test_visit_is_observed_scoped_and_idempotent(tmp_path):
     memory.close()
 
 
+def test_the_same_position_asked_for_twice_is_one_memory(tmp_path):
+    """Two taps within a minute: iOS answers the second with the position it already had, under a new event_id."""
+    from src.infinito3.mcp_server import AgentMemory
+
+    memory = AgentMemory(str(tmp_path / "memory.db"))
+    clock = [1000.0]
+    pace = remote_devices.Pace(clock=lambda: clock[0])
+    key, folder = os.urandom(32), tmp_path / "ana"
+    seen_at = NOW - timedelta(minutes=5)
+
+    def place(at=seen_at, **where):
+        return event("phone.place", "place", end=at, seconds=0,
+                     payload={"lat": 36.7228, "lon": -4.3886, "accuracy": 8, **where})
+
+    def submit(body, client="c1"):
+        clock[0] += 10
+        return handle(folder=folder, key=key, account="ana", client_id=client, device="INFINITO para iPhone",
+                      scopes=scope_of().split(), raw=json.dumps(body).encode(), lang="es", pace=pace,
+                      use=lambda action, writes=True: action(memory), now=NOW.timestamp())
+
+    first = place()
+    status, saved, _ = submit(first)
+    assert status == 200 and saved["memory_id"] and "36.7228, -4.3886" in saved["text"]
+    repeat = {"saved": True, "duplicate": True, "memory_id": saved["memory_id"]}
+    assert submit(place()) == (200, repeat, 0)  # another event_id, the same observation
+    assert submit(first) == (200, repeat, 0)  # the same event sent again, as before
+    # The same instant written with another offset, and the place as the phone sends it before rounding.
+    madrid = seen_at.astimezone(timezone(timedelta(hours=2)))
+    assert submit(place(at=madrid, lat=36.72281, lon=-4.38862, accuracy=7.6)) == (200, repeat, 0)
+    assert len(memory._active()) == 1
+
+    later = submit(place(at=seen_at + timedelta(seconds=30)))  # a new reading at another instant
+    elsewhere = submit(place(lat=36.7300))  # or at another place
+    sharper = submit(place(accuracy=5))  # or the same place measured again, more precisely
+    assert all(status == 200 and "duplicate" not in answer for status, answer, _ in (later, elsewhere, sharper))
+    assert len(memory._active()) == 4
+
+    # The key survives the registry: lost after the memory was written, the repeat still finds that memory.
+    remote_device_api._write(folder, key, "ana", {"devices": {}, "seen": {}})
+    assert submit(place())[1] == {"saved": True, "duplicate": True, "memory_id": saved["memory_id"]}
+    assert len(memory._active()) == 4
+    memory.close()
+
+
 @pytest.mark.parametrize("payload", [
     {}, {"lat": True, "lon": -4, "accuracy": 8},
     {"lat": 91, "lon": -4, "accuracy": 8},
