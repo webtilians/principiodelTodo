@@ -24,6 +24,7 @@ Every change to an organization holds its lock from start to end, so its members
 and one server process serves it (remote.py).
 """
 import base64
+import hashlib
 import json
 import os
 import re
@@ -672,9 +673,17 @@ class Teams:
                 kind, note = "proposal", (" Kept as a proposal: a decision is confirmed by a person, on the Teams "
                                           "page.")
             space_key = self._opened(policy, space_id, account, key)
-            answer = self._use(policy, space_id, space_key,
-                               lambda memory: memory.remember(statement, kind, source, None, date,
-                                                              _author(account, app)), writes=True)
+            def remember(memory):
+                answer = memory.remember(statement, kind, source, None, date, _author(account, app))
+                stored = REMEMBERED.match(answer)
+                if stored and note:
+                    existing = memory.store.get(stored.group(1))
+                    if existing and existing.metadata.get("kind") == "decision":
+                        return answer + " An existing decision was kept unchanged; this app did not confirm it."
+                    return answer + note
+                return answer
+
+            answer = self._use(policy, space_id, space_key, remember, writes=True)
             stored = REMEMBERED.match(answer)
             if stored and same:
                 done[same] = {"at": time.time(), "id": stored.group(1)}
@@ -682,7 +691,7 @@ class Teams:
             if stored:
                 self._audit(policy, account, "remember", space_id)
             self._save(policy)
-            return answer + note if stored else answer
+            return answer
 
     def memories(self, org_id: str, space_id: str, account: str, key: bytes) -> List[dict]:
         """Every memory of a space account may read, oldest first (the Teams page)."""
@@ -692,6 +701,57 @@ class Teams:
             space_key = self._opened(policy, space_id, account, key)
             return self._use(policy, space_id, space_key, lambda memory: [_shown(r) for r in memory._active()],
                              writes=False)
+
+    def confirm_proposal(self, org_id: str, space_id: str, account: str, key: bytes,
+                         memory_id: str, expected_version: str) -> bool:
+        """Confirm the revision shown on the page; return false for an already recorded confirmation."""
+        from .types import MemoryStatus
+
+        with self._lock(org_id):
+            policy = self._load(org_id)
+            if not self.can(policy, account, "manage", space_id):
+                raise Refused(NOT_FOUND)
+            space_key = self._opened(policy, space_id, account, key)
+
+            def confirm(memory):
+                record = memory.store.get(memory_id)
+                if record is None or record.status != MemoryStatus.ACTIVE:
+                    raise Refused(NOT_FOUND)
+                if expected_version != _proposal_version(record):
+                    raise Refused(PROPOSAL_CHANGED)
+                if record.metadata.get("kind") == "decision" and record.metadata.get("teams_confirmation"):
+                    return False, record.metadata["teams_confirmation"]
+                if record.metadata.get("kind") != "proposal":
+                    raise Refused(PROPOSAL_CHANGED)
+                receipt = {"version": expected_version, "at": _now(), "actor": account,
+                           "audit_event": secrets.token_hex(16), "proposed_by": record.metadata.get("author") or ""}
+                if not memory.store.update_active_metadata(memory_id, {
+                    "kind": "decision", "author": account, "teams_confirmation": receipt,
+                }):
+                    raise Refused(NOT_FOUND)
+                return True, receipt
+
+            changed, receipt = self._use(policy, space_id, space_key, confirm, writes=True)
+            # The sealed receipt is authoritative. The policy's recent audit view may lag if its
+            # independent write fails; use the original actor and time on a permitted resubmission.
+            if self._project_confirmation_audit(policy, space_id, receipt):
+                self._save(policy)
+            return changed
+
+    @staticmethod
+    def _project_confirmation_audit(policy: dict, space_id: str, receipt: dict) -> bool:
+        event_id = receipt.get("audit_event")
+        previous = policy.get("audit", [])
+        if not event_id or any(row.get("event_id") == event_id for row in previous):
+            return False
+        event = {"at": receipt["at"], "actor": receipt["actor"], "action": "confirm_proposal",
+                 "target": space_id, "outcome": "done", "event_id": event_id}
+        # Keep the existing bound and chronological view; a retry isn't a recent new decision.
+        kept = sorted([*previous, event], key=lambda row: row["at"])[-MAX_AUDIT:]
+        if event not in kept:
+            return False
+        policy["audit"] = kept
+        return True
 
     def forget(self, org_id: str, space_id: str, account: str, key: bytes, memory_id: str) -> bool:
         """A memory leaves a space: its author may take it back, the owner and managers may take any."""
@@ -719,10 +779,25 @@ class Teams:
             return True
 
 
+PROPOSAL_CHANGED = "The proposal changed. Review it again before confirming."
+
+
+def _proposal_version(record) -> str:
+    """Fingerprint of the exact displayed wording, independent of reinforcement and access."""
+    return hashlib.sha256(f"{record.id}\0{record.content}".encode()).hexdigest()
+
+
 def _shown(record) -> dict:
     meta = record.metadata
-    return {"id": record.id, "text": record.content, "day": str(meta.get("said_at") or "")[:10],
-            "kind": meta.get("kind") or "", "source": meta.get("source") or "", "by": meta.get("author") or ""}
+    kind = meta.get("kind") or ""
+    shown = {"id": record.id, "text": record.content, "day": str(meta.get("said_at") or "")[:10],
+             "kind": kind, "source": meta.get("source") or "", "by": meta.get("author") or ""}
+    if kind == "proposal":
+        shown["proposal_version"] = _proposal_version(record)
+    confirmed = meta.get("teams_confirmation")
+    if kind == "decision" and confirmed and confirmed.get("version") == _proposal_version(record):
+        shown.update(proposed_by=confirmed["proposed_by"], confirmed_at=confirmed["at"])
+    return shown
 
 
 # The tools apps call (MCP). remote.py adds them only when the server runs with Teams on.
@@ -757,6 +832,8 @@ RECALL_HEADER = ("Memories of the organization {org} that the user may read, spa
 def _memory_line(memory: dict) -> str:
     about = [memory["day"], memory["kind"], f"source: {memory['source']}" if memory["source"] else "",
              f"by: {memory['by']}" if memory["by"] else ""]
+    if memory.get("confirmed_at"):
+        about.extend([f"confirmed: {memory['confirmed_at']}", f"proposed by: {memory['proposed_by']}"])
     return f'[{memory["id"]}] ({", ".join(a for a in about if a)}) "{memory["text"]}"'
 
 
