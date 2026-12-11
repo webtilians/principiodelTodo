@@ -32,11 +32,12 @@ enum HealthMetric: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The local activity preview is deliberately narrow; other metrics only show source availability.
-    var todayUnit: HKUnit? {
+    /// Cumulative activity metrics only. Other categories still show source availability.
+    var dailyUnit: HKUnit? {
         switch self {
         case .steps: return .count()
         case .walkingDistance: return .meterUnit(with: .kilo)
+        case .activeEnergy: return .kilocalorie()
         default: return nil
         }
     }
@@ -46,21 +47,62 @@ enum HealthMetric: String, CaseIterable, Identifiable {
         switch self {
         case .steps: return value.formatted(.number.precision(.fractionLength(0)))
         case .walkingDistance: return value.formatted(.number.precision(.fractionLength(0...2))) + " km"
+        case .activeEnergy: return value.formatted(.number.precision(.fractionLength(0))) + " kcal"
         default: return nil
         }
     }
+}
+
+struct HealthActivityDay: Identifiable, Equatable {
+    let start: Date
+    let nextStart: Date
+    let label: String
+    let partial: Bool
+    var id: Date { start }
+}
+
+struct HealthDayValue: Identifiable, Equatable {
+    let day: HealthActivityDay
+    let value: Double?
+    var id: Date { day.start }
 }
 
 struct HealthReadWindow: Equatable {
     let todayStart: Date
     let recentStart: Date
     let end: Date
+    let calendar: Calendar
+    let days: [HealthActivityDay]
 
-    /// Today and six preceding civil dates in the current calendar/timezone, not 168 fixed hours.
+    /// Today and six preceding civil dates in the captured calendar/timezone, not 168 fixed hours.
     init(now: Date, calendar: Calendar = .current) {
-        todayStart = calendar.startOfDay(for: now)
-        recentStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
+        let start = calendar.startOfDay(for: now)
+        todayStart = start
+        recentStart = calendar.date(byAdding: .day, value: -6, to: start) ?? start
         end = now
+        self.calendar = calendar
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateStyle = .medium
+        days = (-6...0).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
+                  let next = calendar.date(byAdding: .day, value: 1, to: day),
+                  day < next else { return nil }
+            return HealthActivityDay(start: day, nextStart: next, label: formatter.string(from: day),
+                                     partial: offset == 0)
+        }
+    }
+
+    /// Keep a full calendar with explicit gaps. Missing/invalid values are not zero.
+    func history(_ values: [Date: Double]) -> [HealthDayValue] {
+        days.map { day in
+            let candidate = values[day.start]
+            let valid = candidate.flatMap { value in
+                value.isFinite && value >= 0 ? value : nil
+            }
+            return HealthDayValue(day: day, value: valid)
+        }
     }
 }
 
@@ -74,10 +116,11 @@ struct HealthSourceInfo: Equatable, Hashable {
 struct HealthMetricResult: Identifiable, Equatable {
     let metric: HealthMetric
     let sources: [HealthSourceInfo]
-    let today: String?
+    let history: [HealthDayValue]
     let sourceFailed: Bool
     let totalFailed: Bool
 
+    var today: String? { metric.display(history.last?.value) }
     var id: String { metric.rawValue }
 }
 
@@ -87,10 +130,10 @@ protocol HealthReading {
     var available: Bool { get }
     func authorize(_ metrics: Set<HealthMetric>) async throws
     func sources(for metric: HealthMetric, window: HealthReadWindow) async throws -> [HealthSourceInfo]
-    func today(for metric: HealthMetric, window: HealthReadWindow) async throws -> Double?
+    func dailyTotals(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: Double]
 }
 
-private enum HealthReadError: Error { case unavailable, requestIncomplete }
+private enum HealthReadError: Error { case unavailable, requestIncomplete, unexpectedInterval }
 
 @MainActor
 final class LocalHealthReader: HealthReading {
@@ -124,17 +167,33 @@ final class LocalHealthReader: HealthReading {
         }
     }
 
-    func today(for metric: HealthMetric, window: HealthReadWindow) async throws -> Double? {
-        guard let type = metric.sampleType as? HKQuantityType, let unit = metric.todayUnit else { return nil }
-        let predicate = HKQuery.predicateForSamples(withStart: window.todayStart, end: window.end,
-                                                     options: .strictStartDate)
+    func dailyTotals(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: Double] {
+        guard let type = metric.sampleType as? HKQuantityType, let unit = metric.dailyUnit else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart: window.recentStart, end: window.end,
+                                                     options: .strictEndDate)
+        var interval = DateComponents(day: 1)
+        interval.calendar = window.calendar
+        interval.timeZone = window.calendar.timeZone
         return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                          options: .cumulativeSum) { _, statistics, error in
+            let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
+                options: .cumulativeSum, anchorDate: window.todayStart, intervalComponents: interval)
+            query.initialResultsHandler = { _, collection, error in
                 if let error { continuation.resume(throwing: error); return }
-                // HealthKit's aggregate, not a sum of per-source totals. No artificial zero.
-                continuation.resume(returning: statistics?.sumQuantity()?.doubleValue(for: unit))
+                var totals: [Date: Double] = [:]
+                for day in window.days where day.start < window.end {
+                    guard let stat = collection?.statistics(for: day.start) else { continue }
+                    // Do not assign a total to the wrong civil day, including on DST transitions.
+                    guard stat.startDate == day.start, stat.endDate == day.nextStart else {
+                        continuation.resume(throwing: HealthReadError.unexpectedInterval)
+                        return
+                    }
+                    if let quantity = stat.sumQuantity() {
+                        totals[day.start] = quantity.doubleValue(for: unit)
+                    }
+                }
+                continuation.resume(returning: totals)
             }
+            // One-shot query: no statisticsUpdateHandler, background delivery or observer.
             store.execute(query)
         }
     }
@@ -186,16 +245,16 @@ final class HealthInventory: ObservableObject {
             var sources: [HealthSourceInfo] = []
             var sourceFailed = false
             var totalFailed = false
-            var today: String?
+            var history: [HealthDayValue] = []
             do { sources = try await reader.sources(for: metric, window: window) }
             catch { sourceFailed = true }
             guard generation == ticket, !Task.isCancelled else { return }
-            if metric.todayUnit != nil {
-                do { today = metric.display(try await reader.today(for: metric, window: window)) }
+            if metric.dailyUnit != nil {
+                do { history = window.history(try await reader.dailyTotals(for: metric, window: window)) }
                 catch { totalFailed = true }
                 guard generation == ticket, !Task.isCancelled else { return }
             }
-            results.append(HealthMetricResult(metric: metric, sources: sources, today: today,
+            results.append(HealthMetricResult(metric: metric, sources: sources, history: history,
                                               sourceFailed: sourceFailed, totalFailed: totalFailed))
         }
         rows = results

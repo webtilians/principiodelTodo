@@ -47,11 +47,12 @@ struct HealthReadout: View {
                     ForEach(inventory.rows) { row in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(row.metric.title).font(.headline)
-                            if let today = row.today {
-                                Text("Hoy: \(today)").font(.title3)
-                            } else if row.metric.todayUnit != nil {
-                                Text(row.totalFailed ? "No se pudo consultar el total de hoy."
-                                     : "Total de hoy no disponible.").foregroundStyle(.secondary)
+                            if row.metric.dailyUnit != nil {
+                                if row.totalFailed {
+                                    Text("No se pudo consultar el historial diario.").foregroundStyle(.secondary)
+                                } else {
+                                    ActivityHistoryReadout(metric: row.metric, days: row.history)
+                                }
                             }
                             if row.sourceFailed {
                                 Text("No se pudieron consultar las fuentes.").foregroundStyle(.secondary)
@@ -69,7 +70,8 @@ struct HealthReadout: View {
                     Text("Datos y fuentes disponibles")
                 } footer: {
                     Text("Fuentes que aportaron muestras visibles en los últimos siete días civiles. " +
-                         "Los totales de hoy proceden de HealthKit y pueden diferir de Apple Salud. " +
+                         "Los totales diarios proceden de HealthKit y pueden diferir de Apple Salud; hoy es parcial. " +
+                         "La energía activa es estimada y no incluye la energía en reposo. " +
                          "Una fuente visible no acredita todos los datos de un reloj; ningún resultado " +
                          "no significa cero actividad ni confirma una denegación.")
                 }
@@ -80,5 +82,42 @@ struct HealthReadout: View {
         .onChange(of: phase) { _, now in
             if now == .background { inventory.clear() }
         }
+    }
+}
+
+
+/// No goal or inference: a bounded chart with text for every day, including missing values.
+private struct ActivityHistoryReadout: View {
+    let metric: HealthMetric
+    let days: [HealthDayValue]
+
+    private var maximum: Double { days.compactMap(\.value).max() ?? 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(days) { entry in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(entry.day.partial ? "Hoy (parcial)" : entry.day.label)
+                        Spacer()
+                        Text(metric.display(entry.value) ?? "Sin datos")
+                            .monospacedDigit()
+                    }
+                    .font(.caption)
+                    if let value = entry.value {
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.secondary.opacity(0.12))
+                                Capsule().fill(Color.accentColor)
+                                    .frame(width: maximum > 0 ? proxy.size.width * CGFloat(value / maximum) : 0)
+                            }
+                        }
+                        .frame(height: 7)
+                        .accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+        .privacySensitive()
     }
 }
