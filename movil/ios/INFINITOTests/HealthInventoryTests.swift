@@ -15,6 +15,10 @@ private final class FakeHealthReader: HealthReading {
     var cardiacTotals: [HealthMetric: HealthCardiacStats] = [:]
     var failCardiac: Set<HealthMetric> = []
     var onCardiac: (() -> Void)?
+    var sleepQueried = 0
+    var sleepValues: [SleepSample] = []
+    var failSleep = false
+    var onSleep: (() -> Void)?
     var visibleSources: [HealthMetric: [HealthSourceInfo]] = [:]
     var failSources: Set<HealthMetric> = []
     var onAuthorize: (() -> Void)?
@@ -43,6 +47,13 @@ private final class FakeHealthReader: HealthReading {
         if failCardiac.contains(metric) { throw TestError.failed }
         guard let value = cardiacTotals[metric] else { return [:] }
         return [window.todayStart: value]
+    }
+
+    func sleepSamples(window: HealthReadWindow) async throws -> [SleepSample] {
+        sleepQueried += 1
+        onSleep?()
+        if failSleep { throw TestError.failed }
+        return sleepValues
     }
 
     enum TestError: Error { case failed }
@@ -214,6 +225,41 @@ final class HealthInventoryTests: XCTestCase {
         XCTAssertNil(model.status)
         XCTAssertFalse(model.busy)
         reader.onCardiac = nil
+    }
+
+    @MainActor
+    func testSleepOnlyWhenSelectedAndIndependentFailure() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        model.selection = [.steps]
+        await model.read()
+        XCTAssertEqual(reader.sleepQueried, 0)
+        model.selection = [.steps, .sleep]
+        reader.totals[.steps] = 100
+        reader.failSleep = true
+        await model.read()
+        XCTAssertEqual(reader.sleepQueried, 1)
+        XCTAssertEqual(model.rows.first?.history.last?.value, 100)
+        XCTAssertEqual(model.rows.last?.totalFailed, true)
+        XCTAssertTrue(model.rows.last?.sleep.isEmpty == true)
+        reader.failSleep = false
+        await model.read()
+        XCTAssertEqual(model.rows.last?.sleep.count, 7)
+        XCTAssertTrue(model.rows.last?.sleep.allSatisfy { $0.summary == nil } == true)
+    }
+
+    @MainActor
+    func testClearDuringSleepReadDiscardsLateResult() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        model.selection = [.sleep, .workouts]
+        reader.onSleep = { model.clear() }
+        await model.read()
+        XCTAssertEqual(reader.queried, [.sleep])
+        XCTAssertTrue(model.rows.isEmpty)
+        XCTAssertNil(model.readAt)
+        XCTAssertFalse(model.busy)
+        reader.onSleep = nil
     }
 
     @MainActor
