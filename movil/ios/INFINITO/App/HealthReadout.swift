@@ -42,6 +42,18 @@ struct HealthReadout: View {
             }
 
             if !inventory.rows.isEmpty {
+                if let summary = inventory.wellbeing {
+                    Section {
+                        WellbeingSummaryReadout(summary: summary, selected: inventory.selection)
+                    } header: {
+                        Text("Resumen de bienestar")
+                    } footer: {
+                        Text("Solo describe los registros visibles; no mide recuperación ni estado de salud. " +
+                             "Las medias excluyen hoy y los días sin datos. Pulso y HRV son medias de medias diarias, " +
+                             "no de todas las muestras. El sueño usa ventanas de mediodía a mediodía; " +
+                             "compartir fecha no implica coincidencia horaria ni causalidad.")
+                    }
+                }
                 Section {
                     SourceCoverageReadout(rows: HealthCoverageRow.rows(from: inventory.rows),
                                           checkedRecency: inventory.checkSourceRecency)
@@ -329,6 +341,59 @@ private struct SourceCoverageReadout: View {
                  "no de su transferencia al iPhone.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .privacySensitive()
+    }
+}
+
+
+private struct WellbeingSummaryReadout: View {
+    let summary: WellbeingSummary
+    let selected: Set<HealthMetric>
+
+    private func label(_ value: WellbeingValue, metric: HealthMetric) -> String {
+        switch value {
+        case .notSelected: return "No consultado"
+        case .failed: return "Error de consulta"
+        case .unavailable: return "Sin datos visibles"
+        case .recorded(let number): return WellbeingSummary.display(number, metric: metric)
+        case .workoutRecords(let count, let overlapping):
+            return overlapping > 0 ? "\(count) registros (\(overlapping) solapados)" : "\(count) registros"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Medias de los seis días anteriores").font(.subheadline)
+            ForEach(summary.averages) { item in
+                VStack(alignment: .leading, spacing: 3) {
+                    LabeledContent(item.metric.title,
+                        value: item.average.map { WellbeingSummary.display($0, metric: item.metric) } ?? "Sin media")
+                    Text("\(item.observedDays) de \(item.expectedDays) días con registros utilizables")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.caption)
+            }
+            Text("Vista por fecha").font(.subheadline)
+            ForEach(summary.days.reversed()) { entry in
+                DisclosureGroup {
+                    ForEach(HealthMetric.allCases.filter { selected.contains($0) }) { metric in
+                        LabeledContent(metric.title,
+                            value: label(entry.values[metric] ?? .notSelected, metric: metric))
+                            .font(.caption)
+                    }
+                    if entry.sleepStateConflict {
+                        Text("Sueño excluido del resumen por mediciones contradictorias. Consulta el detalle.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } label: {
+                    Text(entry.day.label + (entry.day.partial ? " (hoy, parcial)" : ""))
+                        .font(.subheadline)
+                }
+            }
+            Text("Los entrenamientos se cuentan como registros, no como actividades únicas. " +
+                 "No se suman distancias ni calorías de distintas categorías.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .privacySensitive()
     }
