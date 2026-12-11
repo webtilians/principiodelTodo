@@ -26,6 +26,10 @@ private final class FakeHealthReader: HealthReading {
     var visibleSources: [HealthMetric: [HealthSourceInfo]] = [:]
     var failSources: Set<HealthMetric> = []
     var onAuthorize: (() -> Void)?
+    var latestQueried: [HealthSourceInfo] = []
+    var latestDates: [HealthSourceInfo: Date] = [:]
+    var failLatest: Set<HealthSourceInfo> = []
+    var onLatest: (() -> Void)?
 
     func authorize(_ metrics: Set<HealthMetric>) async throws {
         authorized = metrics
@@ -65,6 +69,15 @@ private final class FakeHealthReader: HealthReading {
         onWorkout?()
         if failWorkouts { throw TestError.failed }
         return workoutValues
+    }
+
+    func clearSourceHandles() {}
+
+    func latestSampleEnd(for metric: HealthMetric, source: HealthSourceInfo, window: HealthReadWindow) async throws -> Date? {
+        latestQueried.append(source)
+        onLatest?()
+        if failLatest.contains(source) { throw TestError.failed }
+        return latestDates[source]
     }
 
     enum TestError: Error { case failed }
@@ -313,6 +326,71 @@ final class HealthInventoryTests: XCTestCase {
         XCTAssertNil(model.readAt)
         XCTAssertFalse(model.busy)
         reader.onWorkout = nil
+    }
+
+    @MainActor
+    func testSourceRecencyExplicitAndIndependentErrors() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        let huawei = HealthSourceInfo(name: "Huawei Salud", bundle: "com.huawei.example")
+        let other = HealthSourceInfo(name: "iPhone", bundle: "example.phone")
+        let now = Date(timeIntervalSince1970: 1_798_000_000)
+        reader.visibleSources[.steps] = [other, huawei]
+        reader.latestDates[huawei] = now
+        reader.failLatest = [other]
+        reader.totals[.steps] = 100
+        model.selection = [.steps]
+        await model.read(now: now)
+        XCTAssertTrue(reader.latestQueried.isEmpty)
+        model.checkSourceRecency = true
+        await model.read(now: now)
+        XCTAssertEqual(reader.latestQueried, [huawei, other])
+        XCTAssertEqual(model.rows.first?.history.last?.value, 100)
+        let rows = HealthCoverageRow.rows(from: model.rows)
+        XCTAssertEqual(rows.count, 7)
+        XCTAssertEqual(rows.first?.state, .huaweiCandidate)
+        XCTAssertEqual(rows.first?.latestHuaweiEnd, now)
+        XCTAssertEqual(rows.first?.details.last?.failed, true)
+        XCTAssertEqual(rows[1].state, .notSelected)
+        XCTAssertEqual(model.rows.first?.sourceFailed, false)
+    }
+
+    @MainActor
+    func testSourceCoverageLimitsAndLateResult() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        let sources = (0..<10).map { HealthSourceInfo(name: "Source \($0)", bundle: "example.\($0)") }
+        reader.visibleSources[.steps] = sources
+        model.selection = [.steps]
+        model.checkSourceRecency = true
+        await model.read()
+        XCTAssertEqual(reader.latestQueried.count, 8)
+        XCTAssertEqual(model.rows.first?.sources.count, 10)
+        XCTAssertEqual(model.rows.first?.coverageLimited, true)
+        reader.latestQueried = []
+        reader.onLatest = { model.clear() }
+        await model.read()
+        XCTAssertEqual(reader.latestQueried.count, 1)
+        XCTAssertTrue(model.rows.isEmpty)
+        XCTAssertNil(model.readAt)
+        XCTAssertFalse(model.busy)
+        reader.onLatest = nil
+    }
+
+    @MainActor
+    func testCoverageStatesWithoutRecency() async {
+        let reader = FakeHealthReader()
+        let model = HealthInventory(reader: reader)
+        model.selection = [.steps, .heartRate, .sleep]
+        reader.visibleSources[.steps] = [HealthSourceInfo(name: "iPhone", bundle: "example.phone")]
+        reader.failSources = [.sleep]
+        await model.read()
+        let rows = HealthCoverageRow.rows(from: model.rows)
+        XCTAssertEqual(rows[0].state, .otherSourcesOnly)
+        XCTAssertEqual(rows[3].state, .noVisibleSources)
+        XCTAssertEqual(rows[5].state, .sourceError)
+        XCTAssertEqual(rows[6].state, .notSelected)
+        XCTAssertTrue(reader.latestQueried.isEmpty)
     }
 
     @MainActor

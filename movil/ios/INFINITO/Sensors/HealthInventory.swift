@@ -162,6 +162,8 @@ struct HealthMetricResult: Identifiable, Equatable {
     let cardiac: [HealthCardiacDay]
     let sleep: [SleepNightResult]
     let workouts: [WorkoutEntry]
+    let coverage: [HealthSourceCoverage]
+    let coverageLimited: Bool
     let sourceFailed: Bool
     let totalFailed: Bool
 
@@ -179,6 +181,8 @@ protocol HealthReading {
     func cardiacStatistics(for metric: HealthMetric, window: HealthReadWindow) async throws -> [Date: HealthCardiacStats]
     func sleepSamples(window: HealthReadWindow) async throws -> [SleepSample]
     func workoutRecords(window: HealthReadWindow) async throws -> [WorkoutRecord]
+    func latestSampleEnd(for metric: HealthMetric, source: HealthSourceInfo, window: HealthReadWindow) async throws -> Date?
+    func clearSourceHandles()
 }
 
 private enum HealthReadError: Error { case unavailable, requestIncomplete, unexpectedInterval, tooManySamples }
@@ -186,6 +190,10 @@ private enum HealthReadError: Error { case unavailable, requestIncomplete, unexp
 @MainActor
 final class LocalHealthReader: HealthReading {
     private let store = HKHealthStore()
+    // Source handles are kept only for the current inventory call per metric.
+    // No persistent source cache, device identifiers, or account credentials.
+    private var sourceHandles: [HealthSourceInfo: HKSource] = [:]
+    private var sourceGeneration = UUID()
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
     func authorize(_ metrics: Set<HealthMetric>) async throws {
@@ -204,16 +212,51 @@ final class LocalHealthReader: HealthReading {
 
     func sources(for metric: HealthMetric, window: HealthReadWindow) async throws -> [HealthSourceInfo] {
         guard let type = metric.sampleType else { throw HealthReadError.unavailable }
-        let lower = metric == .sleep ? (window.sleepNights.first?.start ?? window.recentStart) : window.recentStart
-        let upper = metric == .sleep ? (window.sleepNights.last?.end ?? window.end) : window.end
-        let options: HKQueryOptions = metric == .workouts ? .strictEndDate : []
-        let predicate = HKQuery.predicateForSamples(withStart: lower, end: upper, options: options)
-        return try await withCheckedThrowingContinuation { continuation in
+        clearSourceHandles()
+        let ticket = sourceGeneration
+        let predicate = Self.sourcePredicate(metric: metric, window: window)
+        let found: Set<HKSource> = try await withCheckedThrowingContinuation { continuation in
             let query = HKSourceQuery(sampleType: type, samplePredicate: predicate) { _, sources, error in
                 if let error { continuation.resume(throwing: error); return }
-                let mapped = (sources ?? []).map { HealthSourceInfo(name: $0.name, bundle: $0.bundleIdentifier) }
-                continuation.resume(returning: mapped.sorted { $0.label < $1.label })
+                continuation.resume(returning: sources ?? [])
             }
+            store.execute(query)
+        }
+        guard sourceGeneration == ticket else { throw CancellationError() }
+        // Keep the exact HKSource returned by HealthKit for source-filtered queries.
+        for source in found {
+            sourceHandles[HealthSourceInfo(name: source.name, bundle: source.bundleIdentifier)] = source
+        }
+        return sourceHandles.keys.sorted { $0.label < $1.label }
+    }
+
+    func clearSourceHandles() {
+        sourceGeneration = UUID()
+        sourceHandles = [:]
+    }
+
+    private static func sourcePredicate(metric: HealthMetric, window: HealthReadWindow) -> NSPredicate {
+        let lower = metric == .sleep ? (window.sleepNights.first?.start ?? window.recentStart) : window.recentStart
+        let upper = metric == .sleep ? (window.sleepNights.last?.end ?? window.end) : window.end
+        return HKQuery.predicateForSamples(withStart: lower, end: upper, options: .strictEndDate)
+    }
+
+    func latestSampleEnd(for metric: HealthMetric, source: HealthSourceInfo, window: HealthReadWindow) async throws -> Date? {
+        guard let type = metric.sampleType, let handle = sourceHandles[source] else {
+            throw HealthReadError.unavailable
+        }
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            Self.sourcePredicate(metric: metric, window: window),
+            HKQuery.predicateForObjects(from: handle)
+        ])
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1,
+                sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) {
+                    _, samples, error in
+                    if let error { continuation.resume(throwing: error); return }
+                    let end = samples?.first?.endDate
+                    continuation.resume(returning: end.flatMap { $0 <= window.end ? $0 : nil })
+                }
             store.execute(query)
         }
     }
@@ -345,6 +388,9 @@ final class HealthInventory: ObservableObject {
     @Published var selection: Set<HealthMetric> = [] {
         didSet { if oldValue != selection { clear() } }
     }
+    @Published var checkSourceRecency = false {
+        didSet { if oldValue != checkSourceRecency { clear() } }
+    }
     @Published private(set) var busy = false
     @Published private(set) var rows: [HealthMetricResult] = []
     @Published private(set) var status: String?
@@ -358,6 +404,7 @@ final class HealthInventory: ObservableObject {
     var available: Bool { reader.available }
 
     func clear() {
+        reader.clearSourceHandles()
         generation = UUID()
         busy = false
         rows = []
@@ -370,9 +417,15 @@ final class HealthInventory: ObservableObject {
         clear()
         let ticket = generation
         let requested = selection
+        let inspectRecency = checkSourceRecency
         let window = HealthReadWindow(now: now, calendar: calendar)
         busy = true
-        defer { if generation == ticket { busy = false } }
+        defer {
+            if generation == ticket {
+                reader.clearSourceHandles()
+                busy = false
+            }
+        }
         do {
             try await reader.authorize(requested)
         } catch {
@@ -389,9 +442,25 @@ final class HealthInventory: ObservableObject {
             var cardiac: [HealthCardiacDay] = []
             var sleep: [SleepNightResult] = []
             var workouts: [WorkoutEntry] = []
+            var coverage: [HealthSourceCoverage] = []
+            var coverageLimited = false
             do { sources = try await reader.sources(for: metric, window: window) }
             catch { sourceFailed = true }
             guard generation == ticket, !Task.isCancelled else { return }
+            if inspectRecency && !sourceFailed {
+                let targets = HealthCoverageRow.prioritizedSources(sources)
+                coverageLimited = targets.count < Set(sources).count
+                for source in targets {
+                    do {
+                        let end = try await reader.latestSampleEnd(for: metric, source: source, window: window)
+                        guard generation == ticket, !Task.isCancelled else { return }
+                        coverage.append(HealthSourceCoverage(source: source, latestEnd: end, failed: false))
+                    } catch {
+                        guard generation == ticket, !Task.isCancelled else { return }
+                        coverage.append(HealthSourceCoverage(source: source, latestEnd: nil, failed: true))
+                    }
+                }
+            }
             if metric.dailyUnit != nil {
                 do { history = window.history(try await reader.dailyTotals(for: metric, window: window)) }
                 catch { totalFailed = true }
@@ -422,6 +491,7 @@ final class HealthInventory: ObservableObject {
             }
             results.append(HealthMetricResult(metric: metric, sources: sources, history: history, cardiac: cardiac,
                                               sleep: sleep, workouts: workouts,
+                                              coverage: coverage, coverageLimited: coverageLimited,
                                               sourceFailed: sourceFailed, totalFailed: totalFailed))
         }
         rows = results
