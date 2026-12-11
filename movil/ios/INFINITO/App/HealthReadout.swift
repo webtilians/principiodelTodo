@@ -61,6 +61,13 @@ struct HealthReadout: View {
                                     CardiacHistoryReadout(metric: row.metric, days: row.cardiac)
                                 }
                             }
+                            if row.metric == .sleep {
+                                if row.totalFailed {
+                                    Text("No se pudo consultar el sueño.").foregroundStyle(.secondary)
+                                } else {
+                                    SleepHistoryReadout(nights: row.sleep)
+                                }
+                            }
                             if row.sourceFailed {
                                 Text("No se pudieron consultar las fuentes.").foregroundStyle(.secondary)
                             } else if row.sources.isEmpty {
@@ -160,6 +167,49 @@ private struct CardiacHistoryReadout: View {
                  : "HRV: SDNN registrado en milisegundos. No equivale a RMSSD ni a una puntuación de recuperación.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .privacySensitive()
+    }
+}
+
+
+private struct SleepHistoryReadout: View {
+    let nights: [SleepNightResult]
+
+    private func duration(_ seconds: TimeInterval) -> String {
+        let minutes = Int(seconds / 60)
+        return "\(minutes / 60) h \(minutes % 60) min"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(nights) { entry in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.night.day.label + (entry.night.partial ? " (parcial)" : ""))
+                        .font(.subheadline)
+                    if let s = entry.summary {
+                        Text(s.asleep > 0 ? "Sueño registrado: \(duration(s.asleep))" : "Sin sueño registrado")
+                            .font(.callout)
+                        if s.inBed > 0 { Text("En cama: \(duration(s.inBed))") }
+                        if s.awake > 0 { Text("Despierto registrado: \(duration(s.awake))") }
+                        if s.core > 0 { Text("Ligero/intermedio: \(duration(s.core))") }
+                        if s.deep > 0 { Text("Profundo: \(duration(s.deep))") }
+                        if s.rem > 0 { Text("REM: \(duration(s.rem))") }
+                        if s.unspecified > 0 { Text("Sin fase: \(duration(s.unspecified))") }
+                        if s.stageConflict > 0 { Text("Fases discrepantes: \(duration(s.stageConflict))") }
+                        if s.stateConflict > 0 {
+                            Text("Sueño/despierto discrepante: \(duration(s.stateConflict)) (excluido del sueño)")
+                        }
+                    } else {
+                        Text("Sin datos visibles").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.caption)
+            }
+            Text("Cada fecha agrupa desde las 12:00 del día anterior hasta las 12:00 de esa fecha (o hasta la consulta). " +
+                 "Puede incluir siestas. Las fases son estimaciones registradas. En cama no equivale a dormido; " +
+                 "los huecos no se interpretan como vigilia.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .privacySensitive()
     }
