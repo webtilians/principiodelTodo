@@ -25,6 +25,8 @@ struct HealthReadout: View {
                         }))
                     .disabled(inventory.busy || !inventory.available)
                 }
+                Toggle("Comprobar fecha de última muestra por fuente", isOn: $inventory.checkSourceRecency)
+                    .disabled(inventory.busy || !inventory.available)
                 Button("Autorizar y consultar") { Task { await inventory.read() } }
                     .disabled(inventory.busy || inventory.selection.isEmpty || !inventory.available || phase != .active)
                 if inventory.busy { ProgressView("Consultando Salud…") }
@@ -40,6 +42,16 @@ struct HealthReadout: View {
             }
 
             if !inventory.rows.isEmpty {
+                Section {
+                    SourceCoverageReadout(rows: HealthCoverageRow.rows(from: inventory.rows),
+                                          checkedRecency: inventory.checkSourceRecency)
+                } header: {
+                    Text("Cobertura de Huawei y otras fuentes")
+                } footer: {
+                    Text("Identificación orientativa por nombre e identificador de la fuente de Salud. " +
+                         "No confirma qué reloj produjo una muestra, conexión actual ni última sincronización. " +
+                         "Sin fuente visible no significa que Huawei no pueda compartir esa categoría.")
+                }
                 Section {
                     if let readAt = inventory.readAt {
                         LabeledContent("Consultado", value: readAt.formatted(date: .abbreviated, time: .shortened))
@@ -262,6 +274,61 @@ private struct WorkoutHistoryReadout: View {
                  "Duración y cantidades según cada registro; no se suman sesiones solapadas. " +
                  "La energía es estimada. No se consultan rutas GPS ni otras muestras asociadas.")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+        .privacySensitive()
+    }
+}
+
+
+private struct SourceCoverageReadout: View {
+    let rows: [HealthCoverageRow]
+    let checkedRecency: Bool
+
+    private func status(_ state: HealthCoverageState) -> String {
+        switch state {
+        case .notSelected: return "No consultado"
+        case .sourceError: return "Error de consulta de fuentes"
+        case .noVisibleSources: return "Sin fuentes visibles"
+        case .otherSourcesOnly: return "Otras fuentes visibles"
+        case .huaweiCandidate: return "Posible fuente Huawei"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(rows) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(row.metric.title).font(.subheadline)
+                    Text(status(row.state)).foregroundStyle(.secondary)
+                    ForEach(row.candidates, id: \.self) { source in
+                        Text(source.label)
+                    }
+                    if checkedRecency {
+                        ForEach(row.details) { detail in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(detail.source.label)
+                                if detail.failed {
+                                    Text("No se pudo consultar la fecha.").foregroundStyle(.secondary)
+                                } else if let end = detail.latestEnd {
+                                    Text("Última muestra finalizada: \(end.formatted(date: .abbreviated, time: .shortened))")
+                                } else {
+                                    Text("Sin fecha visible").foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        if row.detailsLimited {
+                            Text("Fechas limitadas a ocho fuentes por categoría; inventario completo debajo.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .font(.caption)
+            }
+            Text("Para comprobar el reloj, revisa en Apple Salud los permisos de Huawei Salud y de INFINITO, " +
+                 "sincroniza primero el reloj en su app y vuelve a consultar. Las fechas son de las muestras, " +
+                 "no de su transferencia al iPhone.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .privacySensitive()
     }

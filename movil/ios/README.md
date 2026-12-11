@@ -40,7 +40,7 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
   Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
   ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
-- **Apple Salud (HEALTH-1/2/3/4/5)**: vista local de bienestar con permiso de solo lectura por categoría.
+- **Apple Salud (HEALTH-1/2/3/4/5/6)**: vista local de bienestar con permiso de solo lectura por categoría.
   Selecciona qué consultar, autoriza en Salud y pulsa el botón. Muestra un historial de siete días civiles
   de pasos, distancia andando/corriendo y energía activa estimada (hoy parcial), con totales agregados por
   HealthKit y barras locales; distingue cero real, datos ausentes y error. Muestra fuentes visibles:
@@ -52,6 +52,10 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   Entrenamientos terminados en siete fechas civiles: tipo, intervalo, duración registrada, distancia y
   energía disponibles, fuente por sesión. Conserva sesiones solapadas señaladas, sin sumar sus totales.
   No solicita rutas GPS ni muestras cardíacas asociadas.
+  Cobertura de fuentes por categoría: identifica posibles fuentes Huawei por nombre/bundle, conserva
+  todas las fuentes visibles y distingue no consultado, vacío y error. Consulta adicional voluntaria
+  de la última muestra finalizada por fuente (máximo ocho, prioriza Huawei); no indica hora de sincronización
+  ni acredita conexión o identidad del reloj. No usa API Huawei ni pide credenciales.
   No interpreta ausencia de datos como permiso denegado ni como cero actividad. No suma muestras crudas
   de varios dispositivos. No se guarda ni transmite información de Salud, ni se solicita escritura,
   acceso clínico o lectura en segundo plano. La vista se limpia al salir o pasar a segundo plano.
