@@ -48,6 +48,21 @@ struct PhotoProgress: Equatable, Sendable {
     }
 }
 
+/// What the photo history says when a sending ends before its last photo. The screen keeps it, so the person still
+/// reads why after coming back to the app.
+enum PhotoSendNotice {
+    static let interrupted = "Envío detenido porque saliste de la app o de esta pantalla, o se bloqueó el iPhone. "
+        + "Vuelve a sincronizar para continuar: lo ya confirmado no se repite."
+    static let stopped = "Envío detenido. Vuelve a sincronizar para continuar: lo ya confirmado no se repite."
+
+    /// The words for a sending that ended with this error. Once it was cancelled, the error is only the cancelling's
+    /// echo (a request cut short reads as «no confirmation from the server»), so what was said when cancelling stays.
+    static func after(_ error: Error, cancelled: Bool, said: String?) -> String {
+        if cancelled || error is CancellationError { return said ?? stopped }
+        return error.localizedDescription
+    }
+}
+
 actor PhotoSync {
     static let shared = PhotoSync()
     private let receipts: PhotoReceipts

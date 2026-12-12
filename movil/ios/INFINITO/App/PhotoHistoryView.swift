@@ -9,6 +9,9 @@ struct PhotoHistoryView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var revision = 0
+    // Here and not in the section: the list empties when the app leaves the screen, and the section with it, but the
+    // reason a sending stopped must still be there when the person comes back.
+    @State private var sendNotice: String?
 
     private var matches: [PhotoEntry] {
         let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -30,7 +33,7 @@ struct PhotoHistoryView: View {
                 Text("No hay fotos visibles con el permiso actual.")
             } else {
                 if search.isEmpty {
-                    PhotoTransferSection(items: items, reader: reader)
+                    PhotoTransferSection(items: items, reader: reader, message: $sendNotice)
                 }
                 Section {
                     ForEach(matches) { item in
@@ -93,6 +96,7 @@ private struct PhotoReviewView: View {
     @State private var visualConfirm = false
     @State private var visualSending: Task<Void, Never>?
     @State private var visualResult: String?
+    @State private var sendNotice: String?
 
     var body: some View {
         List {
@@ -156,7 +160,8 @@ private struct PhotoReviewView: View {
                 }
                 PhotoTransferSection(items: [item], reader: reader, single: true,
                                      text: includeText ? PhotoSharing.clean(text, limit: 1000) : "",
-                                     labels: includeLabels ? PhotoSharing.clean(labels, limit: 220) : "")
+                                     labels: includeLabels ? PhotoSharing.clean(labels, limit: 220) : "",
+                                     message: $sendNotice)
                     .disabled(analysis != nil || visualSending != nil)
             } else {
                 Text("Solo se envían fichas con fecha válida desde 1900 y dimensiones conocidas.")
@@ -241,11 +246,12 @@ private struct PhotoTransferSection: View {
     var single = false
     var text = ""
     var labels = ""
+    /// Kept by the screen that shows this section, so that it outlives the section (PhotoHistoryView).
+    @Binding var message: String?
     @Environment(\.scenePhase) private var phase
     @State private var location = false
     @State private var confirm = false
     @State private var sending: Task<Void, Never>?
-    @State private var message: String?
     @State private var progress = PhotoProgress()
 
     private var client: String? {
@@ -286,22 +292,32 @@ private struct PhotoTransferSection: View {
             Text("Memoria de INFINITO")
         } footer: {
             Text("Cada versión confirmada queda como recuerdo. Quitar el permiso o borrar la foto no borra lo enviado. "
-                 + "Para eliminarlo, olvida el recuerdo en INFINITO. Mantén esta pantalla abierta durante el envío.")
+                 + "Para eliminarlo, olvida el recuerdo en INFINITO. Mientras se envía, la pantalla no se bloquea; "
+                 + "si sales de la app o de esta pantalla, el envío se detiene.")
         }
-        .onDisappear { sending?.cancel() }
+        .onDisappear { interrupt() }
         .onChange(of: phase) { _, next in
-            if next != .active { sending?.cancel(); confirm = false; location = false }
+            if next != .active { interrupt(); confirm = false; location = false }
         }
+    }
+
+    /// The app or this screen is no longer in front: the sending stops, and says so before anything else can.
+    private func interrupt() {
+        guard let sending else { return }
+        message = PhotoSendNotice.interrupted
+        sending.cancel()
     }
 
     private func start(_ client: String) {
         let selection = items
         let share = PhotoSharing(location: location, text: text, labels: labels)
         let history = reader
+        let awake = ScreenAwake.shared
         message = nil
         progress = PhotoProgress()
+        awake.hold()
         sending = Task { @MainActor in
-            defer { sending = nil }
+            defer { sending = nil; awake.release() }
             do {
                 let result = try await PhotoSync.shared.send(selection, client: client, share: share,
                     validate: { try await history.validate($0) },
@@ -309,9 +325,11 @@ private struct PhotoTransferSection: View {
                     deliver: { await Sender.shared.sendConfirmedObservation($0, clientID: $1) },
                     progress: { state in await MainActor.run { progress = state } })
                 message = result.description
-            } catch is CancellationError {
-                message = "Envío detenido. Vuelve a sincronizar para continuar."
-            } catch { message = error.localizedDescription }
+            } catch {
+                // A cancelled request can come back as «no confirmation from the server»: what stopped it was the
+                // cancelling, and interrupt() or the stop button already chose the words.
+                message = PhotoSendNotice.after(error, cancelled: Task.isCancelled, said: message)
+            }
         }
     }
 }
