@@ -37,6 +37,8 @@ a send key on their Apps page (send_key): a device of its own, with only the cap
 this route and nothing else, not /mcp and not a sign-in (the OAuth server does not know its client, remote_accounts.py
 get_client), wraps the memory's key as a token does, lasts SEND_SECONDS and goes when the person disconnects it.
 """
+import base64
+import binascii
 import functools
 import hashlib
 import html
@@ -50,7 +52,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from . import remote_device_health, remote_device_pc, remote_device_phone, remote_devices, remote_locks
+from . import remote_device_health, remote_device_pc, remote_device_phone, remote_devices, remote_locks, remote_photos
 
 SCOPE = "infinito:device"
 CAPABILITY_PREFIX = SCOPE + ":"
@@ -62,6 +64,7 @@ ORIGINS = ("observed", "declared", "inferred")
 # read in remote_device_pc.py.
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.photos": {"types": ("completed",), "origin": "observed"},
+    "phone.visual": {"types": ("completed",), "origin": "observed"},
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
     "phone.visit": {"types": ("completed",), "origin": "observed"},
@@ -97,6 +100,8 @@ MAGIC = b"DEV1"
 SEEN_SECONDS = 30 * 86400
 MAX_SEEN = 20_000
 MAX_BODY = 16 * 1024
+MAX_PREVIEW = 128 * 1024
+MAX_VISUAL_BODY = 192 * 1024
 # GPS-2A: a bounded, completed sampled trip, submitted as one event rather than hundreds of
 # independent point requests. The existing streaming protocol remains unchanged.
 MAX_TRIP_SAMPLES = 120
@@ -131,12 +136,14 @@ TEXT = {
                         "phone.notifications": "las notificaciones que lleguen al iPhone de las apps a las que pongas "
                                                "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen",
                         "phone.photos": "metadatos de fotos y, si los eliges, coordenadas, texto y etiquetas",
+                        "phone.visual": "copias JPEG de fotos elegidas explícitamente, visibles por tus apps autorizadas",
                         "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "phone.visit": "visitas detectadas por el sistema",
                         "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
                         "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone",
                         "phone.photos": "fototeca del iPhone",
+                        "phone.visual": "fototeca del iPhone (copia visual)",
                         "phone.health": "Apple Salud"},
         "shortcuts_title": "Atajos del iPhone",
         "shortcuts_about": "Con iOS 27, un atajo tuyo puede mandar a tu memoria las notificaciones de las apps que "
@@ -179,12 +186,14 @@ TEXT = {
                                                "shortcut: from whom, how many and, if the shortcut sends it, what "
                                                "they say",
                         "phone.photos": "photo metadata and, when selected, coordinates, text and labels",
+                        "phone.visual": "JPEG copies of explicitly chosen photos, visible to your authorized apps",
                         "phone.health": "all the Apple Health data you let it read, with a summary each day"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "phone.visit": "system-detected visits",
                         "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
                         "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications",
                         "phone.photos": "iPhone photo library",
+                        "phone.visual": "iPhone photo library (visual copy)",
                         "phone.health": "Apple Health"},
         "shortcuts_title": "iPhone shortcuts",
         "shortcuts_about": "With iOS 27, a shortcut of yours can send your memory the notifications of the apps you "
@@ -466,7 +475,7 @@ def read_envelope(event, now: datetime) -> dict:
     oldest = remote_devices.TRACK_SECONDS if capability == "phone.track" else MAX_AGE_SECONDS
     if capability == "phone.health":  # the first sending is the whole of Apple Health (HEALTH-8, D2)
         oldest = int(now.timestamp()) - remote_device_health.MIN_EPOCH
-    if capability == "phone.photos":
+    if capability in ("phone.photos", "phone.visual"):
         if begin != end or end < datetime(1900, 1, 1, tzinfo=timezone.utc):
             raise Refused(400, "bad_time", "a photo has one creation instant from 1900 onwards")
     elif end < now - timedelta(seconds=oldest):
@@ -724,7 +733,7 @@ def _health(event: dict, *, client_id: str, folder: Path, key: bytes, account: s
 
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
          pace, use: Callable, now: float, registry: Optional[dict] = None,
-         notification: Optional[Dict[str, object]] = None) -> Tuple[dict, bool]:
+         notification: Optional[Dict[str, object]] = None, visual_allowed: bool = False) -> Tuple[dict, bool]:
     """What the event does, and whether its id is kept: a route point is not, the route itself knows it.
 
     An event that makes a memory carries its key (digest) into that memory, in the same sealed write and under the
@@ -758,6 +767,38 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
     if capability == "phone.health":
         return _health(event, client_id=client_id, folder=folder, key=key, account=account, device=device, lang=lang,
                        pace=pace, use=use, now=now), False
+
+    if capability == "phone.visual":
+        if not visual_allowed:
+            raise Refused(403, "not_invited", "visual copies are not enabled for this account")
+        encoded = payload.get("jpeg")
+        if not isinstance(encoded, str) or len(encoded) > ((MAX_PREVIEW + 2) // 3) * 4:
+            raise Refused(400, "bad_image", "expected a bounded JPEG copy")
+        try:
+            picture = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            raise Refused(400, "bad_image", "invalid JPEG encoding") from None
+        if not picture or len(picture) > MAX_PREVIEW or remote_photos.format_of(picture[:16]) != "jpeg":
+            raise Refused(400, "bad_image", "expected a bounded JPEG copy")
+        fields = {k: v for k, v in payload.items() if k != "jpeg"}
+        text = photo_sentence(fields, end, lang)
+        if not pace.photos.allow(account):
+            raise Refused(429, "too_fast", "too many photo records", 60)
+
+        def keep_visual(memory):
+            kept = _kept_as(memory, digest)
+            if kept:
+                return f"Already remembered as {kept}."
+            why = remote_photos.refusal(folder, picture)
+            if why:
+                raise Refused(400, "not_saved", remote_photos.REFUSALS[why])
+            return remote_photos.keep(folder, key, memory, picture, text, kind="fact",
+                                      source=_source(lang, event, device), project="Fotos", date=said_at,
+                                      author=device, origin="observed", event=digest,
+                                      observation={"capability": "phone.photos", "type": kind,
+                                                   "observed_from": said_at, "observed_to": said_at})
+
+        return answered(text, use(keep_visual)), True
 
     if capability == "phone.photos":
         text = photo_sentence(payload, end, lang)
@@ -883,7 +924,7 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
 
 
 def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: str, scopes, raw: bytes, lang: str,
-           pace, use: Callable, now: Optional[float] = None) -> Tuple[int, dict, int]:
+           pace, use: Callable, now: Optional[float] = None, visual_allowed: bool = False) -> Tuple[int, dict, int]:
     """One event, from a device signed in to this memory: the status, the answer and, for 429, the seconds to wait."""
     moment = time.time() if now is None else now
     try:
@@ -892,6 +933,9 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
         except (UnicodeDecodeError, ValueError):
             raise Refused(400, "bad_event", "the body must be one event, a JSON object") from None
         event = read_envelope(event, datetime.fromtimestamp(moment, timezone.utc))
+        limit = MAX_VISUAL_BODY if event["capability"] == "phone.visual" else MAX_BODY
+        if len(raw) > limit:
+            raise Refused(413, "too_large", "event exceeds its size limit")
         if event["capability"] not in capabilities(scopes):
             raise Refused(403, "not_declared", "this device did not sign in with this capability")
         # The phone's notifications are what a send key sends: read and paced before the registry is opened, so a
@@ -918,7 +962,7 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
                 raise Refused(403, "switched_off", "the person switched this capability off on their Apps page")
             answer, kept = _act(event, digest=digest, client_id=client_id, folder=folder, key=key, account=account,
                                 device=device, lang=lang, pace=pace, use=use, now=moment, registry=data,
-                                notification=notification)
+                                notification=notification, visual_allowed=visual_allowed)
             fresh = not bound
             if kept or fresh or moment - float(entry.get("last") or 0) >= LAST_SEEN_STEP:
                 data["devices"][client_id] = {**entry, "device_id": bound or event["device_id"],
@@ -956,12 +1000,13 @@ def routes(accounts, grants, memories, pace) -> list:
         if not is_device(scopes):
             return answer({"error": "insufficient_scope", "detail": f"only a device's sign-in ({SCOPE}) sends events"},
                           403, {"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{SCOPE}"'})
+        body_limit = MAX_VISUAL_BODY if "phone.visual" in capabilities(scopes) else MAX_BODY
         raw = bytearray()
         try:
             async for chunk in request.stream():
                 raw += chunk
-                if len(raw) > MAX_BODY:
-                    return answer({"error": "too_large", "detail": f"one event is at most {MAX_BODY} bytes"}, 413)
+                if len(raw) > body_limit:
+                    return answer({"error": "too_large", "detail": f"one event is at most {body_limit} bytes"}, 413)
         except ClientDisconnect:
             return answer({"error": "bad_event"}, 400)
         account, key = found["account"], found["key"]
@@ -970,7 +1015,8 @@ def routes(accounts, grants, memories, pace) -> list:
             device=_app_name(grants.client(found["client_id"])) or DEFAULT_DEVICE, scopes=scopes, raw=bytes(raw),
             # A send key writes in the person's language, from their page: a shortcut may say none, or another.
             lang=sending_lang(found["data"]) or _texts(request)["lang"], pace=pace,
-            use=lambda action, writes=True: memories.use(account, key, action, writes=writes))
+            use=lambda action, writes=True: memories.use(account, key, action, writes=writes),
+            visual_allowed=accounts.vault_allowed(account))
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)
 
