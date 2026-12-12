@@ -591,6 +591,17 @@ def build_app(people: People, issuer: Optional[str] = None):
             return on_health(ctx, "health_samples", lambda folder, key, person: remote_device_health.samples_page(
                 folder, key, person, type, day, tz, cursor, page_size, max_chars))
 
+        from . import visual_memory
+
+        @server.tool(description=visual_memory.DESCRIPTION, annotations=ToolAnnotations(**remote_photos.SHOW_HINTS),
+                     meta=signed_in)
+        def photo_search(day: str, ctx: Context, tz: str = "UTC", start: Optional[str] = None,
+                         end: Optional[str] = None, cursor: Optional[str] = None, limit: int = 20) -> str:
+            if ctx.request_context.request.scope["state"]["infinito_memories"] != "accounts":
+                return remote_photos.NEEDS_ACCOUNT
+            return with_memory(ctx, "photo_search", lambda memory: visual_memory.search(
+                memory.store, day, tz, start, end, cursor, limit), writes=False)
+
         @server.tool(description=remote_photos.SHOW_DESCRIPTION, annotations=ToolAnnotations(**remote_photos.SHOW_HINTS),
                      meta=signed_in, structured_output=False)
         def photo_show(memory_id: str, ctx: Context):
