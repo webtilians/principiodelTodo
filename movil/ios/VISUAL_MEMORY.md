@@ -2,7 +2,7 @@
 
 ## Flujo de prueba
 1. El usuario actualiza TestFlight, vuelve a iniciar sesión para conceder `phone.visual`, y abre Fotos → Historial.
-2. En una imagen elegida, pulsa **Compartir copia visual con mis asistentes** y confirma. El iPhone envía una copia JPEG renderizada de hasta 1024 px y 128 KiB; nunca el original ni el identificador de PhotoKit. No se guarda en la cola offline.
+2. Elige un día en **Visual Memory · un día** y confirma hasta 50 imágenes, o en una imagen elegida pulsa **Compartir copia visual con mis asistentes** y confirma. El iPhone envía una copia JPEG renderizada de hasta 1024 px y 128 KiB; nunca el original ni el identificador de PhotoKit. No se guarda en la cola offline.
 3. Un cliente MCP autenticado y con lectura puede llamar `photo_search(day="2026-12-12", tz="Europe/Madrid")`. Para una salida concreta, primero obtiene el intervalo de una actividad o visita y pasa `start` y `end` ISO 8601 con offset.
 4. Si `image_memory_id` no es nulo, llama a `photo_show(memory_id=...)`, que devuelve la imagen al modelo. Si es nulo, solo hay metadatos: no inventar qué muestra.
 5. El agente puede guardar su descripción mediante `remember` si el usuario lo autoriza, citando la referencia y el id. Las versiones de metadatos y copia visual se agrupan por fecha y referencia, no se confunden con fotos distintas.
