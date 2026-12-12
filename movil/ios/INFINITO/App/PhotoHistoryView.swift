@@ -34,6 +34,7 @@ struct PhotoHistoryView: View {
             } else {
                 if search.isEmpty {
                     PhotoTransferSection(items: items, reader: reader, message: $sendNotice)
+                    VisualDaySection(items: items, reader: reader)
                 }
                 Section {
                     ForEach(matches) { item in
@@ -81,6 +82,103 @@ struct PhotoHistoryView: View {
     }
 }
 
+/// The date is chosen before sharing; there is no all-library visual upload.
+private struct VisualDaySection: View {
+    let items: [PhotoEntry]
+    let reader: PhotoHistory
+    @Environment(\.scenePhase) private var phase
+    @State private var day = Date()
+    @State private var selection: [PhotoEntry] = []
+    @State private var confirm = false
+    @State private var sending: Task<Void, Never>?
+    @State private var sent = 0
+    @State private var total = 0
+    @State private var message: String?
+
+    private var matches: [PhotoEntry] {
+        items.filter { item in
+            guard item.canSend, let created = item.created else { return false }
+            return Calendar.current.isDate(created, inSameDayAs: day)
+        }
+    }
+
+    var body: some View {
+        Section {
+            if sending != nil {
+                ProgressView(value: Double(sent), total: Double(max(1, total)))
+                Button("Detener", role: .cancel) { sending?.cancel() }
+            } else if let session = Auth.load(), Config.hasCapability("phone.visual", in: session.scope) {
+                DatePicker("Día de las fotos", selection: $day, in: ...Date(), displayedComponents: .date)
+                Text("\(matches.count) imágenes de ese día")
+                Button("Compartir copias de este día") {
+                    selection = matches
+                    confirm = true
+                }
+                .disabled(matches.isEmpty || matches.count > 50)
+                .confirmationDialog("¿Compartir \(selection.count) imágenes con tus asistentes?", isPresented: $confirm,
+                                    titleVisibility: .visible) {
+                    Button("Enviar copias JPEG") { start(session.clientID) }
+                    Button("Cancelar", role: .cancel) { selection = [] }
+                } message: {
+                    Text("Solo las imágenes de ese día, cifradas en INFINITO. No los originales. "
+                         + "Tus asistentes con permiso de lectura podrán verlas.")
+                }
+                if matches.count > 50 { Text("Máximo 50 por envío; comparte fotos concretas desde su ficha.") }
+            } else {
+                Text("Vuelve a iniciar sesión para autorizar el permiso de copias visuales.")
+            }
+            if let message { Text(message).font(.callout) }
+        } header: {
+            Text("Visual Memory · un día")
+        } footer: {
+            Text("No se envían imágenes automáticamente. Puedes detener el envío; las copias ya confirmadas permanecen.")
+        }
+        .onDisappear { sending?.cancel(); confirm = false; selection = [] }
+        .onChange(of: phase) { _, next in
+            if next != .active { sending?.cancel(); confirm = false; selection = [] }
+        }
+    }
+
+    private func start(_ client: String) {
+        let chosen = selection
+        selection = []
+        guard sending == nil, !chosen.isEmpty, chosen.count <= 50, phase == .active else { return }
+        sent = 0
+        total = chosen.count
+        message = nil
+        let awake = ScreenAwake.shared
+        awake.hold()
+        sending = Task { @MainActor in
+            defer { sending = nil; awake.release() }
+            do {
+                for item in chosen {
+                    try Task.checkCancellation()
+                    guard phase == .active, PhotoHistory.allowed(), Auth.load()?.clientID == client else {
+                        throw PhotoIssue.session
+                    }
+                    let event = try await reader.visualEvent(item, client: client)
+                    try Task.checkCancellation()
+                    guard phase == .active, PhotoHistory.allowed(), Auth.load()?.clientID == client else {
+                        throw PhotoIssue.session
+                    }
+                    switch await Sender.shared.sendConfirmedObservation(event, clientID: client) {
+                    case .saved: sent += 1
+                    case .waiting: throw PhotoIssue.offline
+                    case .signedOut: throw PhotoIssue.session
+                    case .refused(let why):
+                        message = "\(sent) de \(total) confirmadas. \(why)"
+                        return
+                    }
+                }
+                message = "\(sent) de \(total) copias confirmadas."
+            } catch {
+                message = "\(sent) de \(total) confirmadas. " + (Task.isCancelled
+                    ? "Envío detenido." : error.localizedDescription)
+            }
+        }
+    }
+}
+
 private struct PhotoReviewView: View {
     let item: PhotoEntry
     let reader: PhotoHistory
@@ -93,6 +191,9 @@ private struct PhotoReviewView: View {
     @State private var includeText = false
     @State private var includeLabels = false
     @State private var analyzed = false
+    @State private var visualConfirm = false
+    @State private var visualSending: Task<Void, Never>?
+    @State private var visualResult: String?
     @State private var sendNotice: String?
 
     var body: some View {
@@ -131,11 +232,35 @@ private struct PhotoReviewView: View {
                      + "Solo se incluyen los campos que marques, con un máximo de 1.000 caracteres de texto.")
             }
             if item.canSend {
+                Section {
+                    if visualSending != nil {
+                        ProgressView("Enviando copia visual…")
+                    } else if let session = Auth.load(),
+                              Config.hasCapability("phone.visual", in: session.scope) {
+                        Button("Compartir copia visual con mis asistentes") { visualConfirm = true }
+                            .disabled(preview == nil || analysis != nil)
+                            .confirmationDialog("¿Guardar esta imagen en INFINITO?", isPresented: $visualConfirm,
+                                                titleVisibility: .visible) {
+                                Button("Enviar copia JPEG") { sendVisual(session.clientID) }
+                                Button("Cancelar", role: .cancel) {}
+                            } message: {
+                                Text("Se guardará una copia reducida, sin EXIF ni GPS incrustados, en tu memoria cifrada. "
+                                     + "Tus asistentes con permiso de lectura podrán verla. No se envía el original.")
+                            }
+                    } else {
+                        Text("Vuelve a iniciar sesión para autorizar el permiso de copias visuales.")
+                    }
+                    if let visualResult { Text(visualResult).font(.callout) }
+                } header: {
+                    Text("Visual Memory")
+                } footer: {
+                    Text("Solo esta imagen. Para borrar la copia, olvida su recuerdo visual en INFINITO.")
+                }
                 PhotoTransferSection(items: [item], reader: reader, single: true,
                                      text: includeText ? PhotoSharing.clean(text, limit: 1000) : "",
                                      labels: includeLabels ? PhotoSharing.clean(labels, limit: 220) : "",
                                      message: $sendNotice)
-                    .disabled(analysis != nil)
+                    .disabled(analysis != nil || visualSending != nil)
             } else {
                 Text("Solo se envían fichas con fecha válida desde 1900 y dimensiones conocidas.")
             }
@@ -156,6 +281,9 @@ private struct PhotoReviewView: View {
     }
 
     private func clear() {
+        visualSending?.cancel()
+        visualConfirm = false
+        visualResult = nil
         analysis?.cancel()
         analysis = nil
         preview = nil
@@ -165,6 +293,29 @@ private struct PhotoReviewView: View {
         analyzed = false
         includeText = false
         includeLabels = false
+    }
+
+    private func sendVisual(_ client: String) {
+        guard visualSending == nil, phase == .active, PhotoHistory.allowed() else { return }
+        visualResult = nil
+        visualSending = Task { @MainActor in
+            defer { visualSending = nil }
+            do {
+                let event = try await reader.visualEvent(item, client: client)
+                try Task.checkCancellation()
+                guard phase == .active, PhotoHistory.allowed(), Auth.load()?.clientID == client else {
+                    throw PhotoIssue.session
+                }
+                switch await Sender.shared.sendConfirmedObservation(event, clientID: client) {
+                case .saved: visualResult = "Copia visual confirmada por INFINITO."
+                case .waiting: visualResult = "Sin confirmación. Puedes volver a intentarlo sin duplicar la misma versión."
+                case .signedOut: visualResult = PhotoIssue.session.localizedDescription
+                case .refused(let why): visualResult = why
+                }
+            } catch {
+                if !Task.isCancelled { visualResult = error.localizedDescription }
+            }
+        }
     }
 
     private func analyze() {

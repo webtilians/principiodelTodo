@@ -134,6 +134,6 @@ final class PKCETests: XCTestCase {
         XCTAssertEqual(Config.scope,
                        "infinito:device infinito:device:phone.motion infinito:device:note "
                        + "infinito:device:phone.notifications infinito:device:phone.place infinito:device:phone.track infinito:device:phone.visit "
-                       + "infinito:device:phone.health infinito:device:phone.photos")
+                       + "infinito:device:phone.health infinito:device:phone.photos infinito:device:phone.visual")
     }
 }

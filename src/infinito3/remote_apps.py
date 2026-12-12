@@ -19,7 +19,7 @@ DEFAULT = "all"
 
 READS = frozenset({"recall", "list_memories", "list_memories_page", "get_memory", "device_timeline", "health_types",
                    "health_samples", "overview", "briefing",
-                   "photo_show", "task_list", "reflection_due",
+                   "photo_show", "photo_search", "task_list", "reflection_due",
                    "reflection_context", "reflection_list", "reflection_history", "shared_memories",
                    "cognition_decisions", "cognition_profile"})
 ADDS = READS | {"remember", "remember_many", "photo_save", "task_propose", "task_take", "task_done", "task_return",

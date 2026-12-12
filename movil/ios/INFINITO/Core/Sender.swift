@@ -71,7 +71,7 @@ actor Sender {
 
     /// The caller tracks progress and advances only after a real receipt.
     func sendConfirmedObservation(_ event: DeviceEvent, clientID: String) async -> Outcome {
-        guard ["phone.track", "phone.visit", "phone.photos"].contains(event.capability), event.type == "completed" else {
+        guard ["phone.track", "phone.visit", "phone.photos", "phone.visual"].contains(event.capability), event.type == "completed" else {
             return .refused("Tipo de observación incorrecto.")
         }
         switch await post(event, expectedClient: clientID) {

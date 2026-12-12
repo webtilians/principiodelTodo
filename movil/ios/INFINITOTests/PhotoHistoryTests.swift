@@ -29,6 +29,21 @@ final class PhotoHistoryTests: XCTestCase {
         XCTAssertNotEqual(event.event_id, try photo("other").fingerprint(client: "A", share: PhotoSharing()))
     }
 
+    func testVisualCopyUsesSeparateScopeAndSameOpaqueReference() throws {
+        let item = photo()
+        let jpeg = Data([0xff, 0xd8, 0xff, 0xe0])
+        let event = try item.visualEvent(client: "A", jpeg: jpeg)
+        XCTAssertEqual(event.capability, "phone.visual")
+        XCTAssertEqual(event.payload["ref"], item.payload(client: "A", share: PhotoSharing())["ref"])
+        XCTAssertEqual(event.payload["jpeg"], .string(jpeg.base64EncodedString()))
+        XCTAssertEqual(Set(event.payload.keys), ["kind", "width", "height", "ref", "jpeg"])
+        XCTAssertEqual(event.event_id, try item.visualEvent(client: "A", jpeg: jpeg).event_id)
+        XCTAssertNotEqual(event.event_id, try item.event(client: "A", share: PhotoSharing()).event_id)
+        XCTAssertThrowsError(try item.visualEvent(client: "A", jpeg: Data()))
+        XCTAssertThrowsError(try item.visualEvent(client: "A", jpeg: Data(count: 128 * 1024 + 1)))
+        XCTAssertFalse(Config.hasCapability("phone.visual", in: "infinito:device infinito:device:phone.photos"))
+    }
+
     func testOnlyChosenFieldsAndRoundedValidGPS() throws {
         let share = PhotoSharing(location: true, text: "Taller", labels: "bike")
         let fields = photo().payload(client: "A", share: share)
