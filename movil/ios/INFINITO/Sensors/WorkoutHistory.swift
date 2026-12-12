@@ -28,7 +28,10 @@ struct WorkoutRecord: Identifiable, Equatable {
         return value
     }
 
-    var activityTitle: String {
+    var activityTitle: String { Self.title(activity) }
+
+    /// A workout's activity in words (HKWorkoutActivityType's raw value).
+    static func title(_ activity: UInt) -> String {
         switch HKWorkoutActivityType(rawValue: activity) {
         case .cycling: return "Ciclismo"
         case .walking: return "Caminata"

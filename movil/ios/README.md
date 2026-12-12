@@ -64,6 +64,17 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   Requiere capacidad HealthKit en App ID y perfil de distribución compatibles antes de firmar.
   Lleva también NSHealthUpdateUsageDescription aunque no escribe: App Store Connect rechaza la subida
   de una app con HealthKit sin esa clave. iOS no la muestra, porque la app solo pide lectura.
+- **Explorador de Apple Salud (HEALTH-8, fase H8-2)**: «Explorar todas las muestras» pide permiso de lectura, en
+  una sola solicitud, para todos los tipos de cantidad y de categoría que el SDK deja leer a una app, más los
+  entrenamientos. La lista está en [HealthCatalog.swift](INFINITO/Sensors/HealthCatalog.swift) porque HealthKit no
+  ofrece una; los tipos que el iOS del iPhone no tiene se omiten. Agrupa los tipos con muestras y enseña la fecha de
+  la última. En cada tipo muestra la primera y la última muestra, cuenta el total por lotes si lo pides, y enseña
+  cada muestra de un día (inicio, fin, valor y unidad, fuente, dispositivo y si se introdujo a mano), de 200 en 200
+  y hasta 20.000 por día. Las flechas saltan al día anterior o siguiente con datos. Los porcentajes se muestran de
+  0 a 100. Un tipo sin muestras puede estar vacío o sin permiso, porque iOS no dice qué lecturas se denegaron.
+  Lee en el iPhone, no guarda ni envía nada, y se borra al pasar a segundo plano. Fuera: registros clínicos,
+  características, ECG, audiogramas, medicamentos y estado de ánimo. El envío a la memoria y el segundo plano
+  llegan en H8-3 ([diseño](../../docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md)).
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.
