@@ -129,10 +129,13 @@ actor PhotoHistory {
                           latitude: point?.latitude, longitude: point?.longitude)
     }
 
-    func scan() throws -> [PhotoEntry] {
+    func scan(from: Date? = nil, to: Date? = nil) throws -> [PhotoEntry] {
         guard Self.allowed() else { throw PhotoIssue.changed }
         let options = PHFetchOptions()
         options.includeHiddenAssets = false
+        if let from, let to {
+            options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", from as NSDate, to as NSDate)
+        }
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let assets = PHAsset.fetchAssets(with: .image, options: options)
         var list: [PhotoEntry] = []
