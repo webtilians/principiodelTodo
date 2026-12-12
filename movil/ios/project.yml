@@ -45,6 +45,12 @@ targets:
         NSHealthShareUsageDescription: >-
           INFINITO te muestra, solo cuando tú lo solicitas, tu actividad física y las fuentes de datos de
           Apple Salud para ayudarte a conocer tu bienestar. En esta versión no envía ni guarda esos datos.
+        # App Store Connect rejects the upload of any app with the HealthKit entitlement without this key (409
+        # "Missing purpose string", dhtrailslocal run 48970619810), even if it never writes: the app asks for
+        # read access only (requestAuthorization(toShare: [])), so iOS never shows this text.
+        NSHealthUpdateUsageDescription: >-
+          INFINITO no escribe ni modifica datos en Apple Salud. Solo los lee cuando tú lo solicitas, para
+          mostrártelos en este iPhone.
     entitlements:
       path: Generated/INFINITO.entitlements
       properties:
