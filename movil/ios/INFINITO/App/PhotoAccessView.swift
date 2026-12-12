@@ -71,8 +71,11 @@ struct PhotoAccessView: View {
             }
             .disabled(access.busy)
             Section {
+                if !(Auth.load().map { Config.hasCapability("phone.visual.request", in: $0.scope) } ?? false) {
+                    Text("Vuelve a entrar en INFINITO para autorizar fotos bajo demanda.").font(.caption)
+                }
                 Toggle("Fotos bajo demanda", isOn: $onDemand)
-                    .disabled(!PhotoHistory.allowed() || !(Auth.load().map { Config.hasCapability("phone.visual", in: $0.scope) } ?? false))
+                    .disabled(!PhotoHistory.allowed() || !(Auth.load().map { Config.hasCapability("phone.visual.request", in: $0.scope) } ?? false))
                     .onChange(of: onDemand) { _, enabled in
                         OnDemandPhotos.setEnabled(enabled)
                         if enabled {
