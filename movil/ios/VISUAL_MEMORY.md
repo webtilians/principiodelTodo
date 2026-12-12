@@ -21,7 +21,7 @@ Con una imagen de prueba no sensible, sincronizar su ficha y luego su copia visu
 # Fase 2 — Fotos bajo demanda
 
 ## Flujo y consentimiento
-- En la app, Fotos → Consultar fototeca → **Fotos bajo demanda**. Apagado por defecto y ligado al cliente OAuth actual. El iPhone debe tener acceso a Fotos y scope `phone.visual`; el servidor debe tener un evento previo de ese dispositivo para verificar su identidad. El permiso de Fotos limitado solo incluye las fotos seleccionadas. Cerrar sesión desactiva la opción.
+- En la app, Fotos → Consultar fototeca → **Fotos bajo demanda**. Apagado por defecto y ligado al cliente OAuth actual. El iPhone debe tener acceso a Fotos y scope `phone.visual.request` (volver a iniciar sesión); el servidor debe tener un evento previo de ese dispositivo para verificar su identidad. El permiso de Fotos limitado solo incluye las fotos seleccionadas. Cerrar sesión desactiva la opción.
 - Solo una app MCP con permiso **Todo** puede iniciar y leer su propia solicitud. No se amplía el permiso de una app de solo lectura. El asistente solo llama `photo_request(day="2026-12-04", tz="Europe/Madrid", limit=50)` ante una petición explícita del usuario.
 - `photo_request_status(request_id=...)` devuelve pending / receiving / ready y referencias, no imágenes. El móvil hace polling cada 5 s estando abierto y, cuando APNs lo permite, al recibir el aviso silencioso. La notificación no contiene fecha, fotos ni identidad del usuario. Si está pendiente, abrir INFINITO; no asumir que no existen fotos.
 - `photo_fetch(request_id=..., ref=...)` devuelve un JPEG real para cada referencia lista. Cuando se hayan recibido las necesarias, llamar siempre `photo_release(request_id=...)` (también si el usuario cancela). Si la app no lo llama, el servidor descarta el lote automáticamente a los 15 minutos desde la solicitud.
@@ -38,7 +38,7 @@ El polling de primer plano no necesita APNs. Para despertar al iPhone cerrado en
 
 ## Aceptación real
 - Con fotos no sensibles, sincronizar solo sus fichas, activar el interruptor y solicitar un día desde ChatGPT. Comprobar pending → ready y obtener JPEG real; no crear nuevos recuerdos de Fotos.
-- Comprobar que otra cuenta y otra app de la misma cuenta no pueden consultar, obtener ni borrar la solicitud. Una app read/add no puede iniciarla. Revocar phone.visual desde Apps y comprobar que el móvil no puede subir.
+- Comprobar que otra cuenta y otra app de la misma cuenta no pueden consultar, obtener ni borrar la solicitud. Una app read/add no puede iniciarla. Revocar phone.visual.request desde Apps y comprobar que el móvil no puede subir.
 - Llamar a release y comprobar que no se recupera ninguna copia. Verificar vencimiento automático y ausencia de nuevas fotos en disco y en backups. Las fotos persistentes anteriores deben seguir intactas.
 - Repetir con el iPhone en segundo plano y APNs de producción, luego con el iPhone sin conexión y cerrado manualmente. Registrar los resultados reales, sin tratar un push enviado como confirmación de recepción.
 - Probar fototeca limitada, cambio de sesión, falta de permiso, fechas con cambio horario, fotos solo en iCloud, límite de 50, duplicados y reanudación después de perder conexión.
