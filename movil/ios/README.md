@@ -62,6 +62,8 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   de varios dispositivos. No se guarda ni transmite información de Salud, ni se solicita escritura,
   acceso clínico o lectura en segundo plano. La vista se limpia al salir o pasar a segundo plano.
   Requiere capacidad HealthKit en App ID y perfil de distribución compatibles antes de firmar.
+  Lleva también NSHealthUpdateUsageDescription aunque no escribe: App Store Connect rechaza la subida
+  de una app con HealthKit sin esa clave. iOS no la muestra, porque la app solo pide lectura.
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.
