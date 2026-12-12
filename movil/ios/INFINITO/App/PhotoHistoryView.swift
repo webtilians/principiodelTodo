@@ -90,6 +90,9 @@ private struct PhotoReviewView: View {
     @State private var includeText = false
     @State private var includeLabels = false
     @State private var analyzed = false
+    @State private var visualConfirm = false
+    @State private var visualSending: Task<Void, Never>?
+    @State private var visualResult: String?
 
     var body: some View {
         List {
@@ -127,10 +130,34 @@ private struct PhotoReviewView: View {
                      + "Solo se incluyen los campos que marques, con un máximo de 1.000 caracteres de texto.")
             }
             if item.canSend {
+                Section {
+                    if visualSending != nil {
+                        ProgressView("Enviando copia visual…")
+                    } else if let session = Auth.load(),
+                              Config.hasCapability("phone.visual", in: session.scope) {
+                        Button("Compartir copia visual con mis asistentes") { visualConfirm = true }
+                            .disabled(preview == nil || analysis != nil)
+                            .confirmationDialog("¿Guardar esta imagen en INFINITO?", isPresented: $visualConfirm,
+                                                titleVisibility: .visible) {
+                                Button("Enviar copia JPEG") { sendVisual(session.clientID) }
+                                Button("Cancelar", role: .cancel) {}
+                            } message: {
+                                Text("Se guardará una copia reducida, sin EXIF ni GPS incrustados, en tu memoria cifrada. "
+                                     + "Tus asistentes con permiso de lectura podrán verla. No se envía el original.")
+                            }
+                    } else {
+                        Text("Vuelve a iniciar sesión para autorizar el permiso de copias visuales.")
+                    }
+                    if let visualResult { Text(visualResult).font(.callout) }
+                } header: {
+                    Text("Visual Memory")
+                } footer: {
+                    Text("Solo esta imagen. Para borrar la copia, olvida su recuerdo visual en INFINITO.")
+                }
                 PhotoTransferSection(items: [item], reader: reader, single: true,
                                      text: includeText ? PhotoSharing.clean(text, limit: 1000) : "",
                                      labels: includeLabels ? PhotoSharing.clean(labels, limit: 220) : "")
-                    .disabled(analysis != nil)
+                    .disabled(analysis != nil || visualSending != nil)
             } else {
                 Text("Solo se envían fichas con fecha válida desde 1900 y dimensiones conocidas.")
             }
@@ -151,6 +178,9 @@ private struct PhotoReviewView: View {
     }
 
     private func clear() {
+        visualSending?.cancel()
+        visualConfirm = false
+        visualResult = nil
         analysis?.cancel()
         analysis = nil
         preview = nil
@@ -160,6 +190,29 @@ private struct PhotoReviewView: View {
         analyzed = false
         includeText = false
         includeLabels = false
+    }
+
+    private func sendVisual(_ client: String) {
+        guard visualSending == nil, phase == .active, PhotoHistory.allowed() else { return }
+        visualResult = nil
+        visualSending = Task { @MainActor in
+            defer { visualSending = nil }
+            do {
+                let event = try await reader.visualEvent(item, client: client)
+                try Task.checkCancellation()
+                guard phase == .active, PhotoHistory.allowed(), Auth.load()?.clientID == client else {
+                    throw PhotoIssue.session
+                }
+                switch await Sender.shared.sendConfirmedObservation(event, clientID: client) {
+                case .saved: visualResult = "Copia visual confirmada por INFINITO."
+                case .waiting: visualResult = "Sin confirmación. Puedes volver a intentarlo sin duplicar la misma versión."
+                case .signedOut: visualResult = PhotoIssue.session.localizedDescription
+                case .refused(let why): visualResult = why
+                }
+            } catch {
+                if !Task.isCancelled { visualResult = error.localizedDescription }
+            }
+        }
     }
 
     private func analyze() {
