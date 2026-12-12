@@ -8,8 +8,8 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
 ## Qué hace
 
 - **Entrar**: OAuth con PKCE en una sesión privada del navegador del sistema. La app se registra como
-  «INFINITO para iPhone» y pide el ámbito `infinito:device` y seis capacidades: `phone.motion`, `note`,
-  `phone.notifications`, `phone.place`, `phone.track` y `phone.visit`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
+  «INFINITO para iPhone» y pide el ámbito `infinito:device` y ocho capacidades: `phone.motion`, `note`,
+  `phone.notifications`, `phone.place`, `phone.track`, `phone.visit`, `phone.health` y `phone.photos`. Los tokens viven en el Llavero. Se refresca un token cada vez, porque el refresco rota.
 - **Movimiento** (`phone.motion`): solo si lo enciendes y con la app abierta. Usa el mismo recuento de sacudidas que
   la página Dispositivos, y manda un evento por episodio cuando el iPhone se queda quieto.
 - **«Anotar en INFINITO»** (`note`): una acción de Siri y Atajos («Oye Siri, anota en INFINITO»). Para compartir
@@ -40,15 +40,26 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
   Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
   ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
-- **Fotos (FOTO-1)**: en «Fotos → Consultar fototeca», solo «Solicitar acceso a Fotos» abre la petición
-  de iOS. PhotoKit requiere el nivel `.readWrite` para consultar la fototeca. La app solo cuenta imágenes
-  visibles, sin vídeos ni fotos ocultas. Con acceso limitado se puede cambiar la selección en la app.
-  El recuento se actualiza al volver de Ajustes, al terminar la selección o por botón. Cero fotos visibles
-  no implica que la fototeca esté vacía. El permiso es de iOS para la app y se revoca en Ajustes.
-  El recuento se limpia al salir o perder el primer plano. No se piden datos de imagen, no se importan
-  metadatos ni se envía nada al servidor. No hay un nuevo permiso de dispositivo de INFINITO.
-  Prueba en iPhone: abrir sin solicitud automática, denegar, conceder acceso limitado en Ajustes,
-  añadir y quitar fotos, probar solo vídeos, cambiar a completo y revocar con la pantalla abierta.
+- **Fotos (FOTO-1 a FOTO-5)**: en «Fotos → Consultar fototeca», solo «Solicitar acceso a Fotos» abre la petición
+  de iOS. PhotoKit requiere el nivel `.readWrite` para leer, pero la app nunca modifica fotos. Permite cambiar la
+  selección limitada. El historial local es una vista de las imágenes autorizadas, sin vídeos ni fotos ocultas.
+  Se reconstruye al abrir, actualizar o volver de Ajustes, sin copiar originales ni guardar un catálogo en disco.
+  Permite filtrar por fecha, tipo o coordenadas. Las fechas se muestran en la zona del teléfono. Las imágenes
+  sin fecha, anteriores a 1900, futuras o sin dimensiones válidas se pueden consultar pero no enviar.
+  Desde una ficha, Vision reconoce texto y propone etiquetas en el iPhone a petición. Si el recurso solo está
+  en iCloud, se debe descargar en Fotos. Se revisan texto y etiquetas por separado antes de incluirlos.
+  No se transmiten ni imágenes ni identificadores locales de PhotoKit.
+  La sincronización es manual e incremental en primer plano. Se confirma la selección visible al abrir el
+  historial, con GPS opcional a cuatro decimales. El envío en grupo nunca incluye OCR ni etiquetas.
+  Cada versión enviada genera una ficha fechada en el proyecto Fotos. La referencia agrupa versiones del
+  mismo activo durante esa sesión OAuth. No se modifican fichas anteriores. Al consultar device_timeline,
+  las visitas y trayectos enlazan hasta diez fichas coincidentes por hora, sin considerar su GPS una visita.
+  La app solo guarda huellas de acuses de recibo en un archivo protegido sin copia de seguridad.
+  El servidor admite 600 fichas por cuenta y hora. Si se interrumpe el envío, vuelve a pulsar sincronizar.
+  Los envíos confirmados se omiten, incluso si después olvidas el recuerdo. Cerrar sesión borra el índice,
+  así que otra autorización puede generar fichas repetidas. Quitar el acceso no borra lo ya enviado.
+  Desplegar el servidor con `phone.photos` antes de activar envíos. En instalaciones previas, vaciar pendientes
+  antes de salir y volver a entrar para obtener el nuevo permiso. La consulta local funciona sin él.
 - **Apple Salud (HEALTH-1/2/3/4/5/6/7)**: vista local de bienestar con permiso de solo lectura por categoría.
   Selecciona qué consultar, autoriza en Salud y pulsa el botón. Muestra un historial de siete días civiles
   de pasos, distancia andando/corriendo y energía activa estimada (hoy parcial), con totales agregados por
@@ -104,6 +115,17 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.
+
+## Prueba física de Fotos
+
+1. Abrir sin pedir permiso, denegar, conceder acceso limitado en Ajustes y cambiar la selección. Probar también
+   acceso completo, una foto oculta, un vídeo y una imagen sin ubicación.
+2. Con una foto de prueba local, abrir la vista previa y ejecutar Vision sin conexión. Comprobar la selección
+   de texto y etiquetas, volver del segundo plano y comprobar que la revisión se ha limpiado.
+3. En una cuenta de prueba, confirmar una ficha sin GPS ni OCR y verificar su contenido y fecha en Fotos.
+   Repetir y verificar que no se duplica. Probar el envío enriquecido y una coincidencia temporal con una visita.
+4. Interrumpir un lote, reanudar, revocar en Apps o Ajustes y comprobar que no se inicia otro envío.
+   Olvidar una ficha y comprobar que ya no aparece su enlace en la visita.
 
 ## Cómo se compila
 

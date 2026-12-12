@@ -253,7 +253,7 @@ private struct SignedInView: View {
             } header: {
                 Text("Fotos")
             } footer: {
-                Text("Comprueba qué fotos puede ver INFINITO. El recuento se queda en el iPhone.")
+                Text("Explora fechas y lugares, lee texto y elige qué datos guardar en tu memoria.")
             }
 
             Section {

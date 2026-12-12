@@ -134,7 +134,12 @@ final class AppModel: ObservableObject {
         motionOn = false
         location.cancel()
         health.signedOut()
+        let photoClient = Auth.load()?.clientID
         await Auth.signOut()
+        if let photoClient {
+            do { try await PhotoSync.shared.signOut(client: photoClient) }
+            catch { problem = "Has salido. No se pudo borrar el índice de envíos de Fotos." }
+        }
         await refresh()
     }
 }
