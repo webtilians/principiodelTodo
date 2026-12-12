@@ -78,3 +78,47 @@ def test_request_tools_require_full_app_permission():
         assert not remote_apps.allowed("read", tool)
         assert not remote_apps.allowed("add", tool)
         assert remote_apps.allowed("all", tool)
+
+
+# Exercise the actual MCP and OAuth device routes, not only the in-process broker.
+from tests.test_remote_accounts_v3 import app_session, server  # noqa: E402,F401
+from tests.test_remote_devices_api_v3 import (DEVICE_ID, device_sign_in, event, scope_of, send,  # noqa: E402
+                                               httpx2)
+from src.infinito3.remote_accounts import Accounts  # noqa: E402
+from src.infinito3 import remote_photos  # noqa: E402
+
+
+def test_on_demand_over_http_and_mcp(server, monkeypatch):
+    import json
+    base, people, _ = server
+    monkeypatch.setattr(photos.remote_photo_push, "wake", lambda _: None)
+    device = device_sign_in(base, name="ana", scope=scope_of(["phone.motion", "phone.visual.request"]))
+    token = device["tokens"]["access_token"]
+    assert Accounts(people.folder).allow_vault("ana")
+    assert send(base, token, event()).status_code == 200
+
+    def post(access, **fields):
+        return httpx2.post(base + photos.PATH, json={"device_id": DEVICE_ID, **fields},
+                           headers={"authorization": "Bearer " + access})
+
+    [raw], _, agent = app_session(base, [("photo_request", {"day": "2026-12-04", "tz": "Europe/Madrid"})])
+    rid = json.loads(raw)["request_id"]
+    assert post(agent.tokens.access_token, action="poll").status_code == 403
+    assert post(token, action="poll", device_id="other").status_code == 403
+    job = post(token, action="poll").json()["request"]
+    assert job["request_id"] == rid
+    old = device_sign_in(base, name="ana", mode="signin", scope=scope_of(["phone.visual"]))
+    assert post(old["tokens"]["access_token"], action="poll").status_code == 403
+    assert post(token, action="upload", request_id=rid, ref=REF, created_at=STAMP, jpeg=ENCODED).status_code == 200
+    assert post(token, action="finish", request_id=rid).status_code == 200
+    [foreign], _, _ = app_session(base, [("photo_request_status", {"request_id": rid})])
+    assert json.loads(foreign)["reason"] == "not_found_or_expired"
+    [status, _], _, got = app_session(base, [("photo_request_status", {"request_id": rid}),
+                                             ("photo_fetch", {"request_id": rid, "ref": REF})], storage=agent)
+    assert json.loads(status)["state"] == "ready"
+    assert base64.b64decode(got.results[1].content[1].data) == JPEG
+    assert remote_photos.stored(Accounts(people.folder).memory_folder("ana")) == []
+    [released], _, _ = app_session(base, [("photo_release", {"request_id": rid})], storage=agent)
+    assert json.loads(released)["state"] == "released"
+    [gone], _, _ = app_session(base, [("photo_fetch", {"request_id": rid, "ref": REF})], storage=agent)
+    assert json.loads(gone)["reason"] == "not_found_or_expired"
