@@ -168,6 +168,35 @@ actor PhotoHistory {
         try image(item, size: 640).jpegData(compressionQuality: 0.8)
     }
 
+    /// One explicitly selected visual copy, never the original or a raw PhotoKit identifier.
+    /// No EXIF or GPS is carried in the rendered JPEG. No bytes are written to the outbox.
+    func visualEvent(_ item: PhotoEntry, client: String) throws -> DeviceEvent {
+        guard item.canSend, let created = item.created else { throw PhotoIssue.changed }
+        let picture = try image(item, size: 1024)
+        let ratio = min(1, 1024 / max(picture.size.width, picture.size.height))
+        let size = CGSize(width: max(1, floor(picture.size.width * ratio)),
+                          height: max(1, floor(picture.size.height * ratio)))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let upright = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.black.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            picture.draw(in: CGRect(origin: .zero, size: size))
+        }
+        let qualities: [CGFloat] = [0.8, 0.65, 0.5, 0.35, 0.2]
+        guard let bytes = qualities.lazy.compactMap({ upright.jpegData(compressionQuality: $0) })
+            .first(where: { $0.count <= 128 * 1024 }) else { throw PhotoIssue.analysis }
+        try validate(item)
+        var fields = item.payload(client: client, share: PhotoSharing())
+        fields["jpeg"] = .string(bytes.base64EncodedString())
+        var event = DeviceEvent(capability: "phone.visual", type: "completed", from: created, to: created,
+                                payload: fields)
+        event.event_id = PhotoEntry.digest("phone.visual|1|" + (try item.fingerprint(client: client, share: PhotoSharing()))
+            + "|" + String(item.modified?.timeIntervalSince1970 ?? 0))
+        return event
+    }
+
     func analyze(_ item: PhotoEntry) throws -> PhotoReading {
         let picture = try image(item, size: 1800)
         // Normalise rotations and mirrored images before Vision. Never write a file.
