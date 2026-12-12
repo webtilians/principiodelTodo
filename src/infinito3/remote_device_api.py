@@ -1028,4 +1028,58 @@ def routes(accounts, grants, memories, pace) -> list:
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)
 
-    return [Route(PATH, events, methods=["POST"])]
+    from . import remote_photo_requests as ondemand
+
+    async def photo_requests(request):
+        # Only a live OAuth device grant (not a Shortcuts send key) may claim a request.
+        header = request.headers.get("authorization", "")
+        found = grants.find("access", header[7:].strip()) if header.lower().startswith("bearer ") else None
+        if not found or found["key"] is None or not accounts.exists(found["account"]):
+            return answer({"error": "invalid_token"}, 401)
+        scopes = (found["data"] or {}).get("scopes") or []
+        if not is_device(scopes) or "phone.visual" not in capabilities(scopes):
+            return answer({"error": "insufficient_scope"}, 403)
+        account, key, client = found["account"], found["key"], found["client_id"]
+        folder = accounts.memory_folder(account)
+        raw = bytearray()
+        try:
+            async for chunk in request.stream():
+                if len(raw) + len(chunk) > ondemand.MAX_BODY:
+                    return answer({"error": "too_large"}, 413)
+                raw.extend(chunk)
+            body = json.loads(raw.decode("utf-8"))
+            if not isinstance(body, dict):
+                raise ValueError()
+        except (ValueError, UnicodeDecodeError, ClientDisconnect):
+            return answer({"error": "bad_request"}, 400)
+
+        def work():
+            # Check live opt-out and the device binding on every poll, upload and finish.
+            with _lock(folder):
+                entry = _read(folder, key, account)["devices"].get(client) or {}
+                if (not accounts.vault_allowed(account) or not entry.get("device_id") or
+                        entry["device_id"] != body.get("device_id") or "phone.visual" in entry.get("off", [])):
+                    return 403, {"error": "device_not_authorized"}
+                try:
+                    action = body.get("action")
+                    if action == "poll":
+                        return 200, {"request": ondemand.requests.poll(account, client)}
+                    job = body.get("request_id")
+                    if not isinstance(job, str):
+                        raise ondemand.Invalid("invalid_request")
+                    if action == "upload":
+                        result = ondemand.requests.upload(account, client, job, body.get("ref"),
+                                                          body.get("created_at"), body.get("jpeg"))
+                    elif action == "finish":
+                        result = ondemand.requests.finish(account, client, job, body.get("skipped", 0),
+                                                          body.get("truncated", False))
+                    else:
+                        raise ondemand.Invalid("invalid_action")
+                    return 200, result
+                except ondemand.Invalid as exc:
+                    return 400, ondemand.error(exc)
+
+        status, result = await anyio.to_thread.run_sync(work)
+        return answer(result, status)
+
+    return [Route(PATH, events, methods=["POST"]), Route(ondemand.PATH, photo_requests, methods=["POST"])]
