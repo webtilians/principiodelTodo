@@ -10,14 +10,14 @@ actor OnDemandPhotos {
 
     nonisolated static func enabled() -> Bool {
         guard let session = Auth.load(),
-              Config.hasCapability("phone.visual", in: session.scope),
+              Config.hasCapability("phone.visual.request", in: session.scope),
               PhotoHistory.allowed() else { return false }
         return UserDefaults.standard.string(forKey: consentKey) == session.clientID
     }
 
     nonisolated static func setEnabled(_ enabled: Bool) {
         if enabled, let session = Auth.load(), PhotoHistory.allowed(),
-           Config.hasCapability("phone.visual", in: session.scope) {
+           Config.hasCapability("phone.visual.request", in: session.scope) {
             UserDefaults.standard.set(session.clientID, forKey: consentKey)
         } else {
             UserDefaults.standard.removeObject(forKey: consentKey)
