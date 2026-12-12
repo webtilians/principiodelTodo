@@ -31,8 +31,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSPhotoLibraryUsageDescription: >-
-          INFINITO cuenta las fotos a las que le das acceso para mostrarte el total en este iPhone.
-          Puedes seleccionar solo algunas. No modifica ni envía tus fotos.
+          INFINITO te muestra fechas y lugares de las fotos que elijas y puede reconocer texto y objetos
+          en el iPhone. Solo al confirmarlo envía datos de las fotos a tu memoria, sin imágenes.
         PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
         NSMotionUsageDescription: >-
           INFINITO cuenta, mientras la app está abierta y tú lo enciendes, cuántas veces se sacude el iPhone y cómo

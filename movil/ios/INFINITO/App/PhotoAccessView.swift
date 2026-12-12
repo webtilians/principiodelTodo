@@ -48,6 +48,7 @@ struct PhotoAccessView: View {
                         }
                     }
                     Button("Actualizar recuento") { revision += 1 }
+                    NavigationLink("Explorar historial de fotos") { PhotoHistoryView() }
                 case .denied:
                     Text("Puedes permitir el acceso a Fotos desde los ajustes de INFINITO.")
                 case .restricted:
@@ -64,8 +65,8 @@ struct PhotoAccessView: View {
             } header: {
                 Text("Acceso a la fototeca")
             } footer: {
-                Text("Puedes elegir solo algunas fotos. INFINITO cuenta las imágenes visibles en este iPhone, "
-                     + "sin incluir vídeos ni fotos ocultas. No modifica ni envía tus fotos.")
+                Text("Puedes elegir solo algunas fotos. El historial excluye vídeos y fotos ocultas. "
+                     + "Solo se envían los datos que confirmes, nunca las imágenes.")
             }
             .disabled(access.busy)
         }

@@ -69,9 +69,9 @@ actor Sender {
         return await sendConfirmedObservation(event, clientID: clientID)
     }
 
-    /// The caller owns a protected persistent queue and removes an event only after a real receipt.
+    /// The caller tracks progress and advances only after a real receipt.
     func sendConfirmedObservation(_ event: DeviceEvent, clientID: String) async -> Outcome {
-        guard ["phone.track", "phone.visit"].contains(event.capability), event.type == "completed" else {
+        guard ["phone.track", "phone.visit", "phone.photos"].contains(event.capability), event.type == "completed" else {
             return .refused("Tipo de observación incorrecto.")
         }
         switch await post(event, expectedClient: clientID) {
