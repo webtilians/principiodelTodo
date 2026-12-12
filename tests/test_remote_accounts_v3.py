@@ -272,6 +272,7 @@ def test_apps_are_told_which_tools_only_read_so_they_need_not_ask_first(server):
                      # Its profile: it reads what the person asked for, and tells what it applied.
                      "cognition_profile": True, "cognition_profile_report": False,
                      "photo_save": False, "photo_search": True, "photo_show": True,
+                     "people_create": False, "people_tag_photo": False, "people_search": True,
                      "photo_request": False, "photo_request_status": True, "photo_fetch": True, "photo_release": False,
                      # Apple Health samples the iPhone sent (remote_device_health.py): read only.
                      "health_types": True, "health_samples": True}
