@@ -6,8 +6,27 @@ import UIKit
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        MainActor.assumeIsolated { HealthSync.shared.start() }
+        MainActor.assumeIsolated {
+            HealthSync.shared.start()
+            if OnDemandPhotos.enabled() { application.registerForRemoteNotifications() }
+        }
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { await OnDemandPhotos.shared.register(deviceToken) }
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard userInfo["infinito_photo_requests"] as? Int == 1, OnDemandPhotos.enabled() else {
+            completionHandler(.noData)
+            return
+        }
+        Task {
+            let received = await OnDemandPhotos.shared.run()
+            completionHandler(received ? .newData : .noData)
+        }
     }
 }
 
@@ -22,6 +41,15 @@ struct InfinitoApp: App {
             ContentView()
                 .environmentObject(model)
                 .tint(Color.accentColor)
+                .task(id: phase) {
+                    guard phase == .active else { return }
+                    if OnDemandPhotos.enabled() { UIApplication.shared.registerForRemoteNotifications() }
+                    await OnDemandPhotos.shared.registerPush()
+                    while !Task.isCancelled {
+                        if OnDemandPhotos.enabled() { _ = await OnDemandPhotos.shared.run() }
+                        try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    }
+                }
         }
         .onChange(of: phase) { _, now in
             if now == .background { model.location.cancel() }
@@ -134,6 +162,7 @@ final class AppModel: ObservableObject {
         motionOn = false
         location.cancel()
         health.signedOut()
+        await OnDemandPhotos.shared.disable()
         let photoClient = Auth.load()?.clientID
         await Auth.signOut()
         if let photoClient {
