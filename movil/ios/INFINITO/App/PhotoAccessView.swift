@@ -16,6 +16,7 @@ struct PhotoAccessView: View {
     @StateObject private var access = PhotoAccess(library: SystemPhotoLibrary())
     @State private var presenter = UIViewController()
     @State private var revision = 0
+    @State private var onDemand = OnDemandPhotos.enabled()
 
     var body: some View {
         List {
@@ -66,14 +67,34 @@ struct PhotoAccessView: View {
                 Text("Acceso a la fototeca")
             } footer: {
                 Text("Puedes elegir solo algunas fotos. El historial excluye vídeos y fotos ocultas. "
-                     + "Solo se envían los datos que confirmes, nunca las imágenes.")
+                     + "Las copias visuales solo se envían al confirmar o al activar el acceso bajo demanda.")
             }
             .disabled(access.busy)
+            Section {
+                if !(Auth.load().map { Config.hasCapability("phone.visual.request", in: $0.scope) } ?? false) {
+                    Text("Vuelve a entrar en INFINITO para autorizar fotos bajo demanda.").font(.caption)
+                }
+                Toggle("Fotos bajo demanda", isOn: $onDemand)
+                    .disabled(!PhotoHistory.allowed() || !(Auth.load().map { Config.hasCapability("phone.visual.request", in: $0.scope) } ?? false))
+                    .onChange(of: onDemand) { _, enabled in
+                        OnDemandPhotos.setEnabled(enabled)
+                        if enabled {
+                            UIApplication.shared.registerForRemoteNotifications()
+                            Task { await OnDemandPhotos.shared.registerPush(); _ = await OnDemandPhotos.shared.run() }
+                        } else {
+                            Task { await OnDemandPhotos.shared.disable() }
+                        }
+                    }
+            } header: {
+                Text("Acceso de mis asistentes")
+            } footer: {
+                Text("Si lo activas, tus asistentes con permiso completo pueden solicitar las fotos visibles de un día sin otra confirmación. Se envían copias JPEG temporales, no los originales. Puedes desactivarlo aquí en cualquier momento. iOS puede retrasar la recepción; abre INFINITO si sucede.")
+            }
         }
         .navigationTitle("Fotos")
         .background { PhotoPickerAnchor(controller: presenter).allowsHitTesting(false) }
         .task(id: revision) {
-            if phase == .active { await access.refresh() }
+            if phase == .active { await access.refresh(); onDemand = OnDemandPhotos.enabled() }
         }
         .onChange(of: phase) { _, next in
             if next == .active { revision += 1 } else { access.clear() }

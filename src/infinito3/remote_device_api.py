@@ -65,6 +65,7 @@ ORIGINS = ("observed", "declared", "inferred")
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.photos": {"types": ("completed",), "origin": "observed"},
     "phone.visual": {"types": ("completed",), "origin": "observed"},
+    "phone.visual.request": {"types": (), "origin": "observed"},  # dedicated ephemeral route, never an event
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
     "phone.visit": {"types": ("completed",), "origin": "observed"},
@@ -137,6 +138,7 @@ TEXT = {
                                                "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen",
                         "phone.photos": "metadatos de fotos y, si los eliges, coordenadas, texto y etiquetas",
                         "phone.visual": "copias JPEG de fotos elegidas explícitamente, visibles por tus apps autorizadas",
+                        "phone.visual.request": "copias temporales de fotos bajo demanda, solo si activas esa función",
                         "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "phone.visit": "visitas detectadas por el sistema",
@@ -187,6 +189,7 @@ TEXT = {
                                                "they say",
                         "phone.photos": "photo metadata and, when selected, coordinates, text and labels",
                         "phone.visual": "JPEG copies of explicitly chosen photos, visible to your authorized apps",
+                        "phone.visual.request": "temporary photos on demand, only if you enable that feature",
                         "phone.health": "all the Apple Health data you let it read, with a summary each day"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "phone.visit": "system-detected visits",
@@ -1028,4 +1031,64 @@ def routes(accounts, grants, memories, pace) -> list:
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)
 
-    return [Route(PATH, events, methods=["POST"])]
+    from . import remote_photo_requests as ondemand, remote_photo_push
+
+    async def photo_requests(request):
+        # Only a live OAuth device grant (not a Shortcuts send key) may claim a request.
+        header = request.headers.get("authorization", "")
+        found = grants.find("access", header[7:].strip()) if header.lower().startswith("bearer ") else None
+        if not found or found["key"] is None or not accounts.exists(found["account"]):
+            return answer({"error": "invalid_token"}, 401)
+        scopes = (found["data"] or {}).get("scopes") or []
+        if not is_device(scopes) or "phone.visual.request" not in capabilities(scopes):
+            return answer({"error": "insufficient_scope"}, 403)
+        account, key, client = found["account"], found["key"], found["client_id"]
+        folder = accounts.memory_folder(account)
+        raw = bytearray()
+        try:
+            async for chunk in request.stream():
+                if len(raw) + len(chunk) > ondemand.MAX_BODY:
+                    return answer({"error": "too_large"}, 413)
+                raw.extend(chunk)
+            body = json.loads(raw.decode("utf-8"))
+            if not isinstance(body, dict):
+                raise ValueError()
+        except (ValueError, UnicodeDecodeError, ClientDisconnect):
+            return answer({"error": "bad_request"}, 400)
+
+        def work():
+            # Check live opt-out and the device binding on every poll, upload and finish.
+            with _lock(folder):
+                entry = _read(folder, key, account)["devices"].get(client) or {}
+                if (not accounts.vault_allowed(account) or not entry.get("device_id") or
+                        entry["device_id"] != body.get("device_id") or "phone.visual.request" in entry.get("off", [])):
+                    return 403, {"error": "device_not_authorized"}
+                try:
+                    action = body.get("action")
+                    if action == "register_push":
+                        remote_photo_push.register(account, client, body.get("token"))
+                        return 200, {"registered": True}
+                    if action == "unregister_push":
+                        remote_photo_push.unregister(account, client)
+                        return 200, {"registered": False}
+                    if action == "poll":
+                        return 200, {"request": ondemand.requests.poll(account, client)}
+                    job = body.get("request_id")
+                    if not isinstance(job, str):
+                        raise ondemand.Invalid("invalid_request")
+                    if action == "upload":
+                        result = ondemand.requests.upload(account, client, job, body.get("ref"),
+                                                          body.get("created_at"), body.get("jpeg"))
+                    elif action == "finish":
+                        result = ondemand.requests.finish(account, client, job, body.get("skipped", 0),
+                                                          body.get("truncated", False))
+                    else:
+                        raise ondemand.Invalid("invalid_action")
+                    return 200, result
+                except ValueError as exc:
+                    return 400, ondemand.error(exc)
+
+        status, result = await anyio.to_thread.run_sync(work)
+        return answer(result, status)
+
+    return [Route(PATH, events, methods=["POST"]), Route(ondemand.PATH, photo_requests, methods=["POST"])]

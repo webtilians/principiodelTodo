@@ -24,7 +24,7 @@ dependencies = []
 [project.optional-dependencies]
 openai = ["openai>=1.40"]
 # cryptography seals each person's memory on the remote server (remote.py).
-mcp = ["mcp>=2,<3", "cryptography>=42"]
+mcp = ["mcp>=2,<3", "cryptography>=42", "httpx[http2]>=0.27,<1"]
 # The agent's vault: secrets in a KeePass file, shown only on the user's screen.
 vault = ["pykeepass>=4.1,<5"]
 # The remote server finds memories by meaning (semantic.py), with a model kept in INFINITO_EMBEDDINGS.
