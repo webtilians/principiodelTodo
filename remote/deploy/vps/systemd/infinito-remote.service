@@ -15,6 +15,8 @@ Environment=INFINITO_EMBEDDINGS=/opt/infinito-remote-models/potion-multilingual-
 # 197 of the service's 380 MB after Desktop sent a week of events. Two arenas bound that; with one CPU, more
 # threads gain nothing from more of them.
 Environment=MALLOC_ARENA_MAX=2
+# The APNs key that wakes the iPhone for photos on demand; infinito-remote-apns writes it. Absent, no pushes.
+EnvironmentFile=-/etc/infinito-remote/apns.env
 # The public URL lets people sign in (OAuth needs to name itself); setup.sh writes the host.
 # $$ is a literal $ for systemd.
 ExecStart=/bin/sh -c 'exec /opt/infinito-remote-venv/bin/infinito-remote serve --port 8500 --url "https://$$(cat /etc/infinito-remote/host)"'

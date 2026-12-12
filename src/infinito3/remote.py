@@ -56,7 +56,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_device_health,
-               remote_guidelines, remote_photos, remote_reflections, remote_shares, remote_tasks, remote_teams)
+               remote_guidelines, remote_photo_requests, remote_photos, remote_reflections, remote_shares,
+               remote_tasks, remote_teams)
 from .mcp_server import INSTRUCTIONS, TOOL_DESCRIPTIONS, TOOL_HINTS, AgentMemory, MemoryItem, _line
 from . import memory_access
 from .persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
@@ -260,9 +261,10 @@ class _Router:
                 await send(message)
 
             await self.auth_app(scope, receive, noted)
-            # Visits to the front page are not sign-in steps, nor is each event a device sends that is taken.
-            quiet = (path == "/" and scope["method"] == "GET") or (path == remote_device_api.PATH
-                                                                   and status.get("code") == 200)
+            # Visits to the front page are not sign-in steps, nor is each event a device sends that is taken, nor
+            # each poll for photos on demand: an open iPhone asks every five seconds.
+            devices = (remote_device_api.PATH, remote_photo_requests.PATH)
+            quiet = (path == "/" and scope["method"] == "GET") or (path in devices and status.get("code") == 200)
             if not quiet:
                 print(f"sign-in: {scope['method']} {path} {status.get('code')}", flush=True)
             return

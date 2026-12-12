@@ -88,7 +88,7 @@ from src.infinito3.remote_accounts import Accounts  # noqa: E402
 from src.infinito3 import remote_photos  # noqa: E402
 
 
-def test_on_demand_over_http_and_mcp(server, monkeypatch):
+def test_on_demand_over_http_and_mcp(server, monkeypatch, capsys):
     import json
     base, people, _ = server
     monkeypatch.setattr(photos.remote_photo_push, "wake", lambda _: None)
@@ -122,3 +122,6 @@ def test_on_demand_over_http_and_mcp(server, monkeypatch):
     assert json.loads(released)["state"] == "released"
     [gone], _, _ = app_session(base, [("photo_fetch", {"request_id": rid, "ref": REF})], storage=agent)
     assert json.loads(gone)["reason"] == "not_found_or_expired"
+    # An open iPhone asks every five seconds: a poll that is answered stays out of the log, a refused one does not.
+    log = capsys.readouterr().out
+    assert f"POST {photos.PATH} 403" in log and f"POST {photos.PATH} 200" not in log
