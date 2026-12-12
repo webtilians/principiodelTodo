@@ -437,6 +437,8 @@ class Pace:
     # The phone's notifications come one by one, as a shortcut sends each (remote_device_phone.py), and a busy group
     # sends many in a minute: no gap between them, and many more an hour. (proposal, dossier N1)
     PHONE_NOTIFICATIONS_PER_HOUR = 600
+    # Apple Health's whole history is hundreds of thousands of samples, about 200 a batch (HEALTH-8).
+    HEALTH_PER_HOUR = 7200
 
     def __init__(self, clock=time.monotonic):
         self.event = Throttle(clock)
@@ -448,6 +450,8 @@ class Pace:
         self.pc = Throttle(clock, min_gap=1, per_hour=self.PC_PER_HOUR)
         self.notifications = Throttle(clock, min_gap=1, per_hour=self.NOTIFICATIONS_PER_HOUR)
         self.phone_notifications = Throttle(clock, min_gap=0, per_hour=self.PHONE_NOTIFICATIONS_PER_HOUR)
+        # Apple Health (remote_device_health.py): the first sending is the whole history, in batches, one after another.
+        self.health = Throttle(clock, min_gap=0, per_hour=self.HEALTH_PER_HOUR)
 
 
 _track_guard = threading.Lock()

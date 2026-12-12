@@ -1,0 +1,154 @@
+# HEALTH-8: toda Apple Salud, cada muestra, en segundo plano y en la memoria
+
+12/12/2026. Base: master 710824a (merge #298). Build instalada: 0.1.0 (4).
+
+## Qué se pide
+Durante la prueba física de HEALTH-1..7, Enrique pidió (recuerdo INFINITO 3f5d6659):
+- «quiero que enseñes todas las muestras de toda la información posible por recoger»;
+- «que esté todo activo siempre».
+
+Y decidió, cuando se le preguntó:
+- **los datos van también a su memoria**, no solo a la pantalla del iPhone;
+- **«activo siempre» significa recogida en segundo plano**, aunque la app esté cerrada.
+
+HEALTH-1..7 hace otra cosa, a propósito: siete categorías, resúmenes de una semana, todo desmarcado al
+empezar, nada guardado, la vista borrada al salir y ningún dato fuera del teléfono. HEALTH-8 lo amplía; la
+pantalla actual de HEALTH-1..7 se queda como está.
+
+| | HEALTH-1..7 | HEALTH-8 |
+|---|---|---|
+| Tipos | 7 | todos los legibles del SDK (ver «Alcance») |
+| Detalle | total o media por día | cada muestra: inicio, fin, valor, unidad, fuente y dispositivo |
+| Historia | hoy y 6 días | toda la de Apple Salud (decisión D2) |
+| Cuándo lee | al pulsar «Autorizar y consultar» | al abrir y en segundo plano, en cuanto iOS lo permite (D4) |
+| Sale del iPhone | nunca | sí, a la memoria de Enrique, con su consentimiento en la app |
+
+## Alcance
+Entra:
+- todos los `HKQuantityType` y `HKCategoryType` que el SDK de Xcode 26 permite leer y el iPhone ofrece, más los
+  entrenamientos (`HKWorkout`). La lista está escrita en el código (`HealthTypes.swift`), porque HealthKit no
+  da una lista de todos sus tipos, y se filtra por lo que exista en el iPhone;
+- los borrados: si una muestra desaparece de Apple Salud, desaparece también de la memoria.
+
+Fuera, de momento:
+- registros clínicos y Verifiable Health Records: Apple da ese permiso aparte, a petición;
+- las características fijas (fecha de nacimiento, sexo, grupo sanguíneo): no son muestras;
+- el trazado del ECG, los audiogramas, los medicamentos y el estado de ánimo: tienen API propias, para otra fase;
+- escribir en Apple Salud: la app sigue pidiendo solo lectura.
+
+## Diseño
+
+### iPhone
+- **Permiso.** Una petición de lectura con todos los tipos. Enrique puede desmarcar los que quiera en iOS. iOS no
+  dice a una app qué permisos de lectura se denegaron, así que «sin muestras» se sigue tratando como ausencia,
+  nunca como cero ni como denegación (igual que HEALTH-1).
+- **Explorador local.** Una pantalla nueva con la lista de tipos, el número de muestras y la fecha de la última.
+  Al tocar un tipo se ve cada muestra, por páginas, con inicio, fin, valor y unidad, fuente, dispositivo y
+  si se introdujo a mano. Lee directamente de HealthKit; no depende del servidor.
+- **Recogida.** Un `HKAnchoredObjectQuery` por tipo, con su ancla guardada en un archivo de la app protegido
+  hasta el primer desbloqueo. Al arrancar se registra un `HKObserverQuery` por tipo con
+  `enableBackgroundDelivery(frequency: .immediate)` (D4), que necesita el entitlement
+  `com.apple.developer.healthkit.background-delivery`. Ese entitlement entra en la capacidad HealthKit del App ID,
+  activada el 11/12. Con el iPhone bloqueado, HealthKit no deja leer porque la base de datos está cifrada: esa
+  entrega se salta y la siguiente, o la apertura de la app, recoge lo pendiente desde el ancla.
+- **Envío.** Una capacidad nueva, `phone.health`, con el scope `infinito:device:phone.health`. Como pasó con GPS-1,
+  la app tiene que volver a iniciar sesión para obtenerla. Los eventos son de tipo `samples` (un lote de un
+  tipo de dato) y `deleted` (los UUID borrados). Cada lote cabe en 16 KB (`MAX_BODY`) y usa la misma cola sin
+  red, con su `event_id`, así que un reenvío no duplica nada.
+- **Consentimiento.** Antes de enviar nada, una pantalla explica que los datos de Salud salen del iPhone hacia la
+  memoria de Enrique y que los podrán leer sus agentes. Tiene un interruptor para parar el envío y un botón para
+  borrar lo enviado.
+
+### Servidor
+- **Capacidad `phone.health`** en `remote_device_api.py`, con tipos `samples` y `deleted` y origen `observed`.
+  Valida antes de escribir: el identificador del tipo (patrón `HK…TypeIdentifier…` o `HKWorkoutType`), la unidad
+  (texto corto), las muestras como `[uuid, inicio, fin, valor, fuente]` con tiempos en segundos UTC enteros y
+  valor numérico, la lista de fuentes con nombres cortos, un máximo de muestras por lote y una antigüedad propia
+  (D2), porque el límite general de 7 días cortaría la historia inicial.
+- **Almacén.** Un archivo sellado con la clave de la memoria por dispositivo y día:
+  `health-<hash del cliente>/<AAAA-MM-DD>.sealed`. No sirve un único archivo como `track-*.sealed`, que se reescribe
+  entero en cada cambio y solo guarda un día: un año de muestras pueden ser cientos de miles. Las muestras se
+  deduplican por UUID de HealthKit. No caducan (D1) y entran en las copias (D3). Desconectar el dispositivo borra
+  su carpeta, como hoy borra su ruta (`forget_device`).
+- **Memoria.** Las muestras **no** son recuerdos uno a uno, porque serían miles al día. Por cada día civil cerrado
+  y dispositivo, el servidor escribe un recuerdo «Resumen de Salud del AAAA-MM-DD» con frases fijas: totales de
+  los tipos que se suman, media, mínimo y máximo de los que no, sueño por fecha de despertar, entrenamientos como
+  registros, fuentes y cobertura. Lo escribe el servidor, sin modelos. Si llegan datos tarde de un día ya resumido,
+  el resumen se reescribe sustituyendo al anterior. En H8-1 hay que comprobar si para eso sirve el `supersedes_id` de
+  `persistent_memory.py`.
+- **Lectura para agentes.** Herramientas MCP de solo lectura, como `device_timeline`: `health_types` (qué tipos hay
+  y con cuántas muestras) y `health_samples` (tipo, día, zona horaria, cursor y tamaño de página). Siempre con la
+  advertencia de que solo está lo que el iPhone envió y de que una ausencia no es un cero.
+- `SensitiveInformationFilter` no cambia: los valores de salud no son secretos y no hace falta tocarlo.
+
+### Protocolo `phone.health` v1 (H8-1, `src/infinito3/remote_device_health.py`)
+Sobre el sobre normal de la Device API v1 (`event_id`, `device_id`, `observed_from`, `observed_to`, origen
+`observed`). Cuatro tipos:
+
+- **`samples`**: un lote de un tipo de dato.
+  ```json
+  {"type": "HKQuantityTypeIdentifierStepCount", "kind": "cumulative", "unit": "count", "tz": "Europe/Madrid",
+   "sources": [["Salud Huawei: Europa", "com.huawei.health"], ["iPhone de Enrique", "com.apple.health.81A6"]],
+   "samples": [["<UUID>", 1765353600, 1765357200, 4200, 0]]}
+  ```
+  - `kind` puede ser `cumulative` (se suma en el día: pasos, energía), `discrete` (media, mínimo y máximo: pulso,
+    peso), `category` (el valor entero de la categoría, por ejemplo las fases del sueño) o `workout` (el valor es
+    el `HKWorkoutActivityType` y puede llevar un sexto elemento con números por nombre, como
+    `{"kcal": 410, "m": 7200}`).
+  - Una muestra es `[uuid, inicio, fin, valor, índice de la fuente]`, con los tiempos en segundos UTC enteros.
+  - Un tipo se guarda siempre en la misma unidad. Si un lote llega con otra, se rechaza.
+  - Límites: entre 1 y 400 muestras, hasta 16 fuentes, nada anterior a 2000 ni adelantado al servidor, y cada
+    muestra dura como mucho 7 días.
+  - Respuesta: `{"saved": true, "added": n, "duplicates": m}`.
+- **`deleted`**: `{"type": "...", "deleted": [["<UUID>", "AAAA-MM-DD" o null]]}`, hasta 1000. Con el día local
+  se busca en los archivos de alrededor; sin él, en los últimos 31 días. Respuesta: `{"deleted": n}`.
+- **`synced`**: el iPhone se ha puesto al día. El servidor escribe hasta 31 resúmenes de días cerrados y
+  responde `pending_days`. Mientras sea mayor que 0, el iPhone repite `synced` con otro `event_id`.
+- **`erase`**: borra todo lo que envió ese iPhone, primero los recuerdos de resumen y luego las muestras. Responde
+  `forgotten` con cuántos resúmenes se fueron.
+
+Desconectar la app en la página Apps borra sus muestras, pero los resúmenes se quedan como recuerdos de Enrique
+(igual que los trayectos). Las herramientas `health_types` y `health_samples` entran en el nivel «Solo leer» de
+las apps.
+
+### Normas de Apple (HealthKit)
+Los datos de HealthKit solo se pueden usar para fines de salud y forma física. No se pueden usar para publicidad
+ni venderse, no se pueden guardar en iCloud, y compartirlos con terceros exige el consentimiento expreso de la
+persona. Los agentes (Claude, ChatGPT y otros) son terceros: el envío depende de la pantalla de consentimiento. El
+grupo interno de TestFlight no pasa revisión; publicar en la App Store pediría además una política de privacidad
+y la revisión de Apple.
+
+## Fases y puertas
+1. **H8-1, servidor** (PR propio): capacidad `phone.health`, almacén por día, resumen diario, herramientas MCP y
+   pruebas. Puerta: `python -m pytest tests/test_*v3.py` en verde, CI y despliegue solo con autorización.
+2. **H8-2, explorador en el iPhone** (PR propio, sin red). Puerta: CI, build de TestFlight y Enrique ve cada
+   muestra de todos sus tipos.
+3. **H8-3, envío y segundo plano en el iPhone** (PR propio, depende de H8-1 y H8-2). Puerta: CI, TestFlight,
+   nuevo inicio de sesión de la app y 24 horas de uso normal en las que las muestras llegan sin abrir la app,
+   sin duplicados, con la batería razonable, aparece el resumen diario y funciona borrar.
+
+H8-1 y H8-2 se pueden hacer a la vez.
+
+## Decisiones de Enrique (12/12/2026)
+- **D1, retención de las muestras en el servidor: sin límite.** Se quedan hasta que Enrique las borre o
+  desconecte el dispositivo. Los resúmenes diarios son recuerdos y se quedan siempre.
+- **D2, historia del primer envío: todo** lo que haya en Apple Salud. El primer envío puede ser de cientos de miles
+  de muestras, así que:
+  - va por lotes de unas 200 muestras (16 KB), tipo a tipo, del más antiguo al más reciente, y se reanuda
+    desde el ancla si se corta;
+  - avanza mientras la app está abierta y en las entregas en segundo plano; la pantalla enseña el progreso;
+  - en el servidor, `phone.health` tiene su propio ritmo máximo, más alto que el de los demás eventos, y su propia
+    antigüedad: no acepta fechas anteriores a 2000 ni futuras;
+  - sus `event_id` no entran en la lista de ids vistos de `devices.sealed` (máximo 20.000), porque miles de lotes
+    echarían a los de los demás dispositivos. Su idempotencia la dan los UUID de HealthKit en los archivos del
+    día, como la ruta del GPS, que tampoco guarda los ids de sus puntos.
+- **D3, copias de seguridad: sí, como la memoria.** Los archivos `health-*/*.sealed` se añaden a las copias
+  (`remote_backup.py`), sellados con la clave de la memoria.
+- **D4, frecuencia en segundo plano: inmediata.** Enrique pidió cada 10 minutos o incluso cada minuto, pero HealthKit
+  no deja elegir minutos: sus frecuencias son `.immediate`, `.hourly`, `.daily` y `.weekly`. `.immediate` es lo más
+  cercano. iOS despierta la app cuando Apple Salud recibe un dato nuevo, con sus propios límites: los pasos, por
+  ejemplo, como mucho cada hora. En la práctica, los datos del reloj llegan cuando la app de Huawei los pasa a
+  Apple Salud, y al abrir INFINITO se envía todo lo pendiente al momento. Si iOS ve que la app tarda mucho o falla
+  al despertarla, le da menos turnos; por eso cada entrega hace poco trabajo y deja el resto en la cola.
+
+No hay gasto: no se usa ningún servicio de pago, ni modelos, ni workers.
