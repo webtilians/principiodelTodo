@@ -40,6 +40,15 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   garantiza entrega tras cierre forzado. El UUID lógico deriva del intervalo observado y dispositivo.
   Desactivar detiene el servicio y borra pendientes locales; no borra recuerdos ni puede retirar una petición
   ya enviada. Requiere despliegue del servidor, nueva autorización y pruebas físicas de background.
+- **Fotos (FOTO-1)**: en «Fotos → Consultar fototeca», solo «Solicitar acceso a Fotos» abre la petición
+  de iOS. PhotoKit requiere el nivel `.readWrite` para consultar la fototeca. La app solo cuenta imágenes
+  visibles, sin vídeos ni fotos ocultas. Con acceso limitado se puede cambiar la selección en la app.
+  El recuento se actualiza al volver de Ajustes, al terminar la selección o por botón. Cero fotos visibles
+  no implica que la fototeca esté vacía. El permiso es de iOS para la app y se revoca en Ajustes.
+  El recuento se limpia al salir o perder el primer plano. No se piden datos de imagen, no se importan
+  metadatos ni se envía nada al servidor. No hay un nuevo permiso de dispositivo de INFINITO.
+  Prueba en iPhone: abrir sin solicitud automática, denegar, conceder acceso limitado en Ajustes,
+  añadir y quitar fotos, probar solo vídeos, cambiar a completo y revocar con la pantalla abierta.
 - **Apple Salud (HEALTH-1/2/3/4/5/6/7)**: vista local de bienestar con permiso de solo lectura por categoría.
   Selecciona qué consultar, autoriza en Salud y pulsa el botón. Muestra un historial de siete días civiles
   de pasos, distancia andando/corriendo y energía activa estimada (hoy parcial), con totales agregados por

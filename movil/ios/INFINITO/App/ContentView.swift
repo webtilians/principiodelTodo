@@ -249,6 +249,14 @@ private struct SignedInView: View {
             }
 
             Section {
+                NavigationLink("Consultar fototeca") { PhotoAccessView() }
+            } header: {
+                Text("Fotos")
+            } footer: {
+                Text("Comprueba qué fotos puede ver INFINITO. El recuento se queda en el iPhone.")
+            }
+
+            Section {
                 NavigationLink("Consultar Apple Salud") { HealthReadout() }
                 NavigationLink("Explorar todas las muestras") { HealthExplorerView() }
             } header: {
