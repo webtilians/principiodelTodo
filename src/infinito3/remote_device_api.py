@@ -65,6 +65,7 @@ ORIGINS = ("observed", "declared", "inferred")
 CAPABILITIES: Dict[str, Dict[str, object]] = {
     "phone.photos": {"types": ("completed",), "origin": "observed"},
     "phone.visual": {"types": ("completed",), "origin": "observed"},
+    "phone.visual.request": {"types": (), "origin": "observed"},  # dedicated ephemeral route, never an event
     "phone.motion": {"types": ("episode",), "origin": "observed"},
     "phone.place": {"types": ("place",), "origin": "observed"},
     "phone.visit": {"types": ("completed",), "origin": "observed"},
@@ -137,6 +138,7 @@ TEXT = {
                                                "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen",
                         "phone.photos": "metadatos de fotos y, si los eliges, coordenadas, texto y etiquetas",
                         "phone.visual": "copias JPEG de fotos elegidas explícitamente, visibles por tus apps autorizadas",
+                        "phone.visual.request": "copias temporales de fotos bajo demanda, solo si activas esa función",
                         "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "phone.visit": "visitas detectadas por el sistema",
@@ -187,6 +189,7 @@ TEXT = {
                                                "they say",
                         "phone.photos": "photo metadata and, when selected, coordinates, text and labels",
                         "phone.visual": "JPEG copies of explicitly chosen photos, visible to your authorized apps",
+                        "phone.visual.request": "temporary photos on demand, only if you enable that feature",
                         "phone.health": "all the Apple Health data you let it read, with a summary each day"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "phone.visit": "system-detected visits",
@@ -1037,7 +1040,7 @@ def routes(accounts, grants, memories, pace) -> list:
         if not found or found["key"] is None or not accounts.exists(found["account"]):
             return answer({"error": "invalid_token"}, 401)
         scopes = (found["data"] or {}).get("scopes") or []
-        if not is_device(scopes) or "phone.visual" not in capabilities(scopes):
+        if not is_device(scopes) or "phone.visual.request" not in capabilities(scopes):
             return answer({"error": "insufficient_scope"}, 403)
         account, key, client = found["account"], found["key"], found["client_id"]
         folder = accounts.memory_folder(account)
@@ -1058,7 +1061,7 @@ def routes(accounts, grants, memories, pace) -> list:
             with _lock(folder):
                 entry = _read(folder, key, account)["devices"].get(client) or {}
                 if (not accounts.vault_allowed(account) or not entry.get("device_id") or
-                        entry["device_id"] != body.get("device_id") or "phone.visual" in entry.get("off", [])):
+                        entry["device_id"] != body.get("device_id") or "phone.visual.request" in entry.get("off", [])):
                     return 403, {"error": "device_not_authorized"}
                 try:
                     action = body.get("action")
