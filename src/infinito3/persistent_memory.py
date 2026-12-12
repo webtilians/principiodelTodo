@@ -478,6 +478,15 @@ class SQLiteCognitiveMemoryStore:
         with self._lock:
             doomed = set()
             pending = list(memory_ids)
+            # Social tags contain the person's name: purge them with either referenced record,
+            # even if a tag is inactive. Never follow a tag back to the person or photo.
+            social_links = defaultdict(list)
+            for record in self.all(include_inactive=True):
+                m = record.metadata
+                if m.get("people_schema") == "people_memory_v1" and m.get("people_type") == "tag":
+                    for parent in (m.get("person_id"), m.get("photo_memory_id")):
+                        if isinstance(parent, str):
+                            social_links[parent].append(record.id)
             while pending:
                 memory_id = pending.pop()
                 if memory_id in doomed:
@@ -486,6 +495,7 @@ class SQLiteCognitiveMemoryStore:
                 if row is None:
                     continue
                 doomed.add(memory_id)
+                pending.extend(social_links.get(memory_id, ()))
                 related = self._conn.execute(
                     "SELECT id FROM memories WHERE supersedes_id = ? OR id = ?",
                     (memory_id, row["supersedes_id"] or ""),
