@@ -73,8 +73,25 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   y hasta 20.000 por día. Las flechas saltan al día anterior o siguiente con datos. Los porcentajes se muestran de
   0 a 100. Un tipo sin muestras puede estar vacío o sin permiso, porque iOS no dice qué lecturas se denegaron.
   Lee en el iPhone, no guarda ni envía nada, y se borra al pasar a segundo plano. Fuera: registros clínicos,
-  características, ECG, audiogramas, medicamentos y estado de ánimo. El envío a la memoria y el segundo plano
-  llegan en H8-3 ([diseño](../../docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md)).
+  características, ECG, audiogramas, medicamentos y estado de ánimo.
+- **Apple Salud en tu memoria (HEALTH-8, fase H8-3)**: el interruptor «Enviar Apple Salud a mi memoria» está apagado
+  hasta que lo enciendes; entonces pide la lectura de todos los tipos y envía, con la capacidad `phone.health`, toda
+  la historia y después cada cambio, también en segundo plano: un `HKObserverQuery` por tipo con
+  `enableBackgroundDelivery(.immediate)`, registrados al arrancar (también cuando HealthKit abre la app sin
+  pantalla), con el entitlement `com.apple.developer.healthkit.background-delivery`. Cada tipo se lee desde su ancla
+  de `HKAnchoredObjectQuery` en tramos de 2.000 muestras (500 en segundo plano, con 20 segundos por despertar) y se
+  envía en lotes de hasta 400 muestras, 16 fuentes y 15 KB, directos, sin la cola: el ancla, guardada en un archivo
+  protegido hasta el primer desbloqueo y fuera de las copias, solo avanza cuando el servidor confirma, así que un
+  corte no pierde nada y un reenvío no duplica (el servidor guarda cada UUID de HealthKit una vez). Antes de enviar
+  se apartan las muestras que el servidor rechazaría (anteriores a 2000, de más de 7 días o sin valor finito); las
+  que acaban en el futuro esperan a que pasen. Los borrados se envían por UUID. Un tipo que el servidor rechaza
+  queda apartado, con el motivo en pantalla, hasta la siguiente versión de la app o hasta volver a encender el
+  envío; un 403 (permiso quitado en la página Apps) lo para todo. Cuando todos los tipos están al día, la app pide
+  al servidor los resúmenes de los días cerrados que cambiaron. Con el iPhone bloqueado Salud no se puede leer y se
+  espera al desbloqueo. «Borrar de mi memoria lo enviado de Salud» borra las muestras y los resúmenes de este
+  iPhone y apaga el envío. Cerrar sesión lo apaga y olvida las anclas: el siguiente inicio de sesión es un
+  dispositivo nuevo y vuelve a enviar todo. Para tener `phone.health` hay que salir y volver a entrar
+  ([diseño](../../docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md)).
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.

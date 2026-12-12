@@ -117,6 +117,50 @@ private struct TripReadout: View {
     }
 }
 
+private struct HealthSyncReadout: View {
+    @ObservedObject var sync: HealthSync
+    let authorized: Bool
+    @State private var confirmErase = false
+
+    var body: some View {
+        if authorized {
+            Toggle("Enviar Apple Salud a mi memoria", isOn: Binding(get: { sync.enabled }, set: { on in
+                Task { @MainActor in if on { await sync.enable() } else { sync.disable() } }
+            }))
+            if sync.enabled {
+                if sync.running { ProgressView() }
+                LabeledContent("Muestras enviadas", value: sync.sent.formatted())
+                if sync.pendingTypes > 0 {
+                    LabeledContent("Tipos por enviar la primera vez", value: sync.pendingTypes.formatted())
+                }
+                if let lastRun = sync.lastRun {
+                    LabeledContent("Última pasada", value: lastRun.formatted(date: .abbreviated, time: .shortened))
+                }
+                Button("Enviar ahora") { Task { await sync.run(only: nil) } }
+                    .disabled(sync.running)
+            }
+            if let status = sync.status {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(sync.blocked.keys.sorted(), id: \.self) { identifier in
+                Text("\(HealthCatalog.all.first { $0.identifier == identifier }?.title ?? identifier): " +
+                     (sync.blocked[identifier] ?? ""))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Borrar de mi memoria lo enviado de Salud", role: .destructive) { confirmErase = true }
+                .disabled(sync.running)
+                .confirmationDialog("¿Borrar de tu memoria las muestras y los resúmenes diarios de Apple Salud " +
+                                    "enviados desde este iPhone?", isPresented: $confirmErase,
+                                    titleVisibility: .visible) {
+                    Button("Borrar", role: .destructive) { Task { await sync.erase() } }
+                }
+        } else {
+            Text("Para enviar Apple Salud a tu memoria, envía antes los eventos pendientes, sal y vuelve a entrar.")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 private struct VisitReadout: View {
     @ObservedObject var visits: VisitWatcher
     let authorized: Bool
@@ -210,9 +254,20 @@ private struct SignedInView: View {
             } header: {
                 Text("Salud y actividad")
             } footer: {
-                Text("Consulta local y voluntaria de actividad física y fuentes disponibles de Apple Salud. " +
-                     "El explorador enseña cada muestra de todos los tipos que permitas leer. " +
-                     "No envía datos a INFINITO.")
+                Text("Consulta local de actividad física y fuentes de Apple Salud. El explorador enseña cada " +
+                     "muestra de todos los tipos que permitas leer. Ninguna de las dos envía nada.")
+            }
+
+            Section {
+                HealthSyncReadout(sync: model.health, authorized: model.healthAuthorized)
+            } header: {
+                Text("Apple Salud en tu memoria")
+            } footer: {
+                Text("Envía a tu memoria cada muestra de Apple Salud que permitas leer: la primera vez, toda la " +
+                     "historia; después, cada cambio, también en segundo plano cuando iOS lo permite. Con el " +
+                     "iPhone bloqueado Salud no se puede leer y espera al desbloqueo. El servidor guarda las " +
+                     "muestras selladas y escribe un resumen por día cerrado. Al apagarlo se detiene el envío; lo " +
+                     "enviado sigue en tu memoria hasta que lo borres.")
             }
 
             Section {

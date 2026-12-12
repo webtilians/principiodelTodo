@@ -26,6 +26,8 @@ actor Sender {
         case ok([String: Any])
         case later
         case refused(String)
+        /// 403: this sign-in may not send that capability now (not granted, switched off, another device).
+        case off(String)
         case signedOut
     }
 
@@ -79,7 +81,34 @@ actor Sender {
             guard let id = answer["memory_id"] as? String, !id.isEmpty else { return .waiting }
             return .saved(answer["text"] as? String)
         case .later: return .waiting
+        case .refused(let why), .off(let why): return .refused(why)
+        case .signedOut: return .signedOut
+        }
+    }
+
+    /// What the server answered to an event sent straight, never through the Outbox: Apple Health (HealthSync), whose
+    /// HealthKit anchor keeps what was not sent yet. The answer's numbers by name ("added", "pending_days").
+    enum Direct: Equatable {
+        case ok([String: Int])
+        case later
+        /// The server will never take this event as it is.
+        case refused(String)
+        /// The server takes no event of this capability from this sign-in now: nothing else should be tried.
+        case off(String)
+        case signedOut
+    }
+
+    func sendDirect(_ event: DeviceEvent) async -> Direct {
+        switch await post(event) {
+        case .ok(let answer):
+            var numbers: [String: Int] = [:]
+            for (name, value) in answer {
+                if let number = value as? NSNumber { numbers[name] = number.intValue }
+            }
+            return .ok(numbers)
+        case .later: return .later
         case .refused(let why): return .refused(why)
+        case .off(let why): return .off(why)
         case .signedOut: return .signedOut
         }
     }
@@ -96,7 +125,7 @@ actor Sender {
                 let saved = answer["saved"] as? Bool ?? true
                 remember(event.event_id, saved ? .saved(text) : .refused(answer["reason"] as? String ?? "no guardado"))
                 Journal.add(Journal.line(for: event, text: text, grouped: grouped, saved: saved), ok: saved)
-            case .refused(let why):
+            case .refused(let why), .off(let why):
                 await Outbox.shared.remove(event.event_id)
                 remember(event.event_id, .refused(why))
                 Journal.add("No guardado (\(Journal.what(event))): \(why)", ok: false)
@@ -148,6 +177,8 @@ actor Sender {
             return Auth.load() == nil ? .signedOut : .later
         case 429, 500...:
             return .later
+        case 403:
+            return .off(answer["detail"] as? String ?? answer["error"] as? String ?? "HTTP 403")
         default:
             let detail = answer["detail"] as? String ?? answer["error"] as? String ?? "HTTP \(status)"
             return .refused(detail)
@@ -188,6 +219,7 @@ enum Journal {
         case "note": return "nota"
         case "phone.motion": return "movimiento"
         case "phone.notifications": return "notificación"
+        case "phone.health": return "Apple Salud"
         default: return event.capability
         }
     }

@@ -12,7 +12,8 @@ enum Config {
     static let eventsPath = "/api/devices/v1/events"
     /// What this app can send, one device scope each (remote_device_api.py). The person can switch each one off on
     /// their Apps page, and the server refuses whatever this list does not name.
-    static let capabilities = ["phone.motion", "note", "phone.notifications", "phone.place", "phone.track", "phone.visit"]
+    static let capabilities = ["phone.motion", "note", "phone.notifications", "phone.place", "phone.track", "phone.visit",
+                               "phone.health"]
 
     static var scope: String {
         (["infinito:device"] + capabilities.map { "infinito:device:\($0)" }).joined(separator: " ")
