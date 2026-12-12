@@ -5,7 +5,6 @@ account and requesting OAuth client, and a claim is bound to the authenticated d
 """
 import base64
 import binascii
-import hashlib
 import json
 import re
 import secrets
@@ -13,7 +12,7 @@ import threading
 import time
 from datetime import date, datetime, time as civil_time, timedelta, timezone
 from zoneinfo import ZoneInfo
-from . import remote_photos
+from . import remote_photos, remote_photo_push
 
 TTL = 900
 MAX_JOBS = 32
@@ -69,7 +68,7 @@ class Requests:
 
     def _summary(self, job):
         return {"request_id": job["id"], "state": job["state"], "day": job["day"], "tz": job["tz"],
-                "limit": job["limit"], "expires_in": max(0, int(job["expires"] - self.clock())),
+                "limit": job["limit"], "lower": job["lower"], "upper": job["upper"], "expires_in": max(0, int(job["expires"] - self.clock())),
                 "images": [{"ref": ref, "created_at": item[0]} for ref, item in job["images"].items()],
                 "skipped": job["skipped"], "truncated": job["truncated"]}
 
@@ -96,6 +95,7 @@ class Requests:
                 timer.daemon = True
                 job["timer"] = timer
                 timer.start()
+            remote_photo_push.wake(account)
             return self._summary(job)
 
     def poll(self, account, device):
