@@ -206,10 +206,12 @@ private struct SignedInView: View {
 
             Section {
                 NavigationLink("Consultar Apple Salud") { HealthReadout() }
+                NavigationLink("Explorar todas las muestras") { HealthExplorerView() }
             } header: {
                 Text("Salud y actividad")
             } footer: {
                 Text("Consulta local y voluntaria de actividad física y fuentes disponibles de Apple Salud. " +
+                     "El explorador enseña cada muestra de todos los tipos que permitas leer. " +
                      "No envía datos a INFINITO.")
             }
 
