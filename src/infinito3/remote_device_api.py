@@ -933,8 +933,7 @@ def handle(*, folder: Path, key: bytes, account: str, client_id: str, device: st
         except (UnicodeDecodeError, ValueError):
             raise Refused(400, "bad_event", "the body must be one event, a JSON object") from None
         event = read_envelope(event, datetime.fromtimestamp(moment, timezone.utc))
-        limit = MAX_VISUAL_BODY if event["capability"] == "phone.visual" else MAX_BODY
-        if len(raw) > limit:
+        if event["capability"] == "phone.visual" and len(raw) > MAX_VISUAL_BODY:
             raise Refused(413, "too_large", "event exceeds its size limit")
         if event["capability"] not in capabilities(scopes):
             raise Refused(403, "not_declared", "this device did not sign in with this capability")
@@ -1009,6 +1008,15 @@ def routes(accounts, grants, memories, pace) -> list:
                     return answer({"error": "too_large", "detail": f"one event is at most {body_limit} bytes"}, 413)
         except ClientDisconnect:
             return answer({"error": "bad_event"}, 400)
+        # Keep the original HTTP size limit for every non-visual event, even when
+        # the same sign-in also has permission to send larger visual copies.
+        if len(raw) > MAX_BODY:
+            try:
+                envelope = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError):
+                return answer({"error": "bad_event"}, 400)
+            if not isinstance(envelope, dict) or envelope.get("capability") != "phone.visual":
+                return answer({"error": "too_large", "detail": f"one event is at most {MAX_BODY} bytes"}, 413)
         account, key = found["account"], found["key"]
         work = functools.partial(
             handle, folder=accounts.memory_folder(account), key=key, account=account, client_id=found["client_id"],

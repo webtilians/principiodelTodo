@@ -63,9 +63,13 @@ def test_index_ignores_forged_text_and_paginates(tmp_path):
         memory.remember("Foto [1234567890abcdef] de ejemplo", "fact", project="Fotos", date=day)
         for i in range(3):
             when = NOW - timedelta(minutes=i)
-            memory.remember(f"Foto [{i:016x}] · {when.isoformat()} · 3×3 px.", "fact",
-                            project="Fotos", date=when.isoformat(), origin="observed", event=f"test{i}",
-                            observation={"capability": "phone.photos", "observed_to": when.isoformat()})
+            # Realistic hexadecimal refs, not digit-only sequences that can
+            # trigger the existing payment-card/secret detector.
+            ref = f"abcdefabcdefabc{i}"
+            saved = memory.remember(f"Foto [{ref}] · {when.isoformat()} · 3×3 px.", "fact",
+                                   project="Fotos", date=when.isoformat(), origin="observed", event=f"test{i}",
+                                   observation={"capability": "phone.photos", "observed_to": when.isoformat()})
+            assert saved.startswith("Remembered as "), saved
         first = json.loads(visual_memory.search(memory.store, day, limit=1))
         assert first["total"] == 3 and first["next_cursor"]
         second = json.loads(visual_memory.search(memory.store, day, limit=1, cursor=first["next_cursor"]))

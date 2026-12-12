@@ -271,7 +271,7 @@ def test_apps_are_told_which_tools_only_read_so_they_need_not_ask_first(server):
                      "cognition_report": False, "cognition_decisions": True,
                      # Its profile: it reads what the person asked for, and tells what it applied.
                      "cognition_profile": True, "cognition_profile_report": False,
-                     "photo_save": False, "photo_show": True,
+                     "photo_save": False, "photo_search": True, "photo_show": True,
                      # Apple Health samples the iPhone sent (remote_device_health.py): read only.
                      "health_types": True, "health_samples": True}
     assert [t.annotations.destructive_hint for t in app.tools if t.name == "forget"] == [True]
