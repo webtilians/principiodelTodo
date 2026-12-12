@@ -29,6 +29,9 @@ seen are sealed with the memory's key in their own file, devices.sealed, out of 
 signs every app out (remote_backup.py), so every device signs in again. The phone's notifications that have not yet
 become a memory wait there too, sealed (remote_device_phone.py).
 
+Apple Health (phone.health) is the one capability whose events are not memories one by one: its samples are kept
+sealed per device and day beside the memory, which gets one summary a day (remote_device_health.py).
+
 A shortcut of iOS cannot sign in with OAuth and keep refreshing its sign-in, as an app does. For it, the person makes
 a send key on their Apps page (send_key): a device of its own, with only the capabilities in SENDS, whose key opens
 this route and nothing else, not /mcp and not a sign-in (the OAuth server does not know its client, remote_accounts.py
@@ -47,7 +50,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from . import remote_device_pc, remote_device_phone, remote_devices, remote_locks
+from . import remote_device_health, remote_device_pc, remote_device_phone, remote_devices, remote_locks
 
 SCOPE = "infinito:device"
 CAPABILITY_PREFIX = SCOPE + ":"
@@ -68,6 +71,9 @@ CAPABILITIES: Dict[str, Dict[str, object]] = {
     "pc.notifications": {"types": ("episode",), "origin": "observed"},
     # One notification at a time, as a shortcut sends it: the server joins them into episodes (remote_device_phone.py).
     "phone.notifications": {"types": ("notification",), "origin": "observed"},
+    # Apple Health, every sample, kept sealed per day apart from the memory, which gets one summary a day
+    # (remote_device_health.py, HEALTH-8).
+    "phone.health": {"types": remote_device_health.TYPES, "origin": "observed"},
 }
 # A send key: what a shortcut uses in place of a sign-in. (proposal, dossier N1: a year, and the person disconnects it)
 SEND_GRANT = "device-send-v1"
@@ -122,11 +128,13 @@ TEXT = {
                         "pc.notifications": "las notificaciones que lleguen al PC de las apps que elijas: de quién, "
                                             "cuántas y, si quieres, qué dicen",
                         "phone.notifications": "las notificaciones que lleguen al iPhone de las apps a las que pongas "
-                                               "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen"},
+                                               "un atajo: de quién, cuántas y, si el atajo lo manda, qué dicen",
+                        "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "phone.visit": "visitas detectadas por el sistema",
                         "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
-                        "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone"},
+                        "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone",
+                        "phone.health": "Apple Salud"},
         "shortcuts_title": "Atajos del iPhone",
         "shortcuts_about": "Con iOS 27, un atajo tuyo puede mandar a tu memoria las notificaciones de las apps que "
                            "elijas, sin el PC. Para eso necesita una clave de envío: solo sirve para añadir esas "
@@ -166,11 +174,13 @@ TEXT = {
                                             "whom, how many and, if you want, what they say",
                         "phone.notifications": "the notifications that reach the iPhone from the apps you give a "
                                                "shortcut: from whom, how many and, if the shortcut sends it, what "
-                                               "they say"},
+                                               "they say",
+                        "phone.health": "all the Apple Health data you let it read, with a summary each day"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "phone.visit": "system-detected visits",
                         "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
-                        "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications"},
+                        "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications",
+                        "phone.health": "Apple Health"},
         "shortcuts_title": "iPhone shortcuts",
         "shortcuts_about": "With iOS 27, a shortcut of yours can send your memory the notifications of the apps you "
                            "choose, without the PC. It needs a send key for that: it only adds those notifications, "
@@ -357,6 +367,7 @@ def forget_device(folder: Path, key: bytes, account: str, client_id: str) -> Non
     with _lock(folder):
         remote_devices.track_clear(folder, remote_devices.device_track(client_id))
         remote_devices.track_clear(folder, completed_track_name(client_id))
+        remote_device_health.forget_device(folder, client_id)
         data = _read(folder, key, account)
         waiting = (data.get("open") or {}).get(client_id)
         if (client_id not in data["devices"] and not waiting
@@ -448,6 +459,8 @@ def read_envelope(event, now: datetime) -> dict:
     if end > now + timedelta(seconds=SKEW_SECONDS):
         raise Refused(400, "bad_time", "observed_to is ahead of the server's clock")
     oldest = remote_devices.TRACK_SECONDS if capability == "phone.track" else MAX_AGE_SECONDS
+    if capability == "phone.health":  # the first sending is the whole of Apple Health (HEALTH-8, D2)
+        oldest = int(now.timestamp()) - remote_device_health.MIN_EPOCH
     if end < now - timedelta(seconds=oldest):
         raise Refused(400, "too_old", f"a {capability} event is taken up to {oldest // 3600} hours after it happened")
     payload = event.get("payload", {})
@@ -612,6 +625,61 @@ def read_visit(event: dict, now: float, lang: str) -> str:
             f"from {start} to {stop} ({duration}). System-estimated times; the venue is not identified.")
 
 
+def _health(event: dict, *, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str, pace,
+            use: Callable, now: float) -> dict:
+    """An Apple Health event (remote_device_health.py). A batch is kept sealed, never as memories; when the iPhone has
+    caught up (synced), each closed day that changed gets one memory in the server's words, which replaces the day's
+    earlier one. Erasing removes the samples and the day memories made from them."""
+    kind, payload = event["type"], event["payload"]
+    if not pace.health.allow(account):
+        raise Refused(429, "too_fast", "too many Apple Health events in an hour", 1)
+    try:
+        if kind == "samples":
+            batch = remote_device_health.read_samples(payload, now)
+            kept = remote_device_health.add(folder, key, account, client_id, batch, device=device,
+                                            offset=event["offset"])
+            return {"saved": True, **kept}
+        if kind == "deleted":
+            gone = remote_device_health.delete(folder, key, account, client_id,
+                                               remote_device_health.read_deleted(payload), now)
+            return {"saved": True, **gone}
+        if kind == "erase":
+            def forget(ids: List[str]) -> None:
+                if ids:
+                    use(lambda memory: memory.forget(ids))
+
+            return {"saved": True, "erased": True,
+                    "forgotten": remote_device_health.erase(folder, key, account, client_id, forget)}
+    except remote_device_health.Bad as bad:
+        raise Refused(400, "bad_payload", str(bad)) from None
+    # synced: the days that wait for their summary, a few at a time; the iPhone asks again while pending_days > 0.
+    days, more = remote_device_health.pending(folder, key, account, client_id, lang, now)
+    source = _source(lang, event, device)
+    written = refused = 0
+    for day in days:
+        memory_id = day["previous"]
+        if day["text"]:
+            digest = remote_device_health.summary_key(client_id, day["day"], day["text"])
+
+            def act(memory, text=day["text"], digest=digest, said_at=day["said_at"]) -> str:
+                kept = _kept_as(memory, digest)
+                if kept:
+                    return f"Already remembered as {kept}."
+                return memory.remember(text, "fact", source, None, said_at, device, origin="observed", event=digest)
+
+            try:
+                memory_id = _saved(use(act))[0]
+                written += 1
+            except Refused:  # the memory's filter said no to the words: the day keeps its earlier summary
+                refused += 1
+        else:
+            memory_id = None  # nothing is left of that day: its summary goes
+        if day["previous"] and day["previous"] != memory_id:
+            use(lambda memory, old=day["previous"]: memory.forget([old]))
+        remote_device_health.summed(folder, key, account, client_id, day["day"], day["change"], memory_id)
+    return {"saved": True, "summaries": written, "refused": refused, "pending_days": more}
+
+
 def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str,
          pace, use: Callable, now: float, registry: Optional[dict] = None,
          notification: Optional[Dict[str, object]] = None) -> Tuple[dict, bool]:
@@ -644,6 +712,10 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
     def answered(text: str, said: str) -> dict:
         memory_id, already = _saved(said)
         return {"saved": True, **({"duplicate": True} if already else {"text": text}), "memory_id": memory_id}
+
+    if capability == "phone.health":
+        return _health(event, client_id=client_id, folder=folder, key=key, account=account, device=device, lang=lang,
+                       pace=pace, use=use, now=now), False
 
     if capability == "phone.visit":
         text = read_visit(event, now, lang)

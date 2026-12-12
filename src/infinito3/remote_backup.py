@@ -7,7 +7,8 @@
 A copy holds what is already sealed on the server's disk: each memory.sealed with its photos, guidelines and work
 queue, the boxes of memories two people share, each vault (a KeePass file locked under its master password, with the
 sealed list of its names), each INFINITO Teams organization's policy and sealed spaces (remote_teams.py), and the files
-that hold each person's key wrapped under their password or address (accounts.json, people.json). Without the password
+that hold each person's key wrapped under their password or address (accounts.json, people.json), and the Apple Health
+samples each person's iPhone sent (health-*/, remote_device_health.py), sealed per day. Without the password
 or the address a copy opens nothing, so it can be kept anywhere. What can be read in one is the usernames, how large
 each memory and each photo is and, of an organization, the names of its spaces and members and who has which role. A plain memory left from before sealing is never copied, and neither are
 the apps' sign-ins (grants.db): after a restore each app simply signs in again. Photos make copies larger: up to
@@ -44,10 +45,11 @@ NAME = re.compile(r"infinito-\d{8}-\d{6}\.tar\.gz")
 KEY_FILES = ("accounts.json", "people.json")
 KDBX_MAGIC = b"\x03\xd9\xa2\x9a"  # how a vault starts: a KeePass file, locked under its master password
 WORKERS = b"WKR1"  # how a workers repository starts (remote_workers_store.py)
+HEALTH = b"HLT1"  # how a day of Apple Health samples starts (remote_device_health.py)
 RESTORED = "workers.restored"  # remote_workers_store.RESTORED: quarantine this repository when it next opens
 PERSON_FILES = ("memory.sealed", "vault.kdbx", "vault-names.sealed", "tasks.sealed", "guidelines.sealed",
                 "reflections.sealed", "cognition.sealed", "contacts.sealed", "photos/*.sealed", "box.sealed",
-                "workers.sealed")
+                "workers.sealed", "health-*/*.sealed")
 # Every name a copy may hold, and so the only places a restore may write: a photo is named by its 32-character id, and
 # so is a box of memories shared between two people (remote_shares.py).
 # INFINITO Teams (remote_teams.py): each organization's policy, and its spaces sealed by key version.
@@ -55,7 +57,8 @@ ORG_FILES = ("orgs/*/policy.json", "orgs/*/spaces/*/v*/memory.sealed")
 MEMBER = re.compile(r"(accounts\.json|people\.json|shares/[0-9a-f]{32}/box\.sealed|(accounts|people)/[a-z0-9][a-z0-9-]*/"
                     r"(memory\.sealed|vault\.kdbx|vault-names\.sealed|tasks\.sealed|guidelines\.sealed|"
                     r"reflections\.sealed|cognition\.sealed|contacts\.sealed|workers\.sealed|"
-                    r"photos/[0-9a-f]{32}\.sealed)|"
+                    r"photos/[0-9a-f]{32}\.sealed|"
+                    r"health-[0-9a-f]{16}/(state|[0-9]{4}-[0-9]{2}-[0-9]{2})\.sealed)|"
                     r"orgs/[0-9a-f]{16}/(policy\.json|spaces/[0-9a-f]{16}/v[0-9]{1,9}/memory\.sealed))")
 
 
@@ -129,6 +132,8 @@ def _read(path: Path) -> Dict[str, bytes]:
         if name.endswith("vault.kdbx") and not data.startswith(KDBX_MAGIC):
             raise ValueError(f"{name} is not a KeePass file")
         if name.endswith("workers.sealed") and not data.startswith(WORKERS):
+            raise ValueError(f"{name} is not sealed")
+        if "/health-" in name and not data.startswith(HEALTH):
             raise ValueError(f"{name} is not sealed")
     return files
 

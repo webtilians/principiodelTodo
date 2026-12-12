@@ -55,8 +55,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_guidelines, remote_photos, remote_reflections,
-               remote_shares, remote_tasks, remote_teams)
+from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_device_health,
+               remote_guidelines, remote_photos, remote_reflections, remote_shares, remote_tasks, remote_teams)
 from .mcp_server import INSTRUCTIONS, TOOL_DESCRIPTIONS, TOOL_HINTS, AgentMemory, MemoryItem, _line
 from . import memory_access
 from .persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
@@ -567,6 +567,29 @@ def build_app(people: People, issuer: Optional[str] = None):
                     date=date, author=app_of(ctx)), writes=True)
 
             return remote_photos.save_from_app(photo, folder, keep)
+
+        def on_health(ctx: Context, tool: str, read: Callable[[Path, bytes, str], str]) -> str:
+            """Apple Health samples are sealed files beside the memory (remote_device_health.py), read only."""
+            state = ctx.request_context.request.scope["state"]
+            if state["infinito_memories"] != "accounts":
+                return "Apple Health samples are kept only in a signed-in memory."
+            if refused(ctx, tool):
+                return refused(ctx, tool)
+            person = state["infinito_person"]
+            return read(accounts.memory_folder(person), state["infinito_key"], person)
+
+        @server.tool(description=remote_device_health.TYPES_DESCRIPTION,
+                     annotations=ToolAnnotations(**remote_device_health.TOOL_HINTS["health_types"]), meta=signed_in)
+        def health_types(ctx: Context) -> str:
+            return on_health(ctx, "health_types", remote_device_health.types_report)
+
+        @server.tool(description=remote_device_health.SAMPLES_DESCRIPTION,
+                     annotations=ToolAnnotations(**remote_device_health.TOOL_HINTS["health_samples"]), meta=signed_in)
+        def health_samples(type: str, day: str, ctx: Context, tz: str = "UTC", cursor: Optional[str] = None,
+                           page_size: int = remote_device_health.PAGE_SIZE,
+                           max_chars: int = remote_device_health.PAGE_CHARS) -> str:
+            return on_health(ctx, "health_samples", lambda folder, key, person: remote_device_health.samples_page(
+                folder, key, person, type, day, tz, cursor, page_size, max_chars))
 
         @server.tool(description=remote_photos.SHOW_DESCRIPTION, annotations=ToolAnnotations(**remote_photos.SHOW_HINTS),
                      meta=signed_in, structured_output=False)
