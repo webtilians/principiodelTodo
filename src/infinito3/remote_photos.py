@@ -117,7 +117,8 @@ def _label(photo_id: str) -> str:
 
 def keep(folder: Path, key: bytes, memory, data: bytes, description: str, *, kind: Optional[str] = None,
          source: Optional[str] = None, project: Optional[str] = None, date: Optional[str] = None,
-         author: Optional[str] = None) -> str:
+         author: Optional[str] = None, origin: Optional[str] = None, event: Optional[str] = None,
+         observation: Optional[dict] = None) -> str:
     """Seal the picture and remember its words; call it inside a sealed use that writes. It answers as remember does,
     and if the words are refused the picture leaves with the rest of what no memory names."""
     from .remote_accounts import _seal
@@ -129,7 +130,8 @@ def keep(folder: Path, key: bytes, memory, data: bytes, description: str, *, kin
     temporary.write_bytes(_seal(key, data, _label(photo_id)))
     os.chmod(temporary, 0o600)
     temporary.replace(photos / f"{photo_id}.sealed")
-    return memory.remember(description, kind, source, project, date, author, photo_id)
+    return memory.remember(description, kind, source, project, date, author, photo_id,
+                           origin=origin, event=event, observation=observation)
 
 
 def load(folder: Path, key: bytes, photo_id: object) -> Optional[bytes]:
