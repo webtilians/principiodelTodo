@@ -62,6 +62,8 @@ final class HealthCatalogTests: XCTestCase {
             XCTAssertTrue(info.supported, info.identifier)
         }
         XCTAssertEqual(HealthCatalog.supported().map(\.identifier), present.map(\.identifier))
+        // A Swift name is not always its identifier: this one kept the old type's.
+        XCTAssertNotNil(try? info(HKCategoryTypeIdentifier.environmentalAudioExposureEvent.rawValue))
     }
 
     func testValuesAreReadInTheCatalogUnitAndSaidInWords() throws {

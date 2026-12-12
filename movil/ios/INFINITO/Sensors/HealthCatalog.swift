@@ -407,7 +407,8 @@ enum HealthCatalog {
         quantity("HeadphoneAudioExposure", "Volumen de los auriculares", .hearing, .discrete, "dBASPL", since: 13),
         quantity("EnvironmentalSoundReduction", "Reducción del ruido ambiental", .hearing, .discrete, "dBASPL",
                  since: 16),
-        category("EnvironmentalAudioExposureEvent", "Aviso de ruido ambiental", .hearing, since: 14, Labels.noise),
+        // HKCategoryTypeIdentifier.environmentalAudioExposureEvent keeps the identifier of the type it replaced.
+        category("AudioExposureEvent", "Aviso de ruido ambiental", .hearing, since: 14, Labels.noise),
         category("HeadphoneAudioExposureEvent", "Aviso de volumen de los auriculares", .hearing, since: 14,
                  Labels.noise),
         // Cycle and reproductive health
