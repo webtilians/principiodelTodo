@@ -55,7 +55,9 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   mismo activo durante esa sesión OAuth. No se modifican fichas anteriores. Al consultar device_timeline,
   las visitas y trayectos enlazan hasta diez fichas coincidentes por hora, sin considerar su GPS una visita.
   La app solo guarda huellas de acuses de recibo en un archivo protegido sin copia de seguridad.
-  El servidor admite 600 fichas por cuenta y hora. Si se interrumpe el envío, vuelve a pulsar sincronizar.
+  El servidor admite 600 fichas por cuenta y hora. Mientras envía, la pantalla no se bloquea sola. Si sales de la
+  app o de la pantalla, o bloqueas el iPhone, el envío se detiene y al volver el historial dice por qué; vuelve a
+  pulsar sincronizar.
   Los envíos confirmados se omiten, incluso si después olvidas el recuerdo. Cerrar sesión borra el índice,
   así que otra autorización puede generar fichas repetidas. Quitar el acceso no borra lo ya enviado.
   Desplegar el servidor con `phone.photos` antes de activar envíos. En instalaciones previas, vaciar pendientes
