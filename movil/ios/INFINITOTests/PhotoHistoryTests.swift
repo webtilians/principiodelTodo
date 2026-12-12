@@ -101,4 +101,53 @@ final class PhotoHistoryTests: XCTestCase {
             XCTFail("Unexpected bulk OCR")
         } catch PhotoIssue.refused {}
     }
+
+    // A sending cut short by leaving the app says so, not «no confirmation from the server», which is only how the
+    // cancelled request came back.
+    func testStoppedSendingKeepsWhatTheCancellingSaid() {
+        XCTAssertEqual(PhotoSendNotice.after(PhotoIssue.offline, cancelled: true, said: PhotoSendNotice.interrupted),
+                       PhotoSendNotice.interrupted)
+        XCTAssertEqual(PhotoSendNotice.after(CancellationError(), cancelled: false, said: PhotoSendNotice.interrupted),
+                       PhotoSendNotice.interrupted)
+        XCTAssertEqual(PhotoSendNotice.after(CancellationError(), cancelled: true, said: nil), PhotoSendNotice.stopped)
+        XCTAssertNotEqual(PhotoSendNotice.interrupted, PhotoSendNotice.stopped)
+    }
+
+    func testFailureOfItsOwnSaysWhy() {
+        XCTAssertEqual(PhotoSendNotice.after(PhotoIssue.offline, cancelled: false, said: nil),
+                       PhotoIssue.offline.localizedDescription)
+        XCTAssertEqual(PhotoSendNotice.after(PhotoIssue.refused, cancelled: false, said: nil),
+                       PhotoIssue.refused.localizedDescription)
+    }
+}
+
+@MainActor
+final class ScreenAwakeTests: XCTestCase {
+    func testScreenStaysOnWhileAnySendingHoldsIt() {
+        var applied: [Bool] = []
+        let awake = ScreenAwake(apply: { applied.append($0) })
+        XCTAssertFalse(awake.isHeld)
+        awake.hold()
+        awake.hold()
+        XCTAssertEqual(applied, [true])
+        XCTAssertTrue(awake.isHeld)
+        awake.release()
+        XCTAssertEqual(applied, [true], "Another sending still runs")
+        awake.release()
+        XCTAssertEqual(applied, [true, false])
+        XCTAssertFalse(awake.isHeld)
+    }
+
+    func testExtraReleaseChangesNothing() {
+        var applied: [Bool] = []
+        let awake = ScreenAwake(apply: { applied.append($0) })
+        awake.release()
+        XCTAssertEqual(applied, [])
+        awake.hold()
+        awake.release()
+        awake.release()
+        XCTAssertEqual(applied, [true, false])
+        awake.hold()
+        XCTAssertEqual(applied, [true, false, true])
+    }
 }
