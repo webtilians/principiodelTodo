@@ -1,7 +1,19 @@
 import SwiftUI
+import UIKit
+
+/// HealthKit may open the app in the background to tell it Apple Health changed: the watch has to be in place by the
+/// end of the launch, before any screen (HealthSync).
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        MainActor.assumeIsolated { HealthSync.shared.start() }
+        return true
+    }
+}
 
 @main
 struct InfinitoApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel()
     @Environment(\.scenePhase) private var phase
 
@@ -43,6 +55,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var visitAuthorized = Auth.load().map {
         Config.hasCapability("phone.visit", in: $0.scope)
     } ?? false
+    @Published private(set) var healthAuthorized = Auth.load().map {
+        Config.hasCapability("phone.health", in: $0.scope)
+    } ?? false
+    let health = HealthSync.shared
     let visits = VisitWatcher()
     let trip = TripWatcher()
     let location = LocationWatcher()
@@ -60,7 +76,10 @@ final class AppModel: ObservableObject {
         applyMotion()
         trip.scene(active: now)
         visits.scene(active: now)
-        if now { Task { await sendWaiting() } }
+        if now {
+            Task { await sendWaiting() }
+            Task { await health.run(only: nil) }
+        }
     }
 
     private func applyMotion() {
@@ -76,6 +95,8 @@ final class AppModel: ObservableObject {
         trip.reconcileSession()
         visitAuthorized = tokens.map { Config.hasCapability("phone.visit", in: $0.scope) } ?? false
         visits.reconcile()
+        healthAuthorized = tokens.map { Config.hasCapability("phone.health", in: $0.scope) } ?? false
+        health.start()
         journal = Journal.lines()
         waiting = await Outbox.shared.count()
         applyMotion()
@@ -112,6 +133,7 @@ final class AppModel: ObservableObject {
         }
         motionOn = false
         location.cancel()
+        health.signedOut()
         await Auth.signOut()
         await refresh()
     }

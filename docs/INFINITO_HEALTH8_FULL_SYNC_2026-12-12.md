@@ -53,11 +53,14 @@ Fuera, de momento:
   entrega se salta y la siguiente, o la apertura de la app, recoge lo pendiente desde el ancla.
 - **Envío.** Una capacidad nueva, `phone.health`, con el scope `infinito:device:phone.health`. Como pasó con GPS-1,
   la app tiene que volver a iniciar sesión para obtenerla. Los eventos son de tipo `samples` (un lote de un
-  tipo de dato) y `deleted` (los UUID borrados). Cada lote cabe en 16 KB (`MAX_BODY`) y usa la misma cola sin
-  red, con su `event_id`, así que un reenvío no duplica nada.
-- **Consentimiento.** Antes de enviar nada, una pantalla explica que los datos de Salud salen del iPhone hacia la
-  memoria de Enrique y que los podrán leer sus agentes. Tiene un interruptor para parar el envío y un botón para
-  borrar lo enviado.
+  tipo de dato) y `deleted` (los UUID borrados). Cada lote cabe en 16 KB (`MAX_BODY`). No usa la cola sin red
+  (máximo 500 eventos y 7 días): se envía directo y el ancla de HealthKit es la cola, porque solo avanza cuando
+  el servidor confirma el lote. Un reenvío no duplica nada porque el servidor guarda cada UUID una vez.
+- **Sin pantalla de consentimiento (decisión de Enrique, 12/12/2026).** La app es privada, solo para él, en el grupo
+  interno de TestFlight: «no hace falta las pantallas de consentimiento si esto es una app privada mía». En su
+  lugar, un interruptor «Enviar Apple Salud a mi memoria», apagado hasta que él lo enciende una vez, con el
+  estado del envío y un botón para borrar lo enviado. El texto de permiso de iOS (`NSHealthShareUsageDescription`)
+  dice que los datos se envían a su memoria. Publicar la app en la App Store obligaría a añadir la pantalla.
 
 ### Servidor
 - **Capacidad `phone.health`** en `remote_device_api.py`, con tipos `samples` y `deleted` y origen `observed`.
@@ -114,9 +117,10 @@ las apps.
 ### Normas de Apple (HealthKit)
 Los datos de HealthKit solo se pueden usar para fines de salud y forma física. No se pueden usar para publicidad
 ni venderse, no se pueden guardar en iCloud, y compartirlos con terceros exige el consentimiento expreso de la
-persona. Los agentes (Claude, ChatGPT y otros) son terceros: el envío depende de la pantalla de consentimiento. El
-grupo interno de TestFlight no pasa revisión; publicar en la App Store pediría además una política de privacidad
-y la revisión de Apple.
+persona. Los agentes (Claude, ChatGPT y otros) son terceros. Mientras la app sea privada de Enrique, su
+consentimiento es encenderla él mismo (ver «Sin pantalla de consentimiento»). El grupo interno de TestFlight no
+pasa revisión; publicar en la App Store pediría una pantalla de consentimiento, una política de privacidad y la
+revisión de Apple.
 
 ## Fases y puertas
 1. **H8-1, servidor** (PR propio): capacidad `phone.health`, almacén por día, resumen diario, herramientas MCP y
@@ -128,6 +132,21 @@ y la revisión de Apple.
    sin duplicados, con la batería razonable, aparece el resumen diario y funciona borrar.
 
 H8-1 y H8-2 se pueden hacer a la vez.
+
+### H8-3 tal como se hizo
+- `movil/ios/INFINITO/Sensors/HealthSync.swift`: el motor. Por cada tipo lee desde su ancla en tramos de 2.000
+  (500 en segundo plano), aparta lo que el servidor rechazaría, guarda las muestras que acaban en el futuro hasta
+  que pasan, y envía lotes medidos con el mismo codificador JSON que el envío real. El estado (anclas por tipo,
+  tipos al día, muestras en espera, tipos rechazados) está ligado al `client_id` y al `device_id`: otro inicio de
+  sesión empieza de cero. Un 400 aparta solo ese tipo; un 403 para la pasada; un 429, un 5xx o sin red la dejan para
+  la siguiente. Al terminar todos los tipos pide `synced` mientras `pending_days > 0`.
+- Segundo plano: `AppDelegate` registra los observadores al arrancar. Cada aviso de HealthKit abre una tarea de
+  segundo plano, hace una pasada de ese tipo de 20 segundos como mucho y responde a HealthKit en 25 segundos pase lo
+  que pase, porque HealthKit deja de despertar a una app que no responde.
+- `Sender.sendDirect` devuelve los números de la respuesta y distingue el 403 (`off`) de los demás rechazos.
+- Pruebas: `HealthSyncTests` (formato de cada muestra, límites de los lotes, primera vez completa y resúmenes,
+  corte sin pérdidas, tipo rechazado, borrados y muestras futuras, nuevo inicio de sesión, borrar, iPhone
+  bloqueado, 403, tiempo en segundo plano).
 
 ## Decisiones de Enrique (12/12/2026)
 - **D1, retención de las muestras en el servidor: sin límite.** Se quedan hasta que Enrique las borre o

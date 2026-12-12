@@ -43,8 +43,8 @@ targets:
           Puedes desactivar esta función y borrar las visitas pendientes en cualquier momento.
         UIBackgroundModes: [location]
         NSHealthShareUsageDescription: >-
-          INFINITO te muestra, solo cuando tú lo solicitas, tus datos de Apple Salud, cada muestra y su
-          fuente, para ayudarte a conocer tu bienestar. En esta versión no envía ni guarda esos datos.
+          INFINITO lee tus datos de Apple Salud para mostrártelos y, si activas «Enviar Apple Salud a mi
+          memoria», los envía a tu memoria de INFINITO, también en segundo plano. Nunca los usa para publicidad.
         # App Store Connect rejects the upload of any app with the HealthKit entitlement without this key (409
         # "Missing purpose string", dhtrailslocal run 48970619810), even if it never writes: the app asks for
         # read access only (requestAuthorization(toShare: [])), so iOS never shows this text.
@@ -55,6 +55,8 @@ targets:
       path: Generated/INFINITO.entitlements
       properties:
         com.apple.developer.healthkit: true
+        # HealthKit wakes the app when Apple Health changes (HealthSync, enableBackgroundDelivery).
+        com.apple.developer.healthkit.background-delivery: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.infinitomemory.app

@@ -1,17 +1,22 @@
 import Foundation
 
-/// One value of an event's payload: the server takes numbers and words, nothing else.
+/// One value of an event's payload: numbers and words, lists of them and, for Apple Health (remote_device_health.py),
+/// a workout's numbers by name and a deleted sample's unknown day (null).
 enum JSONValue: Codable, Equatable {
     case string(String)
     case int(Int)
     case double(Double)
     case array([JSONValue])
+    case object([String: JSONValue])
+    case null
 
     init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer()
-        if let int = try? value.decode(Int.self) { self = .int(int) }
+        if value.decodeNil() { self = .null }
+        else if let int = try? value.decode(Int.self) { self = .int(int) }
         else if let double = try? value.decode(Double.self) { self = .double(double) }
         else if let array = try? value.decode([JSONValue].self) { self = .array(array) }
+        else if let object = try? value.decode([String: JSONValue].self) { self = .object(object) }
         else { self = .string(try value.decode(String.self)) }
     }
 
@@ -22,6 +27,8 @@ enum JSONValue: Codable, Equatable {
         case .int(let number): try value.encode(number)
         case .double(let number): try value.encode(number)
         case .array(let array): try value.encode(array)
+        case .object(let object): try value.encode(object)
+        case .null: try value.encodeNil()
         }
     }
 }
@@ -78,6 +85,12 @@ struct DeviceEvent: Codable, Equatable, Identifiable {
         }
         return DeviceEvent(capability: "phone.notifications", type: "notification", from: date, to: date,
                            payload: payload)
+    }
+
+    /// Apple Health (phone.health, remote_device_health.py): a batch of one type's samples, its deleted samples,
+    /// "caught up" (synced) or "erase all".
+    static func health(_ type: String, payload: [String: JSONValue], from: Date, to: Date) -> DeviceEvent {
+        DeviceEvent(capability: "phone.health", type: type, from: min(from, to), to: to, payload: payload)
     }
 
     /// An episode of movement: how many shakes, and how the phone lay once still (phone.motion).
