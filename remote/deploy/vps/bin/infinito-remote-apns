@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The APNs key that lets the server wake the iPhone for photos on demand (movil/ios/VISUAL_MEMORY.md, phase 2).
+# The .p8 stays on this server, readable only by the service; it never goes to GitHub, to a log or to a chat.
+#   infinito-remote-apns /root/AuthKey_XXXXXXXXXX.p8 KEY_ID TEAM_ID   asks Apple and, if it accepts the key, uses it
+#   infinito-remote-apns off                                          stops the pushes and removes the key
+set -euo pipefail
+CONF=/etc/infinito-remote
+VENV=/opt/infinito-remote-venv
+[ "$(id -u)" -eq 0 ] || { echo "Ejecuta este comando como root." >&2; exit 1; }
+if [ "${1:-}" = off ]; then
+  rm -f "$CONF/apns.env" "$CONF/apns.p8"
+  systemctl restart infinito-remote
+  echo "APNs desactivado."
+  exit 0
+fi
+[ "$#" -eq 3 ] || { echo "Uso: infinito-remote-apns ruta/AuthKey.p8 KEY_ID TEAM_ID   (o: infinito-remote-apns off)" >&2; exit 2; }
+file=$1 key_id=$2 team_id=$3
+[[ "$key_id" =~ ^[A-Z0-9]{10}$ && "$team_id" =~ ^[A-Z0-9]{10}$ ]] \
+  || { echo "El Key ID y el Team ID son 10 letras mayúsculas o números." >&2; exit 2; }
+grep -q "BEGIN PRIVATE KEY" "$file" || { echo "$file no es una clave .p8 de Apple." >&2; exit 2; }
+
+trap 'rm -f "$CONF/apns.p8.new"' EXIT
+install -m 640 -o root -g infinito-remote "$file" "$CONF/apns.p8.new"
+# Asked as the service user, so a permission problem shows here; a refused key changes nothing.
+runuser -u infinito-remote -- env -C / INFINITO_APNS_TEAM_ID="$team_id" INFINITO_APNS_KEY_ID="$key_id" \
+  INFINITO_APNS_KEY_FILE="$CONF/apns.p8.new" "$VENV/bin/python" -m infinito3.remote_photo_push
+mv -f "$CONF/apns.p8.new" "$CONF/apns.p8"
+printf 'INFINITO_APNS_TEAM_ID=%s\nINFINITO_APNS_KEY_ID=%s\nINFINITO_APNS_KEY_FILE=%s\n' \
+  "$team_id" "$key_id" "$CONF/apns.p8" > "$CONF/apns.env"
+chmod 600 "$CONF/apns.env"
+systemctl restart infinito-remote
+echo "APNs configurado. Borra la copia que subiste: rm $file"
