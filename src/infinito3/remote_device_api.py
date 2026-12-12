@@ -1028,7 +1028,7 @@ def routes(accounts, grants, memories, pace) -> list:
         status, body, retry = await anyio.to_thread.run_sync(work)
         return answer(body, status, {"Retry-After": str(retry)} if status == 429 and retry else None)
 
-    from . import remote_photo_requests as ondemand
+    from . import remote_photo_requests as ondemand, remote_photo_push
 
     async def photo_requests(request):
         # Only a live OAuth device grant (not a Shortcuts send key) may claim a request.
@@ -1062,6 +1062,12 @@ def routes(accounts, grants, memories, pace) -> list:
                     return 403, {"error": "device_not_authorized"}
                 try:
                     action = body.get("action")
+                    if action == "register_push":
+                        remote_photo_push.register(account, client, body.get("token"))
+                        return 200, {"registered": True}
+                    if action == "unregister_push":
+                        remote_photo_push.unregister(account, client)
+                        return 200, {"registered": False}
                     if action == "poll":
                         return 200, {"request": ondemand.requests.poll(account, client)}
                     job = body.get("request_id")
@@ -1076,7 +1082,7 @@ def routes(accounts, grants, memories, pace) -> list:
                     else:
                         raise ondemand.Invalid("invalid_action")
                     return 200, result
-                except ondemand.Invalid as exc:
+                except ValueError as exc:
                     return 400, ondemand.error(exc)
 
         status, result = await anyio.to_thread.run_sync(work)
