@@ -3,6 +3,7 @@
 The memory remains the source of truth. No new location database, derived copies, geocoding,
 or model calls. Forgotten/superseded memories disappear with the existing store semantics.
 """
+import bisect
 import hashlib
 import json
 import re
@@ -150,7 +151,18 @@ def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
         return error("invalid_timezone")
 
     found = []
+    photos = []
     for record in store.all():
+        # A photo timestamp is not a GPS fix. Only link visible memories at query time so that
+        # forgetting either side or receiving a delayed visit needs no rewrite of the other side.
+        meta = record.metadata
+        data = meta.get("device_observation")
+        if (isinstance(data, dict) and data.get("capability") == "phone.photos"
+                and meta.get("origin") == "observed" and meta.get("event")):
+            stamp = _instant(data.get("observed_to"))
+            if stamp and lower <= stamp < upper:
+                photos.append((stamp, record.id))
+            continue
         observation = _observation(record)
         if not observation:
             continue
@@ -170,6 +182,18 @@ def read_day(store, day: str, tz: str = "UTC", cursor: Optional[str] = None,
                 "author": str(record.metadata.get("author") or ""),
                 "content": record.content}
         found.append((begin or end, end, record.id, item))
+    if photos:
+        photos.sort()
+        times = [stamp for stamp, _ in photos]
+        for start, end, _, item in found:
+            if item["time_precision"] != "interval" or item["capability"] not in ("phone.track", "phone.visit"):
+                continue
+            left, right = bisect.bisect_left(times, start), bisect.bisect_left(times, end)
+            if right > left:
+                item["coincident_photos"] = {
+                    "basis": "creation time only, not evidence of presence",
+                    "total": right - left,
+                    "memory_ids": [key for _, key in photos[left:min(right, left + 10)]]}
     found.sort(key=lambda item: item[:3])
     records = [item[3] for item in found]
     total = len(records)

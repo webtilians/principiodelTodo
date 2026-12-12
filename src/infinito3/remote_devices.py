@@ -452,6 +452,7 @@ class Pace:
         self.phone_notifications = Throttle(clock, min_gap=0, per_hour=self.PHONE_NOTIFICATIONS_PER_HOUR)
         # Apple Health (remote_device_health.py): the first sending is the whole history, in batches, one after another.
         self.health = Throttle(clock, min_gap=0, per_hour=self.HEALTH_PER_HOUR)
+        self.photos = Throttle(clock, min_gap=0, per_hour=600)
 
 
 _track_guard = threading.Lock()
