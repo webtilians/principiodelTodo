@@ -644,7 +644,7 @@ def build_app(people: People, issuer: Optional[str] = None):
 
         @server.tool(description="Release temporary copies for this request only, without touching original photos, "
                                  "persistent memories or metadata. Unreleased requests expire automatically.",
-                     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True), meta=signed_in)
+                     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False), meta=signed_in)
         def photo_release(request_id: str, ctx: Context) -> str:
             return photo_job(ctx, "photo_release", lambda account, client: ondemand.report(
                 ondemand.requests.release(account, client, request_id)))
