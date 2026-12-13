@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// HEALTH-8, H8-2: every type of Apple Health the person lets the app read, and each of its samples. Read on this
-/// iPhone only; nothing is kept or sent.
+/// iPhone only; nothing is kept or sent. Since H8-4 it is the one way into Apple Health on the app's screen, with the
+/// seven-day wellbeing summary (HealthReadout) inside it; once the sending is on it reads without asking again.
 struct HealthExplorerView: View {
     @StateObject private var explorer = HealthExplorer()
     @Environment(\.scenePhase) private var phase
@@ -9,12 +10,17 @@ struct HealthExplorerView: View {
     var body: some View {
         List {
             Section {
-                Text("Explora cada muestra de cada tipo de dato de Apple Salud que permitas leer: valor, hora, " +
-                     "fuente, dispositivo y si se introdujo a mano. Se lee en este iPhone; no se envía ni se guarda.")
+                NavigationLink("Resumen de bienestar de los últimos 7 días") { HealthReadout() }
+                    .disabled(!explorer.available)
+            }
+
+            Section {
+                Text("Cada muestra de cada tipo de dato de Apple Salud que permitas leer: valor, hora, fuente, " +
+                     "dispositivo y si se introdujo a mano. Se lee en este iPhone; esta pantalla no envía ni guarda.")
                 if !explorer.available {
                     Text("Apple Salud no está disponible en este dispositivo.").foregroundStyle(.secondary)
                 }
-                Button(explorer.rows.isEmpty ? "Autorizar y explorar" : "Volver a explorar") {
+                Button(explorer.rows.isEmpty ? "Explorar" : "Volver a explorar") {
                     Task { await explorer.scan() }
                 }
                 .disabled(explorer.busy || !explorer.available || phase != .active)
@@ -66,7 +72,13 @@ struct HealthExplorerView: View {
                 }
             }
         }
-        .navigationTitle("Todas las muestras")
+        .navigationTitle("Mis datos de Salud")
+        .task {
+            // Already allowed when the sending is on: iOS asks nothing again, so it reads straight away.
+            if HealthSync.shared.enabled, explorer.rows.isEmpty, !explorer.busy, phase == .active {
+                await explorer.scan()
+            }
+        }
         .onChange(of: phase) { _, now in
             if now == .background { explorer.clear() }
         }

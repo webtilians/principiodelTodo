@@ -11,6 +11,7 @@ private final class FakeSource: HealthChangeSource {
     var authorized = 0
     var log: [String: [Entry]] = [:]
     var locked = false
+    var slow: Set<String> = []
     var observed = 0
     var stopped = 0
     var queries = 0
@@ -19,6 +20,7 @@ private final class FakeSource: HealthChangeSource {
 
     func changes(_ type: HealthTypeInfo, anchor: Data?, limit: Int) async throws -> HealthChanges {
         if locked { throw HealthSyncError.locked }
+        if slow.contains(type.identifier) { throw HealthSyncError.timedOut }
         queries += 1
         let position = anchor.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
         let entries = Array((log[type.identifier] ?? []).dropFirst(position).prefix(limit))
@@ -48,6 +50,10 @@ private final class FakeTransport: HealthTransport {
     var off: String?
     var failSamplesAt: Int?
     var pendingDays: [Int] = []
+    var adoptAnswer: [String: Int] = ["saved": 1, "adopted": 0, "known": 1]
+    var adoptLater = false
+    var badSamples: Set<String> = []
+    var accepted: [String] = []
 
     var samples: [DeviceEvent] { events.filter { $0.type == "samples" } }
 
@@ -74,12 +80,21 @@ private final class FakeTransport: HealthTransport {
                 return .refused("a quantity's unit is a HealthKit unit")
             }
             guard case .array(let rows)? = event.payload["samples"] else { return .refused("no samples") }
+            var uuids: [String] = []
+            for (index, row) in rows.enumerated() {
+                guard case .array(let parts) = row, case .string(let uuid)? = parts.first else { continue }
+                if badSamples.contains(uuid) { return .refused("sample \(index): a sample's start and end are …") }
+                uuids.append(uuid)
+            }
+            accepted += uuids
             return .ok(["saved": 1, "added": rows.count, "duplicates": 0])
         case "deleted":
             guard case .array(let items)? = event.payload["deleted"] else { return .refused("no items") }
             return .ok(["saved": 1, "deleted": items.count])
         case "synced":
             return .ok(["saved": 1, "summaries": 1, "pending_days": pendingDays.isEmpty ? 0 : pendingDays.removeFirst()])
+        case "adopt":
+            return adoptLater ? .later : .ok(adoptAnswer)
         default:
             return .ok(["saved": 1, "erased": 1, "forgotten": 2])
         }
@@ -192,6 +207,11 @@ final class HealthSyncTests: XCTestCase {
         XCTAssertEqual(transport.events.last?.type, "synced")
         XCTAssertTrue(transport.events.allSatisfy { $0.capability == "phone.health" && $0.origin == "observed" })
         XCTAssertEqual(sync.status, "Al día.")
+        // What the screen shows: the newest sample read, the last confirmation and the newest sample confirmed.
+        XCTAssertEqual(sync.lastConfirmed, clock.now)
+        let newest = clock.now.addingTimeInterval(-9 * 60)  // the newest step sample ends a minute after it starts
+        XCTAssertEqual(sync.lastRead, newest)
+        XCTAssertEqual(sync.lastStored, newest)
 
         // Nothing new: nothing is sent, not even a summary.
         let before = transport.events.count
@@ -239,13 +259,19 @@ final class HealthSyncTests: XCTestCase {
         XCTAssertEqual(transport.events.last?.type, "synced")
         let refused = transport.samples.count
         await sync.run(only: nil)
-        XCTAssertEqual(transport.samples.count, refused)  // not tried again by this version
+        XCTAssertEqual(transport.samples.count, refused)  // not tried again the same day
+        // A day later it is tried again by itself, without the person or a new version of the app.
+        clock.now = clock.now.addingTimeInterval(HealthSync.retryBlocked)
+        await sync.run(only: nil)
+        XCTAssertEqual(transport.samples.count, refused + 1)
+        XCTAssertNotNil(sync.blocked[pulse])
         // The next version of the app tries again.
         transport.refuse = []
         let (upgraded, _) = make(source, transport, clock: clock, who: who, build: "2", folder: folder)
         XCTAssertTrue(upgraded.enabled)
         await upgraded.run(only: nil)
-        XCTAssertEqual(transport.uuids(of: pulse).count, 2)
+        XCTAssertEqual(transport.uuids(of: pulse).count, 3)  // the first time, a day later, and this version
+        XCTAssertEqual(transport.accepted.filter { Set(transport.uuids(of: pulse)).contains($0) }.count, 1)
         XCTAssertNil(upgraded.blocked[pulse])
     }
 
@@ -276,7 +302,7 @@ final class HealthSyncTests: XCTestCase {
     }
 
     @MainActor
-    func testANewSignInSendsEverythingAgainAndErasingForgetsItAll() async throws {
+    func testWhenTheServerCannotGoOnANewSignInSendsEverythingAgainAndErasingForgetsItAll() async throws {
         let source = FakeSource()
         let transport = FakeTransport()
         let clock = Clock()
@@ -285,8 +311,9 @@ final class HealthSyncTests: XCTestCase {
         source.log[steps] = (0..<5).map { .added(row(clock.now.addingTimeInterval(-Double($0 + 10) * 60))) }
         await sync.enable()
         XCTAssertEqual(transport.uuids(of: steps).count, 5)
-        who.session = ("c2", "d2")  // a new sign-in is a new folder on the server
+        who.session = ("c2", "d2")  // a new sign-in is a new folder on the server, and this one cannot adopt
         await sync.run(only: nil)
+        XCTAssertEqual(transport.events.filter { $0.type == "adopt" }.count, 1)
         XCTAssertEqual(transport.uuids(of: steps).count, 10)
         XCTAssertEqual(sync.sent, 5)
 
@@ -313,13 +340,142 @@ final class HealthSyncTests: XCTestCase {
         await sync.enable()
         XCTAssertTrue(transport.events.isEmpty)
         XCTAssertTrue(sync.status?.hasPrefix("Esperando a que desbloquees") == true)
+        // Unlocking the iPhone goes on by itself; a second unlock with nothing waiting does nothing.
         source.locked = false
+        await sync.unlocked()
+        XCTAssertEqual(transport.uuids(of: steps).count, 1)
+        let afterUnlock = transport.events.count
+        await sync.unlocked()
+        XCTAssertEqual(transport.events.count, afterUnlock)
+        transport.events = []
+        source.log[steps]?.append(.added(row(clock.now.addingTimeInterval(-300))))
         who.session = nil
         await sync.run(only: nil)
         XCTAssertTrue(transport.events.isEmpty)
         sync.disable()
         XCTAssertEqual(source.stopped, 1)
         XCTAssertFalse(sync.enabled)
+    }
+
+    @MainActor
+    func testSigningOutAndInAgainKeepsSendingWhereItWasWithoutAskingAgain() async throws {
+        let source = FakeSource()
+        let transport = FakeTransport()
+        let clock = Clock()
+        let who = Who()
+        let (sync, folder) = make(source, transport, clock: clock, who: who)
+        source.log[steps] = (0..<5).map { .added(row(clock.now.addingTimeInterval(-Double($0 + 10) * 60))) }
+        await sync.enable()
+        XCTAssertEqual(source.authorized, 1)
+        sync.signedOut()
+        XCTAssertTrue(sync.enabled)  // signing out does not turn it off
+        XCTAssertEqual(sync.sent, 5)
+        who.session = nil
+        await sync.run(only: nil)
+        XCTAssertEqual(transport.uuids(of: steps).count, 5)  // nothing goes while signed out
+
+        // Signed in again: the server goes on with the earlier sign-in's samples; only the new one goes.
+        who.session = ("c2", "d2")
+        transport.adoptAnswer = ["saved": 1, "adopted": 1, "known": 1, "samples": 5]
+        source.log[steps]?.append(.added(row(clock.now.addingTimeInterval(-120))))
+        let (again, _) = make(source, transport, clock: clock, who: who, folder: folder)  // after a restart too
+        XCTAssertTrue(again.enabled)
+        await again.run(only: nil)
+        let adopt = try XCTUnwrap(transport.events.first { $0.type == "adopt" })
+        XCTAssertEqual(adopt.payload, ["client": .string("c1"), "device": .string("d1")])
+        XCTAssertEqual(transport.uuids(of: steps).count, 6)
+        XCTAssertEqual(again.sent, 6)
+        XCTAssertEqual(source.authorized, 1)  // never asked again
+        await again.run(only: nil)
+        XCTAssertEqual(transport.events.filter { $0.type == "adopt" }.count, 1)  // once
+
+        // No answer from the server: nothing is reset or sent, and it asks again the next time.
+        who.session = ("c3", "d3")
+        transport.adoptLater = true
+        let before = transport.events.count
+        await again.run(only: nil)
+        XCTAssertEqual(transport.events.count, before + 1)
+        XCTAssertTrue(again.status?.hasPrefix("Sin conexión") == true)
+        XCTAssertEqual(again.sent, 6)
+        // Another memory (or this iPhone disconnected on the Apps page): Apple Health does not go there unasked.
+        transport.adoptLater = false
+        transport.adoptAnswer = ["saved": 1, "adopted": 0, "known": 0]
+        await again.run(only: nil)
+        XCTAssertEqual(transport.events.count, before + 2)
+        XCTAssertEqual(transport.events.filter { $0.type == "adopt" }.count, 3)
+        XCTAssertFalse(again.enabled)
+        XCTAssertTrue(again.status?.hasPrefix("Has entrado en otra memoria") == true)
+        // Turned on there by the person: that memory gets everything.
+        await again.enable()
+        XCTAssertTrue(again.enabled)
+        XCTAssertEqual(transport.uuids(of: steps).count, 12)
+    }
+
+    @MainActor
+    func testOneSampleTheServerWillNeverTakeIsSetAsideAndTheRestGo() async throws {
+        let source = FakeSource()
+        let transport = FakeTransport()
+        let clock = Clock()
+        let (sync, _) = make(source, transport, clock: clock, who: Who())
+        let rows = (0..<6).map { row(clock.now.addingTimeInterval(-Double($0 + 10) * 60)) }
+        source.log[steps] = rows.map { .added($0) }
+        transport.badSamples = [rows[2].id.uuidString]
+        await sync.enable()
+        XCTAssertEqual(Set(transport.accepted), Set(rows.map(\.id.uuidString)).subtracting(transport.badSamples))
+        XCTAssertTrue(sync.blocked.isEmpty)
+        XCTAssertEqual(sync.skipped, 1)
+        XCTAssertEqual(sync.pendingTypes, 0)
+        XCTAssertEqual(sync.status, "Al día.")
+    }
+
+    @MainActor
+    func testWhatHealthKitSaysChangedGoesFirstAndASlowReadBlocksNothing() async throws {
+        let source = FakeSource()
+        let transport = FakeTransport()
+        let clock = Clock()
+        let (sync, _) = make(source, transport, clock: clock, who: Who())
+        source.log[steps] = (0..<3).map { .added(row(clock.now.addingTimeInterval(-Double($0 + 10) * 60))) }
+        source.log[pulse] = [.added(row(clock.now.addingTimeInterval(-600), minutes: 0))]
+        transport.failSamplesAt = 1  // the history of steps does not go the first time
+        await sync.enable()
+        XCTAssertEqual(sync.pendingTypes, HealthCatalog.supported().count)
+        await sync.run(only: [pulse])
+        XCTAssertTrue(transport.uuids(of: pulse).count == 1)
+        // A type already up to date goes before the histories still being sent the first time.
+        source.log[pulse]?.append(.added(row(clock.now.addingTimeInterval(-60), minutes: 0)))
+        let mark = transport.samples.count
+        await sync.run(only: nil)
+        XCTAssertEqual(transport.samples.dropFirst(mark).first?.payload["type"], .string(pulse))
+        XCTAssertEqual(Set(transport.uuids(of: steps)).count, 3)
+
+        // HealthKit says pulse changed: it goes at once.
+        source.log[pulse]?.append(.added(row(clock.now.addingTimeInterval(-30), minutes: 0)))
+        await sync.changed(pulse, until: clock.now.addingTimeInterval(20))
+        XCTAssertEqual(transport.uuids(of: pulse).count, 3)
+
+        // A read HealthKit does not answer in time ends the pass, but the type is not set aside.
+        source.log[steps]?.append(.added(row(clock.now.addingTimeInterval(-90))))
+        source.slow = [steps]
+        await sync.run(only: nil)
+        XCTAssertTrue(sync.status?.hasPrefix("Salud tardó demasiado") == true)
+        XCTAssertTrue(sync.blocked.isEmpty)
+        source.slow = []
+        await sync.run(only: nil)
+        XCTAssertEqual(Set(transport.uuids(of: steps)).count, 4)
+    }
+
+    @MainActor
+    func testAStateWrittenByAnEarlierVersionStillReads() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let old = #"{"clientID":"c1","deviceID":"d1","anchors":{},"caughtUp":[],"held":[],"blocked":{},"# +
+            #""blockedBuild":"10","sent":7,"summariesDue":false}"#
+        try Data(old.utf8).write(to: directory.appendingPathComponent("state.json"))
+        let state = try XCTUnwrap(HealthSyncFile(directory: directory).load())
+        XCTAssertEqual(state.sent, 7)
+        XCTAssertNil(state.lastConfirmed)
+        let (sync, _) = make(FakeSource(), FakeTransport(), clock: Clock(), who: Who(), folder: directory)
+        XCTAssertEqual(sync.sent, 7)
     }
 
     @MainActor

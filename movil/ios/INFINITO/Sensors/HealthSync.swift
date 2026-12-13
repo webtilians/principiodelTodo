@@ -6,7 +6,9 @@ import UIKit
 // HEALTH-8, H8-3: every Apple Health sample this iPhone may read goes to the person's memory, in the background too.
 // The server keeps the samples sealed by day and writes one memory a day (remote_device_health.py). Each type is read
 // from its HealthKit anchor; the anchor moves on only once the server has the batch, so nothing is lost and a resend
-// is harmless (the server keeps each HealthKit UUID once). Docs: docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md.
+// is harmless (the server keeps each HealthKit UUID once). Once the person turns it on it keeps going by itself (H8-4):
+// signing in again goes on where it was, what HealthKit says changed goes before any history still waiting, and a
+// pass stopped by the lock goes on at the unlock. Docs: docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md.
 
 /// One sample as the server takes it: [uuid, start, end, value, source(, numbers)], times in whole UTC seconds.
 struct HealthWireSample: Codable, Equatable {
@@ -25,12 +27,13 @@ struct HealthHeldSample: Codable, Equatable {
     let sample: HealthWireSample
 }
 
-/// One phone.health "samples" event's payload, with the times it covers.
+/// One phone.health "samples" event's payload, with the times it covers and the samples in it.
 struct HealthBatch {
     let payload: [String: JSONValue]
     let from: Date
     let to: Date
     let count: Int
+    let samples: [HealthWireSample]
 }
 
 /// What the server checks (remote_device_health.read_samples and read_deleted), done on the iPhone first: a batch the
@@ -179,7 +182,14 @@ enum HealthWire {
         if let unit = info.unit { payload["unit"] = .string(unit) }
         let from = Date(timeIntervalSince1970: TimeInterval(samples.map(\.start).min() ?? 0))
         let to = Date(timeIntervalSince1970: TimeInterval(samples.map(\.end).max() ?? 0))
-        return HealthBatch(payload: payload, from: from, to: to, count: samples.count)
+        return HealthBatch(payload: payload, from: from, to: to, count: samples.count, samples: samples)
+    }
+
+    /// The place in its batch of a sample the server will never take ("sample 3: …", remote_device_health.py): it is
+    /// set aside and the rest go, so one bad sample does not stop its whole type.
+    static func refusedSample(_ why: String) -> Int? {
+        guard why.hasPrefix("sample "), let colon = why.firstIndex(of: ":") else { return nil }
+        return Int(why[why.index(why.startIndex, offsetBy: 7)..<colon])
     }
 
     /// One type's deleted samples, a few hundred an event, each with its day unknown (null): the server looks for it.
@@ -204,6 +214,8 @@ enum HealthSyncError: Error {
     /// The iPhone is locked: HealthKit's database is encrypted until it is unlocked.
     case locked
     case unavailable
+    /// HealthKit did not answer in time: the next pass asks again, and the type is not set aside.
+    case timedOut
 }
 
 /// Where HealthSync reads Apple Health, and how it hears that something changed.
@@ -227,8 +239,31 @@ struct ServerHealthTransport: HealthTransport {
     func send(_ event: DeviceEvent) async -> Sender.Direct { await Sender.shared.sendDirect(event) }
 }
 
+/// A HealthKit read awaited once, whichever comes first: HealthKit's answer, on a queue of its own, or the time limit.
+final class HealthAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<HealthChanges, Error>?
+
+    init(_ continuation: CheckedContinuation<HealthChanges, Error>) {
+        self.continuation = continuation
+    }
+
+    @discardableResult
+    func finish(_ result: Result<HealthChanges, Error>) -> Bool {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        guard let waiting else { return false }
+        waiting.resume(with: result)
+        return true
+    }
+}
+
 @MainActor
 final class LocalHealthChangeSource: HealthChangeSource {
+    /// How long one HealthKit read may take: a read that never answers must not hold every later pass.
+    static let readTime: TimeInterval = 60
     private let store = HKHealthStore()
     private var queries: [HKObserverQuery] = []
 
@@ -247,24 +282,30 @@ final class LocalHealthChangeSource: HealthChangeSource {
     func changes(_ info: HealthTypeInfo, anchor: Data?, limit: Int) async throws -> HealthChanges {
         guard let type = info.sampleType else { throw HealthSyncError.unavailable }
         let start = anchor.flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0) }
+        let store = self.store
+        let wait = Self.readTime
         return try await withCheckedThrowingContinuation { continuation in
+            let answer = HealthAnswer(continuation)
             let query = HKAnchoredObjectQuery(type: type, predicate: nil, anchor: start, limit: limit) {
                 _, samples, deleted, next, error in
                 if let error {
                     let locked = (error as? HKError)?.code == .errorDatabaseInaccessible
                     let failure: Error = locked ? HealthSyncError.locked : error
-                    continuation.resume(throwing: failure)
+                    answer.finish(.failure(failure))
                     return
                 }
                 let found = samples ?? []
                 let gone = deleted ?? []
                 let saved = next.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0,
                                                                               requiringSecureCoding: true) }
-                continuation.resume(returning: HealthChanges(rows: found.compactMap { info.row($0) },
-                                                             deleted: gone.map { $0.uuid.uuidString },
-                                                             anchor: saved, more: found.count + gone.count >= limit))
+                answer.finish(.success(HealthChanges(rows: found.compactMap { info.row($0) },
+                                                     deleted: gone.map { $0.uuid.uuidString },
+                                                     anchor: saved, more: found.count + gone.count >= limit)))
             }
             store.execute(query)
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                if answer.finish(.failure(HealthSyncError.timedOut)) { store.stop(query) }
+            }
         }
     }
 
@@ -331,9 +372,10 @@ final class HealthOnce {
     }
 }
 
-/// What the iPhone remembers of the sending: each type's anchor, bound to the sign-in (a new one is a new folder on
-/// the server, so everything goes again), and the samples still ahead. In a file of the app's own, protected until
-/// the first unlock and out of the backups.
+/// What the iPhone remembers of the sending: each type's anchor, bound to the sign-in, and the samples still ahead. In
+/// a file of the app's own, protected until the first unlock and out of the backups. It outlives a sign-out: the next
+/// sign-in asks the server to go on with this one's samples (adopt), so the history is neither sent again nor kept
+/// twice. The fields after lastRun came with H8-4 and are optional, so a file an earlier version wrote still reads.
 struct HealthSyncState: Codable, Equatable {
     var clientID: String
     var deviceID: String
@@ -345,6 +387,15 @@ struct HealthSyncState: Codable, Equatable {
     var sent = 0
     var summariesDue = false
     var lastRun: Date?
+    /// When each type was set aside: it is tried again a day later, not only by the next version of the app.
+    var blockedAt: [String: Date]?
+    /// When the server last confirmed a batch, and the end of the newest sample it confirmed.
+    var lastConfirmed: Date?
+    var lastStored: Date?
+    /// The end of the newest sample read from Apple Health that has already happened.
+    var lastRead: Date?
+    /// Samples the server named as ones it will never take, set aside so the rest of their type went on.
+    var skipped: Int?
 }
 
 struct HealthSyncFile {
@@ -379,8 +430,9 @@ struct HealthSyncFile {
     }
 }
 
-/// Sends Apple Health to the memory: all of it the first time, then what changes, when the app opens and whenever
-/// HealthKit wakes it in the background. Off until the person turns it on; then it stays on.
+/// Sends Apple Health to the memory: all of it the first time, then what changes, when the app opens, whenever
+/// HealthKit wakes it in the background, when iOS gives it a moment (HealthRefresh) and when the iPhone is unlocked
+/// after a pass the lock stopped. Off until the person turns it on; then it stays on, also across signing out and in.
 @MainActor
 final class HealthSync: ObservableObject {
     static let shared = HealthSync()
@@ -389,6 +441,8 @@ final class HealthSync: ObservableObject {
     static let backgroundChunk = 500
     static let backgroundTime: TimeInterval = 20
     static let maxSynced = 400
+    /// A type set aside (HealthKit or the server would not take it) is tried again after a day.
+    static let retryBlocked: TimeInterval = 86_400
 
     @Published private(set) var enabled: Bool
     @Published private(set) var running = false
@@ -397,6 +451,11 @@ final class HealthSync: ObservableObject {
     @Published private(set) var lastRun: Date?
     @Published private(set) var blocked: [String: String] = [:]
     @Published private(set) var pendingTypes = 0
+    @Published private(set) var held = 0
+    @Published private(set) var lastConfirmed: Date?
+    @Published private(set) var lastStored: Date?
+    @Published private(set) var lastRead: Date?
+    @Published private(set) var skipped = 0
 
     private let source: any HealthChangeSource
     private let transport: any HealthTransport
@@ -408,6 +467,14 @@ final class HealthSync: ObservableObject {
     private let journal: (String) -> Void
     private var chain: Task<Void, Never>?
     private var observing = false
+    /// The types HealthKit said changed: they go before any history still waiting, even in the middle of a pass.
+    private var urgent: Set<String> = []
+    private var servingUrgent = false
+    /// A pass stopped because the iPhone was locked: it goes on when it is unlocked.
+    private var waitingUnlock = false
+    /// The sign-in the person turned the sending on in, here and now: its memory gets Apple Health even if it is not
+    /// the one the earlier sign-in sent to.
+    private var chosen: String?
 
     init(source: any HealthChangeSource, transport: any HealthTransport, file: HealthSyncFile, defaults: UserDefaults,
          session: @escaping () -> (clientID: String, deviceID: String)?, build: String,
@@ -449,13 +516,33 @@ final class HealthSync: ObservableObject {
         source.observe(HealthCatalog.supported()) { [weak self] identifier, completion in
             Task { @MainActor [weak self] in
                 guard let self else { return completion() }
-                await self.run(only: [identifier], until: self.clock().addingTimeInterval(Self.backgroundTime))
+                await self.changed(identifier, until: self.clock().addingTimeInterval(Self.backgroundTime))
                 completion()
             }
         }
     }
 
-    /// Turned on by the person: one read request for every type, then the whole history goes.
+    /// HealthKit says a type changed. It goes first: a pass already going (a long history, say) serves it between two
+    /// of its steps, and only if none is going does it get a pass of its own.
+    func changed(_ identifier: String, until: Date) async {
+        guard blocked[identifier] == nil else { return }  // set aside: tried again with the next pass after a day
+        urgent.insert(identifier)
+        while running, !servingUrgent, urgent.contains(identifier), clock() < until {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        guard urgent.contains(identifier) else { return }
+        await run(only: [identifier], until: until)
+    }
+
+    /// The iPhone was unlocked: a pass the lock stopped goes on.
+    func unlocked() async {
+        guard waitingUnlock else { return }
+        waitingUnlock = false
+        await run(only: nil, until: clock().addingTimeInterval(Self.backgroundTime))
+    }
+
+    /// Turned on by the person, once: one read request for every type, then the whole history goes. From then on it
+    /// goes by itself, and only the person turns it off.
     func enable() async {
         guard session() != nil else {
             status = "Sal de INFINITO y vuelve a entrar para dar permiso de Apple Salud."
@@ -469,10 +556,12 @@ final class HealthSync: ObservableObject {
         }
         if var state = try? file.load(), !state.blocked.isEmpty {  // turning it on again tries every type again
             state.blocked = [:]
+            state.blockedAt = nil
             _ = save(state)
         }
         enabled = true
         defaults.set(true, forKey: Self.enabledKey)
+        chosen = session()?.clientID
         start()
         await run(only: nil)
     }
@@ -484,18 +573,17 @@ final class HealthSync: ObservableObject {
         defaults.set(false, forKey: Self.enabledKey)
         if observing { source.stopObserving() }
         observing = false
+        urgent = []
         status = "Envío de Apple Salud parado. Lo enviado sigue en tu memoria."
     }
 
-    /// Signing out: a new sign-in is a new device on the server, so nothing of this one is kept.
+    /// Signing out: nothing is read or sent until the next sign-in. The person's choice stays on, and the state stays,
+    /// so the next sign-in goes on where this one was (adopt) without asking anything again.
     func signedOut() {
-        disable()
-        try? file.clear()
-        sent = 0
-        lastRun = nil
-        blocked = [:]
-        pendingTypes = 0
-        status = nil
+        if observing { source.stopObserving() }
+        observing = false
+        urgent = []
+        status = enabled ? "Has salido: el envío de Apple Salud sigue solo cuando vuelvas a entrar." : nil
     }
 
     /// Erases from the memory everything this iPhone sent (its samples and its day summaries). The sending stops first,
@@ -508,7 +596,7 @@ final class HealthSync: ObservableObject {
         let now = clock()
         switch await transport.send(.health("erase", payload: [:], from: now, to: now)) {
         case .ok(let answer):
-            signedOut()
+            forgetLocal()
             let forgotten = answer["forgotten"] ?? 0
             status = "Borrado de tu memoria lo enviado de Apple Salud (\(forgotten) resúmenes diarios). Envío parado."
             return true
@@ -520,6 +608,21 @@ final class HealthSync: ObservableObject {
             status = "El servidor no lo ha borrado: \(why)"
         }
         return false
+    }
+
+    /// After an erase nothing of the sending is kept on the iPhone: turning it on again sends everything again.
+    private func forgetLocal() {
+        try? file.clear()
+        sent = 0
+        lastRun = nil
+        blocked = [:]
+        pendingTypes = 0
+        held = 0
+        lastConfirmed = nil
+        lastStored = nil
+        lastRead = nil
+        skipped = 0
+        status = nil
     }
 
     /// One pass over every type (only, if given), after the pass already going. In the background it ends by until,
@@ -542,6 +645,11 @@ final class HealthSync: ObservableObject {
         sent = state.sent
         lastRun = state.lastRun
         blocked = state.blocked
+        held = state.held.count
+        lastConfirmed = state.lastConfirmed
+        lastStored = state.lastStored
+        lastRead = state.lastRead
+        skipped = state.skipped ?? 0
         pendingTypes = HealthCatalog.supported().filter {
             state.blocked[$0.identifier] == nil && !state.caughtUp.contains($0.identifier)
         }.count
@@ -558,46 +666,211 @@ final class HealthSync: ObservableObject {
         }
     }
 
+    private static func off(_ why: String) -> String {
+        "El servidor no acepta ahora Apple Salud de este iPhone (\(why)). Revisa la página Apps de INFINITO o sal y " +
+            "vuelve a entrar."
+    }
+
+    /// Why a send stopped the pass, or nil when it went or the server refused it (refused is the caller's).
+    private static func halt(_ outcome: Sender.Direct) -> String? {
+        switch outcome {
+        case .ok, .refused: return nil
+        case .later: return "Sin conexión o servidor ocupado: el envío sigue más tarde."
+        case .signedOut: return "Entra en INFINITO para seguir enviando Apple Salud."
+        case .off(let why): return off(why)
+        }
+    }
+
+    /// A new sign-in (a new folder on the server): the server is asked to go on with the earlier sign-in's samples, so
+    /// the history is neither sent again nor kept twice, and nothing is asked of the person. If the earlier sign-in
+    /// was not this iPhone in this memory (another account, or it was disconnected on the Apps page), Apple Health
+    /// does not go to this memory until the person turns the sending on here. Nil: no answer now, asked again later.
+    private func adopt(_ earlier: HealthSyncState, _ who: (clientID: String, deviceID: String)) async -> HealthSyncState? {
+        guard earlier.sent > 0 || !earlier.anchors.isEmpty else { return fresh(who) }
+        let now = clock()
+        let payload: [String: JSONValue] = ["client": .string(earlier.clientID), "device": .string(earlier.deviceID)]
+        let outcome = await transport.send(.health("adopt", payload: payload, from: now, to: now))
+        switch outcome {
+        case .ok(let answer) where (answer["adopted"] ?? 0) == 1:
+            var next = earlier
+            next.clientID = who.clientID
+            next.deviceID = who.deviceID
+            guard save(next) else { return nil }
+            journal("Apple Salud sigue donde iba con la nueva entrada: no se vuelve a enviar la historia.")
+            return next
+        case .ok(let answer) where (answer["known"] ?? 1) == 0:
+            if chosen == who.clientID { return fresh(who) }  // turned on here by the person: this memory gets it
+            disable()
+            status = "Has entrado en otra memoria (o quitaste este iPhone en Apps): Apple Salud no se envía a esta " +
+                "hasta que enciendas aquí el envío."
+            return nil
+        case .ok, .refused:  // a server without adopt says refused: everything goes again, as before
+            return fresh(who)
+        default:
+            status = Self.halt(outcome)
+            return nil
+        }
+    }
+
+    private struct Delivered {
+        var added = 0
+        var changed = false
+        var confirmed = false
+        var skipped = 0
+        var newest: Int?
+    }
+
     private enum Delivery {
-        case ok(added: Int, changed: Bool)
+        case ok(Delivered)
         case stop(String)
         case refused(String)
     }
 
+    /// One type's samples and deletions. A sample the server names as one it will never take is set aside and the
+    /// rest of its batch goes again; a batch refused for any other reason says the type itself is refused.
     private func deliver(_ info: HealthTypeInfo, _ samples: [HealthWireSample], deleted: [String]) async -> Delivery {
-        var added = 0
-        var changed = false
-        func halt(_ outcome: Sender.Direct) -> Delivery? {
-            switch outcome {
-            case .ok: return nil
-            case .later: return .stop("Sin conexión o servidor ocupado: el envío sigue más tarde.")
-            case .signedOut: return .stop("Entra en INFINITO para seguir enviando Apple Salud.")
-            case .refused(let why): return .refused(why)
-            case .off(let why): return .stop(Self.off(why))
-            }
-        }
-        for batch in HealthWire.batches(info, samples, tz: TimeZone.current.identifier) {
-            let now = clock()
-            let outcome = await transport.send(.health("samples", payload: batch.payload, from: batch.from,
-                                                       to: min(batch.to, now)))
-            if let stopped = halt(outcome) { return stopped }
-            if case .ok(let answer) = outcome {
-                added += answer["added"] ?? 0
-                changed = changed || (answer["added"] ?? 0) > 0
+        var result = Delivered()
+        let tz = TimeZone.current.identifier
+        for batch in HealthWire.batches(info, samples, tz: tz) {
+            var left = batch.samples
+            while !left.isEmpty {
+                let sending = HealthWire.make(info, left, tz: tz)
+                let outcome = await transport.send(.health("samples", payload: sending.payload, from: sending.from,
+                                                           to: min(sending.to, clock())))
+                if case .refused(let why) = outcome {
+                    guard let index = HealthWire.refusedSample(why), left.indices.contains(index) else {
+                        return .refused(why)
+                    }
+                    left.remove(at: index)
+                    result.skipped += 1
+                    continue
+                }
+                if let stopped = Self.halt(outcome) { return .stop(stopped) }
+                if case .ok(let answer) = outcome {
+                    let added = answer["added"] ?? 0
+                    result.added += added
+                    result.changed = result.changed || added > 0
+                    result.confirmed = true
+                    result.newest = max(result.newest ?? 0, left.map(\.end).max() ?? 0)
+                }
+                break
             }
         }
         for payload in HealthWire.deletedPayloads(info, deleted) {
             let now = clock()
             let outcome = await transport.send(.health("deleted", payload: payload, from: now, to: now))
-            if let stopped = halt(outcome) { return stopped }
-            if case .ok(let answer) = outcome { changed = changed || (answer["deleted"] ?? 0) > 0 }
+            if case .refused(let why) = outcome { return .refused(why) }
+            if let stopped = Self.halt(outcome) { return .stop(stopped) }
+            if case .ok(let answer) = outcome {
+                result.changed = result.changed || (answer["deleted"] ?? 0) > 0
+                result.confirmed = true
+            }
         }
-        return .ok(added: added, changed: changed)
+        return .ok(result)
     }
 
-    private static func off(_ why: String) -> String {
-        "El servidor no acepta ahora Apple Salud de este iPhone (\(why)). Revisa la página Apps de INFINITO o sal y " +
-            "vuelve a entrar."
+    /// What the server confirmed, kept in the state.
+    private func record(_ done: Delivered, in state: inout HealthSyncState) {
+        state.sent += done.added
+        state.summariesDue = state.summariesDue || done.changed
+        if done.skipped > 0 { state.skipped = (state.skipped ?? 0) + done.skipped }
+        if done.confirmed { state.lastConfirmed = clock() }
+        if let newest = done.newest, newest > 0 {
+            let stored = Date(timeIntervalSince1970: TimeInterval(newest))
+            if stored > (state.lastStored ?? .distantPast) { state.lastStored = stored }
+        }
+    }
+
+    private func setAside(_ info: HealthTypeInfo, _ why: String, in state: inout HealthSyncState) {
+        state.blocked[info.identifier] = why
+        var times = state.blockedAt ?? [:]
+        times[info.identifier] = clock()
+        state.blockedAt = times
+        urgent.remove(info.identifier)
+        _ = save(state)
+    }
+
+    private enum TypeEnd {
+        case done
+        /// The pass ends: why, or nil when the sending was turned off.
+        case stop(String?)
+    }
+
+    /// One type, from its anchor up to now or until the pass must end. Between two steps of a history still being
+    /// sent, the types HealthKit said changed meanwhile go first.
+    private func send(_ info: HealthTypeInfo, _ state: inout HealthSyncState, limit: Int, until: Date?) async -> TypeEnd {
+        while true {
+            guard enabled else { return .stop(nil) }  // turned off, signed out or erasing
+            if let until, clock() >= until { return .stop("Sigue en la próxima pasada.") }
+            if !servingUrgent, !state.caughtUp.contains(info.identifier), !urgent.subtracting([info.identifier]).isEmpty {
+                let end = await serveUrgent(&state, except: info.identifier, limit: limit, until: until)
+                if case .stop(let why) = end { return .stop(why) }
+            }
+            status = "Enviando \(info.title)…"
+            let changes: HealthChanges
+            do {
+                changes = try await source.changes(info, anchor: state.anchors[info.identifier], limit: limit)
+            } catch HealthSyncError.locked {
+                waitingUnlock = true
+                return .stop("Esperando a que desbloquees el iPhone: Salud no se puede leer bloqueado.")
+            } catch HealthSyncError.timedOut {
+                return .stop("Salud tardó demasiado en responder; sigue en la próxima pasada.")
+            } catch {
+                // HealthKit will not read this type: it waits a day, or for the next version of the app, so the
+                // others are not held back.
+                setAside(info, "Salud no deja leerlo (\(error.localizedDescription)).", in: &state)
+                return .done
+            }
+            var next = state
+            let gone = Set(changes.deleted.map { $0.uppercased() })
+            next.held.removeAll { $0.type == info.identifier && gone.contains($0.sample.uuid.uppercased()) }
+            let now = clock()
+            var due: [HealthWireSample] = []
+            for row in changes.rows {
+                guard let wire = HealthWire.sample(row, kind: info.kind) else { continue }
+                if HealthWire.isDue(wire, now: now) {
+                    due.append(wire)
+                } else if !next.held.contains(where: { $0.sample.uuid == wire.uuid }) {
+                    next.held.append(HealthHeldSample(type: info.identifier, sample: wire))
+                }
+            }
+            if let newest = changes.rows.map(\.end).filter({ $0 <= now }).max(),
+               newest > (next.lastRead ?? .distantPast) {
+                next.lastRead = newest
+            }
+            switch await deliver(info, due, deleted: changes.deleted) {
+            case .stop(let why):
+                return .stop(why)
+            case .refused(let why):
+                setAside(info, why, in: &state)
+                return .done
+            case .ok(let done):
+                if let anchor = changes.anchor { next.anchors[info.identifier] = anchor }
+                if !changes.more { next.caughtUp.insert(info.identifier) }
+                record(done, in: &next)
+                guard save(next) else { return .stop(status) }
+                state = next
+            }
+            if !changes.more {
+                urgent.remove(info.identifier)
+                return .done
+            }
+        }
+    }
+
+    /// The types HealthKit said changed, each up to now, in the middle of a pass.
+    private func serveUrgent(_ state: inout HealthSyncState, except: String, limit: Int, until: Date?) async -> TypeEnd {
+        servingUrgent = true
+        defer { servingUrgent = false }
+        for info in HealthCatalog.supported() where info.identifier != except && urgent.contains(info.identifier) {
+            guard state.blocked[info.identifier] == nil else {
+                urgent.remove(info.identifier)
+                continue
+            }
+            let end = await send(info, &state, limit: limit, until: until)
+            if case .stop(let why) = end { return .stop(why) }
+        }
+        return .done
     }
 
     private func pass(only: Set<String>?, until: Date?) async {
@@ -609,69 +882,39 @@ final class HealthSync: ObservableObject {
             status = "No se pudo leer el estado del envío de Salud; se reintentará."
             return
         }
-        if state.clientID != who.clientID || state.deviceID != who.deviceID { state = fresh(who) }
-        if state.blockedBuild != build {  // a new version of the app tries again what the server refused
-            state.blocked = [:]
-            state.blockedBuild = build
-        }
         running = true
         defer { running = false }
+        if state.clientID != who.clientID || state.deviceID != who.deviceID {
+            guard let adopted = await adopt(state, who) else { return }
+            state = adopted
+        }
+        if state.blockedBuild != build {  // a new version of the app tries again what was set aside
+            state.blocked = [:]
+            state.blockedAt = nil
+            state.blockedBuild = build
+        }
+        let now = clock()
+        for (identifier, since) in state.blockedAt ?? [:] where now.timeIntervalSince(since) >= Self.retryBlocked {
+            state.blocked[identifier] = nil  // a day later it is tried again
+            state.blockedAt?[identifier] = nil
+        }
         let before = state.sent
-        let types = HealthCatalog.supported().filter { only?.contains($0.identifier) ?? true }
+        // What HealthKit said changed first, then the types already up to date (a few new samples each), and last
+        // the histories still being sent the first time, which may take long.
+        let all = HealthCatalog.supported().filter { only?.contains($0.identifier) ?? true }
+        let ordered = all.filter { urgent.contains($0.identifier) }
+            + all.filter { !urgent.contains($0.identifier) && state.caughtUp.contains($0.identifier) }
+            + all.filter { !urgent.contains($0.identifier) && !state.caughtUp.contains($0.identifier) }
         var halted: String?
         let limit = until == nil ? Self.chunk : Self.backgroundChunk
-        typeLoop: for info in types where state.blocked[info.identifier] == nil {
-            while true {
-                guard enabled else { break typeLoop }  // turned off, signed out or erasing
-                if let until, clock() >= until {
-                    halted = "Sigue en la próxima pasada."
-                    break typeLoop
-                }
-                status = "Enviando \(info.title)…"
-                let changes: HealthChanges
-                do {
-                    changes = try await source.changes(info, anchor: state.anchors[info.identifier], limit: limit)
-                } catch HealthSyncError.locked {
-                    halted = "Esperando a que desbloquees el iPhone: Salud no se puede leer bloqueado."
-                    break typeLoop
-                } catch {
-                    // HealthKit will not read this type: it waits for the next version of the app or for the
-                    // person to turn the sending on again, so the others are not held back.
-                    state.blocked[info.identifier] = "Salud no deja leerlo (\(error.localizedDescription))."
-                    _ = save(state)
-                    continue typeLoop
-                }
-                var next = state
-                let gone = Set(changes.deleted.map { $0.uppercased() })
-                next.held.removeAll { $0.type == info.identifier && gone.contains($0.sample.uuid.uppercased()) }
-                var due: [HealthWireSample] = []
-                for row in changes.rows {
-                    guard let wire = HealthWire.sample(row, kind: info.kind) else { continue }
-                    if HealthWire.isDue(wire, now: clock()) {
-                        due.append(wire)
-                    } else if !next.held.contains(where: { $0.sample.uuid == wire.uuid }) {
-                        next.held.append(HealthHeldSample(type: info.identifier, sample: wire))
-                    }
-                }
-                switch await deliver(info, due, deleted: changes.deleted) {
-                case .stop(let why):
-                    halted = why
-                    break typeLoop
-                case .refused(let why):
-                    state.blocked[info.identifier] = why
-                    _ = save(state)
-                    continue typeLoop
-                case .ok(let added, let changed):
-                    if let anchor = changes.anchor { next.anchors[info.identifier] = anchor }
-                    if !changes.more { next.caughtUp.insert(info.identifier) }
-                    next.sent += added
-                    next.summariesDue = next.summariesDue || changed
-                    guard save(next) else { halted = status; break typeLoop }
-                    state = next
-                }
-                if !changes.more { break }
+        for info in ordered where state.blocked[info.identifier] == nil {
+            let end = await send(info, &state, limit: limit, until: until)
+            if case .stop(let why) = end {
+                halted = why
+                break
             }
         }
+        urgent.subtract(state.blocked.keys)
         guard enabled else { return }  // turned off meanwhile: what was confirmed is already saved
         if halted == nil { halted = await sendHeld(&state) }
         if halted == nil { halted = await summarize(&state) }
@@ -700,12 +943,11 @@ final class HealthSync: ObservableObject {
             case .stop(let why):
                 return why
             case .refused(let why):
-                state.blocked[info.identifier] = why
-            case .ok(let added, let changed):
+                setAside(info, why, in: &state)
+            case .ok(let done):
                 let sentNow = Set(mine.map(\.uuid))
                 state.held.removeAll { $0.type == info.identifier && sentNow.contains($0.sample.uuid) }
-                state.sent += added
-                state.summariesDue = state.summariesDue || changed
+                record(done, in: &state)
             }
             _ = save(state)
         }

@@ -131,6 +131,8 @@ revisión de Apple.
    nuevo inicio de sesión de la app y 24 horas de uso normal en las que las muestras llegan sin abrir la app,
    sin duplicados, con la batería razonable, aparece el resumen diario y funciona borrar.
 
+4. **H8-4, continuidad** (13/12/2026, ver abajo). Puerta: la prueba física de abajo.
+
 H8-1 y H8-2 se pueden hacer a la vez.
 
 ### H8-3 tal como se hizo
@@ -147,6 +149,70 @@ H8-1 y H8-2 se pueden hacer a la vez.
 - Pruebas: `HealthSyncTests` (formato de cada muestra, límites de los lotes, primera vez completa y resúmenes,
   corte sin pérdidas, tipo rechazado, borrados y muestras futuras, nuevo inicio de sesión, borrar, iPhone
   bloqueado, 403, tiempo en segundo plano).
+
+## H8-4, continuidad (13/12/2026)
+Lo pidió Enrique el 13/12 (memorias 69fd73af y 79d034b3): tras autorizar una vez, el envío sigue siempre, sin
+volver a entrar en la app ni dar permiso de nuevo. Lo que se vio en el servidor ese día:
+- había tres carpetas `health-*`, una por cada inicio de sesión (builds 6, 9 y 10), cada una con toda la historia:
+  `health_samples` devolvía cada muestra tres veces;
+- la causa: cerrar sesión apagaba el envío y olvidaba las anclas, y cada inicio de sesión es un cliente OAuth nuevo
+  y otra carpeta, así que volvía a mandar todo y había que encender el envío otra vez;
+- además, un lote rechazado apartaba su tipo hasta la siguiente versión de la app, y una lectura de HealthKit que no
+  respondía dejaba esperando a todas las pasadas siguientes.
+
+Qué cambia:
+- **Salir y entrar no apaga nada.** La preferencia y el estado (anclas, `client_id`, `device_id`) se quedan al
+  cerrar sesión. Con el nuevo inicio de sesión, la primera pasada manda `adopt` con el cliente y el dispositivo
+  anteriores. Si eran de esta memoria (el registro de dispositivos guarda ese `device_id` para ese cliente), el
+  servidor vuelve a sellar sus archivos con el nombre de la carpeta nueva y la app sigue desde sus anclas. No se
+  reenvía la historia ni se pide nada.
+- **Si el inicio anterior no era de esta memoria** (otra cuenta, o se desconectó en Apps), el servidor responde
+  `known: false`. Entonces la app para el envío y lo dice en pantalla: Apple Salud no va a otra memoria sin que la
+  persona lo encienda allí. Sin respuesta, se pregunta otra vez en la siguiente pasada y no se reinicia nada.
+- **El servidor no cambia lo ya guardado.** `adopt` copia en una carpeta temporal y la cambia de nombre al final:
+  si falla a medias, la carpeta anterior queda entera. Las carpetas repetidas que ya existían se leen como una:
+  `health_types` junta las filas y `health_samples` no repite un UUID. Un borrado llega a todas. Para quitarlas del
+  todo, Enrique puede desconectar en Apps los dos «INFINITO para iPhone» antiguos; eso borra sus muestras y deja
+  los resúmenes.
+- **Lo nuevo va primero.** Primero van los tipos que HealthKit acaba de avisar. Después, los tipos ya al día. Al
+  final, las historias que aún se envían por primera vez. Un aviso de HealthKit durante una historia larga se
+  atiende entre dos tramos.
+- **Ningún tipo queda parado para siempre.**
+  - El servidor dice qué muestra rechaza (`sample N: …`). La app aparta solo esa y manda el resto. La pantalla
+    cuenta las muestras apartadas.
+  - Un tipo rechazado entero se vuelve a probar al día siguiente.
+  - Una lectura de HealthKit tiene 60 segundos: si no responde, la pasada termina y la siguiente lo intenta otra
+    vez.
+- **Más formas de volver.**
+  - Al desbloquear el iPhone (`protectedDataDidBecomeAvailable`) sigue la pasada que paró el bloqueo.
+  - Una actualización en segundo plano (`BGAppRefreshTask`, modo `fetch`) hace una pasada corta cuando iOS quiere,
+    aparte de los avisos de HealthKit.
+  - Al volver a entrar, la app hace una pasada.
+- **Una sola sección «Apple Salud».** El interruptor y el estado:
+  - última muestra leída en Salud;
+  - último envío confirmado;
+  - última muestra guardada en tu memoria;
+  - pendientes y apartadas.
+
+  Desde allí, «Ver mis datos de Salud» abre el explorador de todos los tipos. Lo abre sin pedir permiso si el envío
+  está encendido, y dentro está el resumen de bienestar de 7 días, ya sin interruptores por categoría. Los permisos
+  por tipo siguen en Salud → Perfil → Apps → INFINITO (botón «Elegir qué datos puede leer INFINITO»). Pausar es el
+  interruptor; revocar es «Borrar de mi memoria lo enviado de Salud».
+- **Sin promesas que iOS no cumple.** No es tiempo real: HealthKit limita algunos tipos, como los pasos, a una vez
+  por hora. Si se cierra la app deslizándola, no hay segundo plano hasta abrirla de nuevo. Ningún registro guarda
+  valores de salud.
+- **Compatibilidad.** Los campos nuevos del estado son opcionales, así que el archivo de la build 10 se sigue
+  leyendo. Un servidor sin `adopt` lo rechaza, y entonces la app vuelve a enviar todo, como antes.
+
+Puerta de H8-4: verde en el CI no basta. Hay que hacer una prueba física en el iPhone de Enrique con la build de
+TestFlight y el servidor desplegado:
+1. Instalar la build nueva encima de la anterior, sin tocar nada: el envío sigue encendido y la pantalla enseña
+   las cuatro fechas.
+2. Salir y volver a entrar: no se pide permiso, en Ajustes no aparece otra petición de Salud, y `health_types`
+   cuenta las muestras una vez.
+3. Bloquear el iPhone una hora con el reloj puesto y desbloquearlo: llegan los datos nuevos sin abrir la app.
+4. Reiniciar el iPhone y desbloquearlo sin abrir INFINITO: en unas horas llegan muestras nuevas.
+5. 24 horas de uso normal: llegan pasos, pulso y sueño sin abrir la app y aparece el resumen diario.
 
 ## Decisiones de Enrique (12/12/2026)
 - **D1, retención de las muestras en el servidor: sin límite.** Se quedan hasta que Enrique las borre o

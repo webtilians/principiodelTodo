@@ -46,7 +46,9 @@ targets:
           Solo si activas Visitas automáticas, INFINITO recibe estancias aproximadas detectadas por iOS
           aunque no esté abierta la app. Guarda llegada, salida y coordenadas en tu memoria personal.
           Puedes desactivar esta función y borrar las visitas pendientes en cualquier momento.
-        UIBackgroundModes: [location, remote-notification]
+        # fetch: the app refresh that also sends Apple Health (HealthRefresh), besides HealthKit waking the app.
+        UIBackgroundModes: [location, remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.infinitomemory.app.health-refresh]
         NSHealthShareUsageDescription: >-
           INFINITO lee tus datos de Apple Salud para mostrártelos y, si activas «Enviar Apple Salud a mi
           memoria», los envía a tu memoria de INFINITO, también en segundo plano. Nunca los usa para publicidad.

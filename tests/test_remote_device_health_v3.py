@@ -34,9 +34,9 @@ def scopes(capabilities=("phone.health",)):
     return [SCOPE] + [f"{SCOPE}:{name}" for name in capabilities]
 
 
-def body(kind="samples", payload=None, *, end=None):
+def body(kind="samples", payload=None, *, end=None, device=DEVICE_ID):
     end = end or NOW.astimezone(MADRID)
-    return {"v": 1, "event_id": str(uuid.uuid4()), "device_id": DEVICE_ID, "capability": "phone.health",
+    return {"v": 1, "event_id": str(uuid.uuid4()), "device_id": device, "capability": "phone.health",
             "type": kind, "origin": "observed", "observed_from": end.isoformat(), "observed_to": end.isoformat(),
             "payload": {} if payload is None else payload}
 
@@ -129,6 +129,19 @@ def test_a_bad_batch_is_refused_before_anything_is_written(tmp_path, payload):
     status, said, _ = server.send(body(payload=payload))
     assert status == 400 and said["error"] == "bad_payload", said
     assert not server.base().exists()
+    server.memory.close()
+
+
+def test_a_refused_sample_is_named_by_its_place_so_the_rest_of_its_batch_can_go(tmp_path):
+    server = Server(tmp_path)
+    good = [sample_id(), at(10, 9), at(10, 10), 10, 0]
+    ahead = [sample_id(), at(10, 9), int(NOW.timestamp()) + 3600, 10, 0]
+    status, said, _ = server.send(body(payload=steps(good, ahead)))
+    assert status == 400 and said["detail"].startswith("sample 1: "), said
+    status, said, _ = server.send(body(payload=steps(good, kind="sum")))
+    assert status == 400 and not said["detail"].startswith("sample "), said  # the batch itself, not one sample
+    assert not server.base().exists()
+    assert server.ok(body(payload=steps(good)))["added"] == 1
     server.memory.close()
 
 
@@ -340,4 +353,111 @@ def test_apple_health_keeps_a_pace_of_its_own_for_the_first_sending(tmp_path):
         server.clock[0] -= 1  # no time passes between them
         server.ok(body(payload=steps([sample_id(), at(10, 9) + index, at(10, 9) + index, 1, 0])))
     assert server.pace.event.allow("ana")  # the other events' pace is untouched
+    server.memory.close()
+
+
+NEW_DEVICE = "9f8e7d6c-5b4a-4321-9876-0fedcba98765"
+
+
+def page_of(server, named, day):
+    return json.loads(remote_device_health.samples_page(server.folder, server.key, "ana", named, day, "Europe/Madrid",
+                                                        page_size=200))
+
+
+def test_signing_in_again_goes_on_with_the_earlier_sign_ins_samples_instead_of_sending_them_again(tmp_path):
+    server = Server(tmp_path)
+    first, second = sample_id(), sample_id()
+    batch = steps([first, at(10, 9), at(10, 10), 4000, 0], [second, at(11, 9), at(11, 10), 300, 1])
+    server.ok(body(payload=batch))
+    server.ok(body("synced"))
+    [summary] = [record.id for record in server.summaries() if "10/12/2026" in record.content]
+    # The same iPhone signs in again (a new OAuth client and a new device id) and asks first to go on with the earlier.
+    adopt = {"client": "c1", "device": DEVICE_ID}
+    said = server.ok(body("adopt", adopt, device=NEW_DEVICE), client="c2")
+    assert said == {"saved": True, "known": True, "adopted": True, "samples": 2}
+    assert not server.base("c1").exists() and (server.base("c2") / "state.sealed").exists()
+    assert not list(server.folder.glob("*.adopting"))
+    # Sealed again under the new folder's name: it reads, and the same batch from the new sign-in is nothing new.
+    assert [item["id"] for item in page_of(server, STEPS, "2026-12-10")["items"]] == [first.lower()]
+    assert server.ok(body(payload=batch, device=NEW_DEVICE), client="c2")["added"] == 0
+    # A later change of the 10th replaces the summary the earlier sign-in wrote, instead of adding a second one.
+    server.ok(body(payload=steps([sample_id(), at(10, 18), at(10, 19), 1000, 0]), device=NEW_DEVICE), client="c2")
+    server.ok(body("synced", device=NEW_DEVICE), client="c2")
+    tenth = [record for record in server.summaries() if "10/12/2026" in record.content]
+    assert len(tenth) == 1 and tenth[0].id != summary
+    # Once is enough: this sign-in now has its samples (and the earlier one was still this memory's).
+    again = server.ok(body("adopt", adopt, device=NEW_DEVICE), client="c2")
+    assert again["adopted"] is False and again["known"] is True
+    server.memory.close()
+
+
+@pytest.mark.parametrize("asked, known", [
+    ({"client": "c1", "device": "0000aaaa-0000-0000-0000-000000000000"}, False),  # another device's id
+    ({"client": "nobody", "device": DEVICE_ID}, False),  # not one of this memory's devices: the iPhone asks first
+    ({"client": "c2", "device": NEW_DEVICE}, True),  # itself
+])
+def test_adopting_needs_one_of_this_memorys_devices_with_the_id_it_had(tmp_path, asked, known):
+    server = Server(tmp_path)
+    server.ok(body(payload=steps([sample_id(), at(10, 9), at(10, 10), 4000, 0])))
+    server.ok(body(payload=steps([sample_id(), at(11, 9), at(11, 10), 1, 0]), device=NEW_DEVICE), client="c2")
+    said = server.ok(body("adopt", asked, device=NEW_DEVICE), client="c2")
+    assert said["adopted"] is False and said["known"] is known
+    assert (server.base("c1") / "state.sealed").exists()
+    server.memory.close()
+
+
+def test_a_sign_in_that_already_sent_samples_does_not_adopt_and_a_bad_adopt_is_refused(tmp_path):
+    server = Server(tmp_path)
+    server.ok(body(payload=steps([sample_id(), at(10, 9), at(10, 10), 4000, 0])))
+    server.ok(body(payload=steps([sample_id(), at(11, 9), at(11, 10), 1, 0]), device=NEW_DEVICE), client="c2")
+    said = server.ok(body("adopt", {"client": "c1", "device": DEVICE_ID}, device=NEW_DEVICE), client="c2")
+    assert said["adopted"] is False and (server.base("c1") / "state.sealed").exists()
+    for bad in ({"client": "c1"}, {"client": "c1", "device": "short"}, {"client": "a b", "device": DEVICE_ID}):
+        status, said, _ = server.send(body("adopt", bad, device=NEW_DEVICE), client="c2")
+        assert status == 400 and said["error"] == "bad_payload", said
+    server.memory.close()
+
+
+def test_a_failure_while_adopting_leaves_the_earlier_folder_whole_and_it_is_asked_again(tmp_path, monkeypatch):
+    server = Server(tmp_path)
+    server.ok(body(payload=steps([sample_id(), at(10, 9), at(10, 10), 4000, 0], [sample_id(), at(11, 9), at(11, 10), 1, 0])))
+    before = {path.name: path.read_bytes() for path in server.base("c1").iterdir()}
+    real, calls = remote_device_health._write, []
+
+    def failing(*args, **kwargs):
+        calls.append(args[3])
+        if len(calls) == 2:
+            raise OSError("disk full")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(remote_device_health, "_write", failing)
+    with pytest.raises(OSError):
+        server.send(body("adopt", {"client": "c1", "device": DEVICE_ID}, device=NEW_DEVICE), client="c2")
+    monkeypatch.setattr(remote_device_health, "_write", real)
+    assert {path.name: path.read_bytes() for path in server.base("c1").iterdir()} == before
+    assert not server.base("c2").exists()
+    # The half-made copy is not a device: nothing reads it twice.
+    assert page_of(server, STEPS, "2026-12-10")["total"] == 1
+    said = server.ok(body("adopt", {"client": "c1", "device": DEVICE_ID}, device=NEW_DEVICE), client="c2")
+    assert said["adopted"] is True and not list(server.folder.glob("*.adopting"))
+    server.memory.close()
+
+
+def test_folders_an_earlier_sign_in_left_are_read_once_and_a_deletion_reaches_them_all(tmp_path):
+    server = Server(tmp_path)
+    kept, dropped = sample_id(), sample_id()
+    batch = steps([kept, at(10, 9), at(10, 10), 4000, 0], [dropped, at(10, 11), at(10, 12), 999, 0])
+    # Before adopt existed: each sign-in sent the whole history again into a folder of its own.
+    server.ok(body(payload=batch))
+    server.ok(body(payload=batch, device=NEW_DEVICE), client="c2")
+    page = page_of(server, STEPS, "2026-12-10")
+    assert page["total"] == 2 and sorted(item["id"] for item in page["items"]) == sorted([kept.lower(), dropped.lower()])
+    report = json.loads(remote_device_health.types_report(server.folder, server.key, "ana"))
+    assert [(kept_["type"], kept_["samples"]) for kept_ in report["types"]] == [(STEPS, 2)]
+    # The new sign-in says a sample is gone: it goes from the earlier folder too, or it would still be read there.
+    deleted = {"type": STEPS, "deleted": [[dropped, "2026-12-10"]]}
+    assert server.ok(body("deleted", deleted, device=NEW_DEVICE), client="c2")["deleted"] == 1
+    assert [item["id"] for item in page_of(server, STEPS, "2026-12-10")["items"]] == [kept.lower()]
+    report = json.loads(remote_device_health.types_report(server.folder, server.key, "ana"))
+    assert [(kept_["type"], kept_["samples"]) for kept_ in report["types"]] == [(STEPS, 1)]
     server.memory.close()

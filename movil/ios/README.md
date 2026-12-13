@@ -111,9 +111,16 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   envío; un 403 (permiso quitado en la página Apps) lo para todo. Cuando todos los tipos están al día, la app pide
   al servidor los resúmenes de los días cerrados que cambiaron. Con el iPhone bloqueado Salud no se puede leer y se
   espera al desbloqueo. «Borrar de mi memoria lo enviado de Salud» borra las muestras y los resúmenes de este
-  iPhone y apaga el envío. Cerrar sesión lo apaga y olvida las anclas: el siguiente inicio de sesión es un
-  dispositivo nuevo y vuelve a enviar todo. Para tener `phone.health` hay que salir y volver a entrar
-  ([diseño](../../docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md)).
+  iPhone y apaga el envío. Desde H8-4, cerrar sesión no apaga nada. Al volver a entrar, la app pide al servidor
+  que siga con las muestras del inicio de sesión anterior (`adopt`) y continúa desde sus anclas, sin reenviar ni
+  preguntar. Si el inicio anterior era de otra memoria, para el envío hasta que la persona lo encienda allí.
+  - Lo que HealthKit avisa va antes que las historias pendientes.
+  - Una muestra rechazada se aparta sola y un tipo rechazado entero se reintenta al día siguiente.
+  - Al desbloquear el iPhone y en las actualizaciones en segundo plano de iOS (`BGAppRefreshTask`) sigue lo que
+    quedó.
+
+  Todo está en una sola sección «Apple Salud», con el explorador y el resumen de bienestar dentro. Para tener
+  `phone.health` hay que salir y volver a entrar una vez ([diseño](../../docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md)).
 - **Sin red**: los eventos esperan en un archivo de la app, protegido hasta el primer desbloqueo, y se reenvían con
   el mismo `event_id`, así que no se duplican. Se descartan los que tienen más de 7 días, porque el servidor ya no
   los acepta.
