@@ -270,7 +270,8 @@ final class HealthSyncTests: XCTestCase {
         let (upgraded, _) = make(source, transport, clock: clock, who: who, build: "2", folder: folder)
         XCTAssertTrue(upgraded.enabled)
         await upgraded.run(only: nil)
-        XCTAssertEqual(transport.uuids(of: pulse).count, 2)
+        XCTAssertEqual(transport.uuids(of: pulse).count, 3)  // the first time, a day later, and this version
+        XCTAssertEqual(transport.accepted.filter { Set(transport.uuids(of: pulse)).contains($0) }.count, 1)
         XCTAssertNil(upgraded.blocked[pulse])
     }
 
