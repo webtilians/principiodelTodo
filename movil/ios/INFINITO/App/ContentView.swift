@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
@@ -130,12 +131,19 @@ private struct HealthSyncReadout: View {
             if sync.enabled {
                 if sync.running { ProgressView() }
                 LabeledContent("Muestras enviadas", value: sync.sent.formatted())
+                when("Última muestra leída en Salud", sync.lastRead)
+                when("Último envío confirmado", sync.lastConfirmed)
+                when("Última muestra guardada en tu memoria", sync.lastStored)
                 if sync.pendingTypes > 0 {
                     LabeledContent("Tipos por enviar la primera vez", value: sync.pendingTypes.formatted())
                 }
-                if let lastRun = sync.lastRun {
-                    LabeledContent("Última pasada", value: lastRun.formatted(date: .abbreviated, time: .shortened))
+                if sync.held > 0 {
+                    LabeledContent("Muestras que aún no han terminado", value: sync.held.formatted())
                 }
+                if sync.skipped > 0 {
+                    LabeledContent("Muestras que el servidor no acepta", value: sync.skipped.formatted())
+                }
+                when("Última pasada", sync.lastRun)
                 Button("Enviar ahora") { Task { await sync.run(only: nil) } }
                     .disabled(sync.running)
             }
@@ -146,6 +154,9 @@ private struct HealthSyncReadout: View {
                 Text("\(HealthCatalog.all.first { $0.identifier == identifier }?.title ?? identifier): " +
                      (sync.blocked[identifier] ?? ""))
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            if let settings = URL(string: UIApplication.openSettingsURLString) {
+                Link("Elegir qué datos puede leer INFINITO", destination: settings)
             }
             Button("Borrar de mi memoria lo enviado de Salud", role: .destructive) { confirmErase = true }
                 .disabled(sync.running)
@@ -158,6 +169,11 @@ private struct HealthSyncReadout: View {
             Text("Para enviar Apple Salud a tu memoria, envía antes los eventos pendientes, sal y vuelve a entrar.")
                 .foregroundStyle(.secondary)
         }
+    }
+
+    @ViewBuilder
+    private func when(_ title: String, _ date: Date?) -> some View {
+        if let date { LabeledContent(title, value: date.formatted(date: .abbreviated, time: .shortened)) }
     }
 }
 
@@ -257,25 +273,17 @@ private struct SignedInView: View {
             }
 
             Section {
-                NavigationLink("Consultar Apple Salud") { HealthReadout() }
-                NavigationLink("Explorar todas las muestras") { HealthExplorerView() }
-            } header: {
-                Text("Salud y actividad")
-            } footer: {
-                Text("Consulta local de actividad física y fuentes de Apple Salud. El explorador enseña cada " +
-                     "muestra de todos los tipos que permitas leer. Ninguna de las dos envía nada.")
-            }
-
-            Section {
                 HealthSyncReadout(sync: model.health, authorized: model.healthAuthorized)
+                NavigationLink("Ver mis datos de Salud") { HealthExplorerView() }
             } header: {
-                Text("Apple Salud en tu memoria")
+                Text("Apple Salud")
             } footer: {
-                Text("Envía a tu memoria cada muestra de Apple Salud que permitas leer: la primera vez, toda la " +
-                     "historia; después, cada cambio, también en segundo plano cuando iOS lo permite. Con el " +
-                     "iPhone bloqueado Salud no se puede leer y espera al desbloqueo. El servidor guarda las " +
-                     "muestras selladas y escribe un resumen por día cerrado. Al apagarlo se detiene el envío; lo " +
-                     "enviado sigue en tu memoria hasta que lo borres.")
+                Text("Se enciende una vez y sigue solo, también si sales y vuelves a entrar: la primera vez envía " +
+                     "toda la historia; después, cada cambio, cuando iOS despierta la app en segundo plano (algunos " +
+                     "datos, como los pasos, como mucho una vez por hora). No es tiempo real y no sigue si cierras " +
+                     "la app deslizándola: vuelve al abrirla. Con el iPhone bloqueado Salud no se puede leer y sigue " +
+                     "al desbloquearlo. Al apagarlo se detiene el envío; lo enviado sigue en tu memoria hasta que " +
+                     "lo borres.")
             }
 
             Section {

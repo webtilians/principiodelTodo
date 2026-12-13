@@ -15,26 +15,14 @@ struct HealthReadout: View {
                 }
             }
             Section {
-                ForEach(HealthMetric.allCases) { metric in
-                    Toggle(metric.title, isOn: Binding(
-                        get: { inventory.selection.contains(metric) },
-                        set: { enabled in
-                            var selected = inventory.selection
-                            if enabled { selected.insert(metric) } else { selected.remove(metric) }
-                            inventory.selection = selected
-                        }))
-                    .disabled(inventory.busy || !inventory.available)
-                }
                 Toggle("Comprobar fecha de última muestra por fuente", isOn: $inventory.checkSourceRecency)
                     .disabled(inventory.busy || !inventory.available)
-                Button("Autorizar y consultar") { Task { await inventory.read() } }
-                    .disabled(inventory.busy || inventory.selection.isEmpty || !inventory.available || phase != .active)
+                Button(inventory.rows.isEmpty ? "Consultar" : "Volver a consultar") { Task { await inventory.read() } }
+                    .disabled(inventory.busy || !inventory.available || phase != .active)
                 if inventory.busy { ProgressView("Consultando Salud…") }
-            } header: {
-                Text("Elige qué consultar")
             } footer: {
-                Text("Solo lectura, sin acceso en segundo plano. Puedes gestionar los permisos en Apple Salud. " +
-                     "Terminar la solicitud de permisos no demuestra que todos se hayan concedido.")
+                Text("Actividad, pulso, sueño y entrenamientos de los últimos siete días. Solo lectura en este " +
+                     "iPhone. Qué datos puede leer INFINITO se cambia en Salud → Perfil → Apps → INFINITO.")
             }
 
             if let status = inventory.status {
@@ -122,7 +110,12 @@ struct HealthReadout: View {
                 }
             }
         }
-        .navigationTitle("Salud y actividad")
+        .navigationTitle("Resumen de bienestar")
+        .task {
+            // The seven groups at once (H8-4): no list of switches; Apple Health asks only for what it never asked.
+            if inventory.selection.isEmpty { inventory.selection = Set(HealthMetric.allCases) }
+            if inventory.rows.isEmpty, phase == .active { await inventory.read() }
+        }
         .onDisappear { inventory.clear() }
         .onChange(of: phase) { _, now in
             if now == .background { inventory.clear() }

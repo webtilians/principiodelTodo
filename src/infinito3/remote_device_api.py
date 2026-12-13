@@ -680,10 +680,12 @@ def photo_sentence(payload: dict, when: datetime, lang: str) -> str:
 
 
 def _health(event: dict, *, client_id: str, folder: Path, key: bytes, account: str, device: str, lang: str, pace,
-            use: Callable, now: float) -> dict:
+            use: Callable, now: float, registry: Optional[dict] = None) -> dict:
     """An Apple Health event (remote_device_health.py). A batch is kept sealed, never as memories; when the iPhone has
     caught up (synced), each closed day that changed gets one memory in the server's words, which replaces the day's
-    earlier one. Erasing removes the samples and the day memories made from them."""
+    earlier one. Erasing removes the samples and the day memories made from them. After signing in again, the iPhone
+    goes on with its earlier sign-in's samples (adopt): only one of this memory's own devices, with the device id that
+    sign-in had, and only before this sign-in has sent anything."""
     kind, payload = event["type"], event["payload"]
     if not pace.health.allow(account):
         raise Refused(429, "too_fast", "too many Apple Health events in an hour", 1)
@@ -704,6 +706,17 @@ def _health(event: dict, *, client_id: str, folder: Path, key: bytes, account: s
 
             return {"saved": True, "erased": True,
                     "forgotten": remote_device_health.erase(folder, key, account, client_id, forget)}
+        if kind == "adopt":
+            earlier = remote_device_health.read_adopt(payload)
+            entry = ((registry or {}).get("devices") or {}).get(earlier["client"]) or {}
+            # known: the earlier sign-in was this device in this memory. When it was not (another memory, or that
+            # sign-in was disconnected on the Apps page), the iPhone asks the person before sending Apple Health here.
+            if earlier["client"] == client_id:
+                return {"saved": True, "adopted": False, "known": True}
+            if not entry.get("device_id") or entry["device_id"] != earlier["device"]:
+                return {"saved": True, "adopted": False, "known": False}
+            return {"saved": True, "known": True,
+                    **remote_device_health.adopt(folder, key, account, earlier["client"], client_id)}
     except remote_device_health.Bad as bad:
         raise Refused(400, "bad_payload", str(bad)) from None
     # synced: the days that wait for their summary, a few at a time; the iPhone asks again while pending_days > 0.
@@ -769,7 +782,7 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
 
     if capability == "phone.health":
         return _health(event, client_id=client_id, folder=folder, key=key, account=account, device=device, lang=lang,
-                       pace=pace, use=use, now=now), False
+                       pace=pace, use=use, now=now, registry=registry), False
 
     if capability == "phone.visual":
         if not visual_allowed:

@@ -2,13 +2,19 @@ import SwiftUI
 import UIKit
 
 /// HealthKit may open the app in the background to tell it Apple Health changed: the watch has to be in place by the
-/// end of the launch, before any screen (HealthSync).
+/// end of the launch, before any screen (HealthSync), and so has the app refresh (HealthRefresh). A pass the lock
+/// stopped goes on when the iPhone is unlocked.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        HealthRefresh.register()
         MainActor.assumeIsolated {
             HealthSync.shared.start()
             if OnDemandPhotos.enabled() { application.registerForRemoteNotifications() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                                               object: nil, queue: .main) { _ in
+            Task { @MainActor in await HealthSync.shared.unlocked() }
         }
         return true
     }
@@ -107,6 +113,8 @@ final class AppModel: ObservableObject {
         if now {
             Task { await sendWaiting() }
             Task { await health.run(only: nil) }
+        } else {
+            HealthRefresh.schedule()
         }
     }
 
@@ -147,6 +155,8 @@ final class AppModel: ObservableObject {
         }
         busy = false
         await refresh()
+        // Signing in again goes on with Apple Health by itself, where the earlier sign-in was (HealthSync.adopt).
+        if signedIn { Task { await health.run(only: nil) } }
     }
 
     func signOut() async {

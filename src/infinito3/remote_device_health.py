@@ -2,7 +2,8 @@
 
 The iPhone reads Apple Health with HealthKit and sends, type by type, each sample it finds in batches (samples), the
 UUIDs Apple Health no longer has (deleted), a word when it has caught up (synced) and the person's order to remove
-all it sent (erase). docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md.
+all it sent (erase). After signing in again (a new sign-in is a new folder), it first asks to go on with its earlier
+sign-in's folder (adopt), so the history is neither sent again nor kept twice. docs/INFINITO_HEALTH8_FULL_SYNC_2026-12-12.md.
 
 The samples are not memories: a day of a watch is thousands of them. They are kept sealed with the memory's key, one
 file per device and UTC day (health-<hash>/<YYYY-MM-DD>.sealed), each sample once by its HealthKit UUID, with no time
@@ -30,7 +31,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from . import remote_locks
 
 CAPABILITY = "phone.health"
-TYPES = ("samples", "deleted", "synced", "erase")
+TYPES = ("samples", "deleted", "synced", "erase", "adopt")
 # Apple Health keeps nothing this old that a person measured; a sample from before it is a device's mistake.
 MIN_EPOCH = 946_684_800  # 2000-01-01T00:00:00Z
 SKEW_SECONDS = 300
@@ -54,6 +55,9 @@ EXTRA = re.compile(r"[a-z][a-z0-9_]{0,15}")
 SAMPLE_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 FOLDER = re.compile(r"health-[0-9a-f]{16}")
+# An OAuth client id and a device id, as the earlier sign-in had them (adopt).
+CLIENT = re.compile(r"[A-Za-z0-9._~:-]{1,200}")
+DEVICE = re.compile(r"[A-Za-z0-9_-]{8,64}")
 MAGIC = b"HLT1"
 STATE = "state.sealed"
 SLEEP = "HKCategoryTypeIdentifierSleepAnalysis"
@@ -170,28 +174,32 @@ def read_samples(payload: dict, now: float) -> dict:
     samples = payload.get("samples")
     if not isinstance(samples, list) or not 1 <= len(samples) <= MAX_SAMPLES:
         raise Bad(f"samples is a list of 1 to {MAX_SAMPLES} samples")
-    rows, seen = [], set()
-    for sample in samples:
+    rows, seen, index = [], set(), 0
+
+    def bad(text: str) -> Bad:  # which sample, so the iPhone sets only that one aside and sends the rest again
+        return Bad(f"sample {index}: {text}")
+
+    for index, sample in enumerate(samples):
         if not isinstance(sample, list) or len(sample) not in (5, 6):
-            raise Bad("a sample is [uuid, start, end, value, source] and, for a workout, its numbers")
+            raise bad("a sample is [uuid, start, end, value, source] and, for a workout, its numbers")
         uid, start, end, value, source = sample[:5]
         uid = uid.lower() if isinstance(uid, str) else uid
         if not isinstance(uid, str) or not SAMPLE_ID.fullmatch(uid) or uid in seen:
-            raise Bad("each sample has its own HealthKit UUID")
+            raise bad("each sample has its own HealthKit UUID")
         if not (_epoch(start, now) and _epoch(end, now)) or end < start or end - start > MAX_SPAN_SECONDS:
-            raise Bad("a sample's start and end are whole UTC seconds after 2000, not ahead of the server, at most "
+            raise bad("a sample's start and end are whole UTC seconds after 2000, not ahead of the server, at most "
                       "seven days apart")
         if not _number(value) or (kind in ("category", "workout") and type(value) is not int):
-            raise Bad("a sample's value is a number (a whole number for a category or a workout)")
+            raise bad("a sample's value is a number (a whole number for a category or a workout)")
         if type(source) is not int or not 0 <= source < len(known):
-            raise Bad("a sample's source is the index of one of sources")
+            raise bad("a sample's source is the index of one of sources")
         row = [uid, start, end, value, source]
         if len(sample) == 6:
             extras = sample[5]
             if (not isinstance(extras, dict) or len(extras) > MAX_EXTRAS
                     or not all(isinstance(name, str) and EXTRA.fullmatch(name) and _number(number)
                                for name, number in extras.items())):
-                raise Bad(f"a sample's extras are at most {MAX_EXTRAS} numbers by short lowercase name")
+                raise bad(f"a sample's extras are at most {MAX_EXTRAS} numbers by short lowercase name")
             if extras:
                 row.append(dict(extras))
         seen.add(uid)
@@ -222,6 +230,16 @@ def read_deleted(payload: dict) -> dict:
                 raise Bad("a deleted sample's day is YYYY-MM-DD or null") from None
         gone.append([uid, day])
     return {"type": named, "deleted": gone}
+
+
+def read_adopt(payload: dict) -> dict:
+    """The sign-in the iPhone used before this one: its OAuth client id and its device id."""
+    client, device = payload.get("client"), payload.get("device")
+    if not isinstance(client, str) or not CLIENT.fullmatch(client):
+        raise Bad("client is the earlier sign-in's OAuth client id")
+    if not isinstance(device, str) or not DEVICE.fullmatch(device):
+        raise Bad("device is the earlier sign-in's device id")
+    return {"client": client, "device": device}
 
 
 # The sealed files of one device.
@@ -267,15 +285,17 @@ def _read(base: Path, key: bytes, account: str, name: str, empty) -> dict:
     return json.loads(plain.decode("utf-8"))
 
 
-def _write(base: Path, key: bytes, account: str, name: str, data: dict) -> None:
+def _write(base: Path, key: bytes, account: str, name: str, data: dict, into: Optional[Path] = None) -> None:
+    """Seals a file of the device's folder base; into writes it elsewhere, still sealed as base's (adopt)."""
     from .remote_accounts import _seal
 
-    base.mkdir(parents=True, exist_ok=True)
-    temporary = base / (name + ".tmp")
+    place = into or base
+    place.mkdir(parents=True, exist_ok=True)
+    temporary = place / (name + ".tmp")
     plain = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     temporary.write_bytes(MAGIC + _seal(key, plain, _label(account, base, name)))
     os.chmod(temporary, 0o600)
-    temporary.replace(base / name)
+    temporary.replace(place / name)
 
 
 def _zone(state: dict):
@@ -370,45 +390,80 @@ def add(folder: Path, key: bytes, account: str, client_id: str, batch: dict, *, 
 
 def delete(folder: Path, key: bytes, account: str, client_id: str, batch: dict, now: float) -> dict:
     """Removes the UUIDs Apple Health no longer has. With its local day, a sample is looked for in the UTC files
-    around it; without, in the last RECENT_DAYS days. One that is not found was never kept, or is already gone."""
-    base = Path(folder) / folder_name(client_id)
-    with _lock(base):
-        if not (base / STATE).exists():
-            return {"deleted": 0}
-        state = _read(base, key, account, STATE, _empty_state)
-        zone = _zone(state)
-        today = datetime.fromtimestamp(now, timezone.utc).date()
-        recent = [(today - timedelta(days=back)).isoformat() + ".sealed" for back in range(RECENT_DAYS)]
-        wanted: Dict[str, set] = {}
-        for uid, day in batch["deleted"]:
-            if day:
-                middle = date.fromisoformat(day)
-                names = [(middle + timedelta(days=step)).isoformat() + ".sealed" for step in (-1, 0, 1)]
-            else:
-                names = recent
-            for name in names:
-                wanted.setdefault(name, set()).add(uid)
-        state["changes"] += 1
-        removed, done = 0, set()
-        for name, uids in sorted(wanted.items()):
-            if not (base / name).exists():
+    around it; without, in the last RECENT_DAYS days. One that is not found was never kept, or is already gone.
+
+    A HealthKit UUID is one sample wherever it is: it goes from every device folder of the memory, also from the
+    folders an earlier sign-in of the same iPhone left, which would otherwise keep showing it."""
+    if not (Path(folder) / folder_name(client_id) / STATE).exists():
+        return {"deleted": 0}
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    recent = [(today - timedelta(days=back)).isoformat() + ".sealed" for back in range(RECENT_DAYS)]
+    wanted: Dict[str, set] = {}
+    for uid, day in batch["deleted"]:
+        if day:
+            middle = date.fromisoformat(day)
+            names = [(middle + timedelta(days=step)).isoformat() + ".sealed" for step in (-1, 0, 1)]
+        else:
+            names = recent
+        for name in names:
+            wanted.setdefault(name, set()).add(uid)
+    removed: set = set()
+    for base in _devices(folder):
+        with _lock(base):
+            if not (base / STATE).exists():
                 continue
-            day = _read(base, key, account, name, _empty_day)
-            entry = day["types"].get(batch["type"])
-            gone = [uid for uid in uids - done if entry and uid in entry["samples"]]
-            for uid in gone:
-                start, end = entry["samples"].pop(uid)[:2]
-                _dirty(state, _summary_day(batch["type"], start, end, zone))
-            if gone:
-                if not entry["samples"]:
-                    day["types"].pop(batch["type"])
-                _write(base, key, account, name, day)
-                removed += len(gone)
-                done.update(gone)
-        if removed and batch["type"] in state["catalog"]:
-            state["catalog"][batch["type"]]["count"] = max(0, state["catalog"][batch["type"]]["count"] - removed)
-        _write(base, key, account, STATE, state)
-        return {"deleted": removed}
+            state = _read(base, key, account, STATE, _empty_state)
+            zone = _zone(state)
+            state["changes"] += 1
+            here: set = set()
+            for name, uids in sorted(wanted.items()):
+                if not (base / name).exists():
+                    continue
+                day = _read(base, key, account, name, _empty_day)
+                entry = day["types"].get(batch["type"])
+                gone = [uid for uid in uids - here if entry and uid in entry["samples"]]
+                for uid in gone:
+                    start, end = entry["samples"].pop(uid)[:2]
+                    _dirty(state, _summary_day(batch["type"], start, end, zone))
+                if gone:
+                    if not entry["samples"]:
+                        day["types"].pop(batch["type"])
+                    _write(base, key, account, name, day)
+                    here.update(gone)
+            if here and batch["type"] in state["catalog"]:
+                state["catalog"][batch["type"]]["count"] = max(0, state["catalog"][batch["type"]]["count"] - len(here))
+            _write(base, key, account, STATE, state)
+            removed |= here
+    return {"deleted": len(removed)}
+
+
+def adopt(folder: Path, key: bytes, account: str, previous: str, client_id: str) -> dict:
+    """A new sign-in of the same iPhone goes on with its earlier sign-in's folder: what was sent stays once, and the
+    iPhone keeps its place instead of sending the whole history again. Each file is sealed with its folder's name, so
+    it is sealed again under the new one, into a folder beside it that takes the new name only when complete: a
+    failure halfway leaves the earlier folder as it was, and the iPhone asks again. Only a sign-in that has sent
+    nothing yet can adopt; the caller checks that the earlier one is this memory's and was the same device."""
+    old, new = Path(folder) / folder_name(previous), Path(folder) / folder_name(client_id)
+    if previous == client_id:
+        return {"adopted": False}
+    first, second = sorted((old, new), key=lambda path: path.name)
+    with _lock(first), _lock(second):
+        if not (old / STATE).exists() or (new / STATE).exists():
+            return {"adopted": False}
+        staging = Path(folder) / (new.name + ".adopting")
+        shutil.rmtree(staging, ignore_errors=True)
+        samples = 0
+        for path in sorted(old.iterdir()):
+            if not path.is_file() or not path.name.endswith(".sealed"):
+                continue
+            data = _read(old, key, account, path.name, _empty_day)
+            if path.name == STATE:
+                samples = sum(kept["count"] for kept in data["catalog"].values())
+            _write(new, key, account, path.name, data, into=staging)
+        shutil.rmtree(new, ignore_errors=True)  # a first batch that failed before its state: the iPhone sends it again
+        staging.replace(new)
+        shutil.rmtree(old, ignore_errors=True)
+        return {"adopted": True, "samples": samples}
 
 
 def erase(folder: Path, key: bytes, account: str, client_id: str, forget: Callable[[List[str]], None]) -> int:
@@ -623,21 +678,34 @@ def _json(data: dict) -> str:
 
 def types_report(folder: Path, key: bytes, account: str, lang: str = "en") -> str:
     """Which Apple Health types the memory holds, from each device's state: how many samples were kept and the times
-    of the first and the last."""
-    found = []
+    of the first and the last. A type is said once: when several folders hold it (an earlier sign-in of the same
+    iPhone left its own), with the largest count of any of them and the earliest first and latest last."""
+    merged: Dict[str, dict] = {}
     for base in _devices(folder):
         with _lock(base):
             if not (base / STATE).exists():
                 continue
             state = _read(base, key, account, STATE, _empty_state)
         zone = _zone(state)
-        for named, kept in sorted(state["catalog"].items()):
+        for named, kept in state["catalog"].items():
             if not kept["count"]:
                 continue
-            found.append({"type": named, "label": _label_of(lang, named), "kind": kept["kind"], "unit": kept["unit"],
-                          "samples": kept["count"], "device": state.get("device"),
-                          "first": _stamp(kept["first"], zone) if kept["first"] is not None else None,
-                          "last": _stamp(kept["last"], zone) if kept["last"] is not None else None})
+            seen = merged.setdefault(named, {"kind": kept["kind"], "unit": kept["unit"], "samples": 0, "devices": [],
+                                             "first": None, "last": None, "zone": zone})
+            seen["samples"] = max(seen["samples"], kept["count"])
+            if state.get("device") not in seen["devices"]:
+                seen["devices"].append(state.get("device"))
+            if kept["first"] is not None and (seen["first"] is None or kept["first"] < seen["first"]):
+                seen["first"] = kept["first"]
+            if kept["last"] is not None and (seen["last"] is None or kept["last"] > seen["last"]):
+                seen["last"], seen["zone"] = kept["last"], zone
+    found = []
+    for named, seen in sorted(merged.items()):
+        zone = seen["zone"]
+        found.append({"type": named, "label": _label_of(lang, named), "kind": seen["kind"], "unit": seen["unit"],
+                      "samples": seen["samples"], "device": ", ".join(str(name) for name in seen["devices"]),
+                      "first": _stamp(seen["first"], zone) if seen["first"] is not None else None,
+                      "last": _stamp(seen["last"], zone) if seen["last"] is not None else None})
     return _json({"types": found, "coverage": COVERAGE})
 
 
@@ -658,7 +726,7 @@ def samples_page(folder: Path, key: bytes, account: str, named: str, day: str, t
     size = min(max(int(page_size or PAGE_SIZE), 1), MAX_PAGE_SIZE)
     budget = min(max(int(max_chars or PAGE_CHARS), MIN_PAGE_CHARS), MAX_PAGE_CHARS)
     begin, end = _bounds(day, zone)
-    items, units, sources, devices = [], set(), {}, []
+    items, units, sources, devices, seen = [], set(), {}, [], set()
     for base in _devices(folder):
         with _lock(base):
             if not (base / STATE).exists():
@@ -672,6 +740,9 @@ def samples_page(folder: Path, key: bytes, account: str, named: str, day: str, t
                 for uid, (start, stop, value, source, *extras) in (entry["samples"].items() if entry else ()):
                     if stop < begin or start >= end or (start == stop and not begin <= start < end):
                         continue
+                    if uid in seen:  # the same sample in an earlier sign-in's folder: said once
+                        continue
+                    seen.add(uid)
                     who, bundle = kept["sources"][source]
                     sources[who] = bundle
                     units.add(entry["unit"])
