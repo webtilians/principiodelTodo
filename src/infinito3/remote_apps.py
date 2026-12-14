@@ -21,9 +21,9 @@ READS = frozenset({"recall", "list_memories", "list_memories_page", "get_memory"
                    "health_samples", "overview", "briefing",
                    "photo_show", "photo_search", "people_search", "task_list", "reflection_due",
                    "reflection_context", "reflection_list", "reflection_history", "shared_memories",
-                   "cognition_decisions", "cognition_follow_ups", "cognition_profile"})
+                   "cognition_decisions", "cognition_follow_ups", "cognition_profile", "file_ref_get"})
 ADDS = READS | {"remember", "remember_many", "photo_save", "people_create", "people_tag_photo", "task_propose", "task_take", "task_done", "task_return",
-                "guideline_propose", "reflection_add", "cognition_report", "cognition_profile_report"}
+                "guideline_propose", "reflection_add", "cognition_report", "cognition_profile_report", "file_ref_put"}
 
 _WHAT = {"read": "only read", "add": "read and add, but not forget or use the vault"}
 

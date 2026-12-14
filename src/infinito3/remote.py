@@ -56,7 +56,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_device_health,
-               remote_guidelines, remote_photo_requests, remote_photos, remote_reflections, remote_shares,
+               remote_file_refs, remote_guidelines, remote_photo_requests, remote_photos, remote_reflections, remote_shares,
                remote_tasks, remote_teams)
 from .mcp_server import INSTRUCTIONS, TOOL_DESCRIPTIONS, TOOL_HINTS, AgentMemory, MemoryItem, _line
 from . import memory_access
@@ -873,6 +873,45 @@ def build_app(people: People, issuer: Optional[str] = None):
         def cognition_profile_report(state: dict, ctx: Context) -> str:
             return on_cognition(ctx, "cognition_profile_report",
                                 lambda data: remote_cognition_profile.report(data, app_of(ctx), state), writes=True)
+
+        if os.environ.get("INFINITO_FILE_REFS_ENABLED") == "1":
+            def file_ref_tool(name: str):
+                hints = {"readOnlyHint": name == "file_ref_get", "openWorldHint": False}
+                if name != "file_ref_get":
+                    hints["destructiveHint"] = name == "file_ref_forget"
+                return server.tool(description=remote_file_refs.DESCRIPTIONS[name],
+                                   annotations=ToolAnnotations(**hints), meta=signed_in)
+
+            def on_file_refs(ctx: Context, tool: str, action, *, writes: bool = False) -> str:
+                state = ctx.request_context.request.scope["state"]
+                if state["infinito_memories"] != "accounts":
+                    return "Personal file references require sign-in."
+                refusal = refused(ctx, tool)
+                if refusal:
+                    return refusal
+                person = state["infinito_person"]
+                where = (accounts.memory_folder(person), state["infinito_key"], person)
+                try:
+                    data = (remote_file_refs.change(*where, action) if writes
+                            else action(remote_file_refs.read(*where)))
+                    return json.dumps(data, ensure_ascii=False)
+                except remote_file_refs.Refused as error:
+                    return json.dumps({"status": "refused", "notice": str(error)})
+
+            @file_ref_tool("file_ref_put")
+            def file_ref_put(ctx: Context, project: str, alias: str, location: str, device: Optional[str] = None,
+                             version: Optional[str] = None, expected_revision: Optional[str] = None) -> str:
+                return on_file_refs(ctx, "file_ref_put", lambda data: remote_file_refs.put(
+                    data, app_of(ctx), project, alias, location, device, version, expected_revision), writes=True)
+
+            @file_ref_tool("file_ref_get")
+            def file_ref_get(ctx: Context, project: str, alias: str) -> str:
+                return on_file_refs(ctx, "file_ref_get", lambda data: remote_file_refs.get(data, project, alias))
+
+            @file_ref_tool("file_ref_forget")
+            def file_ref_forget(ctx: Context, project: str, alias: str, expected_revision: str) -> str:
+                return on_file_refs(ctx, "file_ref_forget", lambda data: remote_file_refs.forget(
+                    data, project, alias, expected_revision), writes=True)
 
         def task_tool(name: str):
             return server.tool(description=remote_tasks.TOOL_DESCRIPTIONS[name],

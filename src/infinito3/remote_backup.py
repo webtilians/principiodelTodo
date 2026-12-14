@@ -45,18 +45,19 @@ NAME = re.compile(r"infinito-\d{8}-\d{6}\.tar\.gz")
 KEY_FILES = ("accounts.json", "people.json")
 KDBX_MAGIC = b"\x03\xd9\xa2\x9a"  # how a vault starts: a KeePass file, locked under its master password
 WORKERS = b"WKR1"  # how a workers repository starts (remote_workers_store.py)
+FILE_REFS = b"FRF1"  # how Personal file references start (remote_file_refs.py)
 HEALTH = b"HLT1"  # how a day of Apple Health samples starts (remote_device_health.py)
 RESTORED = "workers.restored"  # remote_workers_store.RESTORED: quarantine this repository when it next opens
 PERSON_FILES = ("memory.sealed", "vault.kdbx", "vault-names.sealed", "tasks.sealed", "guidelines.sealed",
                 "reflections.sealed", "cognition.sealed", "contacts.sealed", "photos/*.sealed", "box.sealed",
-                "workers.sealed", "health-*/*.sealed")
+                "workers.sealed", "file-refs.sealed", "health-*/*.sealed")
 # Every name a copy may hold, and so the only places a restore may write: a photo is named by its 32-character id, and
 # so is a box of memories shared between two people (remote_shares.py).
 # INFINITO Teams (remote_teams.py): each organization's policy, and its spaces sealed by key version.
 ORG_FILES = ("orgs/*/policy.json", "orgs/*/spaces/*/v*/memory.sealed")
 MEMBER = re.compile(r"(accounts\.json|people\.json|shares/[0-9a-f]{32}/box\.sealed|(accounts|people)/[a-z0-9][a-z0-9-]*/"
                     r"(memory\.sealed|vault\.kdbx|vault-names\.sealed|tasks\.sealed|guidelines\.sealed|"
-                    r"reflections\.sealed|cognition\.sealed|contacts\.sealed|workers\.sealed|"
+                    r"reflections\.sealed|cognition\.sealed|contacts\.sealed|workers\.sealed|file-refs\.sealed|"
                     r"photos/[0-9a-f]{32}\.sealed|"
                     r"health-[0-9a-f]{16}/(state|[0-9]{4}-[0-9]{2}-[0-9]{2})\.sealed)|"
                     r"orgs/[0-9a-f]{16}/(policy\.json|spaces/[0-9a-f]{16}/v[0-9]{1,9}/memory\.sealed))")
@@ -132,6 +133,8 @@ def _read(path: Path) -> Dict[str, bytes]:
         if name.endswith("vault.kdbx") and not data.startswith(KDBX_MAGIC):
             raise ValueError(f"{name} is not a KeePass file")
         if name.endswith("workers.sealed") and not data.startswith(WORKERS):
+            raise ValueError(f"{name} is not sealed")
+        if name.endswith("/file-refs.sealed") and not data.startswith(FILE_REFS):
             raise ValueError(f"{name} is not sealed")
         if "/health-" in name and not data.startswith(HEALTH):
             raise ValueError(f"{name} is not sealed")
