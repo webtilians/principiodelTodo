@@ -268,7 +268,7 @@ def test_apps_are_told_which_tools_only_read_so_they_need_not_ask_first(server):
                      "reflection_due": True, "reflection_context": True, "reflection_list": True,
                      "reflection_history": True, "reflection_add": False,
                      # The cognitive engine: it keeps its review; only the person decides, on their page.
-                     "cognition_report": False, "cognition_decisions": True,
+                     "cognition_report": False, "cognition_decisions": True, "cognition_follow_ups": True,
                      # Its profile: it reads what the person asked for, and tells what it applied.
                      "cognition_profile": True, "cognition_profile_report": False,
                      "photo_save": False, "photo_search": True, "photo_show": True,

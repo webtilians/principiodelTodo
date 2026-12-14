@@ -1,22 +1,30 @@
-"""The cognitive engine's daily reviews, for the person to read in full and decide on, on their memory page.
+"""The cognitive engine's reports, for the person to read in full and decide on, on their memory page.
 
-The engine (cognition/ in this repository) is one more app connected to the person's memory. Once a day its supervisor
-reviews the day: what was new, what its children (observer, investigator) made of it, how each hypothesis held up,
-its own reflection, and the guidelines it proposes for each role. cognition_report keeps that review here, sealed with
-the memory's key (cognition.sealed), as the engine wrote it.
+The engine is one more app connected to the person's memory: INFINITO's own (cognition/ in this repository), or the
+assistant the person chose to be it (Dot, since 12/12/2026). Each run leaves one report here with cognition_report,
+sealed with the memory's key (cognition.sealed), as the engine wrote it. A report has a kind: the PC engine's daily
+review (what was new, what its children made of it, how each hypothesis held up, its reflection, the guidelines it
+proposes), the diary of the person's day, the weekly review, or a working cycle. The run is its id: the same run is
+never kept twice, so an engine that is not sure a report arrived just sends it again.
 
-The memory page shows a notice on every page while a review is unread or a guideline waits, and the review in full under
-«Motor cognitivo». There, and only there, signed in with their password, the person accepts, rejects or withdraws each
-guideline. No tool can: cognition_decisions only tells the engine what the person decided, and the engine applies an
-accepted guideline from its next call on, and drops a withdrawn one.
+What the engine follows from one run to the next (follow_up) is kept with the reports: each item opens in one report
+and changes in later ones, by its id, until it is closed, only with the ids of the memories that show it done, or
+dropped, only with a note saying why. cognition_follow_ups gives the engine the latest state of each item at the start
+of a run; the page and every app's briefing show what is open.
 
-Forgetting reaches here too: when memories are forgotten, every part of a review that cites one of them goes (an audit
-note, a hypothesis, the copy of a reflection), and their ids leave every list, so nothing forgotten can be rebuilt
-from what the engine said about it.
+The memory page shows a notice on every page while a report is unread or a guideline waits, and every report in full
+under «Motor cognitivo». There, and only there, signed in with their password, the person accepts, rejects or
+withdraws each guideline. No tool can: cognition_decisions only tells the engine what the person decided, and the
+engine applies an accepted guideline from its next call on, and drops a withdrawn one.
+
+Forgetting reaches here too: when memories are forgotten, every part of a report that cites one of them goes (an audit
+note, a hypothesis, a follow-up item, the copy of a reflection), and their ids leave every list, so nothing forgotten
+can be rebuilt from what the engine said about it.
 """
 import html
 import json
 import os
+import re
 import secrets
 import threading
 from datetime import datetime, timezone
@@ -27,45 +35,76 @@ from . import remote_locks
 
 FILE = "cognition.sealed"
 MAGIC = b"CGN1"
-ROLES = ("observer", "investigator", "supervisor")
+# "engine" is the engine as a whole, for an engine without children (Dot); the PC engine proposes for each role.
+ROLES = ("observer", "investigator", "supervisor", "engine")
 VERDICTS = ("supported", "refuted", "untested")
 DECISIONS = {"approve": "approved", "reject": "rejected", "revoke": "revoked"}
+# review: the PC engine's daily review; diary: the person's day; weekly: the week's review; cycle: a working run.
+KINDS = ("review", "diary", "weekly", "cycle")
+FOLLOW = ("open", "closed", "dropped")
+PERIOD = re.compile(r"\d{4}-\d{2}-\d{2}(/\d{4}-\d{2}-\d{2})?")
 MAX_REVIEWS = 400
 MAX_ITEMS = 40
 MAX_TEXT = 2500
 MAX_SHORT = 600
 MAX_IDS = 60
+MAX_TRACKED = 200
+DONE_SHOWN = 20
+BRIEFING_SHOWN = 10
 
 TOOL_DESCRIPTIONS = {
-    "cognition_report": "Only for INFINITO's cognitive engine: keep the day's review so the user can read it in full on "
-                        "their memory page and decide on the guidelines it proposes. review is the engine's JSON report "
-                        "(run, summary, reflection, coverage, audit, hypotheses, costs, proposals). No tool decides on "
-                        "a guideline: only the user, on their page.",
-    "cognition_decisions": "Only for INFINITO's cognitive engine: what the user decided, on their memory page, about each "
+    "cognition_report": "Only for the user's cognitive engine (INFINITO's engine on their PC, or the assistant they "
+                        "chose to be it, such as Dot): keep one run's report so the user reads it in full on their "
+                        "memory page. review is JSON: run (its unique id; a run already kept is never kept twice, so "
+                        "send it again if unsure it arrived), kind (review, diary, weekly or cycle), period "
+                        "(2026-12-13, or 2026-12-14/2026-12-20 for a week), summary, reflection (the id that "
+                        "reflection_add gave you, text, advice, questions, sources), coverage (read, limits), audit, "
+                        "hypotheses, follow_up, costs and proposals (id, target_role engine, guideline, rationale, "
+                        "test). follow_up is what you track from one run to the next: items {id, text, status "
+                        "open|closed|dropped, ids, note, project}; read cognition_follow_ups first; close an item only "
+                        "with the ids of the memories that show it done, drop it only with a note saying why. No tool "
+                        "decides on a guideline: only the user, on their page.",
+    "cognition_decisions": "Only for the user's cognitive engine: what the user decided, on their memory page, about each "
                            "guideline the engine proposed (pending, approved, rejected or revoked), as JSON.",
+    "cognition_follow_ups": "Only for the user's cognitive engine: what it follows from one run to the next, each item "
+                            "with its latest status (open, closed or dropped), and its last report of each kind, as "
+                            "JSON. Read it at the start of a run, then change the items in that run's cognition_report.",
 }
 TOOL_HINTS = {
-    "cognition_report": {"title": "Keep the engine's review", "readOnlyHint": False, "destructiveHint": False,
+    "cognition_report": {"title": "Keep the engine's report", "readOnlyHint": False, "destructiveHint": False,
                          "idempotentHint": True, "openWorldHint": False},
     "cognition_decisions": {"title": "The user's decisions on the engine's guidelines", "readOnlyHint": True,
                             "openWorldHint": False},
+    "cognition_follow_ups": {"title": "What the engine is following", "readOnlyHint": True, "openWorldHint": False},
 }
 NEEDS_ACCOUNT = "The cognitive engine needs an INFINITO account with sign-in; this memory uses a private address."
 
 TEXT = {
     "es": {
         "nav_cognition": "Motor cognitivo", "cognition_title": "Motor cognitivo",
-        "cognition_note": "Lo que tu motor cognitivo revisa cada día: lo que leyó, lo que pensaron el observador y el "
-                          "investigador, cómo juzgó el supervisor cada hipótesis, su reflexión y lo que costó. Las pautas "
-                          "que propone para cada rol no se aplican hasta que tú las aceptas aquí; una aceptada se puede "
-                          "retirar.",
+        "cognition_note": "Lo que tu motor cognitivo deja en cada ejecución, sea el de tu PC o el asistente que elegiste "
+                          "(Dot): sus revisiones, el diario de tu día, la revisión semanal y sus ciclos de trabajo, con lo "
+                          "que leyó, su reflexión, lo que sigue abierto y lo que costó. Las pautas que propone no se "
+                          "aplican hasta que tú las aceptas aquí; una aceptada se puede retirar.",
         "cognition_empty": "Tu motor cognitivo aún no ha dejado ninguna revisión.",
+        "cognition_kinds": {"review": "Revisión", "diary": "Diario", "weekly": "Revisión semanal", "cycle": "Ciclo"},
+        "cognition_of_day": "del {day}", "cognition_of_range": "del {start} al {end}",
+        "cognition_tracking": "Seguimiento",
+        "cognition_tracking_note": "Lo que el motor sigue de un día a otro. Solo lo cierra con los recuerdos que "
+                                   "prueban que está hecho, y solo lo descarta diciendo por qué.",
+        "cognition_tracking_none": "Nada abierto ahora.",
+        "cognition_tracking_done": "Cerrados y descartados",
+        "cognition_tracking_here": "Seguimiento en esta ejecución",
+        "cognition_follow": {"open": "abierto", "closed": "cerrado", "dropped": "descartado"},
+        "cognition_since": "desde el {day}", "cognition_evidence": "{n} prueba(s)",
+        "cognition_read_line": "Leyó {read} recuerdos.", "cognition_undeclared": "No dijo qué cubrió.",
         "cognition_notice": "Tu motor cognitivo dejó una revisión nueva{when}{waiting}.",
         "cognition_notice_waiting": " con {n} pauta(s) esperando tu decisión",
         "cognition_notice_only_waiting": "Hay {n} pauta(s) del motor cognitivo esperando tu decisión.",
         "cognition_notice_go": "Léela y decide",
         "cognition_new": "Nueva", "cognition_by": "por",
-        "cognition_summary": "Lo que te dice el supervisor", "cognition_reflection": "Su reflexión",
+        "cognition_summary": "Lo que te dice el supervisor", "cognition_summary_plain": "Resumen",
+        "cognition_reflection": "Su reflexión",
         "cognition_reflection_link": "verla en Reflexiones", "cognition_advice": "Consejo que se da",
         "cognition_questions": "Preguntas abiertas", "cognition_coverage": "Cobertura",
         "cognition_coverage_line": "Leyó {read} recuerdos nuevos (INFINITO informó de {reported}); sin citar por "
@@ -77,7 +116,8 @@ TEXT = {
         "cognition_hypothesis_note": "Una hipótesis apoyada sigue siendo una hipótesis.",
         "cognition_costs": "Coste", "cognition_costs_line": "{spent} € de un tope de {cap} € ese día.",
         "cognition_proposals": "Pautas que propone", "cognition_for": "para el",
-        "cognition_roles": {"observer": "observador", "investigator": "investigador", "supervisor": "supervisor"},
+        "cognition_roles": {"observer": "observador", "investigator": "investigador", "supervisor": "supervisor",
+                            "engine": "motor"},
         "cognition_why": "Por qué", "cognition_test": "Cómo se comprobaría",
         "cognition_status": {"pending": "esperando tu decisión", "approved": "aceptada", "rejected": "rechazada",
                              "revoked": "retirada"},
@@ -91,17 +131,29 @@ TEXT = {
     },
     "en": {
         "nav_cognition": "Cognitive engine", "cognition_title": "Cognitive engine",
-        "cognition_note": "What your cognitive engine reviews each day: what it read, what the observer and the "
-                          "investigator made of it, how the supervisor judged each hypothesis, its reflection and what "
-                          "it cost. The guidelines it proposes for each role apply only once you accept them here; an "
-                          "accepted one can be withdrawn.",
+        "cognition_note": "What your cognitive engine leaves on each run, whether the one on your PC or the assistant you "
+                          "chose (Dot): its reviews, the diary of your day, the weekly review and its working cycles, "
+                          "with what it read, its reflection, what is still open and what it cost. The guidelines it "
+                          "proposes apply only once you accept them here; an accepted one can be withdrawn.",
         "cognition_empty": "Your cognitive engine has not left any review yet.",
+        "cognition_kinds": {"review": "Review", "diary": "Diary", "weekly": "Weekly review", "cycle": "Cycle"},
+        "cognition_of_day": "of {day}", "cognition_of_range": "from {start} to {end}",
+        "cognition_tracking": "Follow-up",
+        "cognition_tracking_note": "What the engine follows from one day to the next. It closes an item only with the "
+                                   "memories that show it done, and drops one only saying why.",
+        "cognition_tracking_none": "Nothing open now.",
+        "cognition_tracking_done": "Closed and dropped",
+        "cognition_tracking_here": "Follow-up in this run",
+        "cognition_follow": {"open": "open", "closed": "closed", "dropped": "dropped"},
+        "cognition_since": "since {day}", "cognition_evidence": "{n} proof(s)",
+        "cognition_read_line": "It read {read} memories.", "cognition_undeclared": "It did not say what it covered.",
         "cognition_notice": "Your cognitive engine left a new review{when}{waiting}.",
         "cognition_notice_waiting": " with {n} guideline(s) waiting for your decision",
         "cognition_notice_only_waiting": "{n} guideline(s) from the cognitive engine wait for your decision.",
         "cognition_notice_go": "Read it and decide",
         "cognition_new": "New", "cognition_by": "by",
-        "cognition_summary": "What the supervisor tells you", "cognition_reflection": "Its reflection",
+        "cognition_summary": "What the supervisor tells you", "cognition_summary_plain": "Summary",
+        "cognition_reflection": "Its reflection",
         "cognition_reflection_link": "see it in Reflections", "cognition_advice": "Advice it gives itself",
         "cognition_questions": "Open questions", "cognition_coverage": "Coverage",
         "cognition_coverage_line": "It read {read} new memories (INFINITO reported {reported}); cited by no one: "
@@ -113,7 +165,8 @@ TEXT = {
         "cognition_hypothesis_note": "A supported hypothesis is still a hypothesis.",
         "cognition_costs": "Cost", "cognition_costs_line": "€{spent} of a €{cap} cap that day.",
         "cognition_proposals": "Guidelines it proposes", "cognition_for": "for the",
-        "cognition_roles": {"observer": "observer", "investigator": "investigator", "supervisor": "supervisor"},
+        "cognition_roles": {"observer": "observer", "investigator": "investigator", "supervisor": "supervisor",
+                            "engine": "engine"},
         "cognition_why": "Why", "cognition_test": "How it would be checked",
         "cognition_status": {"pending": "waiting for your decision", "approved": "accepted", "rejected": "rejected",
                              "revoked": "withdrawn"},
@@ -159,7 +212,13 @@ def _read(folder: Path, key: bytes, account: str) -> dict:
     plain = _unseal(key, blob[len(MAGIC):], f"cognition:{account}") if blob.startswith(MAGIC) else None
     if plain is None:
         raise ValueError(f"{path} is not this memory's cognitive engine.")
-    return {**_empty(), **json.loads(plain.decode("utf-8"))}
+    data = {**_empty(), **json.loads(plain.decode("utf-8"))}
+    for review in data["reviews"]:  # kept before reports had a kind (14/12/2026): the PC engine's reviews
+        review.setdefault("kind", "review")
+        review.setdefault("period", "")
+        review.setdefault("follow_up", [])
+        review["coverage"].setdefault("declared", True)
+    return data
 
 
 def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
@@ -213,7 +272,7 @@ def _number(value) -> float:
 # What the engine does
 
 def report(data: dict, app: Optional[str], review: dict) -> dict:
-    """Keep one review as the engine sent it, cleaned and bounded. A run already kept is not kept twice."""
+    """Keep one report as the engine sent it, cleaned and bounded. A run already kept is not kept twice."""
     if not isinstance(review, dict):
         raise Refused("Not kept: review is the engine's JSON report.")
     run = _clean(review.get("run"), 40, "run")
@@ -221,12 +280,18 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
         raise Refused("Not kept: the review needs its run.")
     if any(r["run"] == run for r in data["reviews"]):
         raise Refused(f"Already kept: the review of run {run} is on the user's page.")
+    kind = review.get("kind") or "review"
+    if kind not in KINDS:
+        raise Refused(f"Not kept: kind is one of {', '.join(KINDS)}.")
+    period = str(review.get("period") or "").strip()
+    if period and not PERIOD.fullmatch(period):
+        raise Refused("Not kept: period looks like 2026-12-13, or 2026-12-14/2026-12-20 for a week.")
     taken = {p["id"] for r in data["reviews"] for p in r["proposals"]}
     reflection = review.get("reflection") if isinstance(review.get("reflection"), dict) else {}
     coverage = review.get("coverage") if isinstance(review.get("coverage"), dict) else {}
     costs = review.get("costs") if isinstance(review.get("costs"), dict) else {}
     kept = {
-        "id": secrets.token_hex(4), "at": _now(), "run": run, "by": app or "an app",
+        "id": secrets.token_hex(4), "at": _now(), "run": run, "by": app or "an app", "kind": kind, "period": period,
         "summary": _clean(review.get("summary"), MAX_TEXT, "summary"),
         "reflection": {"id": _clean(reflection.get("id"), 16, "reflection id"),
                        "text": _clean(reflection.get("text"), MAX_TEXT, "reflection"),
@@ -235,7 +300,8 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
                        "sources": _ids(reflection.get("sources")), "model": _clean(reflection.get("model"), 60, "model")},
         "coverage": {"read": int(_number(coverage.get("read"))), "reported": int(_number(coverage.get("reported"))),
                      "nobody": int(_number(coverage.get("nobody"))),
-                     "limits": [_clean(x, 300, "limit") for x in (coverage.get("limits") or [])[:10]]},
+                     "limits": [_clean(x, 300, "limit") for x in (coverage.get("limits") or [])[:10]],
+                     "declared": bool(coverage)},
         "audit": [{"role": _clean(a.get("role"), 20, "role"), "issue": _clean(a.get("issue"), 20, "issue"),
                    "note": _clean(a.get("note"), MAX_SHORT * 2, "note"), "ids": _ids(a.get("ids"))}
                   for a in (review.get("audit") or [])[:MAX_ITEMS] if isinstance(a, dict)],
@@ -245,6 +311,7 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
                         "why": _clean(h.get("why"), MAX_SHORT * 2, "verdict"), "ids": _ids(h.get("ids"))}
                        for h in (review.get("hypotheses") or [])[:MAX_ITEMS] if isinstance(h, dict)],
         "costs": {"spent_eur": _number(costs.get("spent_eur")), "cap_eur": _number(costs.get("cap_eur"))},
+        "follow_up": _follow_up(data, review.get("follow_up")),
         "proposals": [],
         "seen": False,
     }
@@ -264,6 +331,77 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
     return kept
 
 
+def _follow_up(data: dict, items) -> List[dict]:
+    """The follow-up items of one report: new ones with their text, known ones by id with what changed."""
+    earlier, kept, seen = tracking(data), [], set()
+    for item in (items if isinstance(items, list) else [])[:MAX_ITEMS]:
+        if not isinstance(item, dict):
+            continue
+        fid = _clean(item.get("id"), 40, "follow-up id")
+        if not fid or fid in seen:
+            continue
+        seen.add(fid)
+        before = earlier.get(fid, {})
+        status = item.get("status") or "open"
+        if status not in FOLLOW:
+            raise Refused(f"Not kept: the status of follow-up {fid} is one of {', '.join(FOLLOW)}.")
+        text = _clean(item.get("text"), MAX_SHORT, "follow-up") or before.get("text", "")
+        ids, note = _ids(item.get("ids")), _clean(item.get("note"), MAX_SHORT, "follow-up note")
+        if not text:
+            raise Refused(f"Not kept: follow-up {fid} is new, so it needs its text.")
+        if status == "closed" and not ids:
+            raise Refused(f"Not kept: follow-up {fid} closes only with the ids of the memories that show it done.")
+        if status == "dropped" and not note:
+            raise Refused(f"Not kept: follow-up {fid} is dropped only with a note saying why.")
+        kept.append({"id": fid, "text": text, "status": status, "ids": ids, "note": note,
+                     "project": _clean(item.get("project"), 80, "project") or before.get("project", "")})
+    return kept
+
+
+def tracking(data: dict) -> Dict[str, dict]:
+    """The latest state of every follow-up item, oldest first: what the last report that named it said."""
+    latest: Dict[str, dict] = {}
+    for review in data["reviews"]:
+        for item in review["follow_up"]:
+            since = latest.get(item["id"], {}).get("since", review["at"])
+            latest[item["id"]] = {**item, "since": since, "at": review["at"], "run": review["run"]}
+    return latest
+
+
+def follow_ups(data: dict) -> str:
+    """For the engine: every item with its latest state, open ones first, and its last report of each kind."""
+    items = list(tracking(data).values())
+    items = [i for i in items if i["status"] == "open"] + sorted(
+        (i for i in items if i["status"] != "open"), key=lambda i: i["at"], reverse=True)
+    last = {}
+    for review in data["reviews"]:
+        last[review["kind"]] = {"run": review["run"], "period": review["period"], "at": review["at"],
+                                "read_by_user": review["seen"]}
+    return json.dumps({"follow_up": items[:MAX_TRACKED], "last": last}, ensure_ascii=False)
+
+
+def summary(data: dict, issuer: str, project: Optional[str] = None) -> str:
+    """What an app's briefing says of the engine: reports the user has not read, guidelines waiting, what is open."""
+    wanted = (project or "").strip().casefold()
+    unread = [r for r in data["reviews"] if not r["seen"]] if not wanted else []
+    opened = [i for i in tracking(data).values() if i["status"] == "open"
+              and (not wanted or i["project"].casefold() == wanted)]
+    pending = waiting(data) if not wanted else 0
+    if not unread and not opened and not pending:
+        return ""
+    lines = ["From the user's cognitive engine (its notes, not facts):"]
+    if unread:
+        lines.append(f"- {len(unread)} report(s) the user has not read yet: " + "; ".join(
+            f"{r['kind']}{' ' + r['period'] if r['period'] else ''} by {r['by']}" for r in unread[-BRIEFING_SHOWN:]) + ".")
+    if pending:
+        lines.append(f"- {pending} guideline(s) wait for the user's decision.")
+    if opened:
+        lines.append(f"- {len(opened)} follow-up item(s) open:")
+        lines.extend(f"  [{i['id']}] {i['text']} (since {i['since'][:10]})" for i in opened[-BRIEFING_SHOWN:])
+    lines.append(f"The user reads them, and decides on guidelines, at {issuer}/memory?view=cognition.")
+    return "\n".join(lines)
+
+
 def decisions(data: dict) -> str:
     """Every guideline proposed and the person's word on it, for the engine."""
     return json.dumps([{"id": p["id"], "target_role": p["target_role"], "status": p["status"],
@@ -275,7 +413,7 @@ def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
     """Forgetting reaches the reviews: every part citing a forgotten memory goes, and its id from every list."""
     gone, changed = set(forgotten), 0
     for review in data["reviews"]:
-        for part in ("audit", "hypotheses"):
+        for part in ("audit", "hypotheses", "follow_up"):
             kept = [item for item in review[part] if not gone & set(item["ids"])]
             changed += len(review[part]) - len(kept)
             review[part] = kept
@@ -332,6 +470,68 @@ def _date(at: str) -> str:
         return at[:16]
 
 
+def _day(day: str) -> str:
+    try:
+        return datetime.fromisoformat(day).strftime("%d/%m/%Y")
+    except ValueError:
+        return day[:10]
+
+
+def _kind(t: dict, review: dict) -> str:
+    """«Diario del 13/12/2026», «Revisión semanal del 14/12/2026 al 20/12/2026», «Revisión»."""
+    name, period = t["cognition_kinds"][review["kind"]], review["period"]
+    if not period:
+        return name
+    start, _, end = period.partition("/")
+    when = (t["cognition_of_range"].format(start=_day(start), end=_day(end)) if end
+            else t["cognition_of_day"].format(day=_day(start)))
+    return f"{name} {when}"
+
+
+def _follow_line(t: dict, item: dict, *, since: bool = False) -> str:
+    e = html.escape
+    bits = [f'<i>{t["cognition_follow"][item["status"]]}</i>']
+    if since:
+        bits.append(t["cognition_since"].format(day=_day(item["since"])))
+    if item["project"]:
+        bits.append(e(item["project"]))
+    if item["ids"]:
+        bits.append(t["cognition_evidence"].format(n=len(item["ids"])))
+    note = f'<br><span class="meta">{e(item["note"])}</span>' if item["note"] else ""
+    return f'<li><b>{e(item["id"])}</b> {e(item["text"])} <span class="meta">· {" · ".join(bits)}</span>{note}</li>'
+
+
+def _tracking_part(t: dict, data: dict) -> str:
+    """What the engine follows, across its runs: open items, then the last ones it closed or dropped."""
+    items = list(tracking(data).values())
+    if not items:
+        return ""
+    opened = [i for i in items if i["status"] == "open"]
+    done = sorted((i for i in items if i["status"] != "open"), key=lambda i: i["at"], reverse=True)[:DONE_SHOWN]
+    part = [f'<section class="memo" id="seguimiento"><div><h2>{t["cognition_tracking"]}</h2>'
+            f'<p class="meta">{t["cognition_tracking_note"]}</p>',
+            f'<ul>{"".join(_follow_line(t, i, since=True) for i in opened)}</ul>' if opened
+            else f'<p>{t["cognition_tracking_none"]}</p>']
+    if done:
+        part.append(f'<details><summary>{t["cognition_tracking_done"]} ({len(done)})</summary>'
+                    f'<ul>{"".join(_follow_line(t, i) for i in done)}</ul></details>')
+    return "".join(part) + "</div></section>"
+
+
+def _coverage_line(t: dict, review: dict) -> str:
+    e, coverage = html.escape, review["coverage"]
+    limits = (f'<b>{t["cognition_limits"]}:</b> ' + "; ".join(e(x) for x in coverage["limits"])
+              if coverage["limits"] else "")
+    if review["kind"] == "review":  # the PC engine counts what the supervisor had in front of it
+        return (e(t["cognition_coverage_line"].format(read=coverage["read"], reported=coverage["reported"],
+                                                      nobody=coverage["nobody"]))
+                + " " + (limits or e(t["cognition_complete"])))
+    if not coverage["declared"]:
+        return e(t["cognition_undeclared"])
+    read = e(t["cognition_read_line"].format(read=coverage["read"])) if coverage["read"] else ""
+    return " ".join(x for x in (read, limits) if x) or e(t["cognition_undeclared"])
+
+
 def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", error: str = "") -> str:
     e = html.escape
     parts = [f'<p class="ok" role="status">{e(message)}</p>' if message else "",
@@ -339,13 +539,15 @@ def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", er
              f'<p class="note">{t["cognition_note"]}</p>']
     if not data["reviews"]:
         return "".join(parts) + f'<p>{t["cognition_empty"]}</p>'
+    parts.append(_tracking_part(t, data))
     for review in reversed(data["reviews"]):
-        head = [_date(review["at"]), f'{t["cognition_by"]} {e(review["by"])}']
+        head = [f'<b>{e(_kind(t, review))}</b>', _date(review["at"]), f'{t["cognition_by"]} {e(review["by"])}']
         if not review["seen"]:
             head.insert(0, f'<b>{t["cognition_new"]}</b>')
         card = [f'<p class="meta">{" · ".join(head)}</p>']
-        if review["summary"]:
-            card.append(f'<h3>{t["cognition_summary"]}</h3><p style="white-space:pre-wrap">{e(review["summary"])}</p>')
+        if review["summary"]:  # only the PC engine has a supervisor
+            heading = t["cognition_summary"] if review["kind"] == "review" else t["cognition_summary_plain"]
+            card.append(f'<h3>{heading}</h3><p style="white-space:pre-wrap">{e(review["summary"])}</p>')
         reflection = review["reflection"]
         if reflection["text"]:
             link = (f' · <a href="/memory?view=reflections#r-{e(reflection["id"])}">{t["cognition_reflection_link"]}</a>'
@@ -359,13 +561,7 @@ def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", er
                 card.append(f'<p class="meta"><b>{t["cognition_questions"]}:</b></p><ul class="meta">'
                             + "".join(f"<li>{e(q)}</li>" for q in reflection["questions"]) + "</ul>")
             card.append(f'<p class="meta">{t["cognition_rests_on"]}: {len(reflection["sources"])}{link}</p>')
-        coverage = review["coverage"]
-        card.append(f'<h3>{t["cognition_coverage"]}</h3><p class="meta">'
-                    + e(t["cognition_coverage_line"].format(read=coverage["read"], reported=coverage["reported"],
-                                                            nobody=coverage["nobody"]))
-                    + " " + (e(t["cognition_complete"]) if not coverage["limits"] else
-                             f'<b>{t["cognition_limits"]}:</b> ' + "; ".join(e(x) for x in coverage["limits"]))
-                    + "</p>")
+        card.append(f'<h3>{t["cognition_coverage"]}</h3><p class="meta">{_coverage_line(t, review)}</p>')
         if review["audit"]:
             card.append(f'<h3>{t["cognition_audit"]}</h3><ul class="meta">' + "".join(
                 f'<li><b>{e(t["cognition_roles"].get(a["role"], a["role"]))}</b> · {e(a["issue"])}: {e(a["note"])}</li>'
@@ -377,9 +573,13 @@ def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", er
                 f'{": " + e(h["why"]) if h["why"] else ""}</span></li>' for h in review["hypotheses"])
             card.append(f'<h3>{t["cognition_hypotheses"]}</h3><ul>{items}</ul>'
                         f'<p class="meta">{t["cognition_hypothesis_note"]}</p>')
-        card.append(f'<h3>{t["cognition_costs"]}</h3><p class="meta">'
-                    + e(t["cognition_costs_line"].format(spent=f'{review["costs"]["spent_eur"]:.3f}',
-                                                         cap=f'{review["costs"]["cap_eur"]:.2f}')) + "</p>")
+        if review["follow_up"]:
+            card.append(f'<h3>{t["cognition_tracking_here"]}</h3>'
+                        f'<ul>{"".join(_follow_line(t, i) for i in review["follow_up"])}</ul>')
+        if review["costs"]["spent_eur"] or review["costs"]["cap_eur"]:  # an engine that says nothing of cost
+            card.append(f'<h3>{t["cognition_costs"]}</h3><p class="meta">'
+                        + e(t["cognition_costs_line"].format(spent=f'{review["costs"]["spent_eur"]:.3f}',
+                                                             cap=f'{review["costs"]["cap_eur"]:.2f}')) + "</p>")
         if review["proposals"]:
             card.append(f'<h3>{t["cognition_proposals"]}</h3>')
             for p in review["proposals"]:

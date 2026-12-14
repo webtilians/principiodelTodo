@@ -22,6 +22,11 @@ The person supervises the supervisor:
 
 Design and gates: [docs/COGNITION_ENGINE_PROTOCOL_2026-11-11.md](../docs/COGNITION_ENGINE_PROTOCOL_2026-11-11.md).
 
+Since 12/12/2026 the person's engine is Dot, an assistant connected to their memory, and this one stays paused. Dot
+reports on the same page with the same tool (`cognition_report`, with a kind: diary, weekly or cycle) and keeps what it
+follows from one run to the next there: [docs/INFINITO_DOT_MOTOR_COGNITIVO_2026-12-14.md](../docs/INFINITO_DOT_MOTOR_COGNITIVO_2026-12-14.md).
+This engine's reviews need nothing new: one without a kind is a `review`.
+
 ## Night hours
 
 With `"night_hours": [4, 8]` in `config.json` the engine works only at night: no model is called outside those

@@ -498,11 +498,17 @@ def build_app(people: People, issuer: Optional[str] = None):
         state = ctx.request_context.request.scope["state"]
         if state["infinito_memories"] != "accounts" or answer.startswith(("Not allowed", "No briefing")):
             return answer
-        tasks = remote_tasks.read(accounts.memory_folder(state["infinito_person"]), state["infinito_key"],
-                                  state["infinito_person"])
+        where = (accounts.memory_folder(state["infinito_person"]), state["infinito_key"], state["infinito_person"])
+        tasks = remote_tasks.read(*where)
         if project:
             tasks = [task for task in tasks if (task.get("project") or "").casefold() == project.strip().casefold()]
-        return with_guidelines(ctx, f"{answer}\n{remote_tasks.summary(tasks, issuer)}" if tasks else answer)
+        # What the cognitive engine left (reports not read, guidelines waiting, follow-up open), the same in every app.
+        try:
+            engine = remote_cognition.summary(remote_cognition.read(*where), issuer, project)
+        except ValueError:  # its file does not open with this key: the briefing goes on without it
+            engine = ""
+        extra = [part for part in (remote_tasks.summary(tasks, issuer) if tasks else "", engine) if part]
+        return with_guidelines(ctx, "\n".join([answer, *extra]))
 
     @memory_tool("forget")
     def forget(memory_ids: List[str], ctx: Context, keep: Optional[List[str]] = None) -> str:
@@ -849,6 +855,10 @@ def build_app(people: People, issuer: Optional[str] = None):
         @cognition_tool("cognition_decisions")
         def cognition_decisions(ctx: Context) -> str:
             return on_cognition(ctx, "cognition_decisions", remote_cognition.decisions, writes=False)
+
+        @cognition_tool("cognition_follow_ups")
+        def cognition_follow_ups(ctx: Context) -> str:
+            return on_cognition(ctx, "cognition_follow_ups", remote_cognition.follow_ups, writes=False)
 
         def profile_tool(name: str):
             return server.tool(description=remote_cognition_profile.TOOL_DESCRIPTIONS[name],
