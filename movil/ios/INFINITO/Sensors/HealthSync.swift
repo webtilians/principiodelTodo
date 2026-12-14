@@ -437,6 +437,7 @@ struct HealthSyncFile {
 final class HealthSync: ObservableObject {
     static let shared = HealthSync()
     static let enabledKey = "health_sync_on"
+    static let changedKey = "health_sync_changed"
     static let chunk = 2_000
     static let backgroundChunk = 500
     static let backgroundTime: TimeInterval = 20
@@ -467,8 +468,12 @@ final class HealthSync: ObservableObject {
     private let journal: (String) -> Void
     private var chain: Task<Void, Never>?
     private var observing = false
-    /// The types HealthKit said changed: they go before any history still waiting, even in the middle of a pass.
-    private var urgent: Set<String> = []
+    /// The types HealthKit said changed: they go before any history still waiting, even in the middle of a pass, and
+    /// with the next pass of any kind. Kept in the defaults, so one whose turn ran out of time still goes after iOS
+    /// closes the app and HealthKit opens it again for another type.
+    private var urgent: Set<String> = [] {
+        didSet { if urgent != oldValue { defaults.set(urgent.sorted(), forKey: Self.changedKey) } }
+    }
     private var servingUrgent = false
     /// A pass stopped because the iPhone was locked: it goes on when it is unlocked.
     private var waitingUnlock = false
@@ -488,6 +493,8 @@ final class HealthSync: ObservableObject {
         self.clock = clock
         self.journal = journal
         enabled = defaults.bool(forKey: Self.enabledKey)
+        let known = Set(HealthCatalog.supported().map(\.identifier))
+        urgent = Set(defaults.stringArray(forKey: Self.changedKey) ?? []).intersection(known)
         if let state = try? file.load() { publish(state) }
     }
 
@@ -522,8 +529,9 @@ final class HealthSync: ObservableObject {
         }
     }
 
-    /// HealthKit says a type changed. It goes first: a pass already going (a long history, say) serves it between two
-    /// of its steps, and only if none is going does it get a pass of its own.
+    /// HealthKit says a type changed. It goes first: a pass already going serves it between two of its types (or two
+    /// steps of a long history), and only if none is going does it get a pass of its own, which takes along every other
+    /// type still waiting. One whose time runs out stays waiting for the next pass, whatever wakes it.
     func changed(_ identifier: String, until: Date) async {
         guard blocked[identifier] == nil else { return }  // set aside: tried again with the next pass after a day
         urgent.insert(identifier)
@@ -900,14 +908,24 @@ final class HealthSync: ObservableObject {
         }
         let before = state.sent
         // What HealthKit said changed first, then the types already up to date (a few new samples each), and last
-        // the histories still being sent the first time, which may take long.
-        let all = HealthCatalog.supported().filter { only?.contains($0.identifier) ?? true }
+        // the histories still being sent the first time, which may take long. A pass for one type also takes every
+        // other type HealthKit named and that still waits: a source such as Salud de HUAWEI writes many types in the
+        // same second, and HealthKit wakes the app for each but not again for one whose turn ran out of time.
+        let catalog = HealthCatalog.supported()
+        let wanted = only.map { $0.union(urgent) }
+        let all = catalog.filter { wanted?.contains($0.identifier) ?? true }
         let ordered = all.filter { urgent.contains($0.identifier) }
             + all.filter { !urgent.contains($0.identifier) && state.caughtUp.contains($0.identifier) }
             + all.filter { !urgent.contains($0.identifier) && !state.caughtUp.contains($0.identifier) }
         var halted: String?
+        var done: Set<String> = []
         let limit = until == nil ? Self.chunk : Self.backgroundChunk
-        for info in ordered where state.blocked[info.identifier] == nil {
+        // A type HealthKit names while this pass goes is served next, before the rest of the list.
+        while true {
+            let open = Set(catalog.map(\.identifier).filter { !done.contains($0) && state.blocked[$0] == nil })
+            let named = catalog.first { open.contains($0.identifier) && urgent.contains($0.identifier) }
+            guard let info = named ?? ordered.first(where: { open.contains($0.identifier) }) else { break }
+            done.insert(info.identifier)
             let end = await send(info, &state, limit: limit, until: until)
             if case .stop(let why) = end {
                 halted = why
@@ -917,7 +935,7 @@ final class HealthSync: ObservableObject {
         urgent.subtract(state.blocked.keys)
         guard enabled else { return }  // turned off meanwhile: what was confirmed is already saved
         if halted == nil { halted = await sendHeld(&state) }
-        if halted == nil { halted = await summarize(&state) }
+        if halted == nil { halted = await summarize(&state, until: until) }
         state.lastRun = clock()
         _ = save(state)
         let added = state.sent - before
@@ -954,11 +972,13 @@ final class HealthSync: ObservableObject {
         return nil
     }
 
-    /// Once every type is caught up, the server writes the day summaries, a few at a time, while it says more wait.
-    private func summarize(_ state: inout HealthSyncState) async -> String? {
+    /// Once every type is caught up, the server writes the day summaries, a few at a time, while it says more wait. In
+    /// the background they go only while there is time: the samples matter more, and they wait for the next pass.
+    private func summarize(_ state: inout HealthSyncState, until: Date?) async -> String? {
         guard state.summariesDue, pendingTypes == 0 else { return nil }
         for _ in 0..<Self.maxSynced {
             let now = clock()
+            if let until, now >= until { return "Los resúmenes diarios siguen en la próxima pasada." }
             switch await transport.send(.health("synced", payload: [:], from: now, to: now)) {
             case .ok(let answer):
                 if (answer["pending_days"] ?? 0) <= 0 {

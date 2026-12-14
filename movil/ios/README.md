@@ -114,7 +114,9 @@ dependencias, para iOS 17 o posterior. Es un dispositivo de la INFINITO Device A
   iPhone y apaga el envío. Desde H8-4, cerrar sesión no apaga nada. Al volver a entrar, la app pide al servidor
   que siga con las muestras del inicio de sesión anterior (`adopt`) y continúa desde sus anclas, sin reenviar ni
   preguntar. Si el inicio anterior era de otra memoria, para el envío hasta que la persona lo encienda allí.
-  - Lo que HealthKit avisa va antes que las historias pendientes.
+  - Lo que HealthKit avisa va antes que las historias pendientes. Una pasada lleva todos los tipos avisados, no solo
+    el suyo; los que se quedan sin tiempo se guardan y van en la siguiente pasada, la despierte lo que la despierte.
+    En segundo plano, los resúmenes diarios solo se piden si queda tiempo.
   - Una muestra rechazada se aparta sola y un tipo rechazado entero se reintenta al día siguiente.
   - Al desbloquear el iPhone y en las actualizaciones en segundo plano de iOS (`BGAppRefreshTask`) sigue lo que
     quedó.
