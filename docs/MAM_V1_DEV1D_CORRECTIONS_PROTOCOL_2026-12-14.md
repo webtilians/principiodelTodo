@@ -1,0 +1,20 @@
+# MAM DEV1d — corrections and two-stage semantic review (2026-12-14)
+
+Base master 72b0877f565163c7e863f5f16567f4846908b3a2, merge of #316. Post-merge CI 49314091584 and 49314091455 passed. DEV1c NO_GO is immutable: R 16/24, P 17/24 with 4 wrong assertions/4 malformed, V 15/24. This is a new exploratory arm, not a rerun of the frozen protocol. Reuse 24 cases only for diagnosis; no new scientific gate, independent adjudication or CONFIRM. No product, paid API, downloads, real user memory or authority changes.
+
+## Corrective interventions
+- Preserve R exactly and do not call the model when R has a result. R-first avoids the observed loss p12 and avoids inference on these cases.
+- Structured JSON schema with explicit null and conditional types; parser still rejects sentinel strings, unknown keys, duplicate keys, wrong types, malformed dates and invalid transitions. Schema alone is not validation.
+- Ask for separately attributable action, intent, time, value and target evidence, each an exact uniquely occurring contiguous quote with offsets resolved against the original. Require actual literal value and target in respective evidence. Missing/ambiguous evidence abstains. No quote is proof of meaning.
+- Second semantic review of the complete original and structured hypothesis, using a distinct prompt and schema. Independently judge each of the five fields (including whether final/unconditional and whether another clause overrides the action). Unsupported/uncertain or malformed review rejects the hypothesis; reviewer cannot invent a replacement, certify source authority or write knowledge. This is an experimental reviewer, not independent human adjudication: the two prompts may use the same local model and correlated errors remain. R-first + accepted reviewer is a research output only, not a DEV0 Claim.
+- Preserve literal values and exact old gold scoring; additionally report a narrowly defined Spanish leading definite article comparison (el/la/los/las) for diagnostics, only for multiword noun-like strings with same action, target, time and otherwise exact text. Do not equate entities or write normalized values to memory.
+
+## Evaluation
+On the same 24 old texts, compare R, H (R-first + structured model hypothesis), J (R-first + semantic reviewer), all on same labels; report positives, negatives, wrong assertions, malformed proposal/review separately, calls and tokens by stage. H/J share the same proposal, no gold passed to either prompt. A rejected or malformed reply is not a successful model answer; expose counts separately from the original output-level metric. Goal for exploratory diagnosis: preserve all R exact cases, reduce the four errors from DEV1c, recover at least three new exact positives without new errors. Even if achieved, no scientific GO: new independently adjudicated unrestricted texts and prospective protocol still required before promotion. No comparisons of runtime speed across different hardware.
+
+Use installed Ollama only, loopback and no auto-download. Same model llama3.1:8b initially, exact digest before/after, fixed temperature 0, seed 314, num_ctx 4096 and num_predict 512 for the larger structured outputs. One call on R abstention; one extra reviewer call only for structurally valid non-null proposal. No retries; request failure invalidates run. CI uses mocked outputs only. Distinguish model abstention, malformed proposal, reviewer rejection and malformed reviewer. Do not change any DEV1c code, fixture, report, or scoring.
+
+## Tests before model inference
+Structural failures (sentinel, missing/duplicate fields, invented/ambiguous quotes, wrong UUID/value evidence, naive date), complete context passed to reviewer, rules-first no-call, reviewer disagreement/uncertainty/invalid shape, no automatic authority, literal vs article diagnostic, token/call accounting and no overwrite/digest change/failure report. Mock positive cases demonstrate wiring, not semantic accuracy. Run actual local study only on PC with existing model after tests.
+
+Reproduce: PYTHONPATH=src:. python -m observatory.mam_dev1d --model llama3.1:8b --output <new local JSON file>
