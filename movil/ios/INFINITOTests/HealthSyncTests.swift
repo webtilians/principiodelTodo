@@ -15,6 +15,8 @@ private final class FakeSource: HealthChangeSource {
     var observed = 0
     var stopped = 0
     var queries = 0
+    /// What one read costs, such as moving the clock on.
+    var onRead: (() -> Void)?
 
     func authorize(_ types: [HealthTypeInfo]) async throws { authorized += 1 }
 
@@ -22,6 +24,7 @@ private final class FakeSource: HealthChangeSource {
         if locked { throw HealthSyncError.locked }
         if slow.contains(type.identifier) { throw HealthSyncError.timedOut }
         queries += 1
+        onRead?()
         let position = anchor.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
         let entries = Array((log[type.identifier] ?? []).dropFirst(position).prefix(limit))
         var rows: [HealthSampleRow] = []
@@ -517,5 +520,66 @@ final class HealthSyncTests: XCTestCase {
         await sync.run(only: [steps], until: clock.now.addingTimeInterval(20))
         XCTAssertEqual(transport.uuids(of: steps).count, 2_400)
         XCTAssertEqual(source.queries - queried, 3)  // 500 at a time in the background
+    }
+
+    @MainActor
+    func testTypesWrittenTogetherGoTogetherAndOneLeftWithoutTimeGoesWithTheNextWake() async throws {
+        let source = FakeSource()
+        let transport = FakeTransport()
+        let clock = Clock()
+        let (sync, folder) = make(source, transport, clock: clock, who: Who())
+        let sleep = HKCategoryTypeIdentifier.sleepAnalysis.rawValue
+        let resting = HKQuantityTypeIdentifier.restingHeartRate.rawValue
+        let night = [steps, pulse, resting, sleep]
+        let order = HealthCatalog.supported().map(\.identifier).filter { night.contains($0) }
+        XCTAssertEqual(order, night)  // the catalog's order: the sleep goes last
+        for type in night { source.log[type] = [.added(row(clock.now.addingTimeInterval(-7_200)))] }
+        await sync.enable()
+        XCTAssertEqual(transport.uuids().count, 4)
+
+        // Salud de HUAWEI writes the night in the same second and HealthKit wakes the app for each type: three
+        // wake-ups run out of time behind another pass, then the one for steps has 20 seconds, and a read takes 8.
+        var written: [String: String] = [:]
+        for type in night {
+            let sample = row(clock.now.addingTimeInterval(-600))
+            written[type] = sample.id.uuidString
+            source.log[type]?.append(.added(sample))
+        }
+        for type in night where type != steps { await sync.changed(type, until: clock.now) }
+        XCTAssertEqual(transport.uuids().count, 4)  // no time: nothing read
+        source.onRead = { clock.now = clock.now.addingTimeInterval(8) }
+        await sync.changed(steps, until: clock.now.addingTimeInterval(20))
+        // That pass took the other types HealthKit named too, as many as its time allowed.
+        let sent = Set(transport.uuids())
+        XCTAssertEqual(night.filter { sent.contains(written[$0]!) }, [steps, pulse, resting])
+        XCTAssertEqual(sync.status, "Sigue en la próxima pasada.")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "health-\(folder.lastPathComponent)"))
+        XCTAssertEqual(defaults.stringArray(forKey: HealthSync.changedKey), [sleep])
+
+        // iOS closes the app; HealthKit opens it again for a new pulse: the sleep left behind goes with it.
+        let (again, _) = make(source, transport, clock: clock, who: Who(), folder: folder)
+        let pulseAgain = row(clock.now.addingTimeInterval(-60), minutes: 0)
+        source.log[pulse]?.append(.added(pulseAgain))
+        await again.changed(pulse, until: clock.now.addingTimeInterval(20))
+        XCTAssertEqual(transport.uuids(of: sleep).last, written[sleep])
+        XCTAssertEqual(transport.uuids(of: pulse).last, pulseAgain.id.uuidString)
+        XCTAssertEqual(again.status, "Al día.")
+
+        // When the samples take all the time, the day summaries wait for the next pass.
+        let synced = transport.events.filter { $0.type == "synced" }.count
+        source.log[steps]?.append(.added(row(clock.now.addingTimeInterval(-60))))
+        source.onRead = { clock.now = clock.now.addingTimeInterval(25) }
+        await again.changed(steps, until: clock.now.addingTimeInterval(20))
+        XCTAssertEqual(transport.events.filter { $0.type == "synced" }.count, synced)
+        XCTAssertEqual(again.status, "Los resúmenes diarios siguen en la próxima pasada.")
+        source.onRead = nil
+        await again.run(only: nil)
+        XCTAssertEqual(transport.events.filter { $0.type == "synced" }.count, synced + 1)
+
+        // Turned off, nothing is left waiting for later.
+        await again.changed(steps, until: clock.now)
+        XCTAssertEqual(defaults.stringArray(forKey: HealthSync.changedKey), [steps])
+        again.disable()
+        XCTAssertEqual(defaults.stringArray(forKey: HealthSync.changedKey), [])
     }
 }

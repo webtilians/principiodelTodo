@@ -214,6 +214,32 @@ TestFlight y el servidor desplegado:
 4. Reiniciar el iPhone y desbloquearlo sin abrir INFINITO: en unas horas llegan muestras nuevas.
 5. 24 horas de uso normal: llegan pasos, pulso y sueño sin abrir la app y aparece el resumen diario.
 
+## Avisos en ráfaga (14/12/2026)
+Lo que se vio el 14/12, al verificar HEALTH-8 con `health_types` y `health_samples` (memorias e47cc825 y a1ee55a9):
+- Salud de HUAWEI escribió en Apple Salud a las 12:43:35 los pasos y el pulso en reposo de la mañana, y antes de las
+  12:46 estaban en el servidor sin abrir INFINITO.
+- El sueño de la noche, que Enrique vio en Apple Salud, y el pulso no llegaron.
+- En el servidor no había duplicados: ningún UUID repetido y un solo resumen por día.
+
+La causa probable, leída en el código:
+- Huawei escribe muchos tipos en el mismo segundo, y HealthKit despierta la app una vez por tipo.
+- Cada aviso tenía 20 segundos, contados desde que llegaba, y esperaba a que acabara la pasada anterior. Los últimos se
+  quedaban sin tiempo, la app respondía igualmente a HealthKit, y HealthKit no vuelve a avisar de un tipo hasta que
+  cambia otra vez.
+- La pasada de un aviso solo leía su tipo. Lo que quedaba esperaba a una actualización en segundo plano o a abrir la app.
+- Cada una de esas pasadas pedía además los resúmenes diarios, que también gastaban tiempo.
+
+Qué cambia:
+- Una pasada lleva todos los tipos avisados que esperan, no solo el suyo, y atiende los avisos que llegan mientras dura.
+- Los tipos avisados que se quedan sin tiempo se guardan en los ajustes de la app (`health_sync_changed`). Los lleva la
+  siguiente pasada, la despierte lo que la despierte, también si iOS cerró la app entre medias. Apagar el envío o cerrar
+  sesión los olvida; las anclas siguen guardando el sitio.
+- En segundo plano, los resúmenes diarios solo se piden si queda tiempo. Si no, van en la siguiente pasada.
+- Prueba: `testTypesWrittenTogetherGoTogetherAndOneLeftWithoutTimeGoesWithTheNextWake`.
+
+Puerta: con la build nueva, tras una sincronización de Huawei, el sueño y el pulso de la noche llegan al servidor sin
+abrir INFINITO.
+
 ## Decisiones de Enrique (12/12/2026)
 - **D1, retención de las muestras en el servidor: sin límite.** Se quedan hasta que Enrique las borre o
   desconecte el dispositivo. Los resúmenes diarios son recuerdos y se quedan siempre.
