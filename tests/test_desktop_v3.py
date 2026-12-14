@@ -503,3 +503,41 @@ def test_the_panel_says_since_when_the_oldest_waits_and_when_it_is_lost(tmp_path
     assert f"desde el {datetime.fromtimestamp(oldest):%d/%m %H:%M}" in said
     assert f"se perderá el {lost:%d/%m} hacia las {lost:%H:%M}" in said
     assert dict(panel.lines(state, 0, ["note"], {}, False, LATER))["Cola"] == "Vacía."
+
+
+def test_guardian_console_compares_two_manual_observations_without_session(tmp_path):
+    import subprocess
+    import sys
+
+    root = tmp_path / "project"
+    root.mkdir()
+    db = tmp_path / "state" / "guardian.sqlite3"
+    (root / ".env").write_text("this fixture must not be cataloged")
+    (root / "edit.txt").write_text("start")
+    (root / "removed.txt").write_text("gone")
+    moved = root / "rename.txt"
+    moved.write_text("unchanged")
+    script = PACKAGE.parent / "infinito-desktop.pyw"
+
+    def run(command):
+        result = subprocess.run([sys.executable, str(script), "--guardian", command, str(root), "--db", str(db)],
+                                capture_output=True, encoding="utf-8", check=True)
+        return json.loads(result.stdout)
+
+    first = run("snapshot")
+    assert first["status"] == "baseline" and first["files"] == 3 and not first["events"]
+    (root / "edit.txt").write_text("longer than the initial text")
+    (root / "removed.txt").unlink()
+    (root / "created.txt").write_text("new")
+    moved.rename(root / "relocated.txt")
+    second = run("snapshot")
+    assert second["events"] == {
+        "possible_move": 1, "modified_metadata": 1, "created_observed": 1, "removed_observed": 1,
+    }
+    events = run("history")["events"]
+    [move] = [e for e in events if e["kind"] == "possible_move"]
+    assert (move["path"], move["previous_path"]) == ("relocated.txt", "rename.txt")
+    assert all(e["since"] == first["checked_at"] and e["until"] == second["checked_at"] for e in events)
+    assert b"this fixture must not be cataloged" not in db.read_bytes()
+    assert b".env" not in db.read_bytes()
+    assert run("snapshot")["events"] == {}
