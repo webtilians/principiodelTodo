@@ -6,7 +6,7 @@ research adapter is not a production authorization boundary or atomic snapshot.
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import re
-from typing import Mapping, Optional, Tuple
+from typing import Callable, Mapping, Optional, Tuple
 
 from infinito3.persistent_memory import SQLiteCognitiveMemoryStore
 from infinito3.types import MemoryRecord, MemoryStatus
@@ -82,16 +82,29 @@ def retrieve(
     as_of: datetime,
     known_at: datetime,
     directed: bool = False,
+    extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
-    """Compare equal output budgets. Never certify coverage from retrieval."""
+    """Compare equal output budgets. Never certify coverage from retrieval.
+
+    extractor is trusted research code, not an untrusted proposal provider.
+    Its output must still bind to the fresh original and external grant.
+    """
     def fresh(key: str) -> Optional[Candidate]:
         grant = grants.get(key)
-        if grant is None or not grant.authorized or grant.scope != scope:
+        if (grant is None or not grant.authorized or grant.scope != scope
+                or not grant.authority_verified or grant.proposal):
             return None
         record = store.get(key)
-        if record is None:
+        if (record is None or record.status != MemoryStatus.ACTIVE
+                or record.metadata.get("kind") == "proposal"):
             return None
-        return extract(record, grant, scope)
+        candidate = extractor(record, grant, scope)
+        if candidate is None:
+            return None
+        if (candidate.original != Original(key, scope, record.content, True, True)
+                or candidate.claim.key != key or candidate.claim.scope != scope):
+            return None
+        return candidate
 
     ranked = store.search(query, top_k=2, record_access=False)
     candidates = []
