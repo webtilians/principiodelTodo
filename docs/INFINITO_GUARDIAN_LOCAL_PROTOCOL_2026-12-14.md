@@ -42,3 +42,13 @@ based on one stable identity and unchanged size/mtime, never a guaranteed
 operation or attribution. A directory changing during the check is not a
 volume snapshot. No automatic #319 updates: an inferred move is insufficient
 evidence to replace a registered file reference.
+
+### NTFS coverage acceptance
+
+A tracked folder is moved temporarily outside the fixture and a Windows
+junction to a different directory takes its old name. The observation must
+report lost coverage, retain the previous baseline and emit no deletion or move.
+After removing only the test junction and restoring the original folder, the
+next capture remains unchanged; a subsequent file rename should yield the one
+candidate move. The Windows test verifies the filesystem name is NTFS before
+running. It does not initialize or read the USN Journal.

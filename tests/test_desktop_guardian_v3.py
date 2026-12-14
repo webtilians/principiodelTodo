@@ -83,3 +83,27 @@ def test_mixed_change_is_not_called_a_move():
     old = {"old": guardian.File("id", 1, 5)}
     new = {"new": guardian.File("id", 2, 6)}
     assert guardian._diff(old, new) == [("created_observed", "new", None), ("removed_observed", "old", None)]
+
+
+def test_new_link_over_a_tracked_tree_never_claims_its_contents_were_deleted(tmp_path):
+    root, db = setup_paths(tmp_path)
+    tracked = root / "subtree"
+    tracked.mkdir()
+    original = tracked / "kept.txt"
+    original.write_text("unchanged")
+    before = guardian.snapshot(root, db)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "not-in-scope.txt").write_text("outside")
+    moved = tracked.rename(tmp_path / "parked")
+    try:
+        tracked.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlink creation unavailable")
+    failed = guardian.snapshot(root, db)
+    assert failed == {"status": "incomplete", "reason": "tracked_path_became_opaque", "baseline_updated": False}
+    assert guardian.history(root, db, 20)["events"] == []
+    tracked.unlink()
+    moved.rename(tracked)
+    recovered = guardian.snapshot(root, db)
+    assert recovered["previous"] == before["checked_at"] and not recovered["events"]

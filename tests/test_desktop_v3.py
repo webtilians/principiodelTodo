@@ -541,3 +541,57 @@ def test_guardian_console_compares_two_manual_observations_without_session(tmp_p
     assert b"this fixture must not be cataloged" not in db.read_bytes()
     assert b".env" not in db.read_bytes()
     assert run("snapshot")["events"] == {}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="requires a real Windows NTFS volume")
+def test_guardian_ntfs_junction_gap_and_recovery_from_independent_cli_runs(tmp_path):
+    import ctypes
+    import stat
+    import subprocess
+    import sys
+
+    root = tmp_path / "project"
+    root.mkdir()
+    volume = ctypes.create_unicode_buffer(64)
+    assert ctypes.windll.kernel32.GetVolumeInformationW(
+        root.resolve().anchor, None, 0, None, None, None, volume, len(volume)
+    ), "could not identify the Windows fixture's filesystem"
+    assert volume.value.upper() == "NTFS", volume.value
+
+    slot = root / "tracked folder"
+    slot.mkdir()
+    (slot / "original.txt").write_text("original")
+    outside = tmp_path / "outside scope"
+    outside.mkdir()
+    (outside / "outside-only.txt").write_text("outside")
+    db = tmp_path / "guardian.sqlite3"
+    script = PACKAGE.parent / "infinito-desktop.pyw"
+
+    def run(command):
+        result = subprocess.run([sys.executable, str(script), "--guardian", command, str(root), "--db", str(db)],
+                                capture_output=True, encoding="utf-8", timeout=30)
+        return result.returncode, json.loads(result.stdout)
+
+    code, initial = run("snapshot")
+    assert code == 0 and initial["status"] == "baseline"
+    parked = slot.rename(tmp_path / "temporary holding")
+    subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(slot), str(outside)],
+                   check=True, capture_output=True, timeout=15)
+    try:
+        assert slot.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        code, blocked = run("snapshot")
+        assert code == 2 and blocked["reason"] == "tracked_path_became_opaque"
+        assert not blocked["baseline_updated"]
+        assert run("history")[1]["events"] == []
+    finally:
+        # Windows rmdir removes this fixture's junction, not the directory it points to.
+        slot.rmdir()
+    parked.rename(slot)
+    code, recovered = run("snapshot")
+    assert code == 0 and recovered["previous"] == initial["checked_at"] and not recovered["events"]
+    (slot / "original.txt").rename(slot / "updated name.txt")
+    assert run("snapshot")[1]["events"] == {"possible_move": 1}
+    [event] = run("history")[1]["events"]
+    assert event["previous_path"] == "tracked folder/original.txt"
+    assert event["path"] == "tracked folder/updated name.txt"
+    assert (outside / "outside-only.txt").read_text() == "outside"

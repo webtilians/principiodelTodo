@@ -6,7 +6,7 @@ import stat
 from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 _APPLICATION_ID = 0x49464731  # IFG1, never initialize an existing unrelated database
@@ -81,12 +81,13 @@ def _excluded(name: str, inspector, forbidden) -> bool:
             or inspector.inspect(name).level == forbidden)
 
 
-def _inventory(root: Path, root_stat: os.stat_result) -> tuple[dict[str, File], int]:
+def _inventory(root: Path, root_stat: os.stat_result) -> tuple[dict[str, File], int, set[str]]:
     from infinito3.safety import SafetyLevel, SensitiveInformationFilter
 
     inspector = SensitiveInformationFilter()
     files: dict[str, File] = {}
     pending = [root]
+    opaque: set[str] = set()
     skipped = 0
     try:
         while pending:
@@ -103,6 +104,7 @@ def _inventory(root: Path, root_stat: os.stat_result) -> tuple[dict[str, File], 
                     # Use lstat, not DirEntry.stat: on Windows DirEntry may omit volume and inode fields.
                     info = path.lstat()
                     if _link(info) or info.st_dev != root_stat.st_dev:
+                        opaque.add(path.relative_to(root).as_posix())
                         skipped += 1
                         continue
                     if stat.S_ISDIR(info.st_mode):
@@ -121,7 +123,21 @@ def _inventory(root: Path, root_stat: os.stat_result) -> tuple[dict[str, File], 
         if isinstance(error, Incomplete):
             raise
         raise Incomplete("directory_unreadable_or_changed") from None
-    return files, skipped
+    return files, skipped, opaque
+
+
+def _covered_previous(old: dict[str, File], opaque: set[str]) -> bool:
+    if not opaque:
+        return True
+    def key(path: PurePosixPath) -> str:
+        value = path.as_posix()
+        return value.casefold() if os.name == "nt" else value
+
+    excluded = {key(PurePosixPath(value)) for value in opaque}
+    for path in map(PurePosixPath, old):
+        if any(key(part) in excluded for part in (path, *path.parents)):
+            return False
+    return True
 
 
 def _diff(old: dict[str, File], new: dict[str, File]) -> list[tuple[str, str, str | None]]:
@@ -176,7 +192,7 @@ def snapshot(root: Path, db: Path) -> dict:
                         conn.execute(schema)
                 conn.execute(f"PRAGMA application_id = {_APPLICATION_ID}")
             observed_from = _now()
-            files, skipped = _inventory(root, initial)
+            files, skipped, opaque = _inventory(root, initial)
             previous = conn.execute("SELECT checked_at, root_identity FROM baseline WHERE root=?", (key,)).fetchone()
             # If the directory disappeared and a new one took its place, do not report the old files as removed.
             identity = _identity(initial) or ""
@@ -185,6 +201,9 @@ def snapshot(root: Path, db: Path) -> dict:
             checked = _now()
             old = {row[0]: File(*row[1:]) for row in conn.execute(
                 "SELECT path,identity,size,mtime_ns FROM files WHERE root=?", (key,))}
+            if not _covered_previous(old, opaque):
+                # Visibility was lost, not the originals. Do not advance the capture or invent removals.
+                raise Incomplete("tracked_path_became_opaque")
             changes = _diff(old, files) if previous else []
             if previous:
                 conn.executemany("INSERT INTO events(root,since,until,kind,path,previous_path) VALUES(?,?,?,?,?,?)",
