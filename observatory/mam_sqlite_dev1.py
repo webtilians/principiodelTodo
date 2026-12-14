@@ -6,7 +6,7 @@ research adapter is not a production authorization boundary or atomic snapshot.
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import re
-from typing import Mapping, Optional, Tuple
+from typing import Callable, Mapping, Optional, Tuple
 
 from infinito3.persistent_memory import SQLiteCognitiveMemoryStore
 from infinito3.types import MemoryRecord, MemoryStatus
@@ -82,6 +82,7 @@ def retrieve(
     as_of: datetime,
     known_at: datetime,
     directed: bool = False,
+    extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
     """Compare equal output budgets. Never certify coverage from retrieval."""
     def fresh(key: str) -> Optional[Candidate]:
@@ -91,7 +92,7 @@ def retrieve(
         record = store.get(key)
         if record is None:
             return None
-        return extract(record, grant, scope)
+        return extractor(record, grant, scope)
 
     ranked = store.search(query, top_k=2, record_access=False)
     candidates = []
