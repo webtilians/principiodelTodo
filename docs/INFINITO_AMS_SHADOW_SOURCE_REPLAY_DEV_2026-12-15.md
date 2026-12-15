@@ -60,3 +60,20 @@ addressable. In the unauthorized-ninth case, the detail was reached only
 with an equal ten-hit shortlist, and the ninth was never displayed. Impact
 of changing candidate count on real latency or task outcomes is unmeasured.
 Three controls added; 21 focused tests including #212 pass locally.
+
+## DEV addendum: device ingestion boundary
+
+Check the real device event handler and SQLite writer from this checkout,
+with temporary accounts and controlled input only. Eight identical retries
+under the same sign-in, and another after clearing only the fixture's device
+registry, kept one position ID. Thus the original eight-distinct-row AMS
+fixture is a stress case, not evidence that these ordinary retries crowd
+out recall. On the same ranking of those rows there was nothing to contract.
+
+The same formatted position arriving through two different registrations
+produced two different IDs and two different server event keys. Verified
+selection kept both at the same limits; comparing text alone hid one
+original. This is a provenance control, not a claim that two registrations
+corroborate each other, nor a measurement of duplicate prevalence. It tests
+one device writer path; imports, other ingestion paths and the cost of
+larger candidate windows remain unmeasured.
