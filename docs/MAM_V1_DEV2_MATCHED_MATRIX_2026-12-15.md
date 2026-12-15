@@ -46,3 +46,37 @@ abstained correctly in only 5/12 cases vs 1/12 for each text alternative.
 Do not promote a single answer in competing histories based on this matrix;
 prefer investigating when the two tentative results block the conflict check.
 115 focused tests passed locally. No language model or latency run.
+
+## Conflict addendum: candidate slots are not a conflict receipt
+
+Protocol before execution. The initial matrix left seven rival cases
+unrecognized. Check whether a full pair (anchor + apparently valid successor)
+is skipping the last bounded lookup. Add an opt-in diagnostic: with that pair,
+make at most one existing five-hit follow-up keyed by the same anchor ID.
+If there is another eligible successor of the same original, whose action or
+value differs, return insufficient and show no winner. Do not remove the
+limit of two displayed sources or rely on text resemblance. Scope, active
+original, exact link and both time cutoffs must still hold. Same-value duplicate
+and future, purged or out-of-scope sibling must not block a valid pair.
+No claim of exhaustive coverage. The legacy arm remains unchanged.
+
+Replay the frozen 72 cases from seed 20261215 and use a second fixed seed
+20261216 before any tuning on it. It is new generated worlds, same generator,
+not independent authorship or CONFIRM. Report conflicts, losses outside
+competition, unsafe selections and search calls separately. No claim of
+equal cost against the old arm if the new check uses more operations.
+
+Measured on seed 20261215: explicit-link rival abstention improved from 5/12
+to 12/12, total 65/72 to 72/72. On the second seed 20261216 it improved
+from 4/12 to 12/12, total 64/72 to 72/72. Zero selected inadmissible
+sources, false certificates, budget violations or losses outside competition.
+Total explicit-ID ranking calls increased 132 → 144 and 131 → 144 respectively,
+about 9–10% more calls, never more than two per query. The budget guard
+caught an intermediate prototype repeating a lookup after filling a slot;
+the final variant only probes a pair already full on the initial ranking.
+With the opt-in check, augmented text scored 56/72 and 59/72 at 144 calls per seed,
+the same ranking count as the link arm, not proof of equal compute or latency. Four new boundary controls
+kept a valid pair when the apparent rival had the same value, was future,
+outside scope or purged. 120 focused tests passed. These are annotated by
+construction and share one generator; independent and real workloads remain
+unproven.

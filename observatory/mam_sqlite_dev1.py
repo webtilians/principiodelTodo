@@ -85,6 +85,7 @@ def retrieve(
     guarded_successors: bool = False,
     candidate_limit: int = 2,
     reverse_query_by_text: bool = False,
+    check_siblings_when_full: bool = False,
     extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
     """Compare equal output budgets. Never certify coverage from retrieval.
@@ -160,6 +161,25 @@ def retrieve(
                 # The anchor plus multiple successors cannot fit the evidence cap.
                 # This means observed ambiguity, never a full conflict certificate.
                 ambiguous = True
+
+    if directed and guarded_successors and check_siblings_when_full and calls == 0 and len(candidates) == 2:
+        # A visible root and its child fill the evidence slots, but do not
+        # establish that the child is the only effective, known successor.
+        roots = [c for c in candidates if c.claim.action == "assert"]
+        if len(roots) == 1:
+            root = roots[0]
+            current = next(c for c in candidates if c != root)
+            if current.claim.target == root.claim.key:
+                calls = 1
+                probe = root.original.text if reverse_query_by_text else root.claim.key
+                for hit in store.search(probe, top_k=5, record_access=False):
+                    sibling = fresh(hit.id)
+                    if (sibling is None or sibling.claim.target != root.claim.key
+                            or not visible_at_cutoffs(sibling.claim)):
+                        continue
+                    if (sibling.claim.action, sibling.claim.value) != (current.claim.action, current.claim.value):
+                        ambiguous = True
+                        break
 
     # Re-read before resolution and reject a changed source, trust or status.
     # This is not a transaction spanning the ranking and output.

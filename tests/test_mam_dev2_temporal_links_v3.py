@@ -159,3 +159,21 @@ def test_matched_secondary_search_text_or_explicit_original_id(scenario, crowded
         assert by_text.selected_ids == (A,) and by_text.resolution.value == "alameda"
     else:
         assert by_text == by_id
+
+
+@pytest.mark.parametrize("reason", ["same_value", "future", "out_of_scope", "purged"])
+def test_full_pair_check_does_not_invent_a_rival(scenario, reason):
+    db, grants = scenario
+    assert db.purge([D]) == 1
+    put(db, BAD, replacement("2026-08-03T20:00+00:00" if reason == "future"
+                             else "2026-08-03T11:00+00:00",
+                             "iris" if reason == "same_value" else "laurel"), importance=0.01)
+    grants[BAD] = Grant(OTHER if reason == "out_of_scope" else SCOPE, True, True)
+    if reason == "purged":
+        assert db.purge([BAD]) == 1
+    result = retrieve(db, ANCHOR, SCOPE, grants, as_of=END, known_at=END,
+                      directed=True, guarded_successors=True, check_siblings_when_full=True)
+    assert result.selected_ids == (A, GOOD)
+    assert result.resolution.value == "iris"
+    assert result.resolution.status == "last_visible_unverified"
+    assert result.directed_calls == 1

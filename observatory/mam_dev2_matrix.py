@@ -77,8 +77,8 @@ def scenario(rng, stratum):
     return rows, grants, safe, text, scope, end, expected
 
 
-def evaluate():
-    rng = Random(SEED)
+def evaluate(seed=SEED, *, check_full=False):
+    rng = Random(seed)
     summary = {}
     for stratum in STRATA:
         counts = Counter()
@@ -94,7 +94,8 @@ def evaluate():
                     observed = AuditStore(db, arm)
                     result = retrieve(observed, query, scope, grants, as_of=end, known_at=end,
                                       directed=True, guarded_successors=True, candidate_limit=3,
-                                      reverse_query_by_text=arm != "linked_id")
+                                      reverse_query_by_text=arm != "linked_id",
+                                      check_siblings_when_full=check_full)
                     answer = result.resolution
                     correct = answer.value == expected
                     if expected is None:
@@ -117,7 +118,7 @@ def evaluate():
             finally:
                 db.close()
         summary[stratum] = dict(counts)
-    return {"seed": SEED, "cases": 72, "phase": "generated-DEV", "strata": summary}
+    return {"seed": seed, "cases": 72, "phase": "generated-DEV", "check_full": check_full, "strata": summary}
 
 
 if __name__ == "__main__":
