@@ -44,3 +44,22 @@ Do not infer benchmark improvement from these controls.
   `created_at` is offset-aware; the fixture uses the existing UTC-naive storage
   convention. The R adapter restores UTC before comparison; query cutoffs
   and effective dates are timezone-aware. No product fix included here.
+
+## DEV addendum: authorization before the evidence cap
+
+Fix the comparison before executing: make two higher-ranked rows ineligible
+and the authoritative anchor third, with an explicit revision outside those
+three. Compare both hybrid and hybrid plus one bounded reverse lookup at the
+same initial shortlist (two, then three) and the existing cap of two cited
+sources. Test out-of-scope, proposal and unverified-authority rows. The
+additional reverse search is a measured extra operation, not equal compute.
+No ineligible sources, no certification, and no mutations. These are designed
+DEV controls, not an independent DEV2 sample.
+
+Measured: at two initial candidates neither arm obtained an eligible anchor in
+the three constructed strata. At three, plain hybrid exposed only the old
+authorized value; the extra reverse lookup found the newer authorized value
+in all three, explicitly unverified. No foreign, proposed or unverified row
+entered the citations; access state did not change. 112 focused tests passed.
+A separate follow-up must measure the latency and compare with a stronger
+candidate budget at matched compute.

@@ -100,3 +100,32 @@ def test_guarded_path_rejects_offsetless_cutoff(scenario):
     with pytest.raises(ValueError, match="timezone aware"):
         retrieve(db, ANCHOR, SCOPE, grants, as_of=END.replace(tzinfo=None), known_at=END,
                  directed=True, guarded_successors=True)
+
+
+@pytest.mark.parametrize("reason", ["scope", "proposal", "authority"])
+def test_wider_equal_initial_pool_can_supply_a_usable_anchor(scenario, reason):
+    db, grants = scenario
+    lead = "b9c9b614-3cfa-4606-923b-252ae2eb4493"
+    distractor = "79dff2d9-2506-4316-9b26-7005a7a3a53b"
+    put(db, lead, ANCHOR, importance=0.99)
+    put(db, distractor, ANCHOR, importance=0.98)
+    grants[lead] = grants[distractor] = Grant(
+        OTHER if reason == "scope" else SCOPE, True, reason != "authority",
+        proposal=reason == "proposal",
+    )
+    # Remove the original fixture's auxiliary distractor to freeze the rank.
+    assert db.purge([D]) == 1
+    assert [row.id for row in db.search(ANCHOR, top_k=3, record_access=False)] == [lead, distractor, A]
+    before = [(x.id, x.access_count, x.last_accessed_at) for x in db.all()]
+    def arm(limit, directed):
+        return retrieve(db, ANCHOR, SCOPE, grants, as_of=END, known_at=END,
+                        directed=directed, guarded_successors=True, candidate_limit=limit)
+    for directed in (False, True):
+        narrow = arm(2, directed)
+        assert not narrow.selected_ids and narrow.directed_calls == 0
+    plain, linked = arm(3, False), arm(3, True)
+    assert plain.selected_ids == (A,) and plain.resolution.value == "alameda"
+    assert linked.selected_ids == (A, GOOD) and linked.resolution.value == "iris"
+    assert linked.resolution.status == "last_visible_unverified"
+    assert linked.directed_calls == 1
+    assert [(x.id, x.access_count, x.last_accessed_at) for x in db.all()] == before

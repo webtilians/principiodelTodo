@@ -83,6 +83,7 @@ def retrieve(
     known_at: datetime,
     directed: bool = False,
     guarded_successors: bool = False,
+    candidate_limit: int = 2,
     extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
     """Compare equal output budgets. Never certify coverage from retrieval.
@@ -111,12 +112,16 @@ def retrieve(
             return None
         return candidate
 
-    ranked = store.search(query, top_k=2, record_access=False)
+    if type(candidate_limit) is not int or not 2 <= candidate_limit <= 8:
+        raise ValueError("diagnostic candidate limit must be within 2–8")
+    ranked = store.search(query, top_k=candidate_limit, record_access=False)
     candidates = []
     for record in ranked:
         candidate = fresh(record.id)
         if candidate is not None and candidate not in candidates:
             candidates.append(candidate)
+            if len(candidates) == 2:
+                break
     calls = 0
     ambiguous = False
 
