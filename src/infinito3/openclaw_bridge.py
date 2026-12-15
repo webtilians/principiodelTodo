@@ -1,0 +1,116 @@
+"""OC-01: the bridge's command line: health, inventory, one harmless call, diff and gap report.
+
+    python -m infinito3.openclaw_bridge health
+    python -m infinito3.openclaw_bridge inventory [--offline] [--session KEY] [--out FILE]
+    python -m infinito3.openclaw_bridge probe [--session KEY]
+    python -m infinito3.openclaw_bridge diff OLD.json NEW.json
+    python -m infinito3.openclaw_bridge gaps SNAPSHOT.json
+
+The gateway is the official OpenClaw one, running apart (integrations/openclaw/README.md). Where it is and which
+version was reviewed come from INFINITO_OPENCLAW_URL (default ws://127.0.0.1:18789) and INFINITO_OPENCLAW_VERSION
+(default the pinned one); its token from OPENCLAW_GATEWAY_TOKEN, read when a connection opens and never written down.
+
+health and inventory only read. probe runs one tool, session_status, which reads the state of a session and asks no
+model: the harmless call of OC-01's acceptance. It runs only when the gateway's version is the pinned one and the
+bridge's policy allows it. Snapshots go to ~/.infinito/openclaw/ unless --out says otherwise; they keep no secret.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import uuid
+from pathlib import Path
+from typing import List, Optional
+
+from . import openclaw_catalog as catalog
+from .openclaw_gateway import (READ_SCOPES, BridgeRefused, GatewayClient, GatewayConfig, GatewayError, discover,
+                               invoke_http)
+
+HOME = Path.home() / ".infinito" / "openclaw"
+PROBE_TOOL = "session_status"
+
+
+def _print(data) -> None:
+    sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+
+
+def health(config: GatewayConfig) -> dict:
+    with GatewayClient(config, scopes=READ_SCOPES) as client:
+        assert client.hello is not None
+        answer = {"connected": True, **client.hello.summary()}
+        try:
+            payload = client.call("health")
+            answer["health"] = {"ok": True, "keys": sorted(payload) if isinstance(payload, dict) else None}
+        except GatewayError as error:
+            answer["health"] = {"ok": False, "error": error.code}
+        return answer
+
+
+def inventory(config: GatewayConfig, *, offline: bool = False, session_key: Optional[str] = None,
+              enabled: List[str] = ()) -> dict:
+    if offline:
+        return catalog.build(version=config.pinned_version, enabled=enabled)
+    with GatewayClient(config, scopes=READ_SCOPES) as client:
+        found = discover(client, session_key=session_key)
+    return catalog.build(version=config.pinned_version, discovery=found, enabled=enabled)
+
+
+def probe(config: GatewayConfig, *, session_key: Optional[str] = None) -> dict:
+    """One harmless call with no model: session_status, if the version and the policy allow it."""
+    with GatewayClient(config, scopes=READ_SCOPES) as client:
+        assert client.hello is not None
+        if not client.hello.version_matches:
+            raise BridgeRefused(f"the gateway is {client.hello.server_version}, the reviewed version is "
+                                f"{config.pinned_version}: list, never run, until the new version is reviewed")
+    allowed, why = catalog.tool_policy(PROBE_TOOL, catalog.RISK[PROBE_TOOL])
+    if not allowed:
+        raise BridgeRefused(why or "the policy does not allow the probe")
+    result = invoke_http(config, PROBE_TOOL, {}, session_key=session_key,
+                         idempotency_key="infinito-probe-" + uuid.uuid4().hex)
+    return {"tool": PROBE_TOOL, **result.to_dict()}
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m infinito3.openclaw_bridge", description=__doc__.split("\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("health", help="connect, check the version and ask the gateway's health")
+    listing = commands.add_parser("inventory", help="the global inventory, documented and live")
+    listing.add_argument("--offline", action="store_true", help="the documented baseline only, no gateway")
+    listing.add_argument("--session", help="also the preview of this session's tools (tools.effective)")
+    listing.add_argument("--enable", default="", help="tools the owner enables beyond the read profile, comma-separated")
+    listing.add_argument("--out", help="where to save the snapshot (default ~/.infinito/openclaw/inventory-*.json)")
+    one = commands.add_parser("probe", help="the harmless call: session_status, no model")
+    one.add_argument("--session")
+    compare = commands.add_parser("diff", help="what changed between two snapshots")
+    compare.add_argument("old")
+    compare.add_argument("new")
+    report = commands.add_parser("gaps", help="every entry that cannot run, grouped by why")
+    report.add_argument("snapshot")
+    args = parser.parse_args(argv)
+    config = GatewayConfig.from_env()
+    try:
+        if args.command == "health":
+            _print(health(config))
+        elif args.command == "inventory":
+            enabled = [name.strip() for name in args.enable.split(",") if name.strip()]
+            snapshot = inventory(config, offline=args.offline, session_key=args.session, enabled=enabled)
+            stamp = snapshot["generated_at"].replace(":", "").replace("-", "")[:15]
+            path = Path(args.out) if args.out else HOME / f"inventory-{snapshot['pinned_version']}-{stamp}.json"
+            catalog.save(snapshot, path)
+            _print({"saved": str(path), "live": snapshot["live"], "digest": snapshot["digest"],
+                    "counts": snapshot["counts"], "notes": snapshot["notes"], "gateway": snapshot["gateway"]})
+        elif args.command == "probe":
+            _print(probe(config, session_key=args.session))
+        elif args.command == "diff":
+            _print(catalog.diff(catalog.load(Path(args.old)), catalog.load(Path(args.new))))
+        elif args.command == "gaps":
+            _print(catalog.gaps(catalog.load(Path(args.snapshot))))
+    except (BridgeRefused, GatewayError, FileNotFoundError, ValueError) as error:
+        sys.stderr.write(f"{type(error).__name__}: {error}\n")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

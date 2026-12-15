@@ -1,0 +1,1757 @@
+{
+ "format": "infinito.openclaw.documented/1",
+ "provider": "openclaw",
+ "version": "2026.12.12",
+ "read_at": "2026-12-15",
+ "note": "Facts as the OpenClaw documentation states them for the pinned version: tool names and groups (docs.openclaw.ai/tools, /gateway/config-tools/tool-policy), the plugin inventory (docs.openclaw.ai/plugins/plugin-inventory: 80 core, 104 official external, 3 source-only), profiles, the HTTP default deny list and the protocol constants. 'kind' of a plugin is INFINITO's classification from its name and package, to verify with plugins.inspect. The live catalog of an installation (tools.catalog) is the authority; this file is the baseline it is compared against.",
+ "sources": [
+  "https://docs.openclaw.ai/tools",
+  "https://docs.openclaw.ai/gateway/config-tools/tool-policy",
+  "https://docs.openclaw.ai/plugins/plugin-inventory",
+  "https://docs.openclaw.ai/gateway/tools-invoke-http-api",
+  "https://docs.openclaw.ai/gateway/protocol/operator-methods",
+  "https://docs.openclaw.ai/gateway/protocol/handshake",
+  "https://github.com/openclaw/openclaw/releases/tag/v2026.12.12"
+ ],
+ "protocol": {
+  "version": 4,
+  "default_url": "ws://127.0.0.1:18789",
+  "client_id": "gateway-client",
+  "client_mode": "backend"
+ },
+ "profiles": {
+  "minimal": [
+   "session_status",
+   "gateway"
+  ],
+  "coding": [
+   "group:fs",
+   "group:runtime",
+   "group:web",
+   "group:sessions",
+   "group:github",
+   "group:memory",
+   "cron",
+   "gateway",
+   "get_goal",
+   "create_goal",
+   "update_goal",
+   "progress_card",
+   "ask_user",
+   "skill_workshop",
+   "skill_library",
+   "view_image",
+   "image_generate",
+   "music_generate",
+   "video_generate"
+  ],
+  "messaging": [
+   "group:messaging",
+   "sessions",
+   "sessions_list",
+   "sessions_history",
+   "sessions_search",
+   "conversations_list",
+   "conversations_send",
+   "conversations_turn",
+   "sessions_send",
+   "sessions_spawn",
+   "sessions_yield",
+   "subagents",
+   "session_status",
+   "gateway",
+   "ask_user"
+  ],
+  "full": [
+   "*"
+  ]
+ },
+ "aliases": {
+  "cron": "automations",
+  "bash": "exec"
+ },
+ "http_default_deny": [
+  "exec",
+  "spawn",
+  "shell",
+  "fs_write",
+  "fs_delete",
+  "fs_move",
+  "apply_patch",
+  "sessions_spawn",
+  "sessions_send",
+  "cron",
+  "gateway",
+  "nodes"
+ ],
+ "owner_only": [
+  "cron",
+  "gateway",
+  "nodes"
+ ],
+ "builtin_channels": [
+  "webchat"
+ ],
+ "tools": [
+  {
+   "name": "agents_list",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "agents_wait",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "apply_patch",
+   "groups": [
+    "group:fs"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "ask_user",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "automations",
+   "groups": [
+    "group:automation"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "browser",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "canvas",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "plugin",
+   "plugin_id": "canvas"
+  },
+  {
+   "name": "code_execution",
+   "groups": [
+    "group:runtime"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "computer",
+   "groups": [
+    "group:nodes"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "conversations_list",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "conversations_send",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "conversations_turn",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "create_goal",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "dashboard",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "decision_evaluate",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "dismiss_task",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "dispatch_action",
+   "groups": [],
+   "source": "core"
+  },
+  {
+   "name": "edit",
+   "groups": [
+    "group:fs"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "exec",
+   "groups": [
+    "group:runtime"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "gateway",
+   "groups": [
+    "group:automation"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "get_goal",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "github_identity_status",
+   "groups": [
+    "group:github",
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "github_publish",
+   "groups": [
+    "group:github",
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "image_generate",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "ls",
+   "groups": [
+    "group:fs"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "memory_get",
+   "groups": [
+    "group:memory"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "memory_search",
+   "groups": [
+    "group:memory"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "message",
+   "groups": [
+    "group:messaging"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "mobile_ui",
+   "groups": [
+    "group:nodes"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "music_generate",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "nodes",
+   "groups": [
+    "group:nodes"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "openclaw",
+   "groups": [
+    "group:automation"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "pdf",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "personal_instructions",
+   "groups": [
+    "group:memory"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "plugins",
+   "groups": [
+    "group:automation"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "portal",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "presence",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "process",
+   "groups": [
+    "group:runtime"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "progress_card",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "read",
+   "groups": [
+    "group:fs"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "screen",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "secrets",
+   "groups": [
+    "group:runtime"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "session_project",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "session_status",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_create",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_history",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_list",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_search",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_send",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_spawn",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "sessions_yield",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "show_widget",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "plugin",
+   "plugin_id": null
+  },
+  {
+   "name": "skill_library",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "skill_workshop",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "skills_read",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "skills_search",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "subagents",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "suggest_task",
+   "groups": [
+    "group:sessions"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "terminal",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "theme",
+   "groups": [
+    "group:ui"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "tool_describe",
+   "groups": [],
+   "source": "core"
+  },
+  {
+   "name": "tool_search",
+   "groups": [],
+   "source": "core"
+  },
+  {
+   "name": "tts",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "update_goal",
+   "groups": [
+    "group:agents"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "video_generate",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "view_image",
+   "groups": [
+    "group:media"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "wait",
+   "groups": [],
+   "source": "core"
+  },
+  {
+   "name": "web_fetch",
+   "groups": [
+    "group:web"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "web_search",
+   "groups": [
+    "group:web"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "write",
+   "groups": [
+    "group:fs"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "x_search",
+   "groups": [
+    "group:web"
+   ],
+   "source": "core"
+  },
+  {
+   "name": "diffs",
+   "groups": [
+    "group:plugins"
+   ],
+   "source": "plugin",
+   "plugin_id": "diffs",
+   "optional": true
+  },
+  {
+   "name": "llm-task",
+   "groups": [
+    "group:plugins"
+   ],
+   "source": "plugin",
+   "plugin_id": "llm-task",
+   "optional": true
+  },
+  {
+   "name": "lobster",
+   "groups": [
+    "group:plugins"
+   ],
+   "source": "plugin",
+   "plugin_id": "lobster",
+   "optional": true
+  },
+  {
+   "name": "tokenjuice",
+   "groups": [
+    "group:plugins"
+   ],
+   "source": "plugin",
+   "plugin_id": "tokenjuice",
+   "optional": true
+  }
+ ],
+ "plugins": [
+  {
+   "id": "a2a",
+   "package": "@openclaw/a2a",
+   "distribution": "core",
+   "kind": "channel"
+  },
+  {
+   "id": "active-memory",
+   "package": "openclaw",
+   "distribution": "core",
+   "kind": "memory"
+  },
+  {
+   "id": "admin-http-rpc",
+   "package": "@openclaw/admin-http-rpc",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "advisor",
+   "package": "@openclaw/advisor",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "agent-guidance",
+   "package": "@openclaw/agent-guidance",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "agentsapi",
+   "package": "@openclaw/agentsapi",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "alibaba",
+   "package": "@openclaw/alibaba-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "anthropic",
+   "package": "@openclaw/anthropic-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "apple-fm",
+   "package": "@openclaw/apple-fm-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "autoreview",
+   "package": "@openclaw/autoreview",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "azure-speech",
+   "package": "@openclaw/azure-speech",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "beam",
+   "package": "@openclaw/beam",
+   "distribution": "core",
+   "kind": "other"
+  },
+  {
+   "id": "bifrost",
+   "package": "@openclaw/bifrost-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "bonjour",
+   "package": "@openclaw/bonjour",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "browser",
+   "package": "@openclaw/browser-plugin",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "canvas",
+   "package": "@openclaw/canvas-plugin",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "clawrouter",
+   "package": "@openclaw/clawrouter",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "cloudflare",
+   "package": "@openclaw/cloudflare",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "code-mode-quickjs",
+   "package": "@openclaw/code-mode-quickjs",
+   "distribution": "core",
+   "kind": "sandbox"
+  },
+  {
+   "id": "copilot-proxy",
+   "package": "@openclaw/copilot-proxy",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "crabbox",
+   "package": "@openclaw/crabbox-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "cua-computer",
+   "package": "@openclaw/cua-computer",
+   "distribution": "core",
+   "kind": "sandbox"
+  },
+  {
+   "id": "deep-research",
+   "package": "@openclaw/deep-research",
+   "distribution": "core",
+   "kind": "search"
+  },
+  {
+   "id": "deepgram",
+   "package": "@openclaw/deepgram-provider",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "device-pair",
+   "package": "openclaw",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "document-extract",
+   "package": "@openclaw/document-extract-plugin",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "elevenlabs",
+   "package": "@openclaw/elevenlabs-speech",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "fal",
+   "package": "@openclaw/fal-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "file-transfer",
+   "package": "@openclaw/file-transfer",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "geolocation",
+   "package": "@openclaw/geolocation-plugin",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "github",
+   "package": "@openclaw/github",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "github-copilot",
+   "package": "@openclaw/github-copilot-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "google",
+   "package": "@openclaw/google-plugin",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "huggingface",
+   "package": "@openclaw/huggingface-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "imap",
+   "package": "@openclaw/imap",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "kie",
+   "package": "@openclaw/kie-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "knowledge",
+   "package": "@openclaw/knowledge",
+   "distribution": "core",
+   "kind": "memory"
+  },
+  {
+   "id": "linux-node",
+   "package": "@openclaw/linux-node",
+   "distribution": "core",
+   "kind": "sandbox"
+  },
+  {
+   "id": "litellm",
+   "package": "@openclaw/litellm-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "llama-cpp",
+   "package": "@openclaw/llama-cpp-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "llm-task",
+   "package": "@openclaw/llm-task",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "llmman",
+   "package": "@openclaw/llmman-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "lmstudio",
+   "package": "@openclaw/lmstudio-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "logbook",
+   "package": "@openclaw/logbook",
+   "distribution": "core",
+   "kind": "memory"
+  },
+  {
+   "id": "mcp-events",
+   "package": "@openclaw/mcp-events",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "mcp-relay",
+   "package": "@openclaw/mcp-relay",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "memory-core",
+   "package": "@openclaw/memory-core",
+   "distribution": "core",
+   "kind": "memory"
+  },
+  {
+   "id": "memory-wiki",
+   "package": "@openclaw/memory-wiki",
+   "distribution": "core",
+   "kind": "memory"
+  },
+  {
+   "id": "microsoft",
+   "package": "@openclaw/microsoft-speech",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "microsoft-foundry",
+   "package": "@openclaw/microsoft-foundry",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "migrate-claude",
+   "package": "@openclaw/migrate-claude",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "migrate-hermes",
+   "package": "@openclaw/migrate-hermes",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "minimax",
+   "package": "@openclaw/minimax-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "nvidia",
+   "package": "@openclaw/nvidia-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "oc-path",
+   "package": "@openclaw/oc-path",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "ollama",
+   "package": "@openclaw/ollama-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "omlx",
+   "package": "@openclaw/omlx-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "onepassword",
+   "package": "@openclaw/onepassword",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "openai",
+   "package": "@openclaw/openai-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "opencode-go",
+   "package": "@openclaw/opencode-go-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "openrouter",
+   "package": "@openclaw/openrouter-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "policy",
+   "package": "@openclaw/policy",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "reef",
+   "package": "@openclaw/reef",
+   "distribution": "core",
+   "kind": "channel"
+  },
+  {
+   "id": "requesty",
+   "package": "@openclaw/requesty-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "rerank",
+   "package": "@openclaw/rerank-provider",
+   "distribution": "core",
+   "kind": "tools"
+  },
+  {
+   "id": "runway",
+   "package": "@openclaw/runway-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "senseaudio",
+   "package": "@openclaw/senseaudio-provider",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "session-share",
+   "package": "@openclaw/session-share",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "sglang",
+   "package": "@openclaw/sglang-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "skill-workshop",
+   "package": "@openclaw/skill-workshop",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "talk-voice",
+   "package": "openclaw",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "telegram",
+   "package": "@openclaw/telegram",
+   "distribution": "core",
+   "kind": "channel"
+  },
+  {
+   "id": "together",
+   "package": "@openclaw/together-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "tts-local-cli",
+   "package": "@openclaw/tts-local-cli",
+   "distribution": "core",
+   "kind": "speech"
+  },
+  {
+   "id": "vault",
+   "package": "@openclaw/vault",
+   "distribution": "core",
+   "kind": "admin"
+  },
+  {
+   "id": "vllm",
+   "package": "@openclaw/vllm-provider",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "web-readability",
+   "package": "@openclaw/web-readability-plugin",
+   "distribution": "core",
+   "kind": "search"
+  },
+  {
+   "id": "workboard",
+   "package": "@openclaw/workboard",
+   "distribution": "core",
+   "kind": "agents"
+  },
+  {
+   "id": "x",
+   "package": "@openclaw/x",
+   "distribution": "core",
+   "kind": "search"
+  },
+  {
+   "id": "xai",
+   "package": "@openclaw/xai-plugin",
+   "distribution": "core",
+   "kind": "model_provider"
+  },
+  {
+   "id": "abliteration",
+   "package": "@openclaw/abliteration-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "acpx",
+   "package": "@openclaw/acpx",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "amazon-bedrock",
+   "package": "@openclaw/amazon-bedrock-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "amazon-bedrock-mantle",
+   "package": "@openclaw/amazon-bedrock-mantle-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "anthropic-vertex",
+   "package": "@openclaw/anthropic-vertex-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "arcee",
+   "package": "@openclaw/arcee-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "baseten",
+   "package": "@openclaw/baseten-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "brave",
+   "package": "@openclaw/brave-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "buzz",
+   "package": "@openclaw/buzz",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "byteplus",
+   "package": "@openclaw/byteplus-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "celeris",
+   "package": "@openclaw/celeris",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "cerebras",
+   "package": "@openclaw/cerebras-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "chutes",
+   "package": "@openclaw/chutes-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "clickclack",
+   "package": "@openclaw/clickclack",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "cloudflare-ai-gateway",
+   "package": "@openclaw/cloudflare-ai-gateway-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "codex",
+   "package": "@openclaw/codex",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "cohere",
+   "package": "@openclaw/cohere-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "comfy",
+   "package": "@openclaw/comfy-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "copilot",
+   "package": "@openclaw/copilot",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "deepinfra",
+   "package": "@openclaw/deepinfra-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "deepseek",
+   "package": "@openclaw/deepseek-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "diagnostics-otel",
+   "package": "@openclaw/diagnostics-otel",
+   "distribution": "external",
+   "kind": "observability"
+  },
+  {
+   "id": "diagnostics-prometheus",
+   "package": "@openclaw/diagnostics-prometheus",
+   "distribution": "external",
+   "kind": "observability"
+  },
+  {
+   "id": "diffs",
+   "package": "@openclaw/diffs",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "diffs-language-pack",
+   "package": "@openclaw/diffs-language-pack",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "discord",
+   "package": "@openclaw/discord",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "duckduckgo",
+   "package": "@openclaw/duckduckgo-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "exa",
+   "package": "@openclaw/exa-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "facetime",
+   "package": "@openclaw/facetime",
+   "distribution": "external",
+   "kind": "meetings"
+  },
+  {
+   "id": "fastino",
+   "package": "@openclaw/fastino-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "featherless",
+   "package": "@openclaw/featherless-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "feishu",
+   "package": "@openclaw/feishu",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "firecrawl",
+   "package": "@openclaw/firecrawl-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "fireworks",
+   "package": "@openclaw/fireworks-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "fish-audio-speech",
+   "package": "@openclaw/fish-audio-speech",
+   "distribution": "external",
+   "kind": "speech"
+  },
+  {
+   "id": "gmi",
+   "package": "@openclaw/gmi-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "google-meet",
+   "package": "@openclaw/google-meet",
+   "distribution": "external",
+   "kind": "meetings"
+  },
+  {
+   "id": "googlechat",
+   "package": "@openclaw/googlechat",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "gradium",
+   "package": "@openclaw/gradium-speech",
+   "distribution": "external",
+   "kind": "speech"
+  },
+  {
+   "id": "groq",
+   "package": "@openclaw/groq-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "imessage",
+   "package": "@openclaw/imessage",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "inworld",
+   "package": "@openclaw/inworld-speech",
+   "distribution": "external",
+   "kind": "speech"
+  },
+  {
+   "id": "irc",
+   "package": "@openclaw/irc",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "kilocode",
+   "package": "@openclaw/kilocode-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "kimi",
+   "package": "@openclaw/kimi-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "levanto",
+   "package": "@openclaw/levanto",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "line",
+   "package": "@openclaw/line",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "liquid-ai",
+   "package": "@openclaw/liquid-ai-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "lobster",
+   "package": "@openclaw/lobster",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "longcat",
+   "package": "@openclaw/longcat-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "matrix",
+   "package": "@openclaw/matrix",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "mattermost",
+   "package": "@openclaw/mattermost",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "memory-lancedb",
+   "package": "@openclaw/memory-lancedb",
+   "distribution": "external",
+   "kind": "memory"
+  },
+  {
+   "id": "meta",
+   "package": "@openclaw/meta-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "mistral",
+   "package": "@openclaw/mistral-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "moonshot",
+   "package": "@openclaw/moonshot-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "msteams",
+   "package": "@openclaw/msteams",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "muse",
+   "package": "@openclaw/muse",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "mxc",
+   "package": "@openclaw/mxc-sandbox",
+   "distribution": "external",
+   "kind": "sandbox"
+  },
+  {
+   "id": "nace",
+   "package": "@openclaw/nace",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "nextcloud-talk",
+   "package": "@openclaw/nextcloud-talk",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "nostr",
+   "package": "@openclaw/nostr",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "novita",
+   "package": "@openclaw/novita-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "onnx",
+   "package": "@openclaw/onnx",
+   "distribution": "external",
+   "kind": "tools"
+  },
+  {
+   "id": "opencode",
+   "package": "@openclaw/opencode-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "openshell",
+   "package": "@openclaw/openshell-sandbox",
+   "distribution": "external",
+   "kind": "sandbox"
+  },
+  {
+   "id": "parallel",
+   "package": "@openclaw/parallel-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "particle",
+   "package": "@openclaw/particle-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "perplexity",
+   "package": "@openclaw/perplexity-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "pixverse",
+   "package": "@openclaw/pixverse-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "qianfan",
+   "package": "@openclaw/qianfan-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "qqbot",
+   "package": "@tencent-connect/openclaw-qqbot",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "qwen",
+   "package": "@openclaw/qwen-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "radius",
+   "package": "@openclaw/radius-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "raft",
+   "package": "@openclaw/raft",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "searxng",
+   "package": "@openclaw/searxng-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "signal",
+   "package": "@openclaw/signal",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "slack",
+   "package": "@openclaw/slack",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "slack-huddles",
+   "package": "@openclaw/slack-huddles",
+   "distribution": "external",
+   "kind": "meetings"
+  },
+  {
+   "id": "sms",
+   "package": "@openclaw/sms",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "stepfun",
+   "package": "@openclaw/stepfun-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "subq",
+   "package": "@openclaw/subq",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "synology-chat",
+   "package": "@openclaw/synology-chat",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "synthetic",
+   "package": "@openclaw/synthetic-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "tavily",
+   "package": "@openclaw/tavily-plugin",
+   "distribution": "external",
+   "kind": "search"
+  },
+  {
+   "id": "team-reports",
+   "package": "@openclaw/team-reports",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "teams-meetings",
+   "package": "@openclaw/teams-meetings",
+   "distribution": "external",
+   "kind": "meetings"
+  },
+  {
+   "id": "tencent",
+   "package": "@openclaw/tencent-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "tlon",
+   "package": "@openclaw/tlon",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "tokenjuice",
+   "package": "@openclaw/tokenjuice",
+   "distribution": "external",
+   "kind": "agents"
+  },
+  {
+   "id": "twitch",
+   "package": "@openclaw/twitch",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "typesafe",
+   "package": "@openclaw/typesafe",
+   "distribution": "external",
+   "kind": "other"
+  },
+  {
+   "id": "venice",
+   "package": "@openclaw/venice-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "vercel-ai-gateway",
+   "package": "@openclaw/vercel-ai-gateway-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "voice-call",
+   "package": "@openclaw/voice-call",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "volcengine",
+   "package": "@openclaw/volcengine-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "voyage",
+   "package": "@openclaw/voyage-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "vydra",
+   "package": "@openclaw/vydra-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "whatsapp",
+   "package": "@openclaw/whatsapp",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "xiaomi",
+   "package": "@openclaw/xiaomi-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "zai",
+   "package": "@openclaw/zai-provider",
+   "distribution": "external",
+   "kind": "model_provider"
+  },
+  {
+   "id": "zalo",
+   "package": "@openclaw/zalo",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "zalouser",
+   "package": "@openclaw/zalouser",
+   "distribution": "external",
+   "kind": "channel"
+  },
+  {
+   "id": "zoom-meetings",
+   "package": "@openclaw/zoom-meetings",
+   "distribution": "external",
+   "kind": "meetings"
+  },
+  {
+   "id": "qa-channel",
+   "package": "@openclaw/qa-channel",
+   "distribution": "source_only",
+   "kind": "channel"
+  },
+  {
+   "id": "qa-lab",
+   "package": "@openclaw/qa-lab",
+   "distribution": "source_only",
+   "kind": "agents"
+  },
+  {
+   "id": "visitor-access",
+   "package": "@openclaw/visitor-access",
+   "distribution": "source_only",
+   "kind": "admin"
+  }
+ ]
+}
