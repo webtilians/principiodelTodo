@@ -498,6 +498,10 @@ def build(*, version: str, discovery: Optional[dict] = None, profile: Iterable[s
         "policy": {"profile": sorted(profile), "enabled": sorted(set(enabled))},
         "sources": sources, "notes": sorted(set(notes)), "entries": entries,
         "effective_session": effective_view if effective is not None else None,
+        # The live schemas and descriptions, by tool: what the dispatcher checks arguments against (OC-03).
+        "schemas": {name: tool["schema"] for name, tool in sorted(live_tools.items()) if "schema" in tool},
+        "descriptions": {name: tool["description"] for name, tool in sorted(live_tools.items())
+                         if "description" in tool},
         "counts": counts(entries), "digest": digest(entries_for_digest(entries)),
     }
     return snapshot

@@ -5,6 +5,8 @@
     python -m infinito3.openclaw_bridge probe [--session KEY]
     python -m infinito3.openclaw_bridge diff OLD.json NEW.json
     python -m infinito3.openclaw_bridge gaps SNAPSHOT.json
+    python -m infinito3.openclaw_bridge policy
+    python -m infinito3.openclaw_bridge invoke CAPABILITY_ID --args '{"...": "..."}' [--key KEY]
 
 The gateway is the official OpenClaw one, running apart (integrations/openclaw/README.md). Where it is and which
 version was reviewed come from INFINITO_OPENCLAW_URL (default ws://127.0.0.1:18789) and INFINITO_OPENCLAW_VERSION
@@ -13,11 +15,15 @@ version was reviewed come from INFINITO_OPENCLAW_URL (default ws://127.0.0.1:187
 health and inventory only read. probe runs one tool, session_status, which reads the state of a session and asks no
 model: the harmless call of OC-01's acceptance. It runs only when the gateway's version is the pinned one and the
 bridge's policy allows it. Snapshots go to ~/.infinito/openclaw/ unless --out says otherwise; they keep no secret.
+
+policy shows the owner's policy (~/.infinito/openclaw/policy.json) and invoke runs one tool through the dispatcher
+(openclaw_dispatch.py, OC-03): what needs a yes is asked at this terminal, with a code to type back.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -87,6 +93,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     compare.add_argument("new")
     report = commands.add_parser("gaps", help="every entry that cannot run, grouped by why")
     report.add_argument("snapshot")
+    commands.add_parser("policy", help="the owner's policy as the dispatcher reads it")
+    run = commands.add_parser("invoke", help="run one tool through INFINITO's dispatcher")
+    run.add_argument("capability")
+    run.add_argument("--args", default="{}", help="the tool's arguments, a JSON object")
+    run.add_argument("--key", help="idempotency key: the same key never runs twice")
+    run.add_argument("--session")
     args = parser.parse_args(argv)
     config = GatewayConfig.from_env()
     try:
@@ -106,6 +118,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             _print(catalog.diff(catalog.load(Path(args.old)), catalog.load(Path(args.new))))
         elif args.command == "gaps":
             _print(catalog.gaps(catalog.load(Path(args.snapshot))))
+        elif args.command == "policy":
+            from .openclaw_dispatch import POLICY_FILE, STATE, Policy
+
+            _print({"path": str(STATE / POLICY_FILE), **Policy.load(STATE / POLICY_FILE).to_dict()})
+        elif args.command == "invoke":
+            from .openclaw_dispatch import Dispatcher, TtyApprover, default_approver
+
+            approver = default_approver() if os.environ.get("INFINITO_OPENCLAW_APPROVER") else TtyApprover()
+            dispatcher = Dispatcher(config, approver=approver)
+            _print(dispatcher.invoke(args.capability, json.loads(args.args), idempotency_key=args.key,
+                                     session_key=args.session))
     except (BridgeRefused, GatewayError, FileNotFoundError, ValueError) as error:
         sys.stderr.write(f"{type(error).__name__}: {error}\n")
         return 2

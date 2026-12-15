@@ -224,7 +224,10 @@ class GatewayClient:
     def open(self) -> Hello:
         self.config.check()
         kind, value = self.config.secret(self.environ)
-        self.ws = self.connector(self.config.url, timeout=self.config.timeout)
+        try:
+            self.ws = self.connector(self.config.url, timeout=self.config.timeout)
+        except (WebSocketError, OSError) as error:
+            raise GatewayError("UNREACHABLE", str(error), retryable=True) from None
         try:
             self._await_challenge()
             params = {
