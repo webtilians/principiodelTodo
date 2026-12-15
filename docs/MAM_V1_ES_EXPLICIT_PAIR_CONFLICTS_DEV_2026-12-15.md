@@ -1,0 +1,25 @@
+# DEV2-R: detect explicit incompatible Spanish statements
+
+Protocol before execution. Extend the opt-in lab with a separate read-only
+pair detector, not a semantic adjudicator or memory update. Test the four
+existing natural pairs and two new pairs. Required: exact original spans and
+IDs; distinct active originals; both authorized non-proposals with verified
+authority, same scope, same explicitly exclusive property and same trusted
+effective interval. Require both known at the requested cutoff. Missing or
+different scope/slot/interval means abstain, not infer. A weekday or explicit
+daypart must match if either record mentions it. Only a narrow set of
+affirmative patterns for hour, location, door, and delivery medium; recognise
+harmless aliases and reject hypotheticals, reported speech and negation.
+Return both excerpts as an observed conflict; never choose the later text
+as true, create a Claim or change status. Verify across real SQLite original
+reads. No H/J, external inference, data from Enrique, deploy, or CONFIRM.
+A passing fixture set does not establish language-wide generalization.
+
+Observed: 6/6 positive pairs returned both exact spans (four from the prior
+diagnostic and two new); 23 safeguards passed. Among them are same value,
+different weekday/daypart, different scope or validity windows, proposed,
+unauthorized, unseen or purged inputs, and a source that changes on reread.
+The previous tests remain unchanged: the default extractor does not gain
+new authority or write Claims. 185 focused tests passed. Instant and scope
+alignment are fixture inputs, not inferred from free text; external ordinary
+dialogue and production integration are unproven.
