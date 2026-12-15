@@ -53,3 +53,19 @@ reconstruct historical visibility, deletion or permissions from snapshots.
 Test controls checked pre-receipt, exact receipt and post-receipt cutoffs,
 missing proof, and a receipt with wrong scope, ID, bytes or a naive datetime.
 198 focused tests passed. No live receipt or ingestion integration was tested.
+
+## Follow-up: explicit denial is not a competing positive value
+
+Compare an affirmative and an explicit denial only when both name the same
+value, same predicate and qualifiers. This permits "Empezamos a las ocho"
+versus "No empezamos a las ocho", but not "No empezamos a las nueve". A
+confirmed schedule is not the same predicate as whether an event started.
+Both negative statements, questions, conditional wording and qualified
+denials do not produce a detected conflict under these rules. Cite each
+entire matched statement as well as the value span so the negation cannot be
+lost in the displayed evidence. The detector still gives no winner and
+requires both original, authorized revisions with their verified receipts.
+
+Four constructed witnesses were missed by the old reader and all four pass
+now. Nine negative controls pass, and the focused total is 211 tests.
+This does not certify conversational coverage or add production behavior.

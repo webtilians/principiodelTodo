@@ -192,3 +192,36 @@ def test_receipt_must_bind_the_original_revision(store, changes):
     proof = receipts(CLASHES[2])
     proof["b"] = replace(proof["b"], **changes)
     assert run(store, proof=proof) is None
+
+
+@pytest.mark.parametrize(("field", "positive", "negative"), [
+    ("hour", "Empezamos a las ocho.", "No empezamos a las ocho."),
+    ("hour", "Empezamos a las ocho de la mañana.", "No empezamos a las ocho de la mañana."),
+    ("location", "El turno arranca en el almacén.", "El turno no empieza en almacén."),
+    ("medium", "La entrega es digital.", "La entrega no es digital."),
+])
+def test_direct_denial_of_the_same_value_carries_both_originals(store, field, positive, negative):
+    add(store, (positive, negative))
+    ctx = replace(CTX, field=field)
+    result = run(store, ctx)
+    assert result is not None
+    assert tuple(c.memory_id for c in result.citations) == ("a", "b")
+    assert tuple(c.asserted for c in result.citations) == (True, False)
+    assert tuple(c.statement.text for c in result.citations) == (positive, negative)
+    assert run(store, ctx, ids=("b", "a")).citations == result.citations[::-1]
+
+
+@pytest.mark.parametrize(("field", "rows"), [
+    ("hour", ("No empezamos a las ocho.", "No empezamos a las nueve.")),
+    ("hour", ("Empezamos a las ocho de la mañana.", "No empezamos a las ocho de la noche.")),
+    ("hour", ("La hora confirmada es a las ocho.", "No empezamos a las ocho.")),
+    ("hour", ("Empezamos a las ocho.", "No está confirmado que empecemos a las ocho.")),
+    ("hour", ("Empezamos a las ocho.", "¿No empezamos a las ocho?")),
+    ("hour", ("Empezamos a las ocho.", "Si nos avisan, no empezamos a las ocho.")),
+    ("hour", ("Empezamos a las ocho.", "No empezamos a las ocho o a las nueve.")),
+    ("medium", ("La entrega es digital.", "La entrega no es necesariamente digital.")),
+    ("location", ("El turno empieza en la sala norte.", "El turno no acaba en la sala norte.")),
+])
+def test_denial_applies_to_the_same_explicit_predicate_only(store, field, rows):
+    add(store, rows)
+    assert run(store, replace(CTX, field=field)) is None

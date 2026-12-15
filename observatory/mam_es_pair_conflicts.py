@@ -13,13 +13,16 @@ _HOURS = dict(zip("una dos tres cuatro cinco seis siete ocho nueve diez once doc
 _HOUR_RE = "|".join(_HOURS)
 _DAYS = "lunes|martes|miércoles|jueves|viernes|sábado|domingo"
 _PATTERNS = [
-    ("hour", rf"(?:(?:el horario que vale es el de|el horario confirmado es a|la hora confirmada es a|empezamos a) las) (?P<v>{_HOUR_RE})(?: de la (?P<part>mañana|tarde|noche))?"),
-    ("location", r"el turno (?:empieza|arranca) en (?P<v>(?:el )?almacén|(?:la )?recepción|(?:la )?sala norte|(?:la )?sala sur)(?:, como quedamos|, sin excepciones)?"),
-    ("door", rf"el (?P<day>{_DAYS}) (?:la puerta que abrimos es la|solo se abre la) de (?P<v>arriba|abajo)"),
-    ("medium", r"la (?:última versión se entrega en|entrega es) (?P<v>papel|digital)"),
-    ("medium", r"la entrega es (?P<v>digital); no se acepta papel"),
+    ("hour", "confirmed", rf"(?:el horario que vale es el de|el horario confirmado es a|la hora confirmada es a) las (?P<v>{_HOUR_RE})(?: de la (?P<part>mañana|tarde|noche))?"),
+    ("hour", "start", rf"(?P<neg>no )?empezamos a las (?P<v>{_HOUR_RE})(?: de la (?P<part>mañana|tarde|noche))?"),
+    ("location", "start", r"el turno (?P<neg>no )?(?:empieza|arranca) en (?P<v>(?:el )?almacén|(?:la )?recepción|(?:la )?sala norte|(?:la )?sala sur)(?:, como quedamos|, sin excepciones)?"),
+    ("door", "opening", rf"el (?P<day>{_DAYS}) (?:la puerta que abrimos es la|solo se abre la) de (?P<v>arriba|abajo)"),
+    ("medium", "delivery", r"la entrega (?P<neg>no )?es (?P<v>papel|digital)"),
+    ("medium", "version", r"la última versión se entrega en (?P<v>papel|digital)"),
+    ("medium", "delivery", r"la entrega es (?P<v>digital); no se acepta papel"),
 ]
-_PATTERNS = tuple((name, re.compile(pattern + r"\.?", re.IGNORECASE)) for name, pattern in _PATTERNS)
+_PATTERNS = tuple((name, predicate, re.compile(pattern + r"\.?", re.IGNORECASE))
+                  for name, predicate, pattern in _PATTERNS)
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,8 @@ class Receipt:
 class Citation:
     memory_id: str
     value: Span
+    asserted: bool
+    statement: Span
 
 
 @dataclass(frozen=True)
@@ -55,14 +60,25 @@ class VisibleConflict:
     citations: tuple[Citation, Citation]
 
 
-def _parse(text):
-    for field, regex in _PATTERNS:
+@dataclass(frozen=True)
+class _Parsed:
+    field: str
+    predicate: str
+    value: str
+    cues: dict[str, str]
+    citation: Citation
+
+
+def _parse(rid: str, text: str) -> _Parsed | None:
+    for field, predicate, regex in _PATTERNS:
         m = regex.fullmatch(text)
         if m:
             span = Span(*m.span("v"), m["v"])
             key = span.text.casefold().removeprefix("el ").removeprefix("la ")
-            cue = {k: v.casefold() for k, v in m.groupdict().items() if k != "v" and v}
-            return field, key, cue, span
+            groups = m.groupdict()
+            cues = {k: v.casefold() for k, v in groups.items() if k not in {"v", "neg"} and v}
+            citation = Citation(rid, span, not bool(groups.get("neg")), Span(0, len(text), text))
+            return _Parsed(field, predicate, key, cues, citation)
     return None
 
 
@@ -104,12 +120,18 @@ def detect_pair(
     original = tuple(fresh(rid) for rid in ids)
     if any(text is None for text in original):
         return None
-    left, right = map(_parse, original)
-    if left is None or right is None or left[0] != a.field or right[0] != a.field:
+    left, right = (_parse(rid, text) for rid, text in zip(ids, original, strict=True))
+    if left is None or right is None or left.field != a.field or right.field != a.field:
         return None
-    if left[1] == right[1] or left[2] != right[2]:
+    if left.cues != right.cues:
+        return None
+    if left.citation.asserted and right.citation.asserted:
+        if left.value == right.value:
+            return None
+    elif (left.citation.asserted == right.citation.asserted
+          or left.value != right.value or left.predicate != right.predicate):
         return None
     # Fresh evidence only. This is not a transaction or a coverage certificate.
     if tuple(fresh(rid) for rid in ids) != original:
         return None
-    return VisibleConflict((Citation(ids[0], left[3]), Citation(ids[1], right[3])))
+    return VisibleConflict((left.citation, right.citation))
