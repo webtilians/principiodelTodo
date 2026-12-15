@@ -84,6 +84,7 @@ def retrieve(
     directed: bool = False,
     guarded_successors: bool = False,
     candidate_limit: int = 2,
+    reverse_query_by_text: bool = False,
     extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
     """Compare equal output budgets. Never certify coverage from retrieval.
@@ -136,7 +137,8 @@ def retrieve(
                 candidates.append(addition)
         else:
             visible = []
-            for hit in store.search(anchor.key, top_k=5, record_access=False):
+            reverse_query = candidates[0].original.text if reverse_query_by_text else anchor.key
+            for hit in store.search(reverse_query, top_k=5, record_access=False):
                 addition = fresh(hit.id)
                 if addition is None or addition.claim.target != anchor.key:
                     continue

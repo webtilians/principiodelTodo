@@ -129,3 +129,33 @@ def test_wider_equal_initial_pool_can_supply_a_usable_anchor(scenario, reason):
     assert linked.resolution.status == "last_visible_unverified"
     assert linked.directed_calls == 1
     assert [(x.id, x.access_count, x.last_accessed_at) for x in db.all()] == before
+
+
+@pytest.mark.parametrize("crowded", [False, True])
+def test_matched_secondary_search_text_or_explicit_original_id(scenario, crowded, monkeypatch):
+    db, grants = scenario
+    if crowded:
+        for i in range(5):
+            item = f"same-words-{i}"
+            put(db, item, ANCHOR, importance=0.4 - i / 100)
+            grants[item] = Grant(OTHER, True, True)
+    calls = []
+    actual = db.search
+    def audit(query, *, top_k, record_access):
+        calls.append((query, top_k, record_access))
+        return actual(query, top_k=top_k, record_access=record_access)
+    monkeypatch.setattr(db, "search", audit)
+    def arm(text):
+        calls.clear()
+        result = retrieve(db, ANCHOR, SCOPE, grants, as_of=END, known_at=END,
+                          directed=True, guarded_successors=True, reverse_query_by_text=text)
+        assert calls == [(ANCHOR, 2, False), (ANCHOR if text else A, 5, False)]
+        assert result.directed_calls == 1
+        assert result.resolution.status == "last_visible_unverified"
+        return result
+    by_id, by_text = arm(False), arm(True)
+    assert by_id.selected_ids == (A, GOOD) and by_id.resolution.value == "iris"
+    if crowded:
+        assert by_text.selected_ids == (A,) and by_text.resolution.value == "alameda"
+    else:
+        assert by_text == by_id

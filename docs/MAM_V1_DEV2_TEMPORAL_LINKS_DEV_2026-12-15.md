@@ -63,3 +63,22 @@ in all three, explicitly unverified. No foreign, proposed or unverified row
 entered the citations; access state did not change. 112 focused tests passed.
 A separate follow-up must measure the latency and compare with a stronger
 candidate budget at matched compute.
+
+## DEV addendum: matched second query (protocol before the new run)
+
+Compare the existing reverse query by authenticated anchor ID with a second
+ordinary hybrid search by the anchor's text. Both arms use the same SQLite
+snapshot, one initial ranking of two, one second ranking of five and at most
+two displayed sources. Apply exactly the same post-ranking grant, clock and
+explicit-target checks. Count both rankings; equal call count is not measured
+latency. Construct one short chain as a tie control and one with lexically
+similar inadmissible distractors as a diagnostic ceiling. No certified state,
+ad hoc expansion, writes, natural-language benchmark, or H/J claims.
+
+Measured: the two-query arms tied in the short chain. With five similar
+out-of-scope rows, the text route missed the eligible revision and returned
+the earlier visible value; querying the exact linked ID found the relevant
+revision in the same five-hit window. Both ran the same two SQLite rankings
+and used the same two-source cap, no coverage certificate. 114 focused tests
+passed. This establishes a controlled advantage when an explicit link
+exists, not a population result or matching latency.
