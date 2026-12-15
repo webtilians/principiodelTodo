@@ -82,13 +82,18 @@ def retrieve(
     as_of: datetime,
     known_at: datetime,
     directed: bool = False,
+    guarded_successors: bool = False,
     extractor: Callable[[MemoryRecord, Grant, Scope], Optional[Candidate]] = extract,
 ) -> Retrieval:
     """Compare equal output budgets. Never certify coverage from retrieval.
 
     extractor is trusted research code, not an untrusted proposal provider.
     Its output must still bind to the fresh original and external grant.
+    guarded_successors is an opt-in DEV2 diagnostic, not a change to the original arm.
     """
+    if guarded_successors and (as_of.utcoffset() is None or known_at.utcoffset() is None):
+        raise ValueError("cutoffs must be timezone aware")
+
     def fresh(key: str) -> Optional[Candidate]:
         grant = grants.get(key)
         if (grant is None or not grant.authorized or grant.scope != scope
@@ -113,6 +118,7 @@ def retrieve(
         if candidate is not None and candidate not in candidates:
             candidates.append(candidate)
     calls = 0
+    ambiguous = False
 
     # Never displace a second eligible claim, even when it competes with the
     # anchor. An absent/invalid slot is the only room for expansion.
@@ -124,11 +130,25 @@ def retrieve(
             if addition is not None and addition.claim.action != "revoke":
                 candidates.append(addition)
         else:
+            visible = []
             for hit in store.search(anchor.key, top_k=5, record_access=False):
                 addition = fresh(hit.id)
-                if addition is not None and addition.claim.target == anchor.key:
+                if addition is None or addition.claim.target != anchor.key:
+                    continue
+                if not guarded_successors:
                     candidates.append(addition)
                     break
+                claim = addition.claim
+                if (claim.effective.utcoffset() is not None and claim.received.utcoffset() is not None
+                        and claim.effective <= as_of and claim.received <= known_at
+                        and addition not in visible):
+                    visible.append(addition)
+            if guarded_successors and len(visible) == 1:
+                candidates.append(visible[0])
+            elif guarded_successors and len(visible) > 1:
+                # The anchor plus multiple successors cannot fit the evidence cap.
+                # This means observed ambiguity, never a full conflict certificate.
+                ambiguous = True
 
     # Re-read before resolution and reject a changed source, trust or status.
     # This is not a transaction spanning the ranking and output.
@@ -143,4 +163,6 @@ def retrieve(
         scope, as_of=as_of, known_at=known_at, coverage_certified=False,
         evidence_limit=2,
     )
+    if ambiguous:
+        return Retrieval(Resolution("insufficient", None, ()), (), calls)
     return Retrieval(result, selected, calls)

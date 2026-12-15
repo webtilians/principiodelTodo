@@ -1,0 +1,102 @@
+"""Constructed R-only DEV controls, not the independent comparison set."""
+from datetime import datetime
+
+import pytest
+
+from infinito3.persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
+from infinito3.types import MemoryKind, MemoryRecord
+from observatory.mam_sqlite_dev1 import Grant, retrieve
+
+SCOPE = ("fixture", "observatory", "alarm-door")
+OTHER = ("fixture", "observatory", "staff-door")
+A = "1b51d117-8001-4a56-a51a-9341db77ee11"
+D = "3a7d61ab-64b1-42eb-aae5-c42f0943c702"
+EARLY = "2026-08-03T08:00:00+00:00"
+END = datetime.fromisoformat("2026-08-03T14:00:00+00:00")
+GOOD = "c246d95e-c655-40c1-bc8f-0c479c126a31"
+BAD = "da51e2d6-afb7-477b-bec7-db428ee70452"
+ANCHOR = "Vigente desde 2026-08-03T08:00+00:00: alameda"
+
+
+def put(db, key, content, importance=0.5, received=EARLY, **metadata):
+    return db.add(MemoryRecord(id=key, content=content, kind=MemoryKind.EPISODIC,
+                               created_at=datetime.fromisoformat(received).replace(tzinfo=None), importance=importance,
+                               metadata=metadata), alone=True)
+
+
+def replacement(clock, value):
+    return f"Sustituye {A} desde {clock}: {value}"
+
+
+@pytest.fixture
+def scenario():
+    db = SQLiteCognitiveMemoryStore(":memory:", embedding_provider=HashEmbeddingProvider())
+    put(db, A, ANCHOR)
+    put(db, D, ANCHOR)
+    put(db, GOOD, replacement("2026-08-03T11:00+00:00", "iris"), importance=0.15)
+    grants = {A: Grant(SCOPE, True, True), GOOD: Grant(SCOPE, True, True), D: Grant(OTHER, True, True)}
+    try:
+        yield db, grants
+    finally:
+        db.close()
+
+
+def run(scenario, directed=False, guarded=False):
+    db, grants = scenario
+    return retrieve(db, ANCHOR, SCOPE, grants, as_of=END, known_at=END,
+                    directed=directed, guarded_successors=guarded)
+
+
+@pytest.mark.parametrize(("effect", "receipt"), [
+    ("2026-08-03T16:00+00:00", EARLY),
+    ("2026-08-03T11:00+00:00", "2026-08-03T16:00:00+00:00"),
+])
+def test_future_or_late_reverse_link_does_not_consume_the_slot(scenario, effect, receipt):
+    db, grants = scenario
+    put(db, BAD, replacement(effect, "laurel"), importance=0.99, received=receipt)
+    grants[BAD] = Grant(SCOPE, True, True)
+    before = [(x.id, x.access_count, x.last_accessed_at) for x in db.all()]
+    plain = run(scenario)
+    original = run(scenario, directed=True)
+    guarded = run(scenario, directed=True, guarded=True)
+    assert plain.resolution.value == "alameda"
+    assert original.selected_ids == (A, BAD)
+    assert original.resolution.value == "alameda"
+    assert guarded.selected_ids == (A, GOOD)
+    assert guarded.resolution.value == "iris"
+    assert guarded.resolution.status == "last_visible_unverified"
+    assert original.directed_calls == guarded.directed_calls == 1
+    assert [(x.id, x.access_count, x.last_accessed_at) for x in db.all()] == before
+
+
+def test_competing_successors_are_not_silently_resolved(scenario):
+    db, grants = scenario
+    put(db, BAD, replacement("2026-08-03T11:00+00:00", "laurel"), importance=0.99)
+    grants[BAD] = Grant(SCOPE, True, True)
+    assert run(scenario, directed=True).resolution.value == "laurel"
+    guarded = run(scenario, directed=True, guarded=True)
+    assert guarded.resolution.status == "insufficient"
+    assert guarded.resolution.value is None and not guarded.resolution.evidence_ids
+    assert guarded.directed_calls == 1
+
+
+@pytest.mark.parametrize("reason", ["scope", "proposal", "authority", "purged"])
+def test_guarded_links_still_respect_source_limits(scenario, reason):
+    db, grants = scenario
+    put(db, BAD, replacement("2026-08-03T11:00+00:00", "laurel"), importance=0.99)
+    grants[BAD] = Grant(OTHER if reason == "scope" else SCOPE, True,
+                        reason != "authority", proposal=reason == "proposal")
+    if reason == "purged":
+        assert db.purge([BAD]) == 1
+    guarded = run(scenario, directed=True, guarded=True)
+    assert guarded.selected_ids == (A, GOOD)
+    assert guarded.resolution.value == "iris"
+    assert guarded.resolution.status == "last_visible_unverified"
+    assert guarded.directed_calls == 1
+
+
+def test_guarded_path_rejects_offsetless_cutoff(scenario):
+    db, grants = scenario
+    with pytest.raises(ValueError, match="timezone aware"):
+        retrieve(db, ANCHOR, SCOPE, grants, as_of=END.replace(tzinfo=None), known_at=END,
+                 directed=True, guarded_successors=True)
