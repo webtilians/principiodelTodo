@@ -1,4 +1,4 @@
-"""python -m infinito_desktop [--check | --login | --logout | --version | --engine COMMAND...]
+"""python -m infinito_desktop [--check | --login | --logout | --version | --engine COMMAND... | --guardian COMMAND...]
 
     (nothing)   the app: an icon in the tray
     --check     one look at everything, printed as JSON, and out (for the CI and for finding out why)
@@ -6,6 +6,7 @@
     --logout    end its session, here and on the server
     --engine    the cognitive engine that travels with the app (cognition/): what its scheduled task runs, as
                 «--engine tick», so the engine works on a PC with no Python of its own
+    --guardian  a manual, local-only observation of an explicitly chosen project directory
 """
 import argparse
 import json
@@ -23,6 +24,23 @@ def _say(text: str) -> None:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["--guardian"]:
+        from pathlib import Path
+
+        from . import guardian
+
+        parser = argparse.ArgumentParser(prog="infinito-desktop --guardian")
+        parser.add_argument("command", choices=["snapshot", "history"])
+        parser.add_argument("root", type=Path)
+        parser.add_argument("--db", type=Path, default=places.home() / "guardian.sqlite3")
+        parser.add_argument("--limit", type=int, default=50, help="maximum history rows to print")
+        args = parser.parse_args(argv[1:])
+        if args.limit < 1:
+            parser.error("--limit must be positive")
+        result = (guardian.snapshot(args.root, args.db) if args.command == "snapshot"
+                  else guardian.history(args.root, args.db, args.limit))
+        _say(json.dumps(result, ensure_ascii=False))
+        return 2 if result["status"] == "incomplete" else 0
     if argv[:1] == ["--engine"]:
         from cognition.__main__ import main as engine
         from cognition.infinito import InfinitoError

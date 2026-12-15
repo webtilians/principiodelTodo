@@ -184,3 +184,12 @@ each remaining step with its button:
 
 `--engine COMMAND` runs any engine command with the app's own copy of the engine, so the engine works on a PC without a
 Python of its own. The memory page warns when the PC has not reported for three hours (off, asleep or offline).
+
+## Guardian (experimental, local only)
+
+Manual metadata comparisons for a selected project directory, never started
+by the tray or a scheduled task. Use Python in a console with
+`--guardian snapshot <directory>` and `--guardian history <directory>`.
+It distinguishes a first baseline from changes, identifies candidate moves,
+and never turns a failed scan into a deletion. No file content is read or
+uploaded. See [the scope and acceptance procedure](../docs/INFINITO_GUARDIAN_LOCAL_PROTOCOL_2026-12-14.md).
