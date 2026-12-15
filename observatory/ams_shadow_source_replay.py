@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 from typing import Mapping, Tuple
 
-from infinito3.persistent_memory import SQLiteCognitiveMemoryStore
-from infinito3.types import MemoryStatus
+from src.infinito3.persistent_memory import SQLiteCognitiveMemoryStore
+from src.infinito3.types import MemoryStatus
 
 
 @dataclass(frozen=True)

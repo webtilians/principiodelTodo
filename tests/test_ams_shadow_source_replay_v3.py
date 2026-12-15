@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytest
 
-from infinito3.persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
-from infinito3.types import MemoryKind, MemoryRecord
+from src.infinito3.persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
+from src.infinito3.types import MemoryKind, MemoryRecord
 from observatory.ams_shadow_source_replay import Grant, compare
 
 
