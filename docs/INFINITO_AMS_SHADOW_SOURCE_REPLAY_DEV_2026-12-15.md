@@ -39,3 +39,24 @@ were not collapsed. Wrong scope, unauthorized and purged controls stayed out.
 A UTF-8 byte budget too small for the second source prevented backfilling.
 Access counters remained unchanged. This establishes the guarded behavior,
 not the frequency of replay in real traffic nor workload gains.
+
+## DEV addendum: candidate cut-off (protocol before the new run)
+
+Distinguish the raw hybrid candidate window from two visible sources. Construct
+eight verified copies followed by a rare detail at rank nine using actual SQLite
+ranking. Compare all arms at the same candidate limit, first eight, then nine;
+keep the same two-source and 160-byte output cap. Independently check the needed
+ID at rank nine and reopen its original by ID, even when it is not shown. In
+a separate fixture the ninth-ranked source is unauthorized; widening to nine
+must not leak it or pretend that the tenth was fetched. Widen equally to ten
+as a diagnostic, not as an unbounded strategy. The existing default is eight.
+A pass establishes only the two different budget boundaries on these fixtures.
+
+Measured on SQLite: at eight hits, plain showed two copies while verified
+contraction showed one, and neither retrieved the rank-nine detail. At nine
+hits shared by all arms, contraction exposed the detail beside one copy;
+plain still showed two copies. The omitted original remained independently
+addressable. In the unauthorized-ninth case, the detail was reached only
+with an equal ten-hit shortlist, and the ninth was never displayed. Impact
+of changing candidate count on real latency or task outcomes is unmeasured.
+Three controls added; 21 focused tests including #212 pass locally.

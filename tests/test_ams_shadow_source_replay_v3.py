@@ -82,3 +82,46 @@ def test_real_utf8_budget_prevents_backfilling_when_detail_does_not_fit(store):
     grants = fixture(store)
     budget = len(CHORUS.encode("utf-8")) + len(NEEDED)  # one byte too few (á)
     assert compare(store, QUERY, SCOPE, grants, byte_budget=budget)["verified_replay"] == ("a",)
+
+
+def replay_pool(db, *, denied=False):
+    grants = {}
+    for i in range(8):
+        rid = f"copy-{i}"
+        add(db, rid, CHORUS, importance=0.99 - i / 100)
+        grants[rid] = Grant(SCOPE, verified_origin=VERIFIED)
+    if denied:
+        add(db, "private", NEEDED, importance=0.94)
+        grants["private"] = Grant(SCOPE, authorized=False)
+    add(db, "rare", NEEDED, importance=0.01)
+    grants["rare"] = Grant(SCOPE)
+    return grants
+
+
+def test_identify_fetched_emitted_and_reopenable_after_eight_replays(store):
+    grants = replay_pool(store)
+    ranked = [row.id for row in store.search(QUERY, top_k=9, record_access=False)]
+    assert ranked == [f"copy-{i}" for i in range(8)] + ["rare"]
+    at_eight = compare(store, QUERY, SCOPE, grants, candidate_limit=8)
+    at_nine = compare(store, QUERY, SCOPE, grants, candidate_limit=9)
+    assert at_eight["plain"] == at_nine["plain"] == ("copy-0", "copy-1")
+    assert at_eight["verified_replay"] == ("copy-0",)
+    assert at_nine["verified_replay"] == ("copy-0", "rare")
+    assert store.get("rare").content == NEEDED
+    assert store.get("copy-7").content == CHORUS
+
+
+def test_widening_does_not_promote_unauthorized_ninth(store):
+    grants = replay_pool(store, denied=True)
+    ranked = [row.id for row in store.search(QUERY, top_k=10, record_access=False)]
+    assert ranked[-2:] == ["private", "rare"]
+    at_nine = compare(store, QUERY, SCOPE, grants, candidate_limit=9)
+    at_ten = compare(store, QUERY, SCOPE, grants, candidate_limit=10)
+    assert at_nine["verified_replay"] == ("copy-0",)
+    assert at_ten["verified_replay"] == ("copy-0", "rare")
+    assert all("private" not in arm for arm in (*at_nine.values(), *at_ten.values()))
+
+
+def test_candidate_budget_cannot_be_unbounded(store):
+    with pytest.raises(ValueError, match="candidate limit"):
+        compare(store, QUERY, SCOPE, {}, candidate_limit=17)

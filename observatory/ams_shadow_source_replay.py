@@ -17,10 +17,12 @@ class Grant:
 
 def compare(
     store: SQLiteCognitiveMemoryStore, query: str, scope: str,
-    grants: Mapping[str, Grant], *, byte_budget: int = 160,
+    grants: Mapping[str, Grant], *, byte_budget: int = 160, candidate_limit: int = 8,
 ) -> dict[str, tuple[str, ...]]:
     """One ranking and fresh admissibility checks, all arms with equal budgets."""
-    ranked = store.search(query, top_k=8, record_access=False)
+    if type(candidate_limit) is not int or not 1 <= candidate_limit <= 16:
+        raise ValueError("diagnostic candidate limit must be within 1–16")
+    ranked = store.search(query, top_k=candidate_limit, record_access=False)
     candidates = []
     for old in ranked:
         grant = grants.get(old.id)
