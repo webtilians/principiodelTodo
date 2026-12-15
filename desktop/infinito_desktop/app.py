@@ -409,6 +409,8 @@ class App:
                 self.keep(self.recorder.stop())
             return
         working = sensors.working(self.switched_on(), self.store.granted()) if self.switched_on() else set()
+        # Before the rest: switched off, what waited in the inbox goes unsent even when nothing else is on.
+        self.keep(self.recorder.look_chats("chats" in working, bool(self.state["chat_text"])))
         if not working and self.recorder.last is None and not any(self.recorder.open_minutes().values()):
             return  # nothing on, nothing open: nothing is read
         self.keep(self.recorder.look(working, list(self.state["project_rules"])))

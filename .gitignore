@@ -145,6 +145,8 @@ sessions/*/
 !examples/*.json
 # The documented inventory of each reviewed OpenClaw version (src/infinito3/openclaw_catalog.py).
 !src/infinito3/assets/openclaw_documented_*.json
+!integrations/openclaw/plugins/*/openclaw.plugin.json
+!integrations/openclaw/plugins/*/package.json
 
 # 📈 Visualizations and Media
 *.gif

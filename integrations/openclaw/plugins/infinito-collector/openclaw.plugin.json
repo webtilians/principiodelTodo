@@ -1,0 +1,24 @@
+{
+  "id": "infinito-collector",
+  "name": "INFINITO collector",
+  "description": "Passive: passes the messages of the chosen channels to INFINITO's inbox on this computer (loopback). Never answers, reacts or marks as read.",
+  "version": "0.1.0",
+  "activation": { "onCapabilities": ["hook"] },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "inboxUrl": { "type": "string", "default": "http://127.0.0.1:18790/openclaw/v1/events", "description": "INFINITO's inbox, on loopback only. The token is the environment variable INFINITO_COLLECTOR_TOKEN, never here." },
+      "channels": { "type": "array", "items": { "type": "string" }, "default": ["whatsapp"] },
+      "texts": { "type": "boolean", "default": false, "description": "Whether what each message says goes to the inbox (INFINITO Desktop still sends it only if the person chose it)." },
+      "guards": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "skipDispatch": { "type": "boolean", "default": true },
+          "cancelOutgoing": { "type": "boolean", "default": true }
+        }
+      }
+    }
+  }
+}

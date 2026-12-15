@@ -16,6 +16,10 @@ Despachador y memoria (OC-03, OC-04): [docs/INFINITO_OPENCLAW_OC03_OC04_2026-12-
 | `capabilities_list/describe/invoke` en el MCP local (`INFINITO_OPENCLAW=on`) | `src/infinito3/mcp_server.py` |
 | Línea de órdenes | `python -m infinito3.openclaw_bridge` |
 | Configuración de ejemplo del gateway (sin secretos) | `integrations/openclaw/openclaw.example.json5` |
+| OC-02: complemento colector pasivo (WhatsApp) | `integrations/openclaw/plugins/infinito-collector/` |
+| OC-02: bandeja local del colector y sensor de Desktop | `src/infinito3/openclaw_inbox.py`, `desktop/infinito_desktop/sensors/chats.py` |
+
+WhatsApp pasivo (OC-02): [docs/INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md](../../docs/INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md).
 
 ## Instalar el gateway piloto (OC-01)
 

@@ -12,13 +12,16 @@ The episode still open is kept between two starts in sensors.json, in the app's 
 Since phase 6, the notifications sensor (notifications.py) collects the notifications of the apps the person chooses,
 every second and not every minute: an app may withdraw its notification as soon as it is read. What its open
 episodes hold is never written to disk; sensors.json keeps only the id of the last notification it looked at.
+
+Since OC-02, the chats sensor (chats.py) takes the conversations OpenClaw saw on this PC (WhatsApp first) from
+INFINITO's inbox here (src/infinito3/openclaw_inbox.py): nothing of them is written to sensors.json either.
 """
 import json
 import time
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set
 
-from . import activity, notifications, projects, resources
+from . import activity, chats, notifications, projects, resources
 from .episodes import MIN_MINUTES, MINUTE
 
 FILE = "sensors.json"
@@ -42,6 +45,12 @@ SENSORS: Dict[str, dict] = {
                                "un código de verificación, un PIN o una contraseña se descarta entero en el PC.",
                       "sends": "Por cada app y conversación, tras 15 minutos sin otra: de qué app, de quién, cuántas y, "
                                "si lo eliges, el texto de las 6 primeras."},
+    "chats": {"capability": chats.CAPABILITY, "title": "Chats de OpenClaw (WhatsApp)",
+              "reads": "Cada minuto, las conversaciones que OpenClaw vio en este PC con el complemento de INFINITO, "
+                       "desde que lo enciendes (lo de antes no se lee). OpenClaw solo escucha: no responde ni marca "
+                       "como leído. Lo que parezca un código o una contraseña se descarta en el PC.",
+              "sends": "Por cada conversación, tras 15 minutos sin mensajes: el canal, con quién o qué grupo, cuántos "
+                       "recibiste y enviaste, qué tipo de adjuntos y, si lo eliges, el texto de los 6 primeros."},
 }
 
 
@@ -69,6 +78,7 @@ class Recorder:
         self.last: Optional[float] = kept.get("last")
         self.times = tuple(kept["times"]) if kept.get("times") else None
         self.notifications = notifications.Collector(kept.get("notifications_after"))
+        self.chats = chats.Chats()
 
     def _load(self) -> dict:
         try:
@@ -133,13 +143,15 @@ class Recorder:
         notifications that arrive until then are never read: the next look starts from the newest."""
         found = self.stop_one("activity", keep=True) + self.stop_one("resources", keep=True)
         found += self._notification_events(self.notifications.close())
+        found += self.chats.stop(self.device_id, self.zone, time.time())
         self.last, self.times, self.notifications.after = None, None, None
         self.save()
         return found
 
     def looking(self) -> bool:
         """Whether any sensor is in the middle of something a pause has to end."""
-        return self.last is not None or self.notifications.after is not None or bool(self.notifications.open)
+        return (self.last is not None or self.notifications.after is not None or bool(self.notifications.open)
+                or self.chats.since is not None)
 
     def _notification_events(self, closed: List[dict]) -> List[dict]:
         return [event for episode in closed for event in notifications.events(episode, self.device_id, self.zone)]
@@ -168,10 +180,15 @@ class Recorder:
             self.save()
         return self._notification_events(closed)
 
+    def look_chats(self, on: bool, texts: bool, now: Optional[float] = None) -> List[dict]:
+        """One look of the chats sensor (every minute): the events of the conversations that closed."""
+        return self.chats.look(on, texts, self.device_id, self.zone, time.time() if now is None else now)
+
     def open_minutes(self) -> Dict[str, int]:
         """How many minutes each sensor's open episode has, for the panel; for the notifications, how many wait in
         their open episodes."""
         found = {name: (episodes.open or {}).get("minutes", 0)
                  for name, episodes in (("activity", self.activity.episodes), ("resources", self.resources.episodes))}
         found["notifications"] = self.notifications.waiting()
+        found["chats"] = self.chats.waiting()
         return found

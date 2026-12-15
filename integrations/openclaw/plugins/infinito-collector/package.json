@@ -1,0 +1,12 @@
+{
+  "name": "@infinito/openclaw-collector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "INFINITO's passive collector for OpenClaw (OC-02).",
+  "license": "SEE LICENSE IN ../../../../LICENSING.md",
+  "type": "module",
+  "main": "./index.js",
+  "openclaw": { "extensions": ["./index.js"] },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
