@@ -57,3 +57,16 @@ overlay also distinguishes B1 from the suppressed visit in an older image.
 There is no global forget-by-text and no automatic conversion of old lab
 images. Forty focused tests passed. No actual notes or production formats
 were migrated or deleted.
+
+## Commit boundary controls, both indexes
+
+Two SQLite triggers interrupt binding after the body step or forgetting
+after the marker step. Rollback leaves no orphan body or partial forget
+marker. After a successful retry, one source is bound once or the whole
+logical note is removed once. A separate sealed fixture interrupts just
+before or after replacing the file: reopening shows respectively the
+complete old or complete new image. Re-applying the same verified source
+after either ambiguous result ends with one body and exactly two source
+IDs, not a third binding. Eight new controls, 64 focused tests passed.
+Fault-injection limits: process-local simulation, not disk power loss,
+concurrent writers, production authorization or an end-to-end live note.

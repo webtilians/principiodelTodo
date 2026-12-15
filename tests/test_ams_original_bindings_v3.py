@@ -175,3 +175,70 @@ def test_fingerprint_collision_is_not_accepted_as_exact_text(monkeypatch):
         assert db.read(SCOPE, separate.revision_id, allowed=frozenset({separate})) == other
     finally:
         db.close()
+
+
+def test_failed_original_insert_rolls_back_payload_and_retry_is_idempotent(store):
+    import sqlite3
+
+    store.db.execute("""CREATE TEMP TRIGGER fail_binding BEFORE INSERT ON originals
+                         BEGIN SELECT RAISE(ABORT, 'fixture interrupted binding'); END;""")
+    with pytest.raises(sqlite3.IntegrityError, match="fixture interrupted binding"):
+        store.bind(A, TEXT)
+    assert counts(store) == (0, 0, 0)
+    store.db.execute("DROP TRIGGER fail_binding")
+    assert store.bind(A, TEXT)
+    assert store.bind(A, TEXT)
+    assert counts(store) == (1, 1, 0)
+
+
+def test_failed_note_delete_does_not_commit_suppression_marks(store):
+    import sqlite3
+
+    assert store.bind(A, TEXT) and store.bind(B, TEXT)
+    store.db.execute("""CREATE TEMP TRIGGER fail_delete BEFORE DELETE ON originals
+                         BEGIN SELECT RAISE(ABORT, 'fixture interrupted deletion'); END;""")
+    with pytest.raises(sqlite3.IntegrityError, match="fixture interrupted deletion"):
+        store.forget_note(A)
+    assert counts(store) == (1, 2, 0)
+    assert store.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
+    store.db.execute("DROP TRIGGER fail_delete")
+    assert store.forget_note(A)
+    assert counts(store) == (0, 0, 3)
+
+
+@pytest.mark.parametrize("cut", ["before-replace", "after-replace"])
+def test_sealed_write_interruption_reopens_either_old_or_committed_image(store, tmp_path, monkeypatch, cut):
+    from pathlib import Path
+
+    pytest.importorskip("cryptography")
+    accounts = Accounts(tmp_path)
+    key, _ = accounts.create(SCOPE.account, "fixture only isolated write interruption")
+    sealed = SealedMemories(accounts)
+    assert store.bind(A, TEXT)
+    sealed.write(SCOPE.account, key, store.snapshot())
+    assert store.bind(B, TEXT)
+    replace = Path.replace
+
+    def interrupt(source, target):
+        if cut == "after-replace":
+            replace(source, target)
+        raise OSError("fixture: result not confirmed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="result not confirmed"):
+            sealed.write(SCOPE.account, key, store.snapshot())
+    before_retry = OriginalBindings(KEY, sealed.read(SCOPE.account, key))
+    try:
+        assert counts(before_retry) == (1, 1 if cut == "before-replace" else 2, 0)
+        assert before_retry.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
+        assert before_retry.bind(B, TEXT)
+        sealed.write(SCOPE.account, key, before_retry.snapshot())
+    finally:
+        before_retry.close()
+    recovered = OriginalBindings(KEY, sealed.read(SCOPE.account, key))
+    try:
+        assert counts(recovered) == (1, 2, 0)
+        assert recovered.read(SCOPE, B.revision_id, allowed=frozenset({B})) == TEXT
+    finally:
+        recovered.close()
