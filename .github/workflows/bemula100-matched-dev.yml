@@ -1,0 +1,98 @@
+name: B100 matched DEV baseline
+on:
+  push:
+    branches:
+      - experiment/bemula-100-20261215
+    paths:
+      - .github/workflows/bemula100-matched-dev.yml
+permissions:
+  contents: read
+concurrency:
+  group: bemula100-matched-dev
+  cancel-in-progress: false
+jobs:
+  paired-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 92eef8ed42e51f1c44782d6281fed7ed7dbbc436
+          path: historical
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6a4f3aa246d3f3c0d318ab4ffa9ce256762f1dfa
+          path: current
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pinned evaluator and dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git clone --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          test "$(git -C bemula rev-parse HEAD)" = 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          python -m pip install -e ./bemula
+          python -m pip freeze > results/dependencies.txt
+          git -C historical rev-parse HEAD > results/historical-commit.txt
+          git -C current rev-parse HEAD > results/current-commit.txt
+      - name: Confirm exact DEV scope before any model calls
+        run: |
+          set -euo pipefail
+          for arm in historical current; do
+            (
+              cd "$arm"
+              python - <<'PY'
+          from pathlib import Path
+          from scripts.bemula_infinito import import_bemula, load_split
+          root = Path("../bemula").resolve()
+          *_, schemas = import_bemula(root)
+          instances, _ = load_split(root, "dev", schemas)
+          selected = instances[:4]
+          assert len(instances) == 19
+          assert {i.instance_id for i in selected} == {
+              "profile-0031:inst0", "profile-0023:inst0",
+              "profile-0047:inst0", "profile-0045:inst0"}
+          assert sum(len(i.forget_requests) for i in selected) == 14
+          print("DEV scope verified")
+          PY
+            )
+          done
+      - name: Offline smoke check both engines
+        run: |
+          set -euo pipefail
+          for arm in historical current; do
+            (
+              cd "$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python scripts/bemula_infinito.py --bemula ../bemula --split dev --limit 1 --offline --workers 1 --out "../results/smoke-$arm"
+            )
+          done
+      - name: Real paired baseline (four DEV instances per arm)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$OPENAI_API_KEY" && test -n "$DEEPSEEK_API_KEY" || { echo "Required benchmark API credentials unavailable"; exit 1; }
+          for arm in historical current; do
+            (
+              cd "$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python scripts/bemula_infinito.py --bemula ../bemula --split dev --limit 4 --planner llm --embeddings openai --judge-model deepseek-flash --top-k 16 --budget 3000 --no-prune --workers 1 --out "../results/$arm"
+            )
+          done
+      - name: Compare exact matched manifests and official scores
+        run: |
+          python experiment/scripts/bemula100_compare.py results/historical results/current --out results/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bemula100-matched-dev
+          path: results/
+          retention-days: 30
