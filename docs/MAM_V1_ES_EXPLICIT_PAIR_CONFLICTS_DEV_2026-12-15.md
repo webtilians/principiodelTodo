@@ -38,3 +38,18 @@ the two occurrences of 02:40 on the Madrid fall-back day. Three positive
 controls were missed before the fix; all nine passed after it. The focused
 suite passed 193 tests; no conversation corpus, product integration, or write
 policy was tested.
+
+## Follow-up: effective time is not arrival time
+
+SQLite stores caller-supplied original creation dates. On the same later
+snapshot, the previous reader showed a backdated source both before and after
+its simulated receipt. Require a caller-verified receipt for each cited source
+revision: scope, exact ID, SHA-256 of stored text, and UTC arrival instant.
+Do not trust receipt-like fields in the memory body or metadata. No verified
+receipt means no detection, not a clean bill of health. The experiment assumes
+the supplied receipt has already been checked; it does not mint receipts or
+reconstruct historical visibility, deletion or permissions from snapshots.
+
+Test controls checked pre-receipt, exact receipt and post-receipt cutoffs,
+missing proof, and a receipt with wrong scope, ID, bytes or a naive datetime.
+198 focused tests passed. No live receipt or ingestion integration was tested.

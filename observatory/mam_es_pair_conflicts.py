@@ -1,6 +1,8 @@
 """Read-only, bounded Spanish pair detection with trusted context."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
+from collections.abc import Mapping
 import re
 
 from infinito3.persistent_memory import SQLiteCognitiveMemoryStore
@@ -34,6 +36,15 @@ class Context:
 
 
 @dataclass(frozen=True)
+class Receipt:
+    # Produced and verified by the trusted caller, never read from memory metadata.
+    scope: tuple[str, str, str]
+    memory_id: str
+    content_sha256: str
+    received_at: datetime
+
+
+@dataclass(frozen=True)
 class Citation:
     memory_id: str
     value: Span
@@ -58,7 +69,9 @@ def _parse(text):
 def detect_pair(
     store: SQLiteCognitiveMemoryStore, scope: tuple[str, str, str],
     ids: tuple[str, str], contexts: dict[str, Context], *, as_of: datetime, known_at: datetime,
+    receipts: Mapping[str, Receipt],
 ) -> VisibleConflict | None:
+    """Return a proven conflict, or no detection (not proof of no conflict)."""
     if ids[0] == ids[1] or as_of.utcoffset() is None or known_at.utcoffset() is None:
         return None
     as_of = as_of.astimezone(timezone.utc)
@@ -80,10 +93,13 @@ def detect_pair(
         row = store.get(rid)
         if row is None or row.status != MemoryStatus.ACTIVE or row.metadata.get("kind") == "proposal":
             return None
-        observed = row.created_at
-        if observed.utcoffset() is None:
-            observed = observed.replace(tzinfo=timezone.utc)
-        return row.content if observed <= known_at else None
+        receipt = receipts.get(rid)
+        if (receipt is None or receipt.scope != scope or receipt.memory_id != rid
+                or receipt.received_at.utcoffset() is None
+                or receipt.received_at.astimezone(timezone.utc) > known_at
+                or receipt.content_sha256 != sha256(row.content.encode("utf-8")).hexdigest()):
+            return None
+        return row.content
 
     original = tuple(fresh(rid) for rid in ids)
     if any(text is None for text in original):

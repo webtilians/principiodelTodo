@@ -1,12 +1,13 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from infinito3.persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
 from infinito3.types import MemoryKind, MemoryRecord
-from observatory.mam_es_pair_conflicts import Context, detect_pair
+from observatory.mam_es_pair_conflicts import Context, Receipt, detect_pair
 from tests.test_mam_dev2_natural_contradictions_v3 import CLASHES
 
 SCOPE = ("fixture", "project", "scope")
@@ -37,8 +38,16 @@ def add(store, rows, *, second_at=datetime(2026, 2, 4), second_metadata=None):
                   alone=True)
 
 
-def run(store, ctx=CTX, other=None, ids=("a", "b")):
-    return detect_pair(store, SCOPE, ids, {"a": ctx, "b": other or ctx}, as_of=MID, known_at=MID)
+def receipts(rows, *, second_at=BEGIN):
+    return {rid: Receipt(SCOPE, rid, sha256(raw.encode("utf-8")).hexdigest(), arrived)
+            for rid, raw, arrived in zip(("a", "b"), rows, (BEGIN, second_at), strict=True)}
+
+
+def run(store, ctx=CTX, other=None, ids=("a", "b"), *, proof=None):
+    if proof is None:
+        proof = receipts(tuple(store.get(rid).content if store.get(rid) else "" for rid in ("a", "b")))
+    return detect_pair(store, SCOPE, ids, {"a": ctx, "b": other or ctx},
+                       as_of=MID, known_at=MID, receipts=proof)
 
 
 @pytest.mark.parametrize("field,rows", EXAMPLES)
@@ -87,8 +96,8 @@ def test_alias_and_language_boundaries(store, rows):
 
 
 def test_future_arrival_is_not_used(store):
-    add(store, CLASHES[2], second_at=datetime(2026, 2, 6))
-    assert run(store) is None
+    add(store, CLASHES[2])
+    assert run(store, proof=receipts(CLASHES[2], second_at=END)) is None
 
 
 def test_purged_original_is_not_used(store):
@@ -111,6 +120,7 @@ def test_same_original_is_not_counted_twice(store):
 def test_changed_original_during_read_is_not_cited(store, monkeypatch):
     add(store, CLASHES[2])
     get = store.get
+    proof = receipts(CLASHES[2])
     count = 0
     def changed(rid):
         nonlocal count
@@ -118,7 +128,7 @@ def test_changed_original_during_read_is_not_cited(store, monkeypatch):
         row = get(rid)
         return row if count <= 2 else replace(row, content="Otra versión.")
     monkeypatch.setattr(store, "get", changed)
-    assert run(store) is None
+    assert run(store, proof=proof) is None
 
 
 @pytest.mark.parametrize(("offset", "as_of", "conflict"), [
@@ -134,7 +144,7 @@ def test_same_event_uses_effective_overlap_not_identical_windows(store, offset, 
     add(store, CLASHES[2])
     second = replace(CTX, start=BEGIN + timedelta(hours=offset), end=END + timedelta(days=1))
     result = detect_pair(store, SCOPE, ("a", "b"), {"a": CTX, "b": second},
-                         as_of=as_of, known_at=MID)
+                         as_of=as_of, known_at=MID, receipts=receipts(CLASHES[2]))
     assert (result is not None) == conflict
     if result:
         assert tuple(c.memory_id for c in result.citations) == ("a", "b")
@@ -151,5 +161,34 @@ def test_repeated_local_hour_uses_real_overlap(store, as_of_fold, conflict):
     second = replace(first, start=datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc),
                      end=datetime(2026, 10, 25, 3, 0, tzinfo=timezone.utc))
     result = detect_pair(store, SCOPE, ("a", "b"), {"a": first, "b": second},
-                         as_of=as_of, known_at=MID)
+                         as_of=as_of, known_at=MID, receipts=receipts(CLASHES[2]))
     assert (result is not None) == conflict
+
+
+def test_backdated_source_only_counts_after_verified_receipt(store):
+    add(store, CLASHES[2], second_at=datetime(2026, 2, 3))
+    arrived = MID + timedelta(hours=1)
+    proof = receipts(CLASHES[2], second_at=arrived)
+    contexts = {"a": CTX, "b": CTX}
+
+    def replay(known_at, records):
+        return detect_pair(store, SCOPE, ("a", "b"), contexts, as_of=MID,
+                           known_at=known_at, receipts=records)
+
+    assert replay(arrived - timedelta(seconds=1), proof) is None
+    assert replay(arrived, proof) is not None
+    assert replay(arrived + timedelta(hours=1), proof) is not None
+    assert replay(arrived + timedelta(hours=1), {"a": proof["a"]}) is None
+
+
+@pytest.mark.parametrize("changes", [
+    {"scope": ("fixture", "another-project", "scope")},
+    {"memory_id": "different-memory"},
+    {"content_sha256": "0" * 64},
+    {"received_at": BEGIN.replace(tzinfo=None)},
+])
+def test_receipt_must_bind_the_original_revision(store, changes):
+    add(store, CLASHES[2], second_metadata={"received_at": BEGIN.isoformat()})
+    proof = receipts(CLASHES[2])
+    proof["b"] = replace(proof["b"], **changes)
+    assert run(store, proof=proof) is None
