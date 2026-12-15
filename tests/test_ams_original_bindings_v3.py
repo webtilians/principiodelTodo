@@ -8,8 +8,8 @@ from src.infinito3.remote_device_api import FILE as DEVICE_REGISTRY
 
 SCOPE = Scope("ams-fixture", "aurora")
 OTHER = Scope("ams-fixture", "boreal")
-A, B = Original(SCOPE, "source-a-revision-1"), Original(SCOPE, "source-b-revision-1")
-FOREIGN = Original(OTHER, A.revision_id)
+A, B = Original(SCOPE, "source-a-revision-1", "visit-a"), Original(SCOPE, "source-b-revision-1", "visit-a")
+FOREIGN = Original(OTHER, A.revision_id, A.note_id)
 TEXT = "Una nota de prueba conserva los acentos.".encode()
 KEY = b"temporary lab key only"
 
@@ -46,12 +46,17 @@ def test_equal_text_does_not_grant_another_source_or_project(store):
 
 
 @pytest.mark.parametrize("forgotten", [False, True])
-def test_actual_sealed_restore_without_delivery_registry(store, tmp_path, forgotten):
+@pytest.mark.parametrize("separate_note", [False, True])
+def test_actual_sealed_restore_without_delivery_registry(store, tmp_path, forgotten, separate_note):
     pytest.importorskip("cryptography")
     assert store.bind(A, TEXT) and store.bind(B, TEXT)
+    different = Original(SCOPE, "source-c-revision-1", "visit-b")
+    if separate_note:
+        assert store.bind(different, TEXT)
+    expected = ((int(separate_note), int(separate_note), 3) if forgotten else (1, 2 + separate_note, 0))
     if forgotten:
-        assert store.forget_group(A)
-        assert counts(store) == (0, 0, 2)
+        assert store.forget_note(A)
+        assert counts(store) == expected
     live = tmp_path / "live"
     accounts = Accounts(live)
     password = "temporary synthetic backup fixture only"
@@ -68,31 +73,37 @@ def test_actual_sealed_restore_without_delivery_registry(store, tmp_path, forgot
     restored_key = recovered.open(SCOPE.account, password)
     reopened = OriginalBindings(KEY, SealedMemories(recovered).read(SCOPE.account, restored_key))
     try:
-        assert counts(reopened) == ((0, 0, 2) if forgotten else (1, 2, 0))
+        assert counts(reopened) == expected
+        if separate_note:
+            assert reopened.read(SCOPE, different.revision_id, allowed=frozenset({different})) == TEXT
         for source in (A, B):
             assert reopened.read(SCOPE, source.revision_id, allowed=frozenset({source})) == (None if forgotten else TEXT)
         if forgotten:
             assert not reopened.bind(A, TEXT) and not reopened.bind(B, TEXT)
-            assert counts(reopened) == (0, 0, 2)
+            renamed = Original(SCOPE, "fresh-revision-id", A.note_id)
+            assert not reopened.bind(renamed, TEXT)
+            assert counts(reopened) == expected
     finally:
         reopened.close()
 
 
 def test_forgetting_one_project_does_not_remove_other_project_binding(store):
     assert store.bind(A, TEXT) and store.bind(B, TEXT) and store.bind(FOREIGN, TEXT)
-    assert store.forget_group(A)
-    assert counts(store) == (1, 1, 2)
+    assert store.forget_note(A)
+    assert counts(store) == (1, 1, 3)
     assert store.read(OTHER, FOREIGN.revision_id, allowed=frozenset({FOREIGN})) == TEXT
     assert store.read(SCOPE, A.revision_id, allowed=frozenset({A})) is None
 
 
 def test_old_backup_is_not_current_and_newer_forget_marks_hide_its_exact_originals(store):
     assert store.bind(A, TEXT) and store.bind(B, TEXT) and store.bind(FOREIGN, TEXT)
+    later_visit = Original(SCOPE, "source-c-revision-1", "visit-b")
+    assert store.bind(later_visit, TEXT)
     older = OriginalBindings(KEY, store.snapshot())
     try:
         # Positive witness: a pre-forget copy really retains readable old bytes.
         assert older.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
-        assert store.forget_group(A)
+        assert store.forget_note(A)
         live_before, backup_before = store.snapshot(), older.snapshot()
         for source in (A, B):
             result = review_restored(older, source, allowed=frozenset({source}),
@@ -101,6 +112,9 @@ def test_old_backup_is_not_current_and_newer_forget_marks_hide_its_exact_origina
         result = review_restored(older, FOREIGN, allowed=frozenset({FOREIGN}),
                                  current=store, lineage=VerifiedLineage(OTHER, 1, 2))
         assert result.status == "restored_only" and result.content == TEXT
+        same_project = review_restored(older, later_visit, allowed=frozenset({later_visit}),
+                                       current=store, lineage=VerifiedLineage(SCOPE, 1, 2))
+        assert same_project.status == "restored_only" and same_project.content == TEXT
         assert store.snapshot() == live_before and older.snapshot() == backup_before
     finally:
         older.close()
@@ -130,3 +144,18 @@ def test_no_live_ledger_wrong_key_and_denied_scope_hide_all_content(store):
         assert closed.status == "unavailable" and closed.content is None
     finally:
         other_ledger.close()
+
+
+def test_changed_logical_note_id_is_not_permission_to_read_rebind_or_forget(store):
+    assert store.bind(A, TEXT)
+    wrong = Original(SCOPE, A.revision_id, "other-visit")
+    assert not store.bind(wrong, TEXT)
+    assert not store.forget_note(wrong)
+    assert store.read(SCOPE, A.revision_id, allowed=frozenset({wrong})) is None
+    assert store.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
+
+
+def test_unversioned_experimental_image_is_not_migrated(store):
+    store.db.execute("PRAGMA user_version=0")
+    with pytest.raises(ValueError, match="no automatic migration"):
+        OriginalBindings(KEY, store.snapshot())

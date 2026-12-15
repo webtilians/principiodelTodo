@@ -43,3 +43,17 @@ SQLite, timestamps or the backup. The lab function is not a production
 restore guard, does not remove existing archive bytes, and offers no proof
 for missing/unavailable ledgers or for later corrections other than
 explicit known forget marks. Do not automatically activate restored images.
+
+## Logical note identity is independent of identical bytes
+
+The pre-change lab lost B1 when forgetting A in a same-project fixture:
+A1 and A2 are sources for visit A; B1 belongs to visit B; all three contain
+identical bytes. The new lab layout keeps one body, but binds each original
+to a caller-verified logical note ID. Forgetting A suppresses A1, A2 and
+further revisions already identified as visit A; B1 remains addressable in
+the sealed post-forget restore. A caller cannot rebind the same revision to a
+different visit or use that claim to read or forget it. The restored-only
+overlay also distinguishes B1 from the suppressed visit in an older image.
+There is no global forget-by-text and no automatic conversion of old lab
+images. Forty focused tests passed. No actual notes or production formats
+were migrated or deleted.
