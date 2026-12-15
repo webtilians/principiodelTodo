@@ -1,5 +1,6 @@
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -58,7 +59,6 @@ def test_returns_two_original_spans_without_choosing(field, rows, store):
     replace(CTX, slot="different-event"),
     replace(CTX, slot=""),
     replace(CTX, end=MID),
-    replace(CTX, end=datetime.fromisoformat("2026-02-07T00:00+00:00")),
     replace(CTX, start=BEGIN.replace(tzinfo=None)),
     replace(CTX, authority_verified=False),
     replace(CTX, authorized=False),
@@ -119,3 +119,37 @@ def test_changed_original_during_read_is_not_cited(store, monkeypatch):
         return row if count <= 2 else replace(row, content="Otra versión.")
     monkeypatch.setattr(store, "get", changed)
     assert run(store) is None
+
+
+@pytest.mark.parametrize(("offset", "as_of", "conflict"), [
+    (6, BEGIN + timedelta(hours=5), False),
+    (6, BEGIN + timedelta(hours=6), True),
+    (6, MID, True),
+    (6, END, False),
+    (24, END - timedelta(seconds=1), False),
+    (24, END, False),
+    (24, END + timedelta(hours=1), False),
+])
+def test_same_event_uses_effective_overlap_not_identical_windows(store, offset, as_of, conflict):
+    add(store, CLASHES[2])
+    second = replace(CTX, start=BEGIN + timedelta(hours=offset), end=END + timedelta(days=1))
+    result = detect_pair(store, SCOPE, ("a", "b"), {"a": CTX, "b": second},
+                         as_of=as_of, known_at=MID)
+    assert (result is not None) == conflict
+    if result:
+        assert tuple(c.memory_id for c in result.citations) == ("a", "b")
+
+
+@pytest.mark.parametrize("as_of_fold, conflict", [(0, True), (1, False)])
+def test_repeated_local_hour_uses_real_overlap(store, as_of_fold, conflict):
+    add(store, CLASHES[2])
+    madrid = ZoneInfo("Europe/Madrid")
+    # 02:40 on the first occurrence is earlier than 02:30 on the second.
+    cutoff = datetime(2026, 10, 25, 2, 30, tzinfo=madrid, fold=1)
+    as_of = datetime(2026, 10, 25, 2, 40, tzinfo=madrid, fold=as_of_fold)
+    first = replace(CTX, start=datetime(2026, 10, 25, 0, 0, tzinfo=timezone.utc), end=cutoff)
+    second = replace(first, start=datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc),
+                     end=datetime(2026, 10, 25, 3, 0, tzinfo=timezone.utc))
+    result = detect_pair(store, SCOPE, ("a", "b"), {"a": first, "b": second},
+                         as_of=as_of, known_at=MID)
+    assert (result is not None) == conflict

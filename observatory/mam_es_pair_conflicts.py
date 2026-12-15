@@ -24,7 +24,7 @@ _PATTERNS = tuple((name, re.compile(pattern + r"\.?", re.IGNORECASE)) for name, 
 class Context:
     # Each field must come from the trusted caller, not from either memory's text.
     scope: tuple[str, str, str]
-    slot: str
+    slot: str  # canonical occurrence ID, not a series or display label
     field: str  # mutually exclusive attribute, not a list that can have many values
     start: datetime
     end: datetime
@@ -61,15 +61,19 @@ def detect_pair(
 ) -> VisibleConflict | None:
     if ids[0] == ids[1] or as_of.utcoffset() is None or known_at.utcoffset() is None:
         return None
+    as_of = as_of.astimezone(timezone.utc)
+    known_at = known_at.astimezone(timezone.utc)
     a, b = (contexts.get(rid) for rid in ids)
     if a is None or b is None or not a.slot:
         return None
     for context in (a, b):
         if (context.scope != scope or not context.authorized or not context.authority_verified
-                or context.proposal or context.start.utcoffset() is None or context.end.utcoffset() is None
-                or not context.start <= as_of < context.end):
+                or context.proposal or context.start.utcoffset() is None or context.end.utcoffset() is None):
             return None
-    if (a.slot, a.field, a.start, a.end) != (b.slot, b.field, b.start, b.end):
+        # Distinct half-open windows may both apply; compare instants, not wall times.
+        if not context.start.astimezone(timezone.utc) <= as_of < context.end.astimezone(timezone.utc):
+            return None
+    if (a.slot, a.field) != (b.slot, b.field):
         return None
 
     def fresh(rid):

@@ -23,3 +23,18 @@ The previous tests remain unchanged: the default extractor does not gain
 new authority or write Claims. 185 focused tests passed. Instant and scope
 alignment are fixture inputs, not inferred from free text; external ordinary
 dialogue and production integration are unproven.
+
+## Follow-up: overlapping effective windows
+
+For the same trusted canonical occurrence and exclusive property, compare
+two different values only at instants where both apply. Compare UTC instants
+in half-open intervals: a new instruction beginning when the old one expires
+is not a contradiction. This supersedes the earlier requirement for identical
+intervals. The caller must still supply verified intervals and occurrence IDs.
+A timestamp alone does not establish that one instruction replaced another.
+
+Nine new synthetic controls cover overlap entry/exit, adjacent revisions and
+the two occurrences of 02:40 on the Madrid fall-back day. Three positive
+controls were missed before the fix; all nine passed after it. The focused
+suite passed 193 tests; no conversation corpus, product integration, or write
+policy was tested.
