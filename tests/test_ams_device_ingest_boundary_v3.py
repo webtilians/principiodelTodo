@@ -54,3 +54,44 @@ def test_same_words_from_independent_signins_keep_both_originals(tmp_path):
         assert {row.id for row in memory._active()} == set(ids)
     finally:
         memory.close()
+
+
+def _note(project="Proyecto Aurora"):
+    return event("note", "text", origin="declared", end=NOW,
+                 payload={"text": "La caja de prueba queda en el estante del fondo.", "project": project})
+
+
+def test_baseline_same_text_device_notes_collapse_before_ranking(tmp_path):
+    """Diagnostic of the current admission path, not desired behavior."""
+    memory, folder, key, submit = on_the_server(tmp_path)
+    try:
+        first, second = _note(), {**_note(), "device_id": "test-device-002"}
+        a, b = submit(first, client="c1"), submit(second, client="c2")
+        assert a[0] == b[0] == 200 and a[1]["saved"] and b[1]["saved"]
+        assert not a[1].get("duplicate") and not b[1].get("duplicate")
+        [row] = memory._active()
+        assert a[1]["memory_id"] == b[1]["memory_id"] == row.id
+        # The delivery receipts distinguish the events, but the memory only
+        # exposes its first event key and reinforcement count.
+        history = remote_device_api.read(folder, key, "ana")["seen"]
+        assert len(history) == 2 and {entry[1] for entry in history.values()} == {row.id}
+        assert {entry[3] for entry in history.values()} == {"c1", "c2"}
+        first_key = next(k for k, entry in history.items() if entry[3] == "c1")
+        assert row.metadata["event"] == first_key
+        assert row.metadata["reinforcement_count"] == 1
+        grants = {row.id: Grant("fixture", verified_origin=("c1", first_key, "1"))}
+        assert set(compare(memory.store, row.content, "fixture", grants, byte_budget=4096).values()) == {(row.id,)}
+    finally:
+        memory.close()
+
+
+def test_baseline_distinct_projects_keep_equal_note_text_separate(tmp_path):
+    memory, _, _, submit = on_the_server(tmp_path)
+    try:
+        a = submit(_note(), client="c1")
+        b = submit({**_note("Proyecto Boreal"), "device_id": "test-device-002"}, client="c2")
+        assert a[0] == b[0] == 200
+        assert a[1]["memory_id"] != b[1]["memory_id"]
+        assert {row.metadata["project"] for row in memory._active()} == {"Proyecto Aurora", "Proyecto Boreal"}
+    finally:
+        memory.close()

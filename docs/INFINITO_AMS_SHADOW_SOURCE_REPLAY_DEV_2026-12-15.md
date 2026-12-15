@@ -77,3 +77,22 @@ original. This is a provenance control, not a claim that two registrations
 corroborate each other, nor a measurement of duplicate prevalence. It tests
 one device writer path; imports, other ingestion paths and the cost of
 larger candidate windows remain unmeasured.
+
+## DEV addendum: identical notes can lose provenance at admission
+
+The preceding location behavior does not carry over to declared notes.
+In the real device note handler on a temporary SQLite database, two separate
+sign-ins submitted the same note in the same project. Both returned success,
+without a duplicate flag and with the same memory ID. Their saved device
+delivery records held separate event keys, but the memory retained only the
+first event key and recorded one reinforcement. All three retrieval arms
+therefore saw one row: no later selector can expose two independently
+addressable original notes from this snapshot. Same wording in different
+projects produced two IDs in a separate control. These are isolated sends,
+not personal traffic; 25 focused local tests passed. No admission changes.
+
+Do not infer independent corroboration from reinforcement counts. Before
+changing selection weights, test preserving distinct authenticated evidence
+bindings separately from display text, including replay, scope, deletion and
+restore semantics. A delivery receipt alone does not substitute for an
+addressable source. No such migration is proposed for deployment here.
