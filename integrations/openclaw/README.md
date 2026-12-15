@@ -4,6 +4,7 @@ OpenClaw (https://github.com/openclaw/openclaw, MIT) es el proveedor externo de 
 canales (WhatsApp, Telegram…), herramientas, plugins, modelos y nodos. INFINITO **no** lo embebe ni lo bifurca: el
 gateway oficial corre aparte, con versión fijada, y un puente delgado en `src/infinito3/` lo descubre e invoca.
 Decisiones, contratos y riesgos: [docs/INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md](../../docs/INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md).
+Despachador y memoria (OC-03, OC-04): [docs/INFINITO_OPENCLAW_OC03_OC04_2026-12-15.md](../../docs/INFINITO_OPENCLAW_OC03_OC04_2026-12-15.md).
 
 | Pieza | Archivo |
 |---|---|
@@ -11,6 +12,8 @@ Decisiones, contratos y riesgos: [docs/INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md]
 | Cliente del gateway: handshake v4, descubrimiento, `/tools/invoke` | `src/infinito3/openclaw_gateway.py` |
 | Inventario global, snapshot, diff y huecos | `src/infinito3/openclaw_catalog.py` |
 | Inventario documentado de la versión fijada | `src/infinito3/assets/openclaw_documented_2026.12.12.json` |
+| Política, confirmación, auditoría e invocación (OC-03) | `src/infinito3/openclaw_dispatch.py` |
+| `capabilities_list/describe/invoke` en el MCP local (`INFINITO_OPENCLAW=on`) | `src/infinito3/mcp_server.py` |
 | Línea de órdenes | `python -m infinito3.openclaw_bridge` |
 | Configuración de ejemplo del gateway (sin secretos) | `integrations/openclaw/openclaw.example.json5` |
 

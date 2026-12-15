@@ -44,4 +44,18 @@
   channels: {},
 
   messages: { ackReaction: "" },
+
+  // OC-04: la memoria de INFINITO como servidor MCP, por OAuth. Tras `openclaw mcp login infinito`, poner la app en
+  // «Solo leer» en la página Apps de INFINITO. Nombre "infinito": el puente bloquea infinito__* (sin bucles).
+  mcp: {
+    servers: {
+      infinito: {
+        url: "https://infinitomemory.com/mcp",
+        transport: "streamable-http",
+        auth: "oauth",
+        enabled: false,
+        toolFilter: { include: ["recall", "get_memory", "briefing", "overview"] },
+      },
+    },
+  },
 }

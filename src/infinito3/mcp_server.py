@@ -674,10 +674,16 @@ def main() -> None:
     # INFINITO_LOCAL_MEMORY=off: the memory lives on an INFINITO server shared by every agent
     # (remote.py) and this computer only serves the vault, whose windows must open here.
     local_memory = os.environ.get("INFINITO_LOCAL_MEMORY", "on").strip().lower() not in {"off", "0", "no"}
-    if not local_memory and vault is None:
+    # INFINITO_OPENCLAW=on: the capabilities of the OpenClaw gateway on this computer, through INFINITO's dispatcher
+    # (openclaw_dispatch.py, OC-03). Off by default.
+    from . import openclaw_dispatch
+
+    openclaw = openclaw_dispatch.enabled_by_env()
+    if not local_memory and vault is None and not openclaw:
         raise SystemExit("INFINITO_LOCAL_MEMORY=off leaves only the vault, which needs pykeepass.")
     instructions = (INSTRUCTIONS if local_memory else "INFINITO on this computer serves only the user's vault; "
-                    "their memory is on their INFINITO server.") + (VAULT_INSTRUCTIONS if vault else "")
+                    "their memory is on their INFINITO server.") + (VAULT_INSTRUCTIONS if vault else "") + \
+        (openclaw_dispatch.INSTRUCTIONS if openclaw else "")
     server = MCPServer("infinito-memory" if local_memory else "infinito-vault", instructions=instructions)
 
     if local_memory:
@@ -762,6 +768,32 @@ def main() -> None:
         @server.tool(description="Lock the vault now.")
         def vault_lock() -> str:
             return vault.lock()
+
+    if openclaw:
+        dispatcher = openclaw_dispatch.Dispatcher()
+
+        @server.tool(description=openclaw_dispatch.TOOL_DESCRIPTIONS["capabilities_list"],
+                     annotations=ToolAnnotations(title="List capabilities", readOnlyHint=True, openWorldHint=False))
+        def capabilities_list(query: Optional[str] = None, kind: Optional[str] = None, status: Optional[str] = None,
+                              limit: int = 20, offset: int = 0) -> str:
+            return openclaw_dispatch.as_text(dispatcher.list(query, kind, status, limit, offset))
+
+        @server.tool(description=openclaw_dispatch.TOOL_DESCRIPTIONS["capabilities_describe"],
+                     annotations=ToolAnnotations(title="Describe a capability", readOnlyHint=True,
+                                                 openWorldHint=False))
+        def capabilities_describe(capability_id: str) -> str:
+            try:
+                return openclaw_dispatch.as_text(dispatcher.describe(capability_id))
+            except openclaw_dispatch.Refused as refused:
+                return openclaw_dispatch.as_text({"code": refused.code, "message": refused.message})
+
+        @server.tool(description=openclaw_dispatch.TOOL_DESCRIPTIONS["capabilities_invoke"],
+                     annotations=ToolAnnotations(title="Invoke a capability", readOnlyHint=False,
+                                                 destructiveHint=True, idempotentHint=False, openWorldHint=True))
+        def capabilities_invoke(capability_id: str, args: Optional[Dict[str, object]] = None,
+                                idempotency_key: Optional[str] = None) -> str:
+            return openclaw_dispatch.as_text(dispatcher.invoke(capability_id, args or {},
+                                                               idempotency_key=idempotency_key))
 
     server.run("stdio")
 
