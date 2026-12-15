@@ -16,7 +16,7 @@ def live(monkeypatch, request):
     return request.getfixturevalue("server")
 
 
-from test_remote_accounts_v3 import server, sign_in_page, app_session
+from tests.test_remote_accounts_v3 import server, sign_in_page, app_session
 
 
 def rpc(http, base, path, token, method, params=None):
