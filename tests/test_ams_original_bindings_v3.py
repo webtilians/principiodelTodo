@@ -1,6 +1,6 @@
 import pytest
 
-from observatory.ams_original_bindings import Original, OriginalBindings, Scope
+from observatory.ams_original_bindings import Original, OriginalBindings, Scope, VerifiedLineage, review_restored
 from src.infinito3.remote import SealedMemories
 from src.infinito3.remote_accounts import Accounts
 from src.infinito3.remote_backup import backup, restore
@@ -84,3 +84,49 @@ def test_forgetting_one_project_does_not_remove_other_project_binding(store):
     assert counts(store) == (1, 1, 2)
     assert store.read(OTHER, FOREIGN.revision_id, allowed=frozenset({FOREIGN})) == TEXT
     assert store.read(SCOPE, A.revision_id, allowed=frozenset({A})) is None
+
+
+def test_old_backup_is_not_current_and_newer_forget_marks_hide_its_exact_originals(store):
+    assert store.bind(A, TEXT) and store.bind(B, TEXT) and store.bind(FOREIGN, TEXT)
+    older = OriginalBindings(KEY, store.snapshot())
+    try:
+        # Positive witness: a pre-forget copy really retains readable old bytes.
+        assert older.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
+        assert store.forget_group(A)
+        live_before, backup_before = store.snapshot(), older.snapshot()
+        for source in (A, B):
+            result = review_restored(older, source, allowed=frozenset({source}),
+                                     current=store, lineage=VerifiedLineage(SCOPE, 1, 2))
+            assert result.status == "forgotten" and result.content is None
+        result = review_restored(older, FOREIGN, allowed=frozenset({FOREIGN}),
+                                 current=store, lineage=VerifiedLineage(OTHER, 1, 2))
+        assert result.status == "restored_only" and result.content == TEXT
+        assert store.snapshot() == live_before and older.snapshot() == backup_before
+    finally:
+        older.close()
+
+
+@pytest.mark.parametrize("lineage", [None, VerifiedLineage(SCOPE, 2, 2), VerifiedLineage(SCOPE, 2, 1),
+                                     VerifiedLineage(OTHER, 1, 2)])
+def test_unproven_lineage_exposes_no_text(store, lineage):
+    assert store.bind(A, TEXT)
+    restored = OriginalBindings(KEY, store.snapshot())
+    try:
+        result = review_restored(restored, A, allowed=frozenset({A}), current=store, lineage=lineage)
+        assert result.status == "unverified" and result.content is None
+    finally:
+        restored.close()
+
+
+def test_no_live_ledger_wrong_key_and_denied_scope_hide_all_content(store):
+    assert store.bind(A, TEXT)
+    other_ledger = OriginalBindings(b"separate fixture only")
+    try:
+        lineage = VerifiedLineage(SCOPE, 1, 2)
+        for ledger in (None, other_ledger):
+            result = review_restored(store, A, allowed=frozenset({A}), current=ledger, lineage=lineage)
+            assert result.status == "unverified" and result.content is None
+        closed = review_restored(store, A, allowed=frozenset(), current=store, lineage=lineage)
+        assert closed.status == "unavailable" and closed.content is None
+    finally:
+        other_ledger.close()

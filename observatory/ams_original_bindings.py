@@ -94,3 +94,35 @@ class OriginalBindings:
                                 ((self._tag(scope, rev),) for (rev,) in bindings))
             self.db.execute("DELETE FROM bodies WHERE scope=? AND id=?", (scope, body))
         return True
+
+
+@dataclass(frozen=True)
+class VerifiedLineage:
+    # Must be established outside the snapshot. Test input only, not a proof format.
+    scope: Scope
+    backup_generation: int
+    current_generation: int
+
+
+@dataclass(frozen=True)
+class RestoredRead:
+    status: str
+    content: bytes | None = None
+
+
+def review_restored(restored: OriginalBindings, original: Original, *, allowed: frozenset[Original],
+                    current: OriginalBindings | None = None,
+                    lineage: VerifiedLineage | None = None) -> RestoredRead:
+    """Read-only review of an isolated older image, never a current-source certificate."""
+    if original not in allowed:
+        return RestoredRead("unavailable")
+    if (current is None or lineage is None or lineage.scope != original.scope
+            or lineage.backup_generation < 0 or lineage.current_generation <= lineage.backup_generation
+            or not hmac.compare_digest(restored._key, current._key)):
+        return RestoredRead("unverified")
+    scope = current._scope(original.scope)
+    tag = current._tag(scope, original.revision_id)
+    if current.db.execute("SELECT 1 FROM suppressed WHERE tag=?", (tag,)).fetchone():
+        return RestoredRead("forgotten")
+    content = restored.read(original.scope, original.revision_id, allowed=allowed)
+    return RestoredRead("restored_only", content) if content is not None else RestoredRead("unavailable")

@@ -27,3 +27,19 @@ key administration, original evidence verification, concurrent writes,
 upgrade/rollback, bounded retention and older pre-forget archives still
 require separate tests. New unknown originals are not suppressed; these
 markers cover only exact previously bound source revisions.
+
+## Older copies are not current memory
+
+A pre-forget image still contains and can return both old originals. In
+isolated read-only review, an externally verified newer deletion ledger
+suppresses those original IDs without changing either image. Lack of
+trusted same-scope lineage, a newer generation, a matching ledger key or
+permission yields no content. Another project not affected by the original
+deletion is readable only as a restored copy, never as current evidence.
+Six additional controls pass (36 focused tests total).
+
+Generation and lineage are supplied by the test and are not derived from
+SQLite, timestamps or the backup. The lab function is not a production
+restore guard, does not remove existing archive bytes, and offers no proof
+for missing/unavailable ledgers or for later corrections other than
+explicit known forget marks. Do not automatically activate restored images.
