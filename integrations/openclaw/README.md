@@ -20,31 +20,38 @@ Despachador y memoria (OC-03, OC-04): [docs/INFINITO_OPENCLAW_OC03_OC04_2026-12-
 | OC-02: bandeja local del colector y sensor de Desktop | `src/infinito3/openclaw_inbox.py`, `desktop/infinito_desktop/sensors/chats.py` |
 
 WhatsApp pasivo (OC-02): [docs/INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md](../../docs/INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md).
+OC-01 contra un gateway real: [docs/INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md](../../docs/INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md).
 
 ## Instalar el gateway piloto (OC-01)
 
-No se ha instalado nada todavía: requiere la decisión de Enrique sobre dónde (ADR §9). Requisitos: Node 24.16+ (o
-26.1+). Nada de `curl | bash` ni `iwr | iex`: npm con versión exacta.
+Instalado el 15/12/2026 en el PC de Enrique, todo dentro de `%USERPROFILE%\.infinito\openclaw\`: un Node 24.24.0
+portátil en `node\`, `openclaw@2026.12.12` en `app\`, la configuración en `state\openclaw.json` y el token en
+`gateway.token`, que solo puede leer su cuenta. Los pasos y el resultado están en el acta de OC-01 en vivo. Requisitos:
+Node 24.16+ (o 26.1+). Nada de `curl | bash` ni `iwr | iex`: npm con versión exacta, y los scripts de instalación se
+revisan antes de ejecutarlos.
 
 ```powershell
-npm install -g openclaw@2026.12.12 --allow-scripts=openclaw
-openclaw onboard
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\start-gateway.ps1   # solo 127.0.0.1:18789
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\stop-gateway.ps1
 ```
 
-Después, sustituir `~/.openclaw/openclaw.json` por `openclaw.example.json5` adaptado, generar un token largo,
-guardarlo en el almacén de secretos (nunca en el repositorio ni en la memoria) y arrancar `openclaw gateway`.
+El gateway no tiene sesiones hasta que se crea una. Para crear una sin ejecutar nada, con el CLI de OpenClaw y sus
+variables `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` y `OPENCLAW_GATEWAY_TOKEN` apuntando a esa carpeta:
+`openclaw gateway call sessions.create --params '{"agentId":"main","label":"infinito"}' --json`.
 
 ## Usar el puente
 
 Desde el checkout, sin instalar el paquete: `$env:PYTHONPATH = "src"`. Variables: `INFINITO_OPENCLAW_URL` (por defecto `ws://127.0.0.1:18789`), `INFINITO_OPENCLAW_VERSION` (por defecto
-`2026.12.12`), `OPENCLAW_GATEWAY_TOKEN` (el secreto; se lee al conectar y no se guarda), `INFINITO_OPENCLAW_AGENT`
-(opcional) e `INFINITO_OPENCLAW_ALLOW_REMOTE=on` (solo con `wss://`).
+`2026.12.12`), `OPENCLAW_GATEWAY_TOKEN` (el secreto; se lee al conectar y no se guarda), `INFINITO_OPENCLAW_SESSION`
+(la sesión cuya vista efectiva se lee; no hay `main` por defecto), `INFINITO_OPENCLAW_AGENT` (opcional) e
+`INFINITO_OPENCLAW_ALLOW_REMOTE=on` (solo con `wss://`).
 
 ```powershell
 python -m infinito3.openclaw_bridge health                      # conecta, protocolo y versión
 python -m infinito3.openclaw_bridge inventory --offline         # solo el inventario documentado, sin gateway
-python -m infinito3.openclaw_bridge inventory --session main    # inventario vivo + vista de la sesión
-python -m infinito3.openclaw_bridge probe --session main        # session_status: llamada inocua, sin modelo
+python -m infinito3.openclaw_bridge sessions                    # claves de sesión del gateway (solo lectura)
+python -m infinito3.openclaw_bridge inventory --session <clave> # inventario vivo + vista de esa sesión
+python -m infinito3.openclaw_bridge probe                       # agents_list: llamada inocua, sin modelo
 python -m infinito3.openclaw_bridge gaps  <snapshot.json>       # qué no se puede ejecutar y por qué
 python -m infinito3.openclaw_bridge diff  <viejo.json> <nuevo.json>
 ```
@@ -55,7 +62,8 @@ Los snapshots van a `~/.infinito/openclaw/` (o `--out`). Cada entrada tiene `sta
 
 ## Parar y volver atrás
 
-- Parar: detener `openclaw gateway`. INFINITO (memoria, sensores, Desktop) no depende de él.
-- Revocar: rotar el token del gateway; `openclaw channels logout --channel <canal>` para cada canal.
-- Rollback de versión: `npm install -g openclaw@2026.11.33 --allow-scripts=openclaw` y
+- Parar: `stop-gateway.ps1`. INFINITO (memoria, sensores, Desktop) no depende de él.
+- Revocar: regenerar `gateway.token` y volver a arrancar; `openclaw channels logout --channel <canal>` para cada canal.
+- Quitarlo todo: parar y borrar `%USERPROFILE%\.infinito\openclaw\` (incluida la bandeja de OC-02, si la hay).
+- Rollback de versión (sin probar todavía): `npm install --prefix <carpeta>\app openclaw@2026.11.33 --save-exact` y
   `INFINITO_OPENCLAW_VERSION=2026.11.33` tras revisar su inventario (un snapshot y `diff`).

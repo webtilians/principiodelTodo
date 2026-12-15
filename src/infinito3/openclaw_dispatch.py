@@ -40,8 +40,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 from . import openclaw_catalog as catalog
-from .openclaw_gateway import (READ_SCOPES, BridgeRefused, GatewayClient, GatewayConfig, GatewayError, Invocation,
-                               discover, invoke_http)
+from .openclaw_gateway import (READ_SCOPES, SESSION_ENV, BridgeRefused, GatewayClient, GatewayConfig, GatewayError,
+                               Invocation, discover, invoke_http, session_from_env)
 
 STATE = Path.home() / ".infinito" / "openclaw"
 POLICY_FILE = "policy.json"
@@ -418,7 +418,8 @@ DiscoverFn = Callable[[GatewayConfig], dict]
 
 def _live_discovery(config: GatewayConfig, environ: Optional[Dict[str, str]] = None) -> dict:
     with GatewayClient(config, scopes=READ_SCOPES, environ=environ) as client:
-        return discover(client, session_key="main")
+        # tools.effective needs a session the gateway knows: the owner's INFINITO_OPENCLAW_SESSION, or none.
+        return discover(client, session_key=session_from_env(environ))
 
 
 class Dispatcher:
@@ -517,6 +518,7 @@ class Dispatcher:
                session_key: Optional[str] = None) -> dict:
         execution = uuid.uuid4().hex
         args = {} if args is None else args
+        session_key = session_key or self._env(SESSION_ENV).strip() or None
         now = self.clock()
         record = {"at": _now_iso(now), "execution": execution, "capability": capability,
                   "arg_names": sorted(args) if isinstance(args, dict) else None}

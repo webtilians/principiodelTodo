@@ -177,15 +177,44 @@ def read_catalog(payload: Any) -> Tuple[List[dict], List[str]]:
     return sorted(found.values(), key=lambda entry: entry["name"]), notes
 
 
+def read_access(payload: Any) -> Dict[str, dict]:
+    """What tools.effective says of every tool in that session, by name: {status, reasons}. 2026.12.12 answers it in
+    toolAccess.tools ([{id, status: available|excluded|unavailable, reasons: [{kind, label, source}]}]); empty when
+    the answer has no such list."""
+    access = payload.get("toolAccess") if isinstance(payload, dict) else None
+    found: Dict[str, dict] = {}
+    for item in _list_in(access, "tools"):
+        if not isinstance(item, dict):
+            continue
+        name = item.get("id") or item.get("name")
+        status = item.get("status")
+        if not isinstance(name, str) or not name or not isinstance(status, str) or not status:
+            continue
+        reasons = []
+        for reason in item.get("reasons") or []:
+            label = (reason.get("label") or reason.get("kind")) if isinstance(reason, dict) else reason
+            if isinstance(label, str) and label:
+                reasons.append(label[:120])
+        found[name] = {"status": status[:40], "reasons": list(dict.fromkeys(reasons))[:8]}
+    return found
+
+
 def read_effective(payload: Any) -> Tuple[List[dict], List[str]]:
-    """The preview of one session's tools (tools.effective): [{name, source}], and its notices."""
-    tools, notes = read_catalog(payload)
-    notices = _list_in(payload, "notices", "warnings")
-    for notice in notices:
-        code = notice.get("code") if isinstance(notice, dict) else notice
+    """The preview of one session's tools (tools.effective): [{name, source}] of the tools it offers, and its notices.
+    The offered tools are the grouped or flat list (as in tools.catalog) and those toolAccess marks available."""
+    tools, _ = read_catalog(payload)
+    offered = {tool["name"]: {"name": tool["name"], "source": tool.get("source", "core")} for tool in tools}
+    for name, access in read_access(payload).items():
+        if access["status"] == "available":
+            offered.setdefault(name, {"name": name, "source": "core"})
+    notes: List[str] = []
+    if not offered and payload is not None:
+        notes.append("tools.effective: the session offers no tool, or the answer's shape was not understood")
+    for notice in _list_in(payload, "notices", "warnings"):
+        code = (notice.get("code") or notice.get("id")) if isinstance(notice, dict) else notice
         if isinstance(code, str):
             notes.append(f"tools.effective notice: {code}")
-    return [{"name": tool["name"], "source": tool.get("source", "core")} for tool in tools], notes
+    return [offered[name] for name in sorted(offered)], notes
 
 
 def _enabled(item: dict) -> Optional[bool]:
@@ -328,7 +357,8 @@ def tool_policy(name: str, risk: str, *, profile: Iterable[str] = DEFAULT_PROFIL
 
 def _tool_entry(name: str, *, version: str, documented_tool: Optional[dict], live_tool: Optional[dict],
                 live: bool, verified_at: Optional[str], effective: Optional[set], doc: dict,
-                profile: Iterable[str], enabled: Iterable[str], installed: Dict[str, dict]) -> dict:
+                profile: Iterable[str], enabled: Iterable[str], installed: Dict[str, dict],
+                access: Optional[Dict[str, dict]] = None) -> dict:
     risk = RISK.get(name, "admin")
     base = live_tool or documented_tool or {}
     source = base.get("source", "core")
@@ -367,6 +397,9 @@ def _tool_entry(name: str, *, version: str, documented_tool: Optional[dict], liv
     allowed, why = tool_policy(name, risk, profile=profile, enabled=enabled, http_deny=doc.get("http_default_deny", []))
     if effective is not None:
         entry["in_effective_session"] = name in effective
+    if access and name in access:
+        # The gateway's own view of this tool in that session, and why: a preview, never a grant.
+        entry["session_access"] = access[name]
     if not allowed:
         entry["status"], entry["reason"] = "blocked", why
     elif schema is None:
@@ -397,10 +430,15 @@ def build(*, version: str, discovery: Optional[dict] = None, profile: Iterable[s
         live_tools = {tool["name"]: tool for tool in tools}
     effective = None
     effective_view: List[dict] = []
+    access: Dict[str, dict] = {}
     if sources.get("tools_effective", {}).get("ok"):
         effective_view, more = read_effective(raw.get("tools_effective"))
         notes += more
         effective = {tool["name"] for tool in effective_view}
+        access = read_access(raw.get("tools_effective"))
+    elif sources.get("tools_effective", {}).get("error") == "INVALID_REQUEST":
+        notes.append("tools.effective: the gateway does not know that session key (there is no \"main\" until a "
+                     "session exists); `python -m infinito3.openclaw_bridge sessions` lists the keys it has")
     installed = read_plugins(raw.get("plugins")) if sources.get("plugins", {}).get("ok") else {}
     documented_tools = {tool["name"]: tool for tool in doc["tools"]}
     entries: List[dict] = []
@@ -408,7 +446,7 @@ def build(*, version: str, discovery: Optional[dict] = None, profile: Iterable[s
         entries.append(_tool_entry(name, version=version, documented_tool=documented_tools.get(name),
                                    live_tool=live_tools.get(name), live=live, verified_at=when,
                                    effective=effective, doc=doc, profile=profile, enabled=enabled,
-                                   installed=installed))
+                                   installed=installed, access=access))
     plugins_live = sources.get("plugins", {}).get("ok", False)
     documented_plugins = {plugin["id"]: plugin for plugin in doc["plugins"]}
     for plugin_id in sorted(set(documented_plugins) | set(installed)):
@@ -508,8 +546,12 @@ def build(*, version: str, discovery: Optional[dict] = None, profile: Iterable[s
 
 
 def entries_for_digest(entries: List[dict]) -> List[dict]:
-    """The entries without when they were checked, so two snapshots of the same installation have the same digest."""
-    return [{key: value for key, value in entry.items() if key != "last_verified_at"} for entry in entries]
+    """The entries without when they were checked nor one session's view of them, so two snapshots of the same
+    installation have the same digest."""
+    return [{key: value for key, value in entry.items() if key not in SESSION_ONLY} for entry in entries]
+
+
+SESSION_ONLY = ("last_verified_at", "in_effective_session", "session_access")
 
 
 def counts(entries: List[dict]) -> dict:

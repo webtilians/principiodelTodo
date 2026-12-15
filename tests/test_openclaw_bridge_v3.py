@@ -218,11 +218,28 @@ CATALOG = {"groups": [
 ]}
 
 
+EFFECTIVE = {
+    "agentId": "main", "profile": "minimal",
+    "groups": [{"id": "core", "label": "Core", "source": "core",
+                "tools": [{"id": "session_status", "source": "core", "label": "Session status"}]}],
+    "toolAccess": {"checked": "live-session",
+                   "profiles": [{"profile": "minimal", "source": "tools.profile", "active": True}],
+                   "tools": [{"id": "session_status", "status": "available", "reasons": []},
+                             {"id": "sessions_list", "status": "excluded",
+                              "reasons": [{"kind": "profile", "label": "minimal profile", "source": "tools.profile"}]},
+                             {"id": "exec", "status": "excluded",
+                              "reasons": [{"kind": "profile", "label": "minimal profile"},
+                                          {"kind": "deny", "label": "Denied by tools.deny", "source": "tools.deny"}]}]},
+    "notices": [{"id": "mcp-not-yet-connected", "severity": "info", "message": "MCP servers are still connecting."}],
+}
+
+
 def live_gateway(fake):
     fake.methods.update({
         "tools.catalog": CATALOG,
-        "tools.effective": {"tools": [{"name": "session_status", "source": "core"}],
-                            "notices": [{"code": "mcp-not-yet-connected"}]},
+        # The shape 2026.12.12 answers (seen live on 15/12/2026): the offered tools in groups, every tool's access
+        # in toolAccess, notices by id.
+        "tools.effective": EFFECTIVE,
         "plugins.list": {"plugins": [{"id": "whatsapp", "version": VERSION, "enabled": True},
                                      {"id": "thirdparty", "enabled": True},
                                      {"id": "discord", "enabled": False}]},
@@ -401,15 +418,39 @@ def test_invoke_reports_refusals_waits_and_ambiguity(gateway):
 
 def test_probe_is_one_harmless_call_and_needs_the_reviewed_version(gateway, monkeypatch):
     monkeypatch.setenv("OPENCLAW_GATEWAY_TOKEN", TOKEN)
-    result = openclaw_bridge.probe(config_for(gateway), session_key="main")
-    assert result["tool"] == "session_status" and result["outcome"] == "succeeded"
-    assert gateway.invocations[-1]["tool"] == "session_status"
+    result = openclaw_bridge.probe(config_for(gateway))
+    # agents_list by default: session_status fails inside OpenClaw 2026.12.12 on Windows (seen live, 15/12/2026).
+    assert result["tool"] == "agents_list" and result["outcome"] == "succeeded"
+    assert gateway.invocations[-1]["tool"] == "agents_list"
     assert gateway.invocations[-1]["idempotencyKey"].startswith("infinito-probe-")
-    gateway.version = "2026.12.15"
+    result = openclaw_bridge.probe(config_for(gateway), session_key="agent:main:dashboard:1", tool="session_status")
+    assert result["tool"] == "session_status" and result["outcome"] == "succeeded"
+    assert gateway.invocations[-1]["sessionKey"] == "agent:main:dashboard:1"
     count = len(gateway.invocations)
+    with pytest.raises(BridgeRefused, match="one of agents_list, session_status"):
+        openclaw_bridge.probe(config_for(gateway), tool="exec")
+    gateway.version = "2026.12.15"
     with pytest.raises(BridgeRefused, match="reviewed version"):
         openclaw_bridge.probe(config_for(gateway))
     assert len(gateway.invocations) == count
+
+
+def test_a_probe_that_does_not_succeed_fails_the_command(gateway, monkeypatch, capsys):
+    monkeypatch.setenv("INFINITO_OPENCLAW_URL", gateway.url)
+    monkeypatch.setenv("OPENCLAW_GATEWAY_TOKEN", TOKEN)
+    monkeypatch.delenv("INFINITO_OPENCLAW_SESSION", raising=False)
+    assert openclaw_bridge.main(["probe"]) == 0
+    assert json.loads(capsys.readouterr().out)["outcome"] == "succeeded"
+    gateway.invoke = lambda body: (500, {"ok": False, "error": {"type": "tool_error",
+                                                               "message": "tool execution failed"}}, {})
+    assert openclaw_bridge.main(["probe", "--tool", "session_status"]) == 1
+    answer = json.loads(capsys.readouterr().out)
+    assert answer["outcome"] == "failed" and answer["status"] == 500
+    gateway.invoke = lambda body: (200, {"result": "no ok field"}, {})  # never a success from HTTP 200 alone
+    assert openclaw_bridge.main(["probe"]) == 1
+    assert json.loads(capsys.readouterr().out)["outcome"] == "unknown"
+    with pytest.raises(SystemExit):
+        openclaw_bridge.main(["probe", "--tool", "exec"])
 
 
 def test_the_command_line_saves_an_inventory_and_reports(tmp_path, monkeypatch, capsys, gateway):
@@ -430,3 +471,74 @@ def test_the_command_line_saves_an_inventory_and_reports(tmp_path, monkeypatch, 
     assert TOKEN not in live.read_text(encoding="utf-8")
     monkeypatch.setenv("INFINITO_OPENCLAW_URL", "ws://10.1.2.3:18789")
     assert openclaw_bridge.main(["health"]) == 2
+
+
+# What the live gateway taught (OC-01 acceptance on 2026.12.12, 15/12/2026).
+
+def test_the_session_view_is_the_gateways_own_and_never_a_grant_nor_part_of_the_digest(gateway):
+    snapshot, _ = live_snapshot(gateway)
+    tools = {entry["name"]: entry for entry in snapshot["entries"] if entry["kind"] == "tool"}
+    assert snapshot["effective_session"] == [{"name": "session_status", "source": "core"}]
+    assert tools["session_status"]["session_access"] == {"status": "available", "reasons": []}
+    assert tools["sessions_list"]["session_access"] == {"status": "excluded", "reasons": ["minimal profile"]}
+    assert tools["sessions_list"]["in_effective_session"] is False
+    exec_tool = tools["exec"]
+    assert exec_tool["session_access"]["reasons"] == ["minimal profile", "Denied by tools.deny"]
+    assert exec_tool["status"] == "blocked"  # INFINITO's policy decides, whatever the session shows
+    assert "tools.effective notice: mcp-not-yet-connected" in snapshot["notes"]
+    with GatewayClient(config_for(gateway), environ=ENV) as client:
+        without = discover(client)
+    plain = catalog.build(version=VERSION, discovery=without, generated_at="2026-12-15T13:00:00+00:00")
+    assert plain["effective_session"] is None
+    assert all("session_access" not in entry and "in_effective_session" not in entry for entry in plain["entries"])
+    assert plain["digest"] == snapshot["digest"]  # the same installation, whichever session was previewed
+
+
+def test_the_effective_view_reads_both_shapes():
+    view, notes = catalog.read_effective({"toolAccess": {"tools": [
+        {"id": "get_goal", "status": "available"}, {"id": "write", "status": "excluded", "reasons": ["profile"]},
+        {"status": "available"}, "junk", {"id": "x", "status": 3}]}})
+    assert view == [{"name": "get_goal", "source": "core"}] and notes == []
+    assert catalog.read_access({"toolAccess": {"tools": [{"id": "write", "status": "excluded",
+                                                          "reasons": ["profile", "profile", {"kind": "deny"}]}]}}) \
+        == {"write": {"status": "excluded", "reasons": ["profile", "deny"]}}
+    view, notes = catalog.read_effective({"tools": [{"name": "agents_list", "source": "core"}],
+                                          "notices": [{"code": "old-shape"}, "plain"]})
+    assert view == [{"name": "agents_list", "source": "core"}]
+    assert notes == ["tools.effective notice: old-shape", "tools.effective notice: plain"]
+    assert catalog.read_effective({})[1] == ["tools.effective: the session offers no tool, or the answer's shape "
+                                             "was not understood"]
+    assert catalog.read_access(None) == {} and catalog.read_access({"toolAccess": "x"}) == {}
+
+
+def test_an_unknown_session_key_says_how_to_find_one(gateway):
+    gateway.errors["tools.effective"] = {"code": "INVALID_REQUEST", "message": 'unknown session key "main"'}
+    snapshot, found = live_snapshot(gateway)
+    assert found["sources"]["tools_effective"]["error"] == "INVALID_REQUEST"
+    assert snapshot["effective_session"] is None and snapshot["live"] is True
+    assert any("does not know that session key" in note and "openclaw_bridge sessions" in note
+               for note in snapshot["notes"])
+
+
+def test_sessions_lists_keys_and_nothing_else_of_them(gateway, monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("INFINITO_OPENCLAW_URL", gateway.url)
+    monkeypatch.setenv("OPENCLAW_GATEWAY_TOKEN", TOKEN)
+    monkeypatch.delenv("INFINITO_OPENCLAW_SESSION", raising=False)
+    gateway.methods["sessions.list"] = {"path": "C:\\Users\\someone\\agent.sqlite", "count": 2, "sessions": [
+        {"key": "agent:main:dashboard:930c", "label": "infinito-oc01", "createdVia": "operator",
+         "updatedAt": 1797352722931, "sessionRoot": "C:\\Users\\someone\\workspace", "totalTokens": 0},
+        {"label": "an entry without a key"}]}
+    assert openclaw_bridge.main(["sessions"]) == 0
+    out = capsys.readouterr().out
+    assert json.loads(out) == {"count": 1, "sessions": [{"key": "agent:main:dashboard:930c", "label": "infinito-oc01",
+                                                         "created_via": "operator", "updated_at": 1797352722931}]}
+    assert "someone" not in out
+    live_gateway(gateway)
+    assert openclaw_bridge.main(["inventory", "--out", str(tmp_path / "none.json")]) == 0
+    assert not [request for request in gateway.requests if request.get("method") == "tools.effective"]
+    monkeypatch.setenv("INFINITO_OPENCLAW_SESSION", "agent:main:dashboard:930c")
+    assert openclaw_bridge.main(["inventory", "--out", str(tmp_path / "session.json")]) == 0
+    sent = [request for request in gateway.requests if request.get("method") == "tools.effective"]
+    assert sent[-1]["params"] == {"sessionKey": "agent:main:dashboard:930c"}
+    assert openclaw_bridge.main(["probe"]) == 0
+    assert gateway.invocations[-1]["sessionKey"] == "agent:main:dashboard:930c"

@@ -109,9 +109,9 @@ oficiales externos y 3 solo en checkout. 76 herramientas con nombre en `docs.ope
 
 | INFINITO | Superficie OpenClaw | Estado |
 |---|---|---|
-| Inventario global (OC-01/10) | WS `tools.catalog`, `plugins.list`, `channels.status`, `models.list`, `node.list`, `skills.status`, `commands.list` | Implementado contra gateway falso; pendiente de gateway real. |
-| Vista por sesión | WS `tools.effective` (`sessionKey`) | Implementado; separada del inventario. |
-| Llamada inocua sin LLM | HTTP `/tools/invoke` → `session_status` | Implementado (`probe`); pendiente de gateway real. |
+| Inventario global (OC-01/10) | WS `tools.catalog`, `plugins.list`, `channels.status`, `models.list`, `node.list`, `skills.status`, `commands.list` | Verificado contra un gateway real el 15/12/2026 ([acta](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md)). |
+| Vista por sesión | WS `tools.effective` (`sessionKey`) | Verificado; la clave sale de `sessions` (no existe `main` por defecto). |
+| Llamada inocua sin LLM | HTTP `/tools/invoke` → `agents_list` | Verificado (`probe`). `session_status` falla dentro de OpenClaw 2026.12.12 en Windows. |
 | Despachador con confirmación (OC-03) | HTTP `/tools/invoke` (+ WS `tools.invoke`) | Siguiente PR. |
 | WhatsApp pasivo (OC-02) | `@openclaw/whatsapp`, hooks `message_received`/`message_sent` | Siguiente PR; el piloto real exige cuenta de prueba o consentimiento expreso. |
 | Memoria (OC-04) | `mcp.servers.infinito` (streamable-http + OAuth) | Configuración y comprobación anti-bucle en el siguiente PR. |
@@ -160,16 +160,19 @@ oficiales externos y 3 solo en checkout. 76 herramientas con nombre en `docs.ope
 ## 10. Estado de las fases y cómo cerrar OC-01
 
 - **OC-00:** este documento. Hecho.
-- **OC-01:** código y 50 tests contra un gateway falso que habla el protocolo documentado. **No se marca completa**
-  hasta ejecutar contra un gateway real (dossier §9):
+- **OC-01:** ejecutada contra un gateway real el 15/12/2026: health, autenticación, inventario, vista por sesión,
+  llamada inocua, herramientas prohibidas y reinicio pasan; el rollback de versión queda documentado sin ejecutar.
+  Resultados, fallos corregidos y decisiones: [acta de OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md).
+  Los pasos que se planearon antes de instalar eran estos (la instalación real fue portátil, ver el acta):
 
 ```powershell
 npm install -g openclaw@2026.12.12 --allow-scripts=openclaw
 openclaw onboard            # sin instalar daemon; después aplicar integrations/openclaw/openclaw.example.json5
 $env:OPENCLAW_GATEWAY_TOKEN = "<del almacén de secretos, nunca en el repo>"
 python -m infinito3.openclaw_bridge health
-python -m infinito3.openclaw_bridge inventory --session main
-python -m infinito3.openclaw_bridge probe --session main
+python -m infinito3.openclaw_bridge sessions                    # corregido: no hay sesión "main" por defecto
+python -m infinito3.openclaw_bridge inventory --session <clave>
+python -m infinito3.openclaw_bridge probe                       # corregido: agents_list
 ```
 
   Evidencia a guardar: salida de `health` (versión, protocolo), snapshot y su `digest`, resultado de `probe`, y
