@@ -51,7 +51,19 @@ jobs:
               cd "$arm"
               python - <<'PY'
           from pathlib import Path
-          from scripts.bemula_infinito import import_bemula, load_split
+          import runpy
+          import sys
+          import types
+          project = Path.cwd()
+          runner_path = project / "scripts" / "bemula_infinito.py"
+          assert runner_path.is_file(), f"Missing benchmark runner: {runner_path}"
+          sys.path.insert(0, str(project))
+          package = types.ModuleType("scripts")
+          package.__path__ = [str(project / "scripts")]
+          sys.modules["scripts"] = package
+          module = runpy.run_path(str(runner_path))
+          import_bemula = module["import_bemula"]
+          load_split = module["load_split"]
           root = Path("../bemula").resolve()
           *_, schemas = import_bemula(root)
           instances, _ = load_split(root, "dev", schemas)
@@ -71,7 +83,7 @@ jobs:
           for arm in historical current; do
             (
               cd "$arm"
-              GITHUB_SHA="$(git rev-parse HEAD)" python scripts/bemula_infinito.py --bemula ../bemula --split dev --limit 1 --offline --workers 1 --out "../results/smoke-$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python -m scripts.bemula_infinito --bemula ../bemula --split dev --limit 1 --offline --workers 1 --out "../results/smoke-$arm"
             )
           done
       - name: Real paired baseline (four DEV instances per arm)
@@ -84,7 +96,7 @@ jobs:
           for arm in historical current; do
             (
               cd "$arm"
-              GITHUB_SHA="$(git rev-parse HEAD)" python scripts/bemula_infinito.py --bemula ../bemula --split dev --limit 4 --planner llm --embeddings openai --judge-model deepseek-flash --top-k 16 --budget 3000 --no-prune --workers 1 --out "../results/$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python -m scripts.bemula_infinito --bemula ../bemula --split dev --limit 4 --planner llm --embeddings openai --judge-model deepseek-flash --top-k 16 --budget 3000 --no-prune --workers 1 --out "../results/$arm"
             )
           done
       - name: Compare exact matched manifests and official scores
