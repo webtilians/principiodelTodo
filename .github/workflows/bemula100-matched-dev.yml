@@ -83,7 +83,7 @@ jobs:
           for arm in historical current; do
             (
               cd "$arm"
-              GITHUB_SHA="$(git rev-parse HEAD)" python -m scripts.bemula_infinito --bemula ../bemula --split dev --limit 1 --offline --workers 1 --out "../results/smoke-$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python ../experiment/scripts/bemula100_launch.py --bemula ../bemula --split dev --limit 1 --offline --workers 1 --out "../results/smoke-$arm"
             )
           done
       - name: Real paired baseline (four DEV instances per arm)
@@ -96,7 +96,7 @@ jobs:
           for arm in historical current; do
             (
               cd "$arm"
-              GITHUB_SHA="$(git rev-parse HEAD)" python -m scripts.bemula_infinito --bemula ../bemula --split dev --limit 4 --planner llm --embeddings openai --judge-model deepseek-flash --top-k 16 --budget 3000 --no-prune --workers 1 --out "../results/$arm"
+              GITHUB_SHA="$(git rev-parse HEAD)" python ../experiment/scripts/bemula100_launch.py --bemula ../bemula --split dev --limit 4 --planner llm --embeddings openai --judge-model deepseek-flash --top-k 16 --budget 3000 --no-prune --workers 1 --out "../results/$arm"
             )
           done
       - name: Compare exact matched manifests and official scores
