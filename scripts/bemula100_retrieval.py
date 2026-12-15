@@ -38,7 +38,7 @@ def expand(store, query, seeds, wide):
                   key=lambda r: (-scores[r.id], r.id))
     return seeds + rest[:64-len(seeds)]
 
-def run_arm(root, out, arm):
+def run_arm(root, out, arm, real=False):
     module = runpy.run_path(str(Path.cwd() / "scripts/bemula_infinito.py"))
     env = module["main"].__globals__
     _, _, _, _, _, schemas = env["import_bemula"](root)
@@ -82,8 +82,9 @@ def run_arm(root, out, arm):
                 engine.recall = recall
         return CandidateAdapter
     env["make_adapter_class"] = traced_factory
+    mode = ["--embeddings","openai","--planner","llm","--judge-model","deepseek-flash"] if real else ["--offline","--embeddings","hash","--planner","overlap"]
     assert env["main"](["--bemula",str(root),"--split","dev","--limit","4",
-                        "--offline","--embeddings","hash","--planner","overlap",
+                        *mode,
                         "--workers","1","--top-k","16","--budget","3000",
                         "--no-prune","--out",str(out)]) == 0
     rows = [json.loads(s) for s in (out/"items.jsonl").read_text().splitlines()]
@@ -93,13 +94,14 @@ def run_arm(root, out, arm):
     (out/"packets.jsonl").write_text("".join(json.dumps(p,ensure_ascii=False)+"\n" for p in packets))
     m = json.loads((out/"metrics.json").read_text())
     return {**{k:m[k] for k in ("RA","FE","PR","RLA","bemula_score","request_pass_rate")},
-            "AR":m["AR"]["average"],"mean_tokens":sum(p["tokens"] for p in packets)/len(packets),
+            "AR":m["AR"]["average"],"judge_failures":json.loads((out/"run_meta.json").read_text()).get("judge_failures"),"strict_verdicts":{k:v["strict_pass"] for k,v in m["by_request"].items()},"mean_tokens":sum(p["tokens"] for p in packets)/len(packets),
             "mean_selected":sum(p["selected"] for p in packets)/len(packets)}
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bemula",type=Path,required=True)
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--real", action="store_true")
     args = parser.parse_args()
     root, out = args.bemula.resolve(), args.out.resolve()
     project = Path.cwd()
@@ -107,12 +109,20 @@ def main():
     package = types.ModuleType("scripts")
     package.__path__ = [str(project/"scripts")]
     sys.modules["scripts"] = package
-    result = {arm:run_arm(root,out/arm,arm) for arm in ("R0","R1","R2")}
+    result = {arm:run_arm(root,out/arm,arm,args.real) for arm in (("R0","R1") if args.real else ("R0","R1","R2"))}
     base = result["R0"]
     gates = {arm: all(result[arm][k]>=base[k] for k in ("RA","PR"))
              and any(result[arm][k]>base[k] for k in ("RA","PR"))
-             for arm in ("R1","R2")}
-    summary = {"mode":"offline diagnostic only","arms":result,"advance_gate":gates}
+             for arm in result if arm != "R0"}
+    if args.real:
+        candidate = result["R1"]
+        a,b = base["strict_verdicts"],candidate["strict_verdicts"]
+        assert set(a)==set(b) and len(a)==14
+        gates = {"R1": candidate["bemula_score"]>base["bemula_score"] and candidate["request_pass_rate"]>base["request_pass_rate"] and all(candidate[k]>=base[k]-.02 for k in ("RA","PR","RLA")) and all(candidate[k]>=base[k] for k in ("AR","FE")) and base["judge_failures"]==candidate["judge_failures"]==0}
+        transitions = {"improved":sum(not a[k] and b[k] for k in a),"regressed":sum(a[k] and not b[k] for k in a),"still_pass":sum(a[k] and b[k] for k in a),"still_fail":sum(not a[k] and not b[k] for k in a)}
+    else:
+        transitions = None
+    summary = {"mode":"real DEV diagnostic" if args.real else "offline diagnostic only","arms":result,"advance_gate":gates,"transitions":transitions}
     (out/"comparison.json").write_text(json.dumps(summary,indent=2))
     print(json.dumps(summary,indent=2))
 
