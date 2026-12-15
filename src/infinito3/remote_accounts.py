@@ -433,7 +433,7 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
     from starlette.responses import RedirectResponse
     from starlette.routing import Route
 
-    from mcp.server.auth.provider import (AccessToken, AuthorizationCode, AuthorizationParams, RefreshToken,
+    from mcp.server.auth.provider import (AccessToken, AuthorizationCode, AuthorizationParams, RefreshToken, AuthorizeError,
                                           TokenError, construct_redirect_uri)
     from mcp.server.auth.handlers.metadata import MetadataHandler
     from mcp.server.auth.routes import (build_metadata, cors_middleware, create_auth_routes,
@@ -441,7 +441,7 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
     from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
     from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
-    from . import remote_device_api, remote_devices
+    from . import remote_device_api, remote_devices, remote_google
 
     class Code(AuthorizationCode):
         key: bytes
@@ -450,6 +450,9 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
         key: bytes
 
     issuer = issuer.rstrip("/")
+    google_enabled = remote_google.enabled()
+    google_callbacks = remote_google.redirect_uris() if google_enabled else frozenset()
+    google_tokens = remote_google.verification_tokens() if google_enabled else []
     settings = AuthSettings(issuer_url=issuer, resource_server_url=f"{issuer}/mcp", validate_token_resource=False,
                             # Any scope an app asks for is accepted (openid, profile...): there is only one
                             # thing to grant, the person's memory, so refusing them would only lock apps out.
@@ -477,10 +480,16 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
         async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
             # A device that asks for no scope gets the ones it registered with, never the whole memory's.
             scopes = params.scopes or remote_device_api.registered(client.scope) or [SCOPE]
+            try:
+                resource = remote_google.audience(issuer, params.resource, str(params.redirect_uri), google_callbacks)
+            except ValueError as exc:
+                raise AuthorizeError(error="invalid_request", error_description=str(exc)) from exc
+            if resource == f"{issuer}{remote_google.PATH}":
+                scopes = [SCOPE]
             request = grants.issue("request", client_id=client.client_id, seconds=SIGN_IN_SECONDS, data={
                 "state": params.state, "scopes": scopes, "code_challenge": params.code_challenge,
                 "redirect_uri": str(params.redirect_uri), "explicit": params.redirect_uri_provided_explicitly,
-                "resource": params.resource})
+                "resource": resource})
             return f"{issuer}/login?r={request}"
 
         async def load_authorization_code(self, client, authorization_code: str) -> Optional[Code]:
@@ -532,6 +541,19 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
     # Some clients look for the metadata without the /mcp suffix.
     resource_routes.append(Route("/.well-known/oauth-protected-resource", resource_routes[0].endpoint,
                                  methods=["GET", "OPTIONS"]))
+    if google_enabled:
+        from starlette.responses import JSONResponse, Response
+
+        resource_routes.extend(create_protected_resource_routes(
+            f"{issuer}{remote_google.PATH}", [settings.issuer_url], scopes_supported=[SCOPE],
+            resource_name="INFINITO for Google"))
+
+        async def verify_google(request: Request):
+            if not google_tokens:
+                return Response(status_code=404)
+            return JSONResponse({"verification_tokens": google_tokens}, headers={"Cache-Control": "no-store"})
+
+        resource_routes.append(Route(remote_google.VERIFICATION_PATH, verify_google, methods=["GET"]))
     # The server's own metadata also names the one scope, and says apps without a secret of their own may sign
     # in (PKCE protects them; Claude and ChatGPT register that way), so no app stops before registering.
     metadata = build_metadata(settings.issuer_url, None, settings.client_registration_options,
@@ -672,11 +694,13 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
                        Route("/connect", connect, methods=["GET"]), Route("/memberships", memberships, methods=["GET"]),
                        Route("/", home, methods=["GET"])])
 
-    def bearer(token: str) -> Optional[Tuple[str, bytes, Optional[str], str, List[str]]]:
+    def bearer(token: str, *, google: bool = False) -> Optional[Tuple[str, bytes, Optional[str], str, List[str]]]:
         """Whose memory a token opens: the account, its key, the app's name, the app's client id and the scopes it
         signed in with (a device's open only its own route, remote_device_api.py)."""
         found = grants.find("access", token)
         if not found or not accounts.exists(found["account"]):
+            return None
+        if not remote_google.accepts_resource(issuer, (found["data"] or {}).get("resource"), google):
             return None
         return (found["account"], found["key"], _app_name(grants.client(found["client_id"])), found["client_id"],
                 list((found["data"] or {}).get("scopes") or []))
