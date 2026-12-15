@@ -1,0 +1,47 @@
+// INFINITO × OpenClaw — configuración de ejemplo del gateway piloto (OC-01), SIN SECRETOS.
+// Copiar a ~/.openclaw/openclaw.json y ajustar. Versión revisada: openclaw@2026.12.12
+// (docs/INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md). Cada clave usada aquí consta en la documentación de esa versión;
+// las marcadas «verificar» no tienen todos sus valores documentados en lo revisado: comprobar con `openclaw doctor`.
+{
+  // Versión fijada: sin comprobación de actualizaciones ni actualización automática (README de OpenClaw).
+  update: { checkOnStart: false },
+
+  gateway: {
+    // El bind por defecto es 127.0.0.1:18789. NO exponer a Internet: ni la UI de control, ni /tools/invoke, ni nodos.
+    // Para acceso desde otra máquina: túnel SSH o tailnet, nunca un puerto público.
+    auth: {
+      mode: "token",                 // el token llega por OPENCLAW_GATEWAY_TOKEN desde el almacén de secretos
+      // rateLimit: { ... }          // verificar: limita fallos de autenticación (429 con Retry-After)
+    },
+    // Denegaciones extra de /tools/invoke, además de la lista por defecto
+    // (exec, spawn, shell, fs_write, fs_delete, fs_move, apply_patch, sessions_spawn, sessions_send, cron, gateway, nodes).
+    tools: { deny: ["secrets", "dispatch_action", "plugins", "openclaw", "process", "code_execution", "terminal"] },
+    terminal: { enabled: false },    // terminal.* del operador: no lo usa el puente
+  },
+
+  tools: {
+    // El onboarding local pone "full". El piloto empieza en "minimal" (session_status) y suma solo lecturas.
+    profile: "minimal",
+    alsoAllow: ["agents_list", "get_goal", "skills_search", "skills_read", "tool_search", "tool_describe"],
+    // Recomendado por OpenClaw ante contenido no confiable, más los planos que INFINITO no delega.
+    deny: ["gateway", "cron", "automations", "sessions_spawn", "sessions_send", "secrets", "dispatch_action", "exec",
+           "process", "code_execution", "nodes", "computer", "mobile_ui", "browser"],
+    agentToAgent: { enabled: false },  // por defecto true
+    // sessions: { visibility: "..." }  // verificar valores: por defecto "all" (ve todas las sesiones del gateway)
+  },
+
+  plugins: {
+    enabled: true,
+    // Vacía = sin restricción. En cuanto tenga un elemento, SOLO cargan los listados, también los incluidos en el
+    // paquete core: listar entonces cada plugin revisado que se quiera conservar. OC-02 añade "whatsapp" y el
+    // recolector "infinito-collector" (integrations/openclaw/plugins/); `openclaw plugins inspect <id> --runtime --json`
+    // dice qué incluidos están cargados antes de restringir.
+    allow: [],
+    deny: [],
+  },
+
+  // Sin canales en OC-01. WhatsApp pasivo: ver el README (OC-02).
+  channels: {},
+
+  messages: { ackReaction: "" },
+}
