@@ -46,6 +46,9 @@ PROTOCOL_VERSION = 4
 DEFAULT_URL = "ws://127.0.0.1:18789"
 TOKEN_ENV = "OPENCLAW_GATEWAY_TOKEN"
 PASSWORD_ENV = "OPENCLAW_GATEWAY_PASSWORD"
+# The session whose tools.effective preview the bridge reads. There is no default: 2026.12.12 refuses "main"
+# ("unknown session key") until a session exists, and its keys look like agent:<agent>:<kind>:<uuid>.
+SESSION_ENV = "INFINITO_OPENCLAW_SESSION"
 # A trusted local backend may omit a device identity on direct loopback with the shared token (handshake docs).
 CLIENT_ID = "gateway-client"
 CLIENT_MODE = "backend"
@@ -339,6 +342,28 @@ DISCOVERY: Tuple[Tuple[str, str, Callable[[GatewayConfig, Optional[str]], Option
     ("skills", "skills.status", lambda config, session: {"agentId": config.agent_id} if config.agent_id else {}),
     ("commands", "commands.list", lambda config, session: {"scope": "both"}),
 )
+
+
+def session_from_env(environ: Optional[Dict[str, str]] = None) -> Optional[str]:
+    """The session key the owner set in INFINITO_OPENCLAW_SESSION, or None."""
+    value = (os.environ if environ is None else environ).get(SESSION_ENV, "").strip()
+    return value or None
+
+
+def list_sessions(client: GatewayClient) -> List[dict]:
+    """The gateway's sessions (sessions.list, read-only): key, label, how and when, nothing else of them."""
+    if client.hello is None:
+        raise BridgeRefused("the connection is not open")
+    payload = client.call("sessions.list", {})
+    found = []
+    for item in (payload.get("sessions") if isinstance(payload, dict) else None) or []:
+        if not isinstance(item, dict) or not isinstance(item.get("key"), str):
+            continue
+        label = item.get("label") or (item.get("entry") or {}).get("label")
+        found.append({"key": item["key"][:200], "label": label[:120] if isinstance(label, str) else None,
+                      "created_via": item.get("createdVia") if isinstance(item.get("createdVia"), str) else None,
+                      "updated_at": item.get("updatedAt") if isinstance(item.get("updatedAt"), (int, float)) else None})
+    return found
 
 
 def discover(client: GatewayClient, session_key: Optional[str] = None) -> Dict[str, Any]:

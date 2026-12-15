@@ -326,3 +326,22 @@ def test_the_local_mcp_server_offers_the_three_functions_only_when_switched_on(g
     assert {"capabilities_list", "capabilities_describe", "capabilities_invoke"} <= set(tools)
     assert [item["id"] for item in listed["items"]] == ["openclaw:tool:session_status"]
     assert ran["outcome"] == "refused_by_infinito" and ran["code"] == "policy" and gateway.invocations == []
+
+
+def test_the_session_is_the_owners_setting_never_a_guessed_main(gateway, tmp_path):
+    # 2026.12.12 has no "main" session until one exists: tools.effective is read only for the owner's session key.
+    config = GatewayConfig(url=gateway.url, timeout=5.0)
+    found = d._live_discovery(config, environ=dict(ENV))
+    assert found["sources"]["tools_effective"]["error"] == "skipped: no session key given"
+    gateway.methods["tools.effective"] = {"groups": [{"id": "core", "tools": [{"id": "session_status"}]}]}
+    environ = {**ENV, "INFINITO_OPENCLAW_SESSION": "agent:main:dashboard:7"}
+    found = d._live_discovery(config, environ=environ)
+    assert found["sources"]["tools_effective"]["ok"] is True
+    assert [request["params"] for request in gateway.requests if request.get("method") == "tools.effective"] \
+        == [{"sessionKey": "agent:main:dashboard:7"}]
+    dispatcher = make(gateway, tmp_path, environ=environ)
+    assert dispatcher.invoke("openclaw:tool:session_status", {})["outcome"] == "succeeded"
+    assert gateway.invocations[-1]["sessionKey"] == "agent:main:dashboard:7"
+    assert dispatcher.invoke("openclaw:tool:session_status", {}, session_key="agent:main:other:8")["outcome"] \
+        == "succeeded"
+    assert gateway.invocations[-1]["sessionKey"] == "agent:main:other:8"
