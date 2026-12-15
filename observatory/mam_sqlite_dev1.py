@@ -113,13 +113,20 @@ def retrieve(
             return None
         return candidate
 
+    def visible_at_cutoffs(claim: Claim) -> bool:
+        return bool(
+            claim.effective.utcoffset() is not None and claim.received.utcoffset() is not None
+            and claim.effective <= as_of and claim.received <= known_at
+        )
+
     if type(candidate_limit) is not int or not 2 <= candidate_limit <= 8:
         raise ValueError("diagnostic candidate limit must be within 2–8")
     ranked = store.search(query, top_k=candidate_limit, record_access=False)
     candidates = []
     for record in ranked:
         candidate = fresh(record.id)
-        if candidate is not None and candidate not in candidates:
+        if (candidate is not None and candidate not in candidates
+                and (not guarded_successors or visible_at_cutoffs(candidate.claim))):
             candidates.append(candidate)
             if len(candidates) == 2:
                 break
@@ -145,10 +152,7 @@ def retrieve(
                 if not guarded_successors:
                     candidates.append(addition)
                     break
-                claim = addition.claim
-                if (claim.effective.utcoffset() is not None and claim.received.utcoffset() is not None
-                        and claim.effective <= as_of and claim.received <= known_at
-                        and addition not in visible):
+                if visible_at_cutoffs(addition.claim) and addition not in visible:
                     visible.append(addition)
             if guarded_successors and len(visible) == 1:
                 candidates.append(visible[0])
