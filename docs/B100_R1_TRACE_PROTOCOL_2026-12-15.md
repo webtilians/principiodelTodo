@@ -1,0 +1,7 @@
+# B100-R1: trace first, intervene second
+
+Baseline: 6a4f3aa, four non-Lite DEV instances, run 49611875320, 1/14 strict requests; AR 51/100. Question: is evidence absent from the active store, omitted by retrieval/context selection, or available to the reader? Archived answers alone cannot establish cause.
+
+First run the unchanged adapter on the same four DEV instances with hash embeddings, overlap planner and context echo, no API calls. Trace active/inactive records before/after detected forget requests, actual context packets for each query, and active record IDs. This is a structural smoke diagnostic, not a reconstruction of the real LLM run. Do not equate offline failures with real run failures. No Lite content, no product changes. Store traces only as short-lived CI artifacts of synthetic benchmark data.
+
+Gate: all four instances and both variants traced, 280 scored records, no missing trace for query calls, unchanged official evaluator, no model calls. Compare evidence availability in store versus packet using independent DEV annotations in a subsequent analysis; literal matching is only a lower bound, not inference proof. If evidence exists but is omitted, investigate existing associative retrieval at equal budget; if absent, investigate ingestion/forget planning instead. Only then introduce an isolated intervention, with separate real-model targeted replay and retention/forget safety checks. No full rerun or deployment here.
