@@ -33,3 +33,21 @@ index with exact equality checked on the actual payload is the next
 candidate to compare; do not infer equality or permissions from a hash.
 These measured mixtures do not establish prevalence, a universal crossover
 point or a deployment policy. No changes were made to the tested schemas.
+
+## 16 Dec: compact lookup index, exact-byte equality unchanged
+
+Kept the frozen arms and ran a third isolated layout. Index only
+(scope, SHA-256), then verify the exact bytes within that bucket. Source
+identity, access checks and note-level forgetting stay independent of the
+fingerprint. A forced equal fingerprint for differing bytes stored two
+payloads, and forgetting the first left the other readable. Both layouts
+passed the sealed-restore controls. 56 focused tests passed.
+
+The 64-byte workloads occupied the same number of pages as the earlier
+shared layout. The 1024-byte compact sizes at 1/2/5/20 origins were
+438,272 / 471,040 / 561,152 / 999,424 bytes, respectively. Relative to the
+flat layout, the unique-text workload still cost about 16% more, while two
+origins saved about 36% (matching all exact reads across all three arms).
+This is a SQLite image-size result, not a latency or production claim.
+The lab instances are single writer. Multiwriter identity and atomic
+admission, production traffic, migrations and retention remain unverified.

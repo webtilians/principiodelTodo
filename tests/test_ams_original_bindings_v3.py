@@ -14,9 +14,9 @@ TEXT = "Una nota de prueba conserva los acentos.".encode()
 KEY = b"temporary lab key only"
 
 
-@pytest.fixture
-def store():
-    db = OriginalBindings(KEY)
+@pytest.fixture(params=[False, True], ids=["full-index", "compact-index"])
+def store(request):
+    db = OriginalBindings(KEY, compact=request.param)
     try:
         yield db
     finally:
@@ -159,3 +159,19 @@ def test_unversioned_experimental_image_is_not_migrated(store):
     store.db.execute("PRAGMA user_version=0")
     with pytest.raises(ValueError, match="no automatic migration"):
         OriginalBindings(KEY, store.snapshot())
+
+
+def test_fingerprint_collision_is_not_accepted_as_exact_text(monkeypatch):
+    monkeypatch.setattr(OriginalBindings, "_fingerprint", staticmethod(lambda _: bytes(32)))
+    db = OriginalBindings(KEY, compact=True)
+    try:
+        separate = Original(SCOPE, "source-c", "visit-b")
+        other = TEXT[:-1] + b"!"
+        assert db.bind(A, TEXT) and db.bind(B, TEXT) and db.bind(separate, other)
+        assert counts(db) == (2, 3, 0)
+        assert db.read(SCOPE, separate.revision_id, allowed=frozenset({separate})) == other
+        assert db.read(SCOPE, A.revision_id, allowed=frozenset({A})) == TEXT
+        assert db.forget_note(A)
+        assert db.read(SCOPE, separate.revision_id, allowed=frozenset({separate})) == other
+    finally:
+        db.close()

@@ -1,5 +1,6 @@
 """Isolated SQLite DEV design. Not an app endpoint or a migration."""
 from dataclasses import dataclass
+from hashlib import sha256
 import hmac
 import json
 import sqlite3
@@ -20,28 +21,59 @@ class Original:
 
 
 class OriginalBindings:
-    def __init__(self, suppression_key: bytes, image: bytes | None = None):
+    def __init__(self, suppression_key: bytes, image: bytes | None = None, *, compact: bool = False):
         self._key = suppression_key
         self.db = sqlite3.connect(":memory:")
+        version = 2 if compact else 1
         if image is not None:
             self.db.deserialize(image)
-            if self.db.execute("PRAGMA user_version").fetchone()[0] != 1:
+            version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (1, 2):
                 self.db.close()
                 raise ValueError("unsupported experimental image; no automatic migration")
-        self.db.executescript("""
+        self.compact = version == 2
+        self.db.executescript(f"""
             PRAGMA foreign_keys=ON;
             PRAGMA secure_delete=ON;
-            PRAGMA user_version=1;
-            CREATE TABLE IF NOT EXISTS bodies(
-                scope TEXT NOT NULL, content BLOB NOT NULL,
-                id INTEGER PRIMARY KEY,
-                UNIQUE(scope, content), UNIQUE(scope, id));
+            PRAGMA user_version={version};
+        """)
+        if self.compact:
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS bodies(
+                    scope TEXT NOT NULL, content BLOB NOT NULL, fingerprint BLOB NOT NULL,
+                    id INTEGER PRIMARY KEY, UNIQUE(scope, id));
+                CREATE INDEX IF NOT EXISTS body_lookup ON bodies(scope, fingerprint);
+            """)
+        else:
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS bodies(
+                    scope TEXT NOT NULL, content BLOB NOT NULL, id INTEGER PRIMARY KEY,
+                    UNIQUE(scope, content), UNIQUE(scope, id));
+            """)
+        self.db.executescript("""
             CREATE TABLE IF NOT EXISTS originals(
                 scope TEXT NOT NULL, revision TEXT NOT NULL, note TEXT NOT NULL, body INTEGER NOT NULL,
                 PRIMARY KEY(scope, revision),
                 FOREIGN KEY(scope, body) REFERENCES bodies(scope, id) ON DELETE CASCADE);
             CREATE TABLE IF NOT EXISTS suppressed(tag BLOB PRIMARY KEY NOT NULL);
         """)
+
+    @staticmethod
+    def _fingerprint(content: bytes) -> bytes:
+        return sha256(content).digest()
+
+    def _bind_body(self, scope: str, content: bytes) -> int:
+        if self.compact:
+            fingerprint = self._fingerprint(content)
+            row = self.db.execute("SELECT id FROM bodies WHERE scope=? AND fingerprint=? AND content=?",
+                                  (scope, fingerprint, content)).fetchone()
+            if row:
+                return row[0]
+            return self.db.execute("INSERT INTO bodies(scope,fingerprint,content) VALUES (?,?,?)",
+                                   (scope, fingerprint, content)).lastrowid
+        self.db.execute("INSERT INTO bodies(scope,content) VALUES (?,?) ON CONFLICT(scope,content) DO NOTHING",
+                        (scope, content))
+        return self.db.execute("SELECT id FROM bodies WHERE scope=? AND content=?", (scope, content)).fetchone()[0]
 
     @staticmethod
     def _scope(scope: Scope) -> str:
@@ -67,11 +99,9 @@ class OriginalBindings:
             previous = self._get(scope, revision)
             if previous is not None:
                 return previous[1:] == (content, original.note_id)
-            self.db.execute("INSERT INTO bodies(scope,content) VALUES (?,?) ON CONFLICT(scope,content) DO NOTHING",
-                            (scope, content))
-            self.db.execute("""INSERT INTO originals(scope,revision,note,body)
-                               SELECT scope, ?, ?, id FROM bodies WHERE scope=? AND content=?""",
-                            (revision, original.note_id, scope, content))
+            body = self._bind_body(scope, content)
+            self.db.execute("INSERT INTO originals(scope,revision,note,body) VALUES (?,?,?,?)",
+                            (scope, revision, original.note_id, body))
         return True
 
     def _get(self, scope: str, revision: str):
