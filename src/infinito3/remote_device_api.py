@@ -52,7 +52,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from . import remote_device_health, remote_device_pc, remote_device_phone, remote_devices, remote_locks, remote_photos
+from . import (remote_device_chat, remote_device_health, remote_device_pc, remote_device_phone, remote_devices,
+               remote_locks, remote_photos)
 
 SCOPE = "infinito:device"
 CAPABILITY_PREFIX = SCOPE + ":"
@@ -76,6 +77,9 @@ CAPABILITIES: Dict[str, Dict[str, object]] = {
     "pc.notifications": {"types": ("episode",), "origin": "observed"},
     # One notification at a time, as a shortcut sends it: the server joins them into episodes (remote_device_phone.py).
     "phone.notifications": {"types": ("notification",), "origin": "observed"},
+    # The messages of one conversation of a messaging channel (WhatsApp first) that OpenClaw saw on the person's PC,
+    # joined there into an episode (OC-02: openclaw_inbox.py, remote_device_chat.py).
+    "chat.messages": {"types": ("episode",), "origin": "observed"},
     # Apple Health, every sample, kept sealed per day apart from the memory, which gets one summary a day
     # (remote_device_health.py, HEALTH-8).
     "phone.health": {"types": remote_device_health.TYPES, "origin": "observed"},
@@ -139,14 +143,16 @@ TEXT = {
                         "phone.photos": "metadatos de fotos y, si los eliges, coordenadas, texto y etiquetas",
                         "phone.visual": "copias JPEG de fotos elegidas explícitamente, visibles por tus apps autorizadas",
                         "phone.visual.request": "copias temporales de fotos bajo demanda, solo si activas esa función",
-                        "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día"},
+                        "phone.health": "todos los datos de Apple Salud que le permitas leer, con un resumen cada día",
+                        "chat.messages": "los mensajes de tus chats que vea OpenClaw en tu PC (WhatsApp primero): "
+                                         "con quién, cuántos recibiste y enviaste y, si lo eliges, qué dicen"},
         "device_what": {"phone.motion": "sensores de movimiento", "phone.place": "ubicación", "phone.track": "GPS",
                         "phone.visit": "visitas detectadas por el sistema",
                         "note": "nota", "pc.activity": "actividad del PC", "pc.resources": "recursos del PC",
                         "pc.notifications": "notificaciones del PC", "phone.notifications": "notificaciones del iPhone",
                         "phone.photos": "fototeca del iPhone",
                         "phone.visual": "fototeca del iPhone (copia visual)",
-                        "phone.health": "Apple Salud"},
+                        "phone.health": "Apple Salud", "chat.messages": "chats vistos por OpenClaw"},
         "shortcuts_title": "Atajos del iPhone",
         "shortcuts_about": "Con iOS 27, un atajo tuyo puede mandar a tu memoria las notificaciones de las apps que "
                            "elijas, sin el PC. Para eso necesita una clave de envío: solo sirve para añadir esas "
@@ -190,14 +196,17 @@ TEXT = {
                         "phone.photos": "photo metadata and, when selected, coordinates, text and labels",
                         "phone.visual": "JPEG copies of explicitly chosen photos, visible to your authorized apps",
                         "phone.visual.request": "temporary photos on demand, only if you enable that feature",
-                        "phone.health": "all the Apple Health data you let it read, with a summary each day"},
+                        "phone.health": "all the Apple Health data you let it read, with a summary each day",
+                        "chat.messages": "the messages of your chats that OpenClaw sees on your PC (WhatsApp "
+                                         "first): with whom, how many you received and sent and, if you choose, what "
+                                         "they say"},
         "device_what": {"phone.motion": "motion sensors", "phone.place": "location", "phone.track": "GPS",
                         "phone.visit": "system-detected visits",
                         "note": "note", "pc.activity": "PC activity", "pc.resources": "PC resources",
                         "pc.notifications": "PC notifications", "phone.notifications": "iPhone notifications",
                         "phone.photos": "iPhone photo library",
                         "phone.visual": "iPhone photo library (visual copy)",
-                        "phone.health": "Apple Health"},
+                        "phone.health": "Apple Health", "chat.messages": "chats seen by OpenClaw"},
         "shortcuts_title": "iPhone shortcuts",
         "shortcuts_about": "With iOS 27, a shortcut of yours can send your memory the notifications of the apps you "
                            "choose, without the PC. It needs a send key for that: it only adds those notifications, "
@@ -913,6 +922,15 @@ def _act(event: dict, *, digest: str, client_id: str, folder: Path, key: bytes, 
             raise Refused(400, "bad_payload", f"a note's project is a name, 1 to {MAX_PROJECT} characters")
         project = named.strip() if named else None
         text, throttle, gap = text.strip(), pace.note, 1
+    elif capability == "chat.messages":
+        found = remote_device_chat.read(payload, begin, end)
+        if found is None:
+            raise Refused(400, "bad_payload", remote_device_chat.HELP)
+        # The PC dropped what looked like a code or a secret already; what still does here goes without its words.
+        if any(remote_device_phone.looks_secret(said) for _, said in found["texts"]):
+            found = {**found, "texts": []}
+        text, project = remote_device_chat.sentence(lang, found, begin, end, event["offset"]), found["label"]
+        kind_, throttle, gap = "fact", pace.chat, 1
     elif capability.startswith("pc."):
         # The PC's label, when it has one, is the memory's project: recall by project finds the time spent on it.
         text, project = remote_device_pc.read(lang, capability, payload, begin, end, event["offset"])

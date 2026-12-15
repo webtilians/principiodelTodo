@@ -88,6 +88,10 @@ def lines(state, waiting: int, granted: Iterable[str], open_minutes: Dict[str, i
             text += f" Tienes {rules} regla{'s' if rules != 1 else ''}."
         elif name == "notifications":
             text += " " + notifications_line(state, open_minutes.get(name, 0))
+        elif name == "chats":
+            text += " Textos: " + ("sí." if state["chat_text"] else "no (solo cuántos y de quién).")
+            if open_minutes.get(name):
+                text += f" Mensajes en conversaciones abiertas: {open_minutes[name]}."
         else:
             minutes = open_minutes.get(name, 0)
             if minutes:
@@ -128,12 +132,29 @@ def without_quotes(text: str) -> str:
     return head if head.endswith(".") else head + "."
 
 
+def without_messages(text: str) -> str:
+    """A chats episode's words up to what the messages said (remote_device_chat.sentence): they start at the first «: »
+    out of quotes, since a chat's or a group's name, quoted, may hold one."""
+    depth = 0
+    for index, char in enumerate(text):
+        if char in "«“":
+            depth += 1
+        elif char in "»”":
+            depth = max(0, depth - 1)
+        elif char == ":" and depth == 0 and text[index + 1:index + 2] == " ":
+            return text[:index] + "."
+    return text
+
+
 def remember_sent(episodes: List[dict], happened: List[dict], now: datetime) -> List[dict]:
     """The episodes the server just kept, newest first, with the words it wrote; the person marks them later."""
     kept = list(episodes)
     for item in happened:
-        if str(item.get("capability") or "").startswith("pc.") and item.get("outcome") == "kept" and item.get("text"):
-            text = item["text"] if item["capability"] != "pc.notifications" else without_quotes(item["text"])
+        capability = str(item.get("capability") or "")
+        if (capability.startswith("pc.") or capability == "chat.messages") and item.get("outcome") == "kept" and \
+                item.get("text"):
+            text = (without_quotes(item["text"]) if capability == "pc.notifications" else
+                    without_messages(item["text"]) if capability == "chat.messages" else item["text"])
             kept.insert(0, {"event_id": item["event_id"], "capability": item["capability"], "text": text,
                             "at": f"{now:%d/%m %H:%M}", "useful": None})
     return kept[:MAX_EPISODES]

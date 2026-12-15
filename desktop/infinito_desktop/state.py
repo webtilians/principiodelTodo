@@ -21,7 +21,7 @@ DEFAULTS = {
     # The passive sensors (phase 4), each off until the person switches it on; the rules of the projects sensor; until
     # when nothing is recorded («No registrar durante una hora»); and the last episodes sent, with whether the person
     # marked each as useful, for the gate of each sensor.
-    "sensors": {"activity": False, "projects": False, "resources": False, "notifications": False},
+    "sensors": {"activity": False, "projects": False, "resources": False, "notifications": False, "chats": False},
     "project_rules": [],
     "quiet_until": 0,
     "episodes": [],
@@ -32,6 +32,8 @@ DEFAULTS = {
     "notification_apps": {},
     "notification_text": True,
     "notification_filtered": 0,
+    # The chats sensor (OC-02): whether what the messages say goes too. Off until the person chooses it.
+    "chat_text": False,
     # Lending the PC to a local model while it is unused (phase 5, part A of M3; planner.py): off until the person
     # switches it on, never on battery, and in these hours [from, until) or None for any hour (decision P-9).
     "lend": False,
