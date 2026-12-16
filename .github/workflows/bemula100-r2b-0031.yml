@@ -38,7 +38,7 @@ jobs:
           python -m pip install -e ./bemula
           mkdir -p results/audit
           python -m pip freeze > results/audit/dependencies.txt
-      - name: Five constrained plans per request without reader or judge
+      - name: Five bounded plans per request without reader or judge
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
