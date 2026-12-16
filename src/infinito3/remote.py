@@ -234,6 +234,43 @@ class SealedMemories:
                     _wipe(path)
 
 
+# How much of a /token request and answer is kept to say why it was refused: a token request is a short form.
+_TOKEN_PEEK = 8192
+# The words a refused /token may show; anything else an app or the SDK sends is shown as "other".
+_OAUTH_ERRORS = frozenset({"invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
+                           "unsupported_grant_type", "invalid_scope"})
+_GRANT_TYPES = frozenset({"authorization_code", "refresh_token", "client_credentials"})
+
+
+def _token_refusal(asked: bytes, answered: bytes, app_of: Optional[Callable[[str], Optional[str]]]) -> str:
+    """Why /token said no, for the service log: the OAuth error code, the kind of grant, and the app by its registered
+    name and the start of its client id (public in OAuth; it tells apart several sign-ins of the same app). Only those
+    fields are read from the form: the refresh token, the code, the verifier and any client secret are never kept
+    or written."""
+    from urllib.parse import parse_qs
+
+    try:
+        error = str(json.loads(answered.decode("utf-8")).get("error") or "")
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        error = ""
+    try:
+        form = parse_qs(asked.decode("utf-8"), max_num_fields=20)
+    except (ValueError, UnicodeDecodeError):
+        form = {}
+    grant = (form.get("grant_type") or [""])[0]
+    client = (form.get("client_id") or [""])[0]
+    shown_client = "".join(c for c in client if c.isalnum() or c == "-")[:8]
+    name = None
+    if client and app_of is not None:
+        try:
+            name = app_of(client)
+        except Exception:  # the log line must never break the answer already sent
+            name = None
+    app = f"{name} [{shown_client}]" if name else (f"unknown app [{shown_client}]" if shown_client else "no client id")
+    return (f"{error if error in _OAUTH_ERRORS else 'other'} · "
+            f"{grant if grant in _GRANT_TYPES else 'other grant'} · {app}")
+
+
 class _Router:
     """ASGI middleware in front of the MCP app. /mcp with a signed-in app's token, and /u/<token>/mcp (a private
     address), reach the MCP app with the person, their key and their kind of memory in the scope; the OAuth
@@ -254,7 +291,8 @@ class _Router:
 
             self.lifespan_app = Router(lifespan=lifespan)
         self.people = people
-        self.auth_app, self.auth_paths, self.bearer, self.metadata_url = auth or (None, set(), None, "")
+        self.auth_app, self.auth_paths, self.bearer, self.metadata_url, self.app_of = auth or (
+            None, set(), None, "", None)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -263,16 +301,31 @@ class _Router:
         if path == "/health":
             return await _plain(send, 200, "ok")
         if path in self.auth_paths:
-            # The service log shows how far an app got signing in: method, path and status only, never a
-            # query, a name, an address or a token.
+            # The service log shows how far an app got signing in: method, path and status (and why a /token was
+            # refused), never a query, a person's name, an address or a token.
             status = {}
+            # A refused /token says why (_token_refusal): the OAuth error code, the kind of grant and which app.
+            token = path == "/token" and scope["method"] == "POST"
+            asked, answered = bytearray(), bytearray()
+
+            async def heard():
+                message = await receive()
+                if token and message["type"] == "http.request" and len(asked) < _TOKEN_PEEK:
+                    asked.extend(message.get("body", b"")[:_TOKEN_PEEK - len(asked)])
+                return message
 
             async def noted(message):
                 if message["type"] == "http.response.start":
                     status["code"] = message["status"]
+                elif token and message["type"] == "http.response.body" and len(answered) < _TOKEN_PEEK:
+                    answered.extend(message.get("body", b"")[:_TOKEN_PEEK - len(answered)])
                 await send(message)
 
-            await self.auth_app(scope, receive, noted)
+            await self.auth_app(scope, heard if token else receive, noted)
+            if token and (status.get("code") or 0) >= 400:
+                why = _token_refusal(bytes(asked), bytes(answered), self.app_of)
+                print(f"sign-in: POST /token {status.get('code')} ({why})", flush=True)
+                return
             # Visits to the front page are not sign-in steps, nor is each event a device sends that is taken, nor
             # each poll for photos on demand: an open iPhone asks every five seconds.
             devices = (remote_device_api.PATH, remote_photo_requests.PATH)
