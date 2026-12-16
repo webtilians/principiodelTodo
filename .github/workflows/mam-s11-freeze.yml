@@ -1,0 +1,24 @@
+name: mam-s11 freeze
+on:
+  push:
+    branches: [experiment/mam-s11-binary]
+    paths: ['.github/workflows/mam-s11-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 6c5c9cc98708cc0bb74509448b00f571989b2fb3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'pytest>=8,<9'
+          PYTHONPATH=src python -m pytest -q tests/test_mam_s*.py
+          python -m scripts.mam_s11 freeze

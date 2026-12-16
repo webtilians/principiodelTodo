@@ -1,0 +1,45 @@
+name: mam-s11 audit
+on:
+  push:
+    branches: [experiment/mam-s11-binary]
+    paths: ['.github/workflows/mam-s11-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-review-packets
+          path: review
+          github-token: ${{ github.token }}
+          run-id: 49832551330
+      - uses: actions/download-artifact@v4
+        with:
+          name: r2h-lock
+          path: frozen
+          github-token: ${{ github.token }}
+          run-id: 49852457835
+      - uses: actions/download-artifact@v4
+        with:
+          name: mam-s0-offsets
+          github-token: ${{ github.token }}
+          run-id: 49898341546
+      - run: |
+          python -m scripts.mam_s11_audit
+          python - <<'PY'
+          from scripts.mam_s0_run import read
+          p = read("review/0067.json")
+          print("S11 request", repr(p["request"]))
+          for i in [3,5,17,58]:
+              print("S11 context", i, repr(p["turns"][i][:650]))
+          PY
