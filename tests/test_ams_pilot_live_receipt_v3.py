@@ -1,4 +1,5 @@
 """Local note handler + encrypted experimental image. Never a deployable adapter."""
+from functools import partial
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -28,12 +29,17 @@ class NoteOnlyLab:
     def store(self):
         return OriginalBindings(self.key, self.seal().read("ana", self.key), compact=self.compact)
 
-    def use(self, action, writes=True):
+    def use(self, action, writes=True, *, allowed):
         assert writes
         store = self.store()
 
         def remember(statement, kind, source, project, date, author, *, origin, event):
-            outcome = admit_note(store, Scope("ana", project), event, statement.encode())
+            scope = Scope("ana", project)
+            # Scripted trusted grant snapshot from this test, not a credential parser.
+            # Check before looking up or admitting the event, even if it is a retry.
+            if bound_note(scope, event) not in allowed:
+                return "Unavailable in this pilot."
+            outcome = admit_note(store, scope, event, statement.encode())
             if outcome.original is None:
                 return "Unavailable in this pilot."
             if outcome.status == "stored":
@@ -48,7 +54,7 @@ class NoteOnlyLab:
         finally:
             store.close()
 
-    def send(self, note, client, *, legacy_cache=False):
+    def send(self, note, client, *, allowed, legacy_cache=False):
         from src.infinito3.remote_devices import Pace
 
         assert note["capability"] == "note"
@@ -65,7 +71,7 @@ class NoteOnlyLab:
             return remote_device_api.handle(
                 folder=self.folder, key=self.key, account="ana", client_id=client, device=client,
                 scopes=scope_of(["note"]).split(), raw=json.dumps(note).encode(), lang="es",
-                pace=Pace(), now=NOW.timestamp(), use=self.use,
+                pace=Pace(), now=NOW.timestamp(), use=partial(self.use, allowed=allowed),
             )
 
         if legacy_cache:
@@ -83,27 +89,29 @@ def test_local_pilot_rechecks_original_before_confirming_retries(tmp_path, compa
     scope = Scope("ana", a["payload"]["project"])
     originals = [bound_note(scope, remote_device_api._digest(c, a["event_id"])) for c in ("c1", "c2")]
     first, second = originals
+    other = bound_note(Scope("ana", "Proyecto Boreal"), remote_device_api._digest("c1", a["event_id"]))
+    send = partial(lab.send, allowed=frozenset({first, second, other}))
 
     # No successful receipt before replacing the file; the old image stays absent.
     from pathlib import Path
     with patch.object(Path, "replace", side_effect=OSError("fixture: before seal replacement")):
         with pytest.raises(OSError, match="before seal replacement"):
-            lab.send(a, "c1")
+            send(a, "c1")
     assert lab.seal().read("ana", lab.key) is None
-    status, saved, _ = lab.send(a, "c1")
+    status, saved, _ = send(a, "c1")
     assert status == 200 and saved["memory_id"] == first.revision_id
 
     # Failure after the sealed write but before the device registry confirms.
     with patch.object(remote_device_api, "_write", side_effect=OSError("fixture: lost receipt")):
         with pytest.raises(OSError, match="lost receipt"):
-            lab.send(b, "c2")
+            send(b, "c2")
     sealed = lab.seal().read("ana", lab.key)
-    assert lab.send(b, "c2") == (
+    assert send(b, "c2") == (
         200, {"saved": True, "duplicate": True, "memory_id": second.revision_id}, 0
     )
     assert lab.seal().read("ana", lab.key) == sealed  # Retry made no replacement or reinforcement.
     assert first.revision_id != second.revision_id
-    assert lab.send(replay_in_other_project, "c1")[1]["error"] == "not_saved"
+    assert send(replay_in_other_project, "c1")[1]["error"] == "not_saved"
 
     store = lab.store()
     try:
@@ -113,13 +121,13 @@ def test_local_pilot_rechecks_original_before_confirming_retries(tmp_path, compa
         store.close()
 
     # With the unchanged cache in front, even the new storage returns a stale positive.
-    assert lab.send(a, "c1", legacy_cache=True)[1] == {
+    assert send(a, "c1", legacy_cache=True)[1] == {
         "saved": True, "duplicate": True, "memory_id": first.revision_id,
     }
     # The prospective lab route ignores that hint, rechecks state and never returns a forgotten ID.
-    status, refused, _ = lab.send(a, "c1")
+    status, refused, _ = send(a, "c1")
     assert status == 400 and refused["error"] == "not_saved" and "memory_id" not in refused
-    assert lab.send(replay_in_other_project, "c1")[1]["error"] == "not_saved"
+    assert send(replay_in_other_project, "c1")[1]["error"] == "not_saved"
 
     current = lab.store()
     try:
@@ -128,3 +136,42 @@ def test_local_pilot_rechecks_original_before_confirming_retries(tmp_path, compa
         assert current.db.execute("SELECT COUNT(*) FROM originals").fetchone()[0] == 1
     finally:
         current.close()
+
+
+@pytest.mark.parametrize("compact", [False, True])
+def test_revoking_one_original_hides_receipt_and_citation_without_forgetting(tmp_path, compact):
+    lab = NoteOnlyLab(tmp_path, compact)
+    a = {**_note(), "event_id": "ba501016-eb14-4a73-8988-fba8ebc7a2c2"}
+    b = {**a, "device_id": "test-device-002"}
+    scope = Scope("ana", a["payload"]["project"])
+    another_scope = Scope("ana", "Proyecto Boreal")
+    other = {**a, "payload": {**a["payload"], "project": another_scope.project}}
+    first, second, unrelated = [
+        bound_note(s, remote_device_api._digest(c, a["event_id"]))
+        for s, c in ((scope, "c1"), (scope, "c2"), (another_scope, "c3"))
+    ]
+    grants = frozenset({first, second})
+    assert lab.send(a, "c1", allowed=grants)[1]["memory_id"] == first.revision_id
+    assert lab.send(b, "c2", allowed=grants)[1]["memory_id"] == second.revision_id
+    before = lab.seal().read("ana", lab.key)
+
+    # Replace the caller's grants with a fresh decision; do not mutate saved sources.
+    grants = frozenset({second})
+    denied = lab.send(a, "c1", allowed=grants)
+    other_denied = lab.send(other, "c3", allowed=grants)
+    assert denied == other_denied == (400, {"error": "not_saved", "detail": "Unavailable in this pilot."}, 0)
+    assert lab.send(b, "c2", allowed=grants) == (
+        200, {"saved": True, "duplicate": True, "memory_id": second.revision_id}, 0
+    )
+    store = lab.store()
+    try:
+        # Keep the candidate window unchanged. Only evidence with current grants can be cited.
+        cited = tuple(o.revision_id for o in (first, second, unrelated)
+                      if store.read(scope, o.revision_id, allowed=grants) is not None)
+        assert cited == (second.revision_id,)
+        assert store.read(another_scope, unrelated.revision_id, allowed=frozenset({unrelated})) is None
+        # A separate still-authorized view shows that revocation didn't remove the data.
+        assert store.read(scope, first.revision_id, allowed=frozenset({first})) == a["payload"]["text"].encode()
+    finally:
+        store.close()
+    assert lab.seal().read("ana", lab.key) == before
