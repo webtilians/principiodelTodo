@@ -9,7 +9,11 @@ $ErrorActionPreference = "Stop"
 $base = Join-Path $env:USERPROFILE ".infinito\openclaw"
 $pidFile = Join-Path $base "inbox.pid"
 $logs = Join-Path $base "logs"
-$src = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\src")).Path
+# El codigo de infinito3: junto a los scripts en la copia del arranque automatico (runtime\src) o en el repo (src).
+$src = @((Join-Path $PSScriptRoot "..\src"), (Join-Path $PSScriptRoot "..\..\..\src")) |
+    Where-Object { Test-Path (Join-Path $_ "infinito3\openclaw_inbox.py") } | Select-Object -First 1
+if (-not $src) { throw "No encuentro infinito3 junto a $PSScriptRoot" }
+$src = (Resolve-Path $src).Path
 $token = Join-Path $base "collector.token"
 
 if (Test-Path $pidFile) {

@@ -44,7 +44,12 @@ WhatsApp pasivo (OC-02): la bandeja y la vinculación, con el gateway en marcha.
 powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\start-inbox.ps1     # 127.0.0.1:18790, sin textos
 powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\link-whatsapp.ps1   # QR como imagen en 127.0.0.1:18791
 powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\stop-inbox.ps1
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\install-autostart.ps1     # al iniciar sesión
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\uninstall-autostart.ps1
 ```
+
+`install-autostart.ps1` copia los scripts y `src/infinito3` a `%USERPROFILE%\.infinito\openclaw\runtime` y registra
+la tarea «INFINITO OpenClaw». Vuelve a ejecutarlo tras actualizar el código para refrescar esa copia.
 
 El gateway no tiene sesiones hasta que se crea una. Para crear una sin ejecutar nada, con el CLI de OpenClaw y sus
 variables `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` y `OPENCLAW_GATEWAY_TOKEN` apuntando a esa carpeta:

@@ -1,8 +1,10 @@
 # INFINITO × OpenClaw — OC-02 en vivo: WhatsApp pasivo (16/12/2026)
 
-Estado: **cuenta vinculada y primeros mensajes reales recogidos en modo pasivo**. Con 8 mensajes, todos directos, no
-se cumple la aceptación del §6 del [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o
-más eventos de todos los tipos. **OC-02 no está aceptado.** Las memorias todavía no llegan a INFINITO (§7).
+Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**. Hasta las 12:16 hay 17 mensajes,
+todos directos (uno con un documento). No se cumple la aceptación del §6 del
+[diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
+**OC-02 no está aceptado.** El servidor ya tiene OC-02. Para que los chats lleguen a la memoria falta INFINITO Desktop
+con el sensor de chats (§6.4).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -18,6 +20,10 @@ Contexto:
 - **Retención:** 30 días en la bandeja local.
 - **Complementos de OpenClaw:** se quedan como vienen, sin restringir `plugins.allow`. Se cargan 20, incluidos
   WhatsApp y el colector.
+- **Grupos (hacia las 12:00):** recoger todos los grupos, igual que los chats individuales: solo datos.
+- **Adjuntos:** OpenClaw borra sus copias de los adjuntos recibidos al cabo de 1 hora.
+- **Arranque automático:** la bandeja y el gateway arrancan al iniciar sesión en Windows.
+- **Tarea nocturna de memory-core:** desactivada.
 
 ## 2. Complemento de WhatsApp
 
@@ -32,8 +38,8 @@ Contexto:
 
 ## 3. Configuración pasiva aplicada
 
-Vive en `state\openclaw.json`. Copia anterior: `openclaw.json.bak-pre-whatsapp`. `openclaw config validate` da
-«Config valid».
+Vive en `state\openclaw.json`. Hay dos copias anteriores: `openclaw.json.bak-pre-whatsapp` y, de antes de los
+cambios de las 12:00, `openclaw.json.bak-pre-groups-ttl`. `openclaw config validate` da «Config valid».
 
 ```json5
 {
@@ -45,10 +51,15 @@ Vive en `state\openclaw.json`. Copia anterior: `openclaw.json.bak-pre-whatsapp`.
     selfChatMode: true,                       // presencia "no disponible" al conectar; admite el chat contigo mismo
     reactionLevel: "off", actions: { reactions: false, polls: false, calls: false },
     configWrites: false,                      // el canal no reescribe la configuración
+    groups: { "*": { requireMention: false } }, // 12:00: todos los grupos llegan al colector (§6.3)
   } },
+  attachments: { ttlHours: 1 },               // 12:00: OpenClaw borra sus copias de adjuntos recibidos (§6.6)
   session: { sendPolicy: { rules: [{ action: "deny", match: { channel: "whatsapp" } }], default: "allow" } },
   messages: { ackReaction: "" },
-  plugins: { entries: { "infinito-collector": { config: { channels: ["whatsapp"], texts: false } } } },
+  plugins: { entries: {
+    "infinito-collector": { config: { channels: ["whatsapp"], texts: false } },
+    "memory-core": { config: { dreaming: { enabled: false } } },  // 12:00: sin la tarea de las 3:00 (§6.2)
+  } },
 }
 ```
 
@@ -120,18 +131,38 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
    (`metadata.senderE164`) coincide con la cuenta vinculada (`metadata.to`). Así se cubren el chat consigo mismo y los
    mensajes propios en grupos; esto último aún no se ha visto en vivo. Hay una prueba con la forma real del evento.
    La fila de las 11:02 sigue como «recibido»: la bandeja no guarda dos veces un mismo mensaje.
-2. **Tarea nocturna de memory-core.** «Memory Dreaming Promotion» es un turno del agente cada día a las 3:00, con
-   `toolsAllow: ["*"]` y sin entrega (`delivery: none`). Se ejecutó al arrancar y falló porque no hay modelo. Si
-   algún día se configura un modelo, correrá con todas las herramientas: decisión de Enrique.
-3. **Grupos, ediciones, borrados y adjuntos** aún no se han visto en vivo.
-4. **Entrega a la memoria:** hace falta una versión de INFINITO Desktop con el sensor de chats y el despliegue de
-   OC-02 en el servidor (`chat.messages`). Las dos cosas las decide Enrique. Hasta entonces la bandeja guarda hasta
-   30 días.
-5. **Arranque automático** del gateway y de la bandeja: sin decidir. Si no están en marcha, no se recoge nada.
+2. **Tarea nocturna de memory-core: desactivada.** «Memory Dreaming Promotion» era un turno del agente cada día a las
+   3:00, con `toolsAllow: ["*"]` y sin entrega. Se ejecutó al arrancar y falló porque no hay modelo. Con
+   `dreaming.enabled: false`, tras reiniciar el gateway, OpenClaw no tiene ninguna tarea cron.
+3. **Grupos: admitidos y todavía sin ver en vivo.** Por defecto, OpenClaw solo procesa los mensajes de grupo que
+   mencionan al bot. Los demás no llegan al hook y se guardan solo en memoria como contexto, aunque sus adjuntos sí
+   se descargan. Con `groups: { "*": { requireMention: false } }`, todos pasan por el colector, que sigue frenando
+   al agente. El gateway lo confirma al arrancar («DM + all groups; wildcard configured»).
+   Ediciones y borrados aún no se han visto en vivo. El primer adjunto, un documento, llegó como tipo `document`, sin
+   contenido.
+4. **Entrega a la memoria: el servidor ya está listo.** `infinito-remote-status` por SSH muestra el servidor en
+   master 5f606f1, que incluye el merge de OC-02 (f53a06c). El servicio está activo y `chat.messages` no necesita
+   ninguna variable. Falta INFINITO Desktop con el sensor de chats.
+   - La compilación de la CI del 15/12 (artefacto `infinito-desktop-windows` de f53a06c) ya lo incluye.
+   - La versión instalada en el PC es del 09/12 y no lo tiene.
+   - Hasta entonces la bandeja guarda hasta 30 días.
+5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
+   `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
+   sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
+   - **Probado lanzándola a mano** (12:12): resultado 0. Arrancó la bandeja (sin textos) y el gateway, y WhatsApp
+     volvió a escuchar en unos 3,7 minutos. Tarda más que con el arranque manual (unos 2) porque las tareas de Windows
+     corren con prioridad baja.
+   - **Pendiente:** comprobarlo en un inicio de sesión real.
+6. **Adjuntos descargados por OpenClaw.** El complemento de WhatsApp descarga a `state\media\inbound` todos los
+   adjuntos recibidos, de hasta 50 MB (`mediaMaxMb`). El colector no los usa. Sin `attachments.ttlHours`, OpenClaw
+   solo limpia los adjuntos que envía. Con `ttlHours: 1`, su mantenimiento horario borra los recibidos.
+   - Hay un documento de las 12:05, de antes del cambio. Pendiente: comprobar que desaparece pasadas las 13:05.
 
 ## 7. Parar y volver atrás
 
 - **Parar:** `stop-gateway.ps1` y `stop-inbox.ps1`.
+- **Quitar el arranque automático:** `uninstall-autostart.ps1` borra la tarea y la copia en `runtime`.
+- **Deshacer los cambios de las 12:00:** restaurar `state\openclaw.json.bak-pre-groups-ttl`.
 - **Desvincular:** en el móvil, Dispositivos vinculados → cerrar la sesión; o `openclaw channels logout --channel
   whatsapp`.
 - **Quitarlo:** restaurar `state\openclaw.json.bak-pre-whatsapp` y ejecutar `openclaw plugins uninstall whatsapp`.
