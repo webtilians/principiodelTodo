@@ -1,0 +1,52 @@
+name: R2-E.2 frozen review replay (UTF-8)
+on:
+  push:
+    branches: [experiment/b100-r2e2-blind-review]
+    paths: ['.github/workflows/bemula100-locked-replay.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-review-packets
+          path: review
+          github-token: ${{ github.token }}
+          run-id: 49832551330
+      - run: python -m scripts.bemula100_r2e2 freeze review research/b100/r2e2 lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-4
+          path: frozen/4
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-7
+          path: frozen/7
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-8
+          path: frozen/8
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - run: python -m scripts.bemula100_r2e2_report review lock.json frozen e39914de606771a9a54eaa16d6db5d9d8d6ffc6ed96fa3a3c2ccfaee0793f83e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: locked-r2e2
+          path: |
+            lock.json
+            frozen/*/paired.json
+          retention-days: 30
