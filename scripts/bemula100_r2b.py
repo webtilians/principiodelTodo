@@ -104,14 +104,19 @@ No new facts or rewrites. The caller handles replacement separately."""
 def select(client, request, groups):
     chosen = set()
     for start in range(0, len(groups), 60):
-        batch = {n: g[0].excerpt for n, g in enumerate(groups[start:start+60], start)}
-        answer = client.chat([{"role": "system", "content": POLICY},
+        batch = {n: g[0].excerpt for n, g in enumerate(groups[start:start+60], 1)}
+        schema = {"type":"object","properties":{"forget":{"type":"array",
+                  "items":{"type":"integer","enum":list(batch)}}},
+                  "required":["forget"],"additionalProperties":False}
+        response = client._client.chat.completions.create(model=client.model, messages=[{"role": "system", "content": POLICY},
                               {"role": "user", "content": json.dumps([request, batch], ensure_ascii=False)}],
-                             temperature=0.0, max_tokens=400, task="infinito_forget_plan")
+                             temperature=0.0, max_tokens=400, response_format={"type":"json_schema",
+                             "json_schema":{"name":"selection","strict":True,"schema":schema}})
+        answer = response.choices[0].message.content
         ids = json.loads(answer.strip().removeprefix("```json").removesuffix("```"))["forget"]
         if not isinstance(ids, list) or any(type(n) != int or n not in batch for n in ids):
             raise ValueError("Invalid selection")
-        chosen.update(ids)
+        chosen.update(start+n-1 for n in ids)
     return chosen
 
 
