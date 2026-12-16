@@ -35,6 +35,17 @@ powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\start-gat
 powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\stop-gateway.ps1
 ```
 
+Lanza los scripts desde una terminal normal de Windows. Explicación en la cabecera de `start-gateway.ps1`.
+
+WhatsApp pasivo (OC-02): la bandeja y la vinculación, con el gateway en marcha. Configuración y resultados en el
+[acta de OC-02 en vivo](../../docs/INFINITO_OPENCLAW_OC02_LIVE_2026-12-16.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\start-inbox.ps1     # 127.0.0.1:18790, sin textos
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\link-whatsapp.ps1   # QR como imagen en 127.0.0.1:18791
+powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\stop-inbox.ps1
+```
+
 El gateway no tiene sesiones hasta que se crea una. Para crear una sin ejecutar nada, con el CLI de OpenClaw y sus
 variables `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` y `OPENCLAW_GATEWAY_TOKEN` apuntando a esa carpeta:
 `openclaw gateway call sessions.create --params '{"agentId":"main","label":"infinito"}' --json`.

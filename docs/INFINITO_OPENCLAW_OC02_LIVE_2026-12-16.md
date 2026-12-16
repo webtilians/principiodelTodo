@@ -1,0 +1,124 @@
+# INFINITO × OpenClaw — OC-02 en vivo: WhatsApp pasivo (16/12/2026)
+
+Estado: **cuenta vinculada y primeros mensajes reales recogidos en modo pasivo**. Con 5 mensajes, todos directos, no
+se cumple la aceptación del §6 del [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o
+más eventos de todos los tipos. **OC-02 no está aceptado.** Las memorias todavía no llegan a INFINITO (§7).
+
+Contexto:
+- [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
+  solo en loopback y con token.
+- [Diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md): el complemento colector, la bandeja y el sensor.
+
+## 1. Decisiones de Enrique (16/12/2026)
+
+- **Cuenta:** vincular su cuenta real de WhatsApp, con consentimiento expreso. Acepta el riesgo de que Meta bloquee el
+  número, porque WhatsApp Web vía Baileys es un cliente no oficial. No se elude ningún control de Meta.
+- **Textos:** solo datos por conversación, sin textos (`texts: false` en el colector y `INFINITO_COLLECTOR_TEXTS=off`
+  en la bandeja).
+- **Retención:** 30 días en la bandeja local.
+- **Complementos de OpenClaw:** se quedan como vienen, sin restringir `plugins.allow`. Se cargan 20, incluidos
+  WhatsApp y el colector.
+
+## 2. Complemento de WhatsApp
+
+- **Paquete:** `@openclaw/whatsapp@2026.12.12`, descargado por separado (el núcleo no lo incluye).
+  - Huella sha512 comprobada contra el registro de npm.
+  - Código revisado antes de instalar: el monitor, el control de acceso, los hooks y los recibos de lectura.
+  - Su único script de instalación es el `preinstall` de Baileys, que solo comprueba la versión de Node.
+- **Instalación:** con el comando de OpenClaw, `openclaw plugins install npm:@openclaw/whatsapp@2026.12.12 --pin`.
+  - El `dist/` instalado es idéntico al revisado.
+  - El instalador de OpenClaw añadió `sharp@0.35.6`, con libvips nativo para Windows (unos 20 MB). Lo pide OpenClaw
+    para procesar imágenes; no viene del paquete de WhatsApp. Ningún script se ejecutó al instalar.
+
+## 3. Configuración pasiva aplicada
+
+Vive en `state\openclaw.json`. Copia anterior: `openclaw.json.bak-pre-whatsapp`. `openclaw config validate` da
+«Config valid».
+
+```json5
+{
+  channels: { whatsapp: {
+    dmPolicy: "open", allowFrom: ["*"],      // admitir sin emparejamiento (ver abajo)
+    groupPolicy: "open",
+    pluginHooks: { messageReceived: true },   // sin esto el colector no recibe nada
+    sendReadReceipts: false,                  // sin doble check azul
+    selfChatMode: true,                       // presencia "no disponible" al conectar; admite el chat contigo mismo
+    reactionLevel: "off", actions: { reactions: false, polls: false, calls: false },
+    configWrites: false,                      // el canal no reescribe la configuración
+  } },
+  session: { sendPolicy: { rules: [{ action: "deny", match: { channel: "whatsapp" } }], default: "allow" } },
+  messages: { ackReaction: "" },
+  plugins: { entries: { "infinito-collector": { config: { channels: ["whatsapp"], texts: false } } } },
+}
+```
+
+En qué cambia respecto al §3 del diseño, según el código de 2026.12.12:
+- **El control de acceso actúa antes del hook.** Se aplica al normalizar el mensaje. Lo que bloquea `dmPolicy` o
+  `groupPolicy` no llega a `message_received`. Con `allowlist` y `allowFrom: []`, como proponía el diseño, el
+  colector no vería nada.
+- **`pairing`, el valor por defecto, envía mensajes.** Contesta con un código de emparejamiento a cada remitente
+  desconocido. Por eso se usa `open` con `"*"`.
+- **Lo que no se puede recoger.** Los mensajes directos que Enrique envía desde su móvil a otra persona (`fromMe`)
+  los descarta OpenClaw antes del hook, con el aviso «Skipping outbound DM (fromMe)». Sí llegan sus mensajes en
+  grupos y en el chat consigo mismo.
+
+**Tres barreras para que no salga nada:**
+1. **El colector frena al agente.** Su `before_dispatch` devuelve `{handled: true}`, así que no corre ningún agente,
+   y sus otros dos hooks cancelan cualquier envío.
+2. **La política de envío deniega todo el canal.** `session.sendPolicy` bloquea cualquier salida por WhatsApp.
+3. **No hay ningún modelo configurado.**
+
+## 4. Vinculación
+
+- **El QR de la terminal no sirve.** `openclaw channels login` dibuja el QR con caracteres, claros sobre fondo
+  oscuro y sin margen, y WhatsApp no lo leyó. El intento terminó con «QR refs attempts ended».
+- **Lo que funcionó:** el gateway en marcha da el QR como PNG (`web.login.start` / `web.login.wait`). Se sirve en
+  una página local, solo en 127.0.0.1:18791, que pide el código al pulsar un botón y lo renueva cuando WhatsApp lo
+  rota. Es `integrations/openclaw/scripts/link-whatsapp.ps1` (que llama a `link_whatsapp_qr.py`).
+- **Resultado:** vinculado a las 10:57:33. El código 515 («restart after pairing») es el paso normal tras
+  emparejar. Al vincular, el gateway arrancó el canal, que escucha mensajes directos y todos los grupos.
+- **Incidente con `%LOCALAPPDATA%`.** El gateway lanzado desde los comandos del asistente dentro de su app de
+  escritorio (empaquetada como MSIX) dejó de arrancar.
+  - **Error:** «failed to acquire gateway state ownership»; el diagnóstico da el error de Windows 4395.
+  - **Causa:** esa app ve una copia privada de `%LOCALAPPDATA%`, donde OpenClaw guarda bloqueos y temporales. El
+    `channels login` ejecutado en una terminal normal había creado la carpeta real, y las dos copias chocaban.
+  - **Arreglo:** arrancar el gateway desde una terminal normal. `start-gateway.ps1` lo explica en su cabecera.
+    OpenClaw no tiene ninguna variable para mover esa carpeta.
+
+## 5. Evidencia (10:57–11:03)
+
+| Comprobación | Resultado |
+| --- | --- |
+| Estado del canal (`channels.status`) | vinculado, conectado, sin errores; `lastOutboundAt` vacío |
+| Mensajes vistos por el gateway | 5 directos: 4 de contactos y 1 de Enrique en su chat consigo mismo |
+| Agente | 5/5 `cause=completed:before_dispatch_handled`, «no queued reply payloads» |
+| Salidas en el registro detallado | ninguna: ni envío, ni presencia, ni lectura, ni reacción, ni «escribiendo» |
+| Bandeja (`openclaw_inbox status`) | 5 mensajes nuevos; `text` nulo, `media` vacío |
+| Identificadores en la bandeja | cuenta, conversación y mensaje con hash y sal; `sender` es el nombre visible del contacto, como en el §2 del diseño |
+| Historial del agente en OpenClaw | 0 eventos en la sesión `agent:main:main` que abrió el canal; solo guarda el enrutado de 2 conversaciones |
+| Cola de entrada de OpenClaw | 18 eventos `completed` con el contenido ya vaciado |
+| Modelos | ninguno; la única llamada fue la tarea nocturna de memory-core, que falló (§6) |
+
+Lo que no se ha comprobado: que en el móvil de los contactos no aparezca nada (ni respuesta, ni reacción, ni doble
+check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique lo confirme mirando el móvil.
+
+## 6. Hallazgos y pendientes
+
+1. **El chat contigo mismo se marca como recibido.** Ese mensaje llega a la bandeja con `from_me: false` y con el
+   propio nombre de Enrique como remitente. El colector debería reconocer el chat consigo mismo. Pendiente.
+2. **Tarea nocturna de memory-core.** «Memory Dreaming Promotion» es un turno del agente cada día a las 3:00, con
+   `toolsAllow: ["*"]` y sin entrega (`delivery: none`). Se ejecutó al arrancar y falló porque no hay modelo. Si
+   algún día se configura un modelo, correrá con todas las herramientas: decisión de Enrique.
+3. **Grupos, ediciones, borrados y adjuntos** aún no se han visto en vivo.
+4. **Entrega a la memoria:** hace falta una versión de INFINITO Desktop con el sensor de chats y el despliegue de
+   OC-02 en el servidor (`chat.messages`). Las dos cosas las decide Enrique. Hasta entonces la bandeja guarda hasta
+   30 días.
+5. **Arranque automático** del gateway y de la bandeja: sin decidir. Si no están en marcha, no se recoge nada.
+
+## 7. Parar y volver atrás
+
+- **Parar:** `stop-gateway.ps1` y `stop-inbox.ps1`.
+- **Desvincular:** en el móvil, Dispositivos vinculados → cerrar la sesión; o `openclaw channels logout --channel
+  whatsapp`.
+- **Quitarlo:** restaurar `state\openclaw.json.bak-pre-whatsapp` y ejecutar `openclaw plugins uninstall whatsapp`.
+- **Borrar lo recogido:** `~/.infinito/openclaw/inbox.sqlite3` e `inbox.salt`.
