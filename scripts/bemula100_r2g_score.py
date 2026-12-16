@@ -12,16 +12,20 @@ from scripts.bemula100_r2f_score import (
 )
 
 
-def pairs(parts, labels):
+def siblings(parts, labels):
     buckets = defaultdict(lambda: {"KEEP": [], "REMOVE": []})
     for k, _, a, b, decision in parts:
         known = {v for x, y, v in labels[k] if x < b and y > a
                  and v in ("KEEP", "REMOVE")}
         if len(known) == 1:
             buckets[k][known.pop()].append(decision)
-    counts, eligible, perfect = Counter(), set(), set()
     for k, sides in buckets.items():
-        results = [(r, s) for r, s in product(sides["REMOVE"], sides["KEEP"])]
+        yield k, list(product(sides["REMOVE"], sides["KEEP"]))
+
+
+def pairs(parts, labels):
+    counts, eligible, perfect = Counter(), set(), set()
+    for k, results in siblings(parts, labels):
         if results:
             eligible.add(k)
             counts.update(results)
@@ -55,13 +59,7 @@ def score(packet, annotations, rows):
     children = units(packet, True)
     for idx, mode in enumerate(("whole", "isolated", "context")):
         scores = [(*p[:4], row[1][idx]) for p, row in zip(children, rows)]
-        by_parent = defaultdict(lambda: {"KEEP": [], "REMOVE": []})
-        for k, _, a, b, margin in scores:
-            known = {v for x, y, v in labels[k] if x < b and y > a and v in ("KEEP", "REMOVE")}
-            if len(known) == 1:
-                by_parent[k][known.pop()].append(margin)
-        delta = [r-s for sides in by_parent.values()
-                 for r, s in product(sides["REMOVE"], sides["KEEP"])]
+        delta = [r-s for _, group in siblings(scores, labels) for r, s in group]
         if delta:
             print(mode, "ordinal wins/ties/losses", sum(x > 0 for x in delta),
                   delta.count(0), sum(x < 0 for x in delta))
@@ -85,8 +83,8 @@ def score(packet, annotations, rows):
     return spans
 
 
-def main(root, frozen, report):
-    if (digest(frozen) != LOCK or report["model"] != MODEL or
+def main(root, frozen, report, expected_model=MODEL):
+    if (digest(frozen) != LOCK or report["model"] != expected_model or
             set(report["cases"]) != set(PACKETS)):
         raise ValueError("review or model drift")
     print("revision", report["revision"], "digest", digest(report))
@@ -101,4 +99,5 @@ def main(root, frozen, report):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), read(Path(sys.argv[2])), read(Path(sys.argv[3])))
+    main(Path(sys.argv[1]), read(Path(sys.argv[2])), read(Path(sys.argv[3])),
+         "google/flan-t5-base" if "--check-base" in sys.argv else MODEL)
