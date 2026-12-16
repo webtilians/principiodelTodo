@@ -70,3 +70,20 @@ after either ambiguous result ends with one body and exactly two source
 IDs, not a third binding. Eight new controls, 64 focused tests passed.
 Fault-injection limits: process-local simulation, not disk power loss,
 concurrent writers, production authorization or an end-to-end live note.
+
+### Boundary: one successful replacement does not serialize two writers
+
+The previous interruption control covered one writer at a time. This new
+diagnostic invokes real `SealedMemories.use` against generated accounts. The
+independent instances deliberately both open the same starting image, then
+replace it in order, never touching the temporary file simultaneously. Both
+return a positive receipt for distinct notes. A fresh reader recovers only the
+second ID. The shared-instance arm and the arm holding one external lock across
+the entire read/mutate/replace transaction both recover the two exact IDs.
+
+Do not infer production topology, frequency, loss on Enrique's account, or
+cross-process safety from these three local threaded arms. In particular,
+a local lock around replacement alone cannot fix two updates prepared from a
+stale image. For this prototype keep one writer per sealed account unless a
+shared-write design proves a fresh-read transaction or revision-checked retry,
+including across service processes. No change to the server or to real memories.
