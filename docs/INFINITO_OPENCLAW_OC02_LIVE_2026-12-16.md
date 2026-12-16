@@ -3,8 +3,9 @@
 Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**. Hasta las 12:16 hay 17 mensajes,
 todos directos (uno con un documento). No se cumple la aceptación del §6 del
 [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
-**OC-02 no está aceptado.** El servidor ya tiene OC-02. Para que los chats lleguen a la memoria falta INFINITO Desktop
-con el sensor de chats (§6.4).
+**OC-02 no está aceptado.** El servidor ya tiene OC-02, y el PC tiene INFINITO Desktop con el sensor de chats encendido
+(permiso `chat.messages`). **Desde las 15:27 los chats llegan a la memoria:** hay tres episodios de WhatsApp, sin
+textos (§6.4).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -142,10 +143,55 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
    contenido.
 4. **Entrega a la memoria: el servidor ya está listo.** `infinito-remote-status` por SSH muestra el servidor en
    master 5f606f1, que incluye el merge de OC-02 (f53a06c). El servicio está activo y `chat.messages` no necesita
-   ninguna variable. Falta INFINITO Desktop con el sensor de chats.
-   - La compilación de la CI del 15/12 (artefacto `infinito-desktop-windows` de f53a06c) ya lo incluye.
-   - La versión instalada en el PC es del 09/12 y no lo tiene.
-   - Hasta entonces la bandeja guarda hasta 30 días.
+   ninguna variable.
+   - **INFINITO Desktop instalado (13:12).** Es la compilación de la CI del 15/12: artefacto
+     `infinito-desktop-windows` del commit f53a06c. Su SHA-256 coincide con el que publicó la CI (`133612DF…D861`).
+     - Sustituye a la del 09/12, que no tenía el sensor. Esa versión queda guardada en
+       `Documents\INFINITO-Desktop.bak-20261209`.
+     - Va en la misma carpeta, así que sigue arrancando con Windows.
+     - Enrique la cerró desde la bandeja; la nueva se abrió desde una terminal normal. Las dos son 0.5.2: el número de
+       versión no cambió con OC-02.
+     - `--check` da sesión, servidor y cola correctos.
+   - **Sensor encendido por Enrique (13:18).** Antes la sesión del dispositivo solo tenía `note`, `pc.activity`,
+     `pc.notifications` y `pc.resources`. Al marcar «Chats de OpenClaw (WhatsApp)» en Ajustes y guardar, Desktop abrió
+     el navegador, Enrique dio el permiso y la sesión nueva incluye `chat.messages`. Los textos siguen apagados.
+   - **Desktop se quedó parado tras ese inicio de sesión.** La app siguió abierta y su ventana respondía. Pero desde
+     las 13:18 no volvió a mirar ningún sensor: ni escribió `sensors.json` ni tocó la bandeja. Antes escribía cada
+     minuto.
+     - Con el mismo código y una copia de la bandeja, el sensor funciona.
+     - En el registro de Windows no hay ningún cierre por error.
+     - La causa no se conoce. Tampoco se sabe por qué las dos copias abiertas a las 13:12 y a las 13:15 duraron solo
+       unos minutos; la primera se lanzó desde una terminal de la app de Claude.
+   - **Reiniciado a las 14:24, con permiso de Enrique.** La copia parada se cerró a la fuerza y se abrió una nueva desde
+     el Explorador. Su primera mirada (14:25:30) marcó como descartados los 23 mensajes anteriores, como prevé el
+     diseño: el sensor solo envía lo que llega desde que se enciende. Desde entonces mira cada minuto, comprobado
+     durante 3 minutos.
+   - **Investigación del atasco (14:30–15:05): no se ha reproducido.**
+     - Dos reproducciones aisladas con el código de la compilación: carpeta propia, inicio de sesión simulado, ventana
+       Estado abierta, y en la segunda «Prestar el PC» encendido. En ambas el sensor siguió mirando cada minuto.
+     - Un inicio de sesión real de Enrique («Volver a entrar», 14:59) con py-spy vigilando 6 minutos: Desktop siguió
+       mirando cada minuto y su hilo principal estuvo siempre en reposo en su bucle.
+     - **Hipótesis sin comprobar:** el hilo principal quedó dentro de un bucle modal nativo de Windows. La ventana sigue
+       respondiendo, pero los temporizadores de Tk no corren. El candidato más probable es el menú del icono de la
+       bandeja (`TrackPopupMenu`), abierto mientras Enrique buscaba el icono entre los ocultos. A las 13:23 solo se
+       miraron las ventanas visibles de la app, así que no se puede confirmar.
+     - py-spy 0.4.4 queda instalado en `%USERPROFILE%\.infinito\tools\py-spy`. Si se repite,
+       `py-spy dump --pid <PID> --native` muestra en segundos dónde está parado.
+   - **Desktop 0.5.3 instalado (15:25)**, con el vigilante interno del PR #338. Es la compilación de la CI del merge
+     a61bc3a, con su SHA-256 comprobado contra el run (`7F39AF3F…16F9`).
+     - Enrique cerró la 0.5.2 con «Salir». Al salir entregó como episodios las conversaciones abiertas: la bandeja pasó
+       a 80 mensajes entregados en 3 episodios. Cerrarla a la fuerza los habría descartado.
+     - La 0.5.2 queda guardada en `Documents\INFINITO-Desktop.bak-20261215`.
+     - La 0.5.3 arrancó desde el Explorador. Mira cada minuto (15:26:01, 15:27:01) y no ha escrito `stall.log`.
+   - **Primeros chats en la memoria (15:27).** La cola de Desktop quedó vacía; `--check` dice «No hay nada esperando
+     para enviarse». La memoria tiene tres hechos de autor «INFINITO Desktop», con origen «chats vistos por OpenClaw».
+     Dicen el canal, con quién, cuántos mensajes recibidos y qué adjuntos, sin ningún texto:
+     - una conversación de 76 mensajes con 6 imágenes;
+     - otra de 3 mensajes con una imagen y un audio;
+     - otra de 1 mensaje con una imagen.
+
+     Ninguno cuenta mensajes enviados. Era lo esperado: OpenClaw no pasa al hook los mensajes directos que Enrique
+     envía desde su móvil (§3). Uno de los episodios no lleva nombre de conversación.
 5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
    `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
    sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
@@ -167,3 +213,5 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
   whatsapp`.
 - **Quitarlo:** restaurar `state\openclaw.json.bak-pre-whatsapp` y ejecutar `openclaw plugins uninstall whatsapp`.
 - **Borrar lo recogido:** `~/.infinito/openclaw/inbox.sqlite3` e `inbox.salt`.
+- **Volver al Desktop del 09/12:** cerrarlo desde la bandeja y renombrar `Documents\INFINITO-Desktop.bak-20261209` a
+  `INFINITO-Desktop`.
