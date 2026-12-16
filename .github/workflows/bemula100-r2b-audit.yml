@@ -28,16 +28,6 @@ jobs:
           path: plans
       - name: Score frozen plans on DEV only
         run: |
-          git clone --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git clone --filter=blob:none --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
           git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
           python -m scripts.bemula100_evidence
-          python - <<'PY'
-          import json, csv
-          instance=next(x for x in map(json.loads,open('bemula/data/full/dialogues.jsonl')) if x['instance_id']=='profile-0031:inst0')
-          for i, ids in [(1,[59,89,101]),(2,[329])]:
-              turns=[t for s in instance['sessions']+instance['control_sessions'] for t in s['turns']]
-              for n,row in enumerate(csv.DictReader(open(f'frozen/request-{i}.csv'))):
-                  links=[t['linked_fact_ids'] for t in turns if t['text']==row['content']]
-                  if not links or n in ids:
-                      print('DIFF',i,n,links,row['content'][:400])
-          PY
