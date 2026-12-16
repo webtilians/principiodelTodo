@@ -45,7 +45,7 @@ def fresh(api, k):
     return obj["request"], rows, "fresh"+str(k)
 
 
-def dev(k):
+def dev(k, *, allow_empty=False):
     def read(split):
         return map(json.loads, Path("bemula/data/"+split+"/dialogues.jsonl").open())
     excluded = {i["instance_id"].split(":")[0] for i in read("lite")}
@@ -65,7 +65,8 @@ def dev(k):
             if turn["text"] in requests:
                 q = turn["text"]
                 rows = [(t["text"], bool(requests[q].intersection(t["linked_fact_ids"])), "") for t in prior]
-                assert any(r[1] for r in rows) and 0 < len(rows) <= 180, len(rows)
+                if not 0 < len(rows) <= 180 or (not allow_empty and not any(r[1] for r in rows)):
+                    raise ValueError("ineligible source count or no linked targets")
                 return q, rows, d["instance_id"]
             prior.append(turn)
     raise ValueError("no verbatim request")

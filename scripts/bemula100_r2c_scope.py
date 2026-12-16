@@ -21,7 +21,7 @@ def score(rows, edits):
 
 
 def run(api, k):
-    query, rows, name = dev(k)
+    query, rows, name = dev(k, allow_empty=True)
     data = build([t for t, _, _ in rows])
     print("PROFILE", name, len(rows), sum(bool(r[1]) for r in rows), flush=True)
     arms = [(label, size, policy) for size in ([40, 20] if k == 0 else [40])

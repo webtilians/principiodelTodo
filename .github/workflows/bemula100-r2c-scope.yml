@@ -1,4 +1,4 @@
-name: R2-C scope and batch
+name: R2-C negative control and reserve
 on:
   push:
     branches: [experiment/b100-r2a-0031-audit]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [0,2,3,4]
+        profile: [4,5]
     steps:
       - uses: actions/checkout@v4
         with:
