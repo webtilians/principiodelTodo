@@ -216,8 +216,15 @@ def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token
     assert httpx2.post(f"{base}/token", data=renew).status_code == 400  # the same refresh token, used again
     stranger = {"grant_type": "refresh_token", "client_id": "nadie-registrado", "refresh_token": "x" * 40}
     assert httpx2.post(f"{base}/token", data=stranger).status_code in (400, 401)
-    log = capfd.readouterr().out
-    lines = [line for line in log.splitlines() if "POST /token" in line]
+    # The server writes its line after the answer has gone out, in its own thread: wait for both.
+    log, deadline = "", time.monotonic() + 5
+    while True:
+        log += capfd.readouterr().out
+        lines = [line for line in log.splitlines() if "POST /token 4" in line]
+        if len(lines) >= 2 or time.monotonic() > deadline:
+            break
+        time.sleep(0.05)
+    assert len(lines) == 2, log
     assert f"invalid_grant · refresh_token · Prueba [{client_id[:8]}]" in lines[0], log
     assert "invalid_client · refresh_token · unknown app [nadie-re]" in lines[1], log
     assert storage.tokens.refresh_token not in log and "x" * 40 not in log
