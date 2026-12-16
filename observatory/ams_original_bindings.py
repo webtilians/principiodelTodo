@@ -90,19 +90,23 @@ class OriginalBindings:
         self.db.close()
 
     def bind(self, original: Original, content: bytes) -> bool:
+        return self.admit(original, content) != "unavailable"
+
+    def admit(self, original: Original, content: bytes) -> str:
+        """Classify a verified local write; a duplicate requires a live exact original."""
         scope, revision = self._scope(original.scope), original.revision_id
         if not revision or not original.note_id or not content:
-            return False
+            return "unavailable"
         with self.db:
             if self._suppression_exists(original):
-                return False
+                return "unavailable"
             previous = self._get(scope, revision)
             if previous is not None:
-                return previous[1:] == (content, original.note_id)
+                return "duplicate" if previous[1:] == (content, original.note_id) else "unavailable"
             body = self._bind_body(scope, content)
             self.db.execute("INSERT INTO originals(scope,revision,note,body) VALUES (?,?,?,?)",
                             (scope, revision, original.note_id, body))
-        return True
+        return "stored"
 
     def _get(self, scope: str, revision: str):
         return self.db.execute("""SELECT b.id,b.content,o.note FROM originals o

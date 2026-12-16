@@ -172,3 +172,13 @@ links with minimal blocked markers that carry neither the old memory target
 nor content, and return no success for that old ID. It must still avoid
 recreating a removed entry on retry and keep unrelated same-text origins.
 This does not establish how production handles a real forgotten record.
+
+A distinct admission arm drops cached receipt authority entirely. Its test
+API returns stored on a new verified binding, duplicate with an original ID
+only on an active exact match, and unavailable with no ID for changed content
+or a forgotten delivery. In both storage layouts, reopening the current
+post-forget image kept a same-text unrelated source readable while the
+forgotten source gave neither a new entry nor a positive receipt. This is
+a storage-only contrast with the rejected receipt adapter. The caller must
+verify that it is using the current image; an old backup is not authoritative,
+and the device handler and external receipt cache are still unchanged.

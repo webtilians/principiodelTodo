@@ -242,3 +242,24 @@ def test_sealed_write_interruption_reopens_either_old_or_committed_image(store, 
         assert recovered.read(SCOPE, B.revision_id, allowed=frozenset({B})) == TEXT
     finally:
         recovered.close()
+
+
+def test_admission_receipts_require_active_exact_binding_after_forget_and_reopen(store):
+    from observatory.ams_note_event_shadow import Admission, admit_note
+
+    key_a, key_b = "a" * 32, "b" * 32
+    first = admit_note(store, SCOPE, key_a, TEXT)
+    other = admit_note(store, SCOPE, key_b, TEXT)
+    assert first.status == other.status == "stored" and first.original != other.original
+    assert admit_note(store, SCOPE, key_a, TEXT) == Admission("duplicate", first.original)
+    assert admit_note(store, SCOPE, key_a, TEXT + b"!") == Admission("unavailable")
+    assert store.forget_note(first.original)
+    restored = OriginalBindings(KEY, store.snapshot())
+    try:
+        # This is the current post-forget image reopened, not an earlier backup.
+        assert admit_note(restored, SCOPE, key_a, TEXT) == Admission("unavailable")
+        assert admit_note(restored, SCOPE, key_a, TEXT + b"!") == Admission("unavailable")
+        assert admit_note(restored, SCOPE, key_b, TEXT) == Admission("duplicate", other.original)
+        assert counts(restored) == (1, 1, 2)
+    finally:
+        restored.close()
