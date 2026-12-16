@@ -1,0 +1,46 @@
+name: mam-s0 run
+on:
+  push:
+    branches: [experiment/mam-s0-claim-replay]
+    paths: ['.github/workflows/mam-s0-run.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 9d47d021a5b393225392efb3ea83109db1015b99
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-review-packets
+          path: review
+          github-token: ${{ github.token }}
+          run-id: 49832551330
+      - uses: actions/download-artifact@v4
+        with:
+          name: r2h-lock
+          path: frozen
+          github-token: ${{ github.token }}
+          run-id: 49852457835
+      - run: |
+          python -m unittest discover -s tests -p test_mam_s0.py -v
+          python -m scripts.mam_s0_run freeze
+          python -m pip install --quiet torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet transformers==4.57.3 sentencepiece protobuf
+          python -m pip install --quiet spacy==3.8.7 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+          python -m scripts.mam_s0_run run
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          OMP_NUM_THREADS: '2'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mam-s0-offsets
+          path: audit.json
