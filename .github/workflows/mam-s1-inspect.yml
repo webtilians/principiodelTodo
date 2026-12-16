@@ -1,0 +1,37 @@
+name: mam-s1 inspect
+on:
+  push:
+    branches: [experiment/mam-s1-luna-extraction]
+    paths: ['.github/workflows/mam-s1-inspect.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 67d4a59131042c3698093354debeed93a7ff0e62
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s1-validation
+          github-token: ${{ github.token }}
+          run-id: 49905902225
+      - run: |
+          python - <<'PY'
+          import json
+          from scripts.mam_s1 import suite, digest, manifest, flip, MEANINGS
+          report = json.load(open("validation.json"))
+          assert digest(report) == "817ea6cde80f1f5d01d5fd290a7821c123d961f846682e00e29dbc03928a99e3"
+          assert report["manifest"] == manifest()
+          for i, ((_, mapping, expected, reverse), (_, stop, choice)) in enumerate(zip(suite(), report["answers"], strict=True)):
+              selected = next(v for l,v in mapping if l == choice)
+              if selected != flip(expected, reverse):
+                  print("S1 mismatch", i, "item", i//14, "reverse", reverse, "map", i%7, "expected", MEANINGS[flip(expected, reverse)], "got", MEANINGS[selected], choice)
+          PY
