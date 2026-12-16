@@ -705,9 +705,13 @@ def build_auth(accounts: Accounts, grants: Grants, issuer: str,
         return (found["account"], found["key"], _app_name(grants.client(found["client_id"])), found["client_id"],
                 list((found["data"] or {}).get("scopes") or []))
 
+    def app_of(client_id: str) -> Optional[str]:
+        """The name an app registered with, for the service log (remote.py's refused /token lines)."""
+        return _app_name(grants.client(client_id))
+
     paths = {route.path for route in app.routes}
     metadata_url = f"{issuer}/.well-known/oauth-protected-resource/mcp"
-    return app, paths, bearer, metadata_url
+    return app, paths, bearer, metadata_url, app_of
 
 
 # The sign-in page: plain HTML, no scripts, nothing loaded from elsewhere.

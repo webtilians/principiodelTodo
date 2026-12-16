@@ -204,6 +204,38 @@ def test_when_the_access_runs_out_the_app_renews_it_without_asking_again(server)
     assert tools.status_code == 200 and "verde" in tools.text
 
 
+def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token(server, capfd):
+    base, _, _ = server
+    _, _, storage = app_session(base, [("list_memories", {})], mode="signup")
+    client_id = storage.client.client_id
+    renew = {"grant_type": "refresh_token", "client_id": client_id, "refresh_token": storage.tokens.refresh_token}
+    if storage.client.client_secret:
+        renew["client_secret"] = storage.client.client_secret
+    assert httpx2.post(f"{base}/token", data=renew).status_code == 200
+    capfd.readouterr()
+    assert httpx2.post(f"{base}/token", data=renew).status_code == 400  # the same refresh token, used again
+    stranger = {"grant_type": "refresh_token", "client_id": "nadie-registrado", "refresh_token": "x" * 40}
+    assert httpx2.post(f"{base}/token", data=stranger).status_code in (400, 401)
+    log = capfd.readouterr().out
+    lines = [line for line in log.splitlines() if "POST /token" in line]
+    assert f"invalid_grant · refresh_token · Prueba [{client_id[:8]}]" in lines[0], log
+    assert "invalid_client · refresh_token · unknown app [nadie-re]" in lines[1], log
+    assert storage.tokens.refresh_token not in log and "x" * 40 not in log
+    if storage.client.client_secret:
+        assert storage.client.client_secret not in log
+
+
+def test_the_token_refusal_reads_only_its_own_fields():
+    from src.infinito3.remote import _token_refusal
+
+    asked = b"grant_type=refresh_token&client_id=abcdef1234567890&refresh_token=SECRETO&client_secret=OTRO"
+    line = _token_refusal(asked, b'{"error":"invalid_grant","error_description":"SECRETO"}', lambda c: "ChatGPT")
+    assert line == "invalid_grant · refresh_token · ChatGPT [abcdef12]"
+    odd = _token_refusal(b"grant_type=magic&client_id=%3Cscript%3E", b"not json", lambda c: None)
+    assert odd == "other · other grant · unknown app [script]"
+    assert _token_refusal(b"", b"", None) == "other · other grant · no client id"
+
+
 def test_signing_in_with_a_name_that_does_not_exist_offers_to_create_it(server):
     base, _, _ = server
     registered = httpx2.post(f"{base}/register", json={"redirect_uris": ["http://localhost:3030/callback"],
