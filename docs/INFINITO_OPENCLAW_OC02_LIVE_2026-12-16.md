@@ -3,8 +3,8 @@
 Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**. Hasta las 12:16 hay 17 mensajes,
 todos directos (uno con un documento). No se cumple la aceptación del §6 del
 [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
-**OC-02 no está aceptado.** El servidor ya tiene OC-02. Para que los chats lleguen a la memoria falta INFINITO Desktop
-con el sensor de chats (§6.4).
+**OC-02 no está aceptado.** El servidor ya tiene OC-02 y, desde las 13:12, el PC tiene INFINITO Desktop con el sensor
+de chats. Para que los chats lleguen a la memoria falta que Enrique encienda ese sensor (§6.4).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -142,10 +142,20 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
    contenido.
 4. **Entrega a la memoria: el servidor ya está listo.** `infinito-remote-status` por SSH muestra el servidor en
    master 5f606f1, que incluye el merge de OC-02 (f53a06c). El servicio está activo y `chat.messages` no necesita
-   ninguna variable. Falta INFINITO Desktop con el sensor de chats.
-   - La compilación de la CI del 15/12 (artefacto `infinito-desktop-windows` de f53a06c) ya lo incluye.
-   - La versión instalada en el PC es del 09/12 y no lo tiene.
-   - Hasta entonces la bandeja guarda hasta 30 días.
+   ninguna variable.
+   - **INFINITO Desktop instalado (13:12).** Es la compilación de la CI del 15/12: artefacto
+     `infinito-desktop-windows` del commit f53a06c. Su SHA-256 coincide con el que publicó la CI (`133612DF…D861`).
+     - Sustituye a la del 09/12, que no tenía el sensor. Esa versión queda guardada en
+       `Documents\INFINITO-Desktop.bak-20261209`.
+     - Va en la misma carpeta, así que sigue arrancando con Windows.
+     - Enrique la cerró desde la bandeja; la nueva se abrió desde una terminal normal. Las dos son 0.5.2: el número de
+       versión no cambió con OC-02.
+     - `--check` da sesión, servidor y cola correctos.
+   - **Falta encender el sensor**, y esa decisión es de Enrique. La sesión del dispositivo solo tiene `note`,
+     `pc.activity`, `pc.notifications` y `pc.resources`. Al encender «Chats de OpenClaw (WhatsApp)» en Ajustes,
+     Desktop abre el navegador para una sesión nueva con `chat.messages`.
+   - **Desde cuándo lee el sensor:** solo lo que llegue desde que se enciende, como el de notificaciones. Lo recogido
+     antes se queda en la bandeja, que lo guarda hasta 30 días.
 5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
    `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
    sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
@@ -167,3 +177,5 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
   whatsapp`.
 - **Quitarlo:** restaurar `state\openclaw.json.bak-pre-whatsapp` y ejecutar `openclaw plugins uninstall whatsapp`.
 - **Borrar lo recogido:** `~/.infinito/openclaw/inbox.sqlite3` e `inbox.salt`.
+- **Volver al Desktop del 09/12:** cerrarlo desde la bandeja y renombrar `Documents\INFINITO-Desktop.bak-20261209` a
+  `INFINITO-Desktop`.
