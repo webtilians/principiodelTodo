@@ -1,0 +1,22 @@
+name: mam-s1 freeze
+on:
+  push:
+    branches: [experiment/mam-s1-luna-extraction]
+    paths: ['.github/workflows/mam-s1-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s[01].py' -v
+          python -m scripts.mam_s1 freeze
