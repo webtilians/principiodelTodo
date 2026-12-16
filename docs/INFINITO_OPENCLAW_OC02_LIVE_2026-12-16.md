@@ -166,8 +166,20 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
      el Explorador. Su primera mirada (14:25:30) marcó como descartados los 23 mensajes anteriores, como prevé el
      diseño: el sensor solo envía lo que llega desde que se enciende. Desde entonces mira cada minuto, comprobado
      durante 3 minutos.
+   - **Investigación del atasco (14:30–15:05): no se ha reproducido.**
+     - Dos reproducciones aisladas con el código de la compilación: carpeta propia, inicio de sesión simulado, ventana
+       Estado abierta, y en la segunda «Prestar el PC» encendido. En ambas el sensor siguió mirando cada minuto.
+     - Un inicio de sesión real de Enrique («Volver a entrar», 14:59) con py-spy vigilando 6 minutos: Desktop siguió
+       mirando cada minuto y su hilo principal estuvo siempre en reposo en su bucle.
+     - **Hipótesis sin comprobar:** el hilo principal quedó dentro de un bucle modal nativo de Windows. La ventana sigue
+       respondiendo, pero los temporizadores de Tk no corren. El candidato más probable es el menú del icono de la
+       bandeja (`TrackPopupMenu`), abierto mientras Enrique buscaba el icono entre los ocultos. A las 13:23 solo se
+       miraron las ventanas visibles de la app, así que no se puede confirmar.
+     - py-spy 0.4.4 queda instalado en `%USERPROFILE%\.infinito\tools\py-spy`. Si se repite,
+       `py-spy dump --pid <PID> --native` muestra en segundos dónde está parado.
    - **Pendiente:** ver llegar a la memoria el primer episodio de chats. Sale por conversación, tras 15 minutos sin
-     mensajes.
+     mensajes. A las 15:05 la bandeja tenía 74 mensajes nuevos en 2 conversaciones, las dos con actividad en los últimos
+     15 minutos.
 5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
    `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
    sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
