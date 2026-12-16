@@ -256,7 +256,7 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Mensajes enviados desde el móvil (§3).
       - Ediciones y borrados como tales (§6.7).
     - **Falta:**
-      - Citas o respuestas y stickers.
+      - Citas o respuestas. Los stickers ya se vieron: 5 a las 18:48, en la bandeja como `sticker` (§6.13).
       - Un código de verificación y un texto con instrucciones inyectadas.
       - El reinicio del gateway con reenvíos.
       - El sensor de Desktop apagado.
@@ -322,8 +322,13 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Desplegado a las 17:59: gateway con PID 21192, «ready» a las 18:00:05, WhatsApp escuchando y el colector
         cargado. Copias de lo anterior en `plugins\infinito-collector\collector.js.bak-pre-envelope-20261216` y
         `runtime\scripts\start-gateway.ps1.bak-pre-envelope-20261216`.
+    - **Comprobado en vivo (18:47–18:48),** en un chat individual:
+      - 2 fotos y 5 stickers sin pie. OpenClaw los dio con `textLength: 0` y un cuerpo de 72 caracteres, que es su
+        cabecera con el número. En la bandeja quedaron sin texto.
+      - Un mensaje de texto de 21 caracteres llegó entero.
+      - Desde el reinicio no ha llegado ningún audio, así que la transcripción apagada no se ha visto en vivo. La
+        impiden la configuración y la falta de claves.
     - **Pendiente:**
-      - Comprobarlo con el próximo mensaje con adjunto.
       - El recuerdo de las 17:14 guarda el número del remitente y la dirección del grupo. Sustituirlo por uno limpio
         es decisión de Enrique.
       - Activar la transcripción (proveedor, clave, coste) también es decisión suya.
