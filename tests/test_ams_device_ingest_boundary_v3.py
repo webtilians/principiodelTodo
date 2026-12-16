@@ -266,3 +266,82 @@ def test_duplicate_note_receipt_is_not_evidence_of_retried_bytes_or_project(tmp_
         assert changed["payload"]["text"] not in after.content
     finally:
         memory.close()
+
+
+def test_fixture_receipt_in_same_sealed_image_keeps_retry_from_reinforcing_twice(tmp_path):
+    """Use one sealed replacement for the memory and its prospective event receipt."""
+    import json
+    from hashlib import sha256
+    from unittest.mock import patch
+
+    import pytest
+    from src.infinito3.remote import SealedMemories
+    from src.infinito3.remote_accounts import Accounts
+    from src.infinito3.remote_devices import Pace
+    from tests.test_remote_devices_api_v3 import scope_of
+
+    accounts = Accounts(tmp_path)
+    key, _ = accounts.create("ana", "isolated temporary AMS fixture")
+    folder = accounts.memory_folder("ana")
+    sealed = SealedMemories(accounts)
+    a, b = _note(), {**_note(), "device_id": "test-device-002"}
+
+    def admit(action, writes=True, *, interrupt=False):
+        def shadow(memory):
+            with memory.store._conn as db:
+                db.execute("""CREATE TABLE IF NOT EXISTS fixture_event_receipts
+                    (event TEXT PRIMARY KEY, digest BLOB NOT NULL, memory TEXT NOT NULL)""")
+            ordinary = memory.remember
+
+            def remember(statement, kind, source, project, date, author, *, origin, event):
+                fingerprint = sha256(json.dumps([project, statement], ensure_ascii=False).encode()).digest()
+                existing = db.execute("SELECT digest,memory FROM fixture_event_receipts WHERE event=?",
+                                      (event,)).fetchone()
+                if existing:
+                    assert existing["digest"] == fingerprint  # The fixture only retries original payloads here.
+                    return f"Already remembered as {existing['memory']}."
+                answer = ordinary(statement, kind, source, project, date, author, origin=origin, event=event)
+                rid, duplicate = remote_device_api._saved(answer)
+                assert rid and not duplicate
+                if interrupt:
+                    raise OSError("fixture: before replacing seal")
+                with db:
+                    db.execute("INSERT INTO fixture_event_receipts VALUES (?,?,?)", (event, fingerprint, rid))
+                return answer
+
+            memory.remember = remember
+            return action(memory)
+
+        return sealed.use("ana", key, shadow, writes=writes)
+
+    def send(payload, client, *, interrupt=False):
+        return remote_device_api.handle(
+            folder=folder, key=key, account="ana", client_id=client, device=client,
+            scopes=scope_of().split(), raw=json.dumps(payload).encode(),
+            lang="es", pace=Pace(), now=NOW.timestamp(),
+            use=lambda action, writes=True: admit(action, writes, interrupt=interrupt),
+        )
+
+    def read():
+        def gather(memory):
+            [row] = memory._active()
+            keys = {x[0] for x in memory.store._conn.execute("SELECT event FROM fixture_event_receipts")}
+            return row.metadata.get("reinforcement_count", 0), keys
+        return SealedMemories(accounts).use("ana", key, gather, writes=False)
+
+    code, first, _ = send(a, "c1")
+    assert code == 200 and first["saved"]
+    key_a = remote_device_api._digest("c1", a["event_id"])
+    key_b = remote_device_api._digest("c2", b["event_id"])
+    assert read() == (0, {key_a})
+    with pytest.raises(OSError, match="before replacing seal"):
+        send(b, "c2", interrupt=True)
+    assert read() == (0, {key_a})
+
+    with patch.object(remote_device_api, "_write", side_effect=OSError("fixture: missing delivery receipt")):
+        with pytest.raises(OSError, match="missing delivery receipt"):
+            send(b, "c2")
+    assert read() == (1, {key_a, key_b})  # A fresh reader can see both or neither new changes.
+    assert len(remote_device_api.read(folder, key, "ana")["seen"]) == 1
+    assert send(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": first["memory_id"]}, 0)
+    assert read() == (1, {key_a, key_b})

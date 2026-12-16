@@ -143,3 +143,18 @@ SQLite still held the first exact ID, content and project; neither variant
 stored the edited draft. A duplicate receipt is useful to stop re-delivery,
 but is not a statement that the bytes or scope of a retry were accepted.
 Shadow backfill cannot use such a receipt as authority to bind the new payload.
+
+### Prospective receipt in the same sealed image (test adapter)
+
+A test-only wrapper for the real note handler and `SealedMemories.use`
+retained the new delivery's key, a fingerprint of its normalized scoped note,
+and the existing memory ID in the same SQLite image as the note change.
+A fault before the seal was replaced left both the previous event set and
+the reinforcement count unchanged. A fault after replacement but before
+the device-registry write left both event keys and one reinforcement.
+Reopening and retrying the original input returned the same memory ID marked
+duplicate, without another reinforcement. This isolates an improvement over
+the earlier retry count 1→2. The test only coordinates one writer instance,
+does not expose origins for recall, does not alter the handler, and is not
+a plan for persisting user data. In particular it does not yet validate the
+fingerprint contract for edited requests, old histories or forgetting.
