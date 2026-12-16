@@ -321,3 +321,42 @@ def test_historical_read_rejects_replaced_backup_or_stale_current_image(store):
     finally:
         for db in (stale, other_backup, authentic):
             db.close()
+
+
+def test_historical_batch_preserves_per_original_status_and_checks_image_once(store, monkeypatch):
+    from hashlib import sha256
+    from observatory.ams_original_bindings import VerifiedImageLineage, review_restored_batch
+
+    originals = tuple(Original(SCOPE, f"id-{i}", f"note-{i}") for i in range(12))
+    assert all(store.bind(orig, TEXT) for orig in originals)
+    backup = store.snapshot()
+    assert store.forget_note(originals[0])
+    proof = VerifiedImageLineage(SCOPE, 1, 2, sha256(backup).digest(), sha256(store.snapshot()).digest())
+    allowed = frozenset(originals[:-1])
+    history = OriginalBindings.open_backup(KEY, backup)
+    calls = 0
+    snapshot = store.snapshot
+
+    def counted():
+        nonlocal calls
+        calls += 1
+        return snapshot()
+
+    monkeypatch.setattr(store, "snapshot", counted)
+    try:
+        separate = tuple(review_restored(history, o, allowed=allowed, current=store, lineage=proof)
+                         for o in originals)
+        assert calls == 11
+        calls = 0
+        batch = review_restored_batch(history, originals, allowed=allowed, current=store, lineage=proof)
+        assert batch == separate
+        assert calls == 1
+        assert (batch[0].status, batch[0].content) == ("forgotten", None)
+        assert all(r.status == "restored_only" and r.content == TEXT for r in batch[1:-1])
+        assert (batch[-1].status, batch[-1].content) == ("unavailable", None)
+        # Reuse is per call; a changed current checkpoint must invalidate the entire eligible batch.
+        assert store.forget_note(originals[1])
+        assert {r.status for r in review_restored_batch(history, originals, allowed=allowed,
+                                                       current=store, lineage=proof)} == {"unverified", "unavailable"}
+    finally:
+        history.close()

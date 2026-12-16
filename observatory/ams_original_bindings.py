@@ -187,17 +187,32 @@ def review_restored(restored: OriginalBindings, original: Original, *, allowed: 
                     current: OriginalBindings | None = None,
                     lineage: VerifiedLineage | None = None) -> RestoredRead:
     """Read-only review of an isolated older image, never a current-source certificate."""
-    if original not in allowed:
-        return RestoredRead("unavailable")
-    if (current is None or current._restored or lineage is None or lineage.scope != original.scope
-            or lineage.backup_generation < 0 or lineage.current_generation <= lineage.backup_generation
-            or not hmac.compare_digest(restored._key, current._key)):
-        return RestoredRead("unverified")
-    if restored._restored and (not isinstance(lineage, VerifiedImageLineage)
-                               or restored._backup_digest != lineage.backup_digest
-                               or sha256(current.snapshot()).digest() != lineage.current_digest):
-        return RestoredRead("unverified")
-    if current._suppression_exists(original):
-        return RestoredRead("forgotten")
-    content = restored._read_granted(original.scope, original.revision_id, allowed=allowed)
-    return RestoredRead("restored_only", content) if content is not None else RestoredRead("unavailable")
+    return review_restored_batch(restored, (original,), allowed=allowed, current=current, lineage=lineage)[0]
+
+
+def review_restored_batch(restored: OriginalBindings, originals: tuple[Original, ...], *,
+                          allowed: frozenset[Original], current: OriginalBindings | None = None,
+                          lineage: VerifiedLineage | None = None) -> tuple[RestoredRead, ...]:
+    """Reuse one image proof within a single-threaded lab read, never across calls."""
+    proven = False
+    if (current is not None and not current._restored and lineage is not None
+            and lineage.backup_generation >= 0 and lineage.current_generation > lineage.backup_generation
+            and any(o in allowed and o.scope == lineage.scope for o in originals)
+            and hmac.compare_digest(restored._key, current._key)):
+        proven = not restored._restored or (
+            isinstance(lineage, VerifiedImageLineage)
+            and restored._backup_digest == lineage.backup_digest
+            and sha256(current.snapshot()).digest() == lineage.current_digest
+        )
+
+    def classify(original):
+        if original not in allowed:
+            return RestoredRead("unavailable")
+        if not proven or lineage.scope != original.scope:
+            return RestoredRead("unverified")
+        if current._suppression_exists(original):
+            return RestoredRead("forgotten")
+        content = restored._read_granted(original.scope, original.revision_id, allowed=allowed)
+        return RestoredRead("restored_only", content) if content is not None else RestoredRead("unavailable")
+
+    return tuple(map(classify, originals))

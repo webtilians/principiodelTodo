@@ -202,3 +202,11 @@ Digests bind bytes to checkpoints supplied by a trusted caller; they do not
 prove freshness, authenticate a caller, or establish that a backup has been
 erased. This is a local comparison, not a signed deployment protocol or a
 timing/performance result.
+
+A read-only batch reuses the explicit proof for the duration of a single
+local read. In each of the two layouts, twelve requested origins (eleven
+authorized, of which one was forgotten) produced identical results to
+twelve individual calls, while the current image was serialized and hashed
+once instead of eleven times. A later call with a changed current checkpoint
+rejected the same proof rather than reusing it. This counts full-image work,
+not latency; there is no shared cache, paging claim, or multi-writer result.
