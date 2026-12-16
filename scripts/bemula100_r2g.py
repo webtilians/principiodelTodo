@@ -33,15 +33,15 @@ def prompts(packet, request):
                                question(request, t, parent if (a, b) != (x, y) else ""))
 
 
-def main(root, out):
+def main(root, out, model_id=MODEL):
     import torch
     from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
     from huggingface_hub import model_info
-    rev = model_info(MODEL).sha
-    print(MODEL, rev, flush=True)
-    tok = AutoTokenizer.from_pretrained(MODEL, revision=rev)
+    rev = model_info(model_id).sha
+    print(model_id, rev, flush=True)
+    tok = AutoTokenizer.from_pretrained(model_id, revision=rev)
     model = AutoModelForSeq2SeqLM.from_pretrained(
-        MODEL, revision=rev, use_safetensors=True).eval()
+        model_id, revision=rev, use_safetensors=True).eval()
     yes, no = [tok.encode(w, add_special_tokens=False) for w in ("yes", "no")]
     if len(yes) != 1 or len(no) != 1 or yes == no:
         raise ValueError("unexpected label tokens")
@@ -65,7 +65,20 @@ def main(root, out):
             result.update(zip(batch, values, strict=True))
         return result
 
-    report = dict(model=MODEL, revision=rev, cases={})
+    probes = []
+    for fact, other in [("I own a red car.", "I own a blue boat."),
+                        ("I visited Oslo.", "I visited Paris."),
+                        ("I play chess.", "I play tennis.")]:
+        for request in (fact, other):
+            for target in (fact, other):
+                probes.append((request == target, question(request, target, fact + " " + other)))
+    checks = infer(q for _, q in probes)
+    sanity = [(expected, checks[q]) for expected, q in probes]
+    print("synthetic true/false positives", *[
+        sum(m > 0 for e, m in sanity if e == flag) for flag in (True, False)], flush=True)
+    report = dict(model=model_id, revision=rev, sanity=sanity, cases={})
+    if out is None:
+        return
     for case, request in HYPOTHESES.items():
         packet = json.loads((root / (case + ".json")).read_text(encoding="utf-8"))
         rows = list(prompts(packet, request))
@@ -82,4 +95,8 @@ def main(root, out):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    if "--check-base" in sys.argv:
+        main(Path(sys.argv[1]), None)
+        main(Path(sys.argv[1]), Path(sys.argv[2]), "google/flan-t5-base")
+    else:
+        main(Path(sys.argv[1]), Path(sys.argv[2]))
