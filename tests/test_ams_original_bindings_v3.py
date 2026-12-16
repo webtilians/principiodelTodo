@@ -267,6 +267,8 @@ def test_admission_receipts_require_active_exact_binding_after_forget_and_reopen
 
 def test_explicit_backup_opening_does_not_issue_receipts_or_grant_current_status(store):
     import sqlite3
+    from hashlib import sha256
+    from observatory.ams_original_bindings import VerifiedImageLineage
 
     assert store.bind(A, TEXT)
     unrelated = Original(SCOPE, "source-z", "visit-z")
@@ -282,7 +284,7 @@ def test_explicit_backup_opening_does_not_issue_receipts_or_grant_current_status
         assert not historical.forget_note(A)
         with pytest.raises(sqlite3.OperationalError, match="readonly"):
             historical.db.execute("DELETE FROM originals")
-        lineage = VerifiedLineage(SCOPE, 1, 2)
+        lineage = VerifiedImageLineage(SCOPE, 1, 2, sha256(image).digest(), sha256(store.snapshot()).digest())
         assert review_restored(historical, A, allowed=all_grants, current=historical, lineage=lineage).status == "unverified"
         assert review_restored(historical, A, allowed=all_grants, current=store, lineage=lineage).status == "forgotten"
         known = review_restored(historical, unrelated, allowed=all_grants, current=store, lineage=lineage)
@@ -290,3 +292,32 @@ def test_explicit_backup_opening_does_not_issue_receipts_or_grant_current_status
         assert historical.snapshot() == before
     finally:
         historical.close()
+
+
+def test_historical_read_rejects_replaced_backup_or_stale_current_image(store):
+    from hashlib import sha256
+    from observatory.ams_original_bindings import VerifiedImageLineage
+
+    allowed = frozenset({A, B})
+    assert store.bind(A, TEXT) and store.bind(B, TEXT)
+    backup = store.snapshot()
+    stale = OriginalBindings(KEY, backup)
+    different = Original(SCOPE, "source-z", "visit-z")
+    assert store.bind(different, TEXT)
+    other_backup = OriginalBindings.open_backup(KEY, store.snapshot())
+    authentic = OriginalBindings.open_backup(KEY, backup)
+    assert store.forget_note(A)
+    proof = VerifiedImageLineage(SCOPE, 1, 3, sha256(backup).digest(), sha256(store.snapshot()).digest())
+    try:
+        # A and B have the same logical occurrence here, so both are hidden in the authentic backup.
+        assert review_restored(authentic, A, allowed=allowed, current=store, lineage=proof).status == "forgotten"
+        for candidate, live, attest in (
+            (other_backup, store, proof),
+            (authentic, stale, proof),
+            (authentic, store, VerifiedLineage(SCOPE, 1, 3)),
+        ):
+            result = review_restored(candidate, A, allowed=allowed, current=live, lineage=attest)
+            assert result.status == "unverified" and result.content is None
+    finally:
+        for db in (stale, other_backup, authentic):
+            db.close()

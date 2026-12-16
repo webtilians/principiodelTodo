@@ -25,6 +25,7 @@ class OriginalBindings:
                  _restored: bool = False):
         self._key = suppression_key
         self._restored = _restored
+        self._backup_digest = sha256(image).digest() if _restored and image is not None else None
         self.db = sqlite3.connect(":memory:")
         version = 2 if compact else 1
         if image is not None:
@@ -170,6 +171,13 @@ class VerifiedLineage:
 
 
 @dataclass(frozen=True)
+class VerifiedImageLineage(VerifiedLineage):
+    # Checkpoints attested by the trusted caller, not taken from the backup.
+    backup_digest: bytes
+    current_digest: bytes
+
+
+@dataclass(frozen=True)
 class RestoredRead:
     status: str
     content: bytes | None = None
@@ -184,6 +192,10 @@ def review_restored(restored: OriginalBindings, original: Original, *, allowed: 
     if (current is None or current._restored or lineage is None or lineage.scope != original.scope
             or lineage.backup_generation < 0 or lineage.current_generation <= lineage.backup_generation
             or not hmac.compare_digest(restored._key, current._key)):
+        return RestoredRead("unverified")
+    if restored._restored and (not isinstance(lineage, VerifiedImageLineage)
+                               or restored._backup_digest != lineage.backup_digest
+                               or sha256(current.snapshot()).digest() != lineage.current_digest):
         return RestoredRead("unverified")
     if current._suppression_exists(original):
         return RestoredRead("forgotten")

@@ -192,3 +192,13 @@ restored-only; the forgotten original was masked. No changes were made to
 the copied bytes. Correctly identifying the source as a backup and supplying
 verified lineage remain the caller's responsibility. Not an import or
 migration, and not a mechanism to rewrite older archives.
+
+For the explicit historical-open path, verified lineage must now identify the
+exact old image and the exact current ledger, not just sequence numbers and
+scope. Both layout fixtures reject a different backup of the same scope, a
+stale ledger in place of the expected current one, and checkpoint numbers
+without image digests. The authentic pair still masks the forgotten entry.
+Digests bind bytes to checkpoints supplied by a trusted caller; they do not
+prove freshness, authenticate a caller, or establish that a backup has been
+erased. This is a local comparison, not a signed deployment protocol or a
+timing/performance result.
