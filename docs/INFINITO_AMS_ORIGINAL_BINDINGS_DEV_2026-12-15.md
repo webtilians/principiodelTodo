@@ -158,3 +158,17 @@ the earlier retry count 1→2. The test only coordinates one writer instance,
 does not expose origins for recall, does not alter the handler, and is not
 a plan for persisting user data. In particular it does not yet validate the
 fingerprint contract for edited requests, old histories or forgetting.
+
+### Rejection gate for promoting the test receipt
+
+The same-seal receipt test also executed a real forget against the fictional
+memory. The row stayed absent after repeated reads, but a replay still
+reported a successful duplicate to the removed ID, both with the device cache
+and (after resetting it in the fixture) via the experimental event table.
+Both event links still pointed to the removed ID. **Reject the test adapter
+as a deployment candidate:** co-location solves the write cut but not
+forgetting. A promotion candidate must invalidate both paths or replace the
+links with minimal blocked markers that carry neither the old memory target
+nor content, and return no success for that old ID. It must still avoid
+recreating a removed entry on retry and keep unrelated same-text origins.
+This does not establish how production handles a real forgotten record.

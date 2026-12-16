@@ -345,3 +345,23 @@ def test_fixture_receipt_in_same_sealed_image_keeps_retry_from_reinforcing_twice
     assert len(remote_device_api.read(folder, key, "ana")["seen"]) == 1
     assert send(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": first["memory_id"]}, 0)
     assert read() == (1, {key_a, key_b})
+
+    # This fixture is NOT a complete design. A receipt must not say saved when
+    # what it points at has subsequently been deliberately forgotten.
+    old_id = first["memory_id"]
+    sealed.use("ana", key, lambda memory: memory.forget([old_id]), writes=True)
+    reopened = SealedMemories(accounts)
+    assert reopened.use("ana", key, lambda memory: memory.store.get(old_id), writes=False) is None
+    assert send(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": old_id}, 0)
+    remote_device_api._write(folder, key, "ana", {"devices": {}, "seen": {}})
+    # Removing the outer cache is not sufficient with a same-seal receipt.
+    assert send(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": old_id}, 0)
+    assert reopened.use("ana", key, lambda memory: memory.store.get(old_id), writes=False) is None
+    remaining_receipts = reopened.use(
+        "ana", key,
+        lambda memory: tuple(tuple(r) for r in memory.store._conn.execute(
+            "SELECT event,memory FROM fixture_event_receipts ORDER BY event"
+        )),
+        writes=False,
+    )
+    assert set(remaining_receipts) == {(key_a, old_id), (key_b, old_id)}
