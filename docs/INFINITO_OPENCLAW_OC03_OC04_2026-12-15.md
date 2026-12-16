@@ -1,6 +1,7 @@
 # INFINITO Global × OpenClaw — OC-03 (capacidades por MCP) y OC-04 (OpenClaw como cliente de la memoria)
 
-**Estado:** implementado y probado contra un gateway falso; sin gateway real ni cuentas. 15/12/2026.
+**Estado:** OC-03 probado contra el gateway real el 16/12/2026: 16 de 16 comprobaciones pasan, tras dos arreglos
+([acta](INFINITO_OPENCLAW_OC03_LIVE_2026-12-16.md)). OC-04, implementado y sin probar con un gateway real.
 **Depende de:** OC-00/OC-01 ([ADR](INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md), PR #324).
 **Rama:** `feat/openclaw-capabilities-oc03-20261215`.
 

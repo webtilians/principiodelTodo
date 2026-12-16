@@ -446,27 +446,43 @@ class Dispatcher:
 
     def snapshot(self, refresh: bool = False) -> dict:
         """The current inventory: the saved one while it is fresh, else a new live discovery (read-only). When the
-        gateway cannot be reached, the documented baseline, where nothing is available."""
+        gateway cannot be reached, the documented baseline, where nothing is available.
+
+        Only a live inventory is saved. A discovery whose tools.catalog did not answer (the gateway's first
+        tools.catalog after it starts took 74 s on Enrique's PC, past the client's timeout) is used for this call and
+        discovered again on the next, instead of leaving every tool refused for max_snapshot_age."""
         path = self.state_dir / CURRENT
         policy = self.policy()
+        version = self.config.pinned_version
         if not refresh and path.exists():
             try:
                 saved = catalog.load(path)
                 made = _parse_iso(saved.get("generated_at"))
-                if made is not None and self.clock() - made <= policy.max_snapshot_age:
+                # An inventory saved for another pinned version is not this one's, however fresh.
+                if made is not None and self.clock() - made <= policy.max_snapshot_age and \
+                        saved.get("pinned_version") == version:
                     return saved
             except (OSError, ValueError):
                 pass
+
+        def build(discovery: Optional[dict] = None) -> dict:
+            try:
+                return catalog.build(version=version, discovery=discovery, profile=policy.profile,
+                                     enabled=policy.enabled, generated_at=_now_iso(self.clock()))
+            except FileNotFoundError:
+                raise Refused("version", f"OpenClaw {version} has no reviewed inventory in INFINITO: list nothing, "
+                                         f"run nothing (INFINITO_OPENCLAW_VERSION names a release nobody "
+                                         f"reviewed)") from None
+
         try:
             found = self.discover_fn(self.config)
         except (BridgeRefused, GatewayError, OSError) as error:
-            fallback = catalog.build(version=self.config.pinned_version, profile=policy.profile,
-                                     enabled=policy.enabled, generated_at=_now_iso(self.clock()))
+            fallback = build()
             fallback["notes"] = sorted(set(fallback["notes"]) | {f"gateway not reachable: {error}"})
             return fallback
-        snapshot = catalog.build(version=self.config.pinned_version, discovery=found, profile=policy.profile,
-                                 enabled=policy.enabled, generated_at=_now_iso(self.clock()))
-        catalog.save(snapshot, path)
+        snapshot = build(found)
+        if snapshot.get("live"):
+            catalog.save(snapshot, path)
         return snapshot
 
     def _entry(self, snapshot: dict, capability: str) -> dict:

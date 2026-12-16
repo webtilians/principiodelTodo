@@ -250,6 +250,37 @@ def test_a_stale_inventory_is_discovered_again(gateway, tmp_path):
     assert dispatcher.calls["discover"] == 2
 
 
+def test_an_inventory_whose_tool_catalog_did_not_answer_is_not_kept(gateway, tmp_path):
+    # Live on 16/12/2026: the gateway's first tools.catalog took 74 s, past the client's timeout, and the inventory
+    # without it was saved for 24 h, so every tool was refused as not_live until it expired.
+    catalog_answer = gateway.methods.pop("tools.catalog")
+    dispatcher = make(gateway, tmp_path, policy={"trust_schemaless": []})
+    first = dispatcher.list()
+    assert first["live"] is False
+    assert dispatcher.invoke("openclaw:tool:session_status", {})["code"] == "not_live"
+    assert not (tmp_path / d.CURRENT).exists()
+    gateway.methods["tools.catalog"] = catalog_answer
+    assert dispatcher.list()["live"] is True
+    assert (tmp_path / d.CURRENT).exists()
+    assert dispatcher.invoke("openclaw:tool:session_status", {})["outcome"] == "succeeded"
+    calls = dispatcher.calls["discover"]
+    dispatcher.list()
+    assert dispatcher.calls["discover"] == calls  # the live one is kept
+
+
+def test_an_unreviewed_pinned_version_is_a_refusal_not_a_crash(gateway, tmp_path):
+    dispatcher = make(gateway, tmp_path)
+    assert dispatcher.list()["live"] is True  # saves the inventory of the reviewed version
+    dispatcher.config.pinned_version = "2026.11.33"
+    for call in (dispatcher.list, lambda: dispatcher.describe("openclaw:tool:session_status")):
+        with pytest.raises(d.Refused) as refused:
+            call()
+        assert refused.value.code == "version"
+    answer = dispatcher.invoke("openclaw:tool:session_status", {})
+    assert (answer["outcome"], answer["code"]) == ("refused_by_infinito", "version")
+    assert gateway.invocations == []
+
+
 def test_a_channel_switched_off_in_the_policy(gateway, tmp_path):
     dispatcher = make(gateway, tmp_path, approver=Approver(answer=True),
                       policy={"enabled": ["message"], "channels_off": ["whatsapp"]})

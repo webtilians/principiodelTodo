@@ -776,7 +776,10 @@ def main() -> None:
                      annotations=ToolAnnotations(title="List capabilities", readOnlyHint=True, openWorldHint=False))
         def capabilities_list(query: Optional[str] = None, kind: Optional[str] = None, status: Optional[str] = None,
                               limit: int = 20, offset: int = 0) -> str:
-            return openclaw_dispatch.as_text(dispatcher.list(query, kind, status, limit, offset))
+            try:
+                return openclaw_dispatch.as_text(dispatcher.list(query, kind, status, limit, offset))
+            except openclaw_dispatch.Refused as refused:
+                return openclaw_dispatch.as_text({"code": refused.code, "message": refused.message})
 
         @server.tool(description=openclaw_dispatch.TOOL_DESCRIPTIONS["capabilities_describe"],
                      annotations=ToolAnnotations(title="Describe a capability", readOnlyHint=True,
