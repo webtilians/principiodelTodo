@@ -95,3 +95,59 @@ def test_baseline_distinct_projects_keep_equal_note_text_separate(tmp_path):
         assert {row.metadata["project"] for row in memory._active()} == {"Proyecto Aurora", "Proyecto Boreal"}
     finally:
         memory.close()
+
+
+def test_sealed_note_retry_without_receipt_checks_exact_provenance(tmp_path):
+    """Distinguish a known saved event from a distinct collapsed event after response loss."""
+    import json
+    from unittest.mock import patch
+
+    import pytest
+    from src.infinito3.remote import SealedMemories
+    from src.infinito3.remote_accounts import Accounts
+    from src.infinito3.remote_devices import Pace
+    from tests.test_remote_devices_api_v3 import scope_of
+
+    accounts = Accounts(tmp_path)
+    key, _ = accounts.create("ana", "isolated temporary AMS fixture")
+    folder = accounts.memory_folder("ana")
+    a, b = _note(), {**_note(), "device_id": "test-device-002"}
+
+    def submit(payload, client):
+        return remote_device_api.handle(
+            folder=folder, key=key, account="ana", client_id=client, device=client,
+            scopes=scope_of().split(), raw=json.dumps(payload).encode(), lang="es",
+            pace=Pace(), now=NOW.timestamp(),
+            use=lambda action, writes=True: SealedMemories(accounts).use("ana", key, action, writes=writes),
+        )
+
+    def rows():
+        return SealedMemories(accounts).use(
+            "ana", key, lambda memory: [(r.id, r.metadata) for r in memory._active()], writes=False
+        )
+
+    def no_receipt(*args, **kwargs):
+        raise OSError("fixture: registry did not commit")
+
+    with patch.object(remote_device_api, "_write", side_effect=no_receipt), pytest.raises(OSError):
+        submit(a, "c1")
+    [(rid, metadata_a)] = rows()
+    assert not remote_device_api.read(folder, key, "ana")["seen"]
+    assert submit(a, "c1") == (200, {"saved": True, "duplicate": True, "memory_id": rid}, 0)
+    assert rows() == [(rid, metadata_a)]
+
+    with patch.object(remote_device_api, "_write", side_effect=no_receipt), pytest.raises(OSError):
+        submit(b, "c2")
+    [(only_id, metadata_b)] = rows()
+    assert only_id == rid and metadata_b["event"] == metadata_a["event"]
+    assert metadata_b["reinforcement_count"] == 1
+    assert len(remote_device_api.read(folder, key, "ana")["seen"]) == 1
+
+    status, recovered, _ = submit(b, "c2")
+    assert status == 200 and recovered["saved"] and recovered["memory_id"] == rid
+    assert not recovered.get("duplicate")
+    [(still_id, replayed)] = rows()
+    assert still_id == rid and replayed["event"] == metadata_a["event"]
+    assert replayed["reinforcement_count"] == 2  # A retry cannot reconstruct B's original event from the seal.
+    assert submit(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": rid}, 0)
+    assert rows() == [(still_id, replayed)]

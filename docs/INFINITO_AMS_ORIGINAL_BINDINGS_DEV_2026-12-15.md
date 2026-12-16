@@ -97,3 +97,17 @@ receipt; retry keeps only the second ID. The gate stores no note data and exists
 only in the fixture. The test does not qualify network filesystems, automatic
 retries, post-replacement acknowledgement loss in this multiprocess path,
 performance under load, or any production writer.
+
+### Note replay after the sealed write but before the delivery receipt
+
+The actual device note handler and sealed storage, with only the temporary
+device-registry write failing, distinguish two cases. The first note opens by
+its saved event key after reopening and its retry leaves both ID and metadata
+unchanged. A distinct event with identical text and project already collapsed
+onto that first note; its own event key did not survive the sealed write. On
+retry after losing its device receipt, the same saved note is reinforced again
+(count 1 to 2), and the response is not marked duplicate. Once the registry
+receipt exists, another identical delivery returns duplicate without further
+reinforcement. The experiment uses fictional notes only and does not change
+ingestion. Writer coordination does not supply missing provenance: an exact
+replay needs the durable event-to-original binding, not just a body match.
