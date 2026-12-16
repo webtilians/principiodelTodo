@@ -1,4 +1,4 @@
-name: R2-E.2 frozen review replay
+name: R2-E.2 frozen review replay (UTF-8)
 on:
   push:
     branches: [experiment/b100-r2e2-blind-review]
