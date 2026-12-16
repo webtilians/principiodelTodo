@@ -69,3 +69,16 @@ requires both original, authorized revisions with their verified receipts.
 Four constructed witnesses were missed by the old reader and all four pass
 now. Nine negative controls pass, and the focused total is 211 tests.
 This does not certify conversational coverage or add production behavior.
+
+### Precision gate: same attribute family is not the same claim (16 Dec)
+
+The earlier positive fixture included two pairs whose predicate is ambiguous:
+a start time versus a confirmed schedule, and the medium of the last version
+versus the medium of the general delivery. Same slot and broad field did not
+settle those meanings. Both originally fired. The pair detector now requires
+the same parsed predicate for two affirmations, just as for affirmations
+versus denials. Both ambiguous pairs abstain in both orders. Same-predicate
+controls for start time and final-version medium still return the two exact
+citations; authority, receipt and time checks are unchanged. This corrects the
+interpretation of those two earlier positives; it is not a new independent
+corpus result, a general Spanish inference claim, or a coverage gain.

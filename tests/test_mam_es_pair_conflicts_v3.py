@@ -15,8 +15,9 @@ BEGIN = datetime.fromisoformat("2026-02-05T00:00+00:00")
 END = datetime.fromisoformat("2026-02-06T00:00+00:00")
 MID = datetime.fromisoformat("2026-02-05T12:00+00:00")
 CTX = Context(SCOPE, "event-20260205", "hour", BEGIN, END, True, True)
-EXAMPLES = list(zip(("location", "door", "hour", "medium"), CLASHES, strict=True)) + [
-    ("hour", ("Empezamos a las ocho de la mañana.", "La hora confirmada es a las nueve de la mañana.")),
+EXAMPLES = list(zip(("location", "door", "hour", "medium"), CLASHES, strict=True))[:3] + [
+    ("hour", ("Empezamos a las ocho de la mañana.", "Empezamos a las nueve de la mañana.")),
+    ("medium", ("La última versión se entrega en papel.", "La última versión se entrega en digital.")),
     ("location", ("El turno empieza en la sala norte.", "El turno arranca en la sala sur.")),
 ]
 
@@ -225,3 +226,16 @@ def test_direct_denial_of_the_same_value_carries_both_originals(store, field, po
 def test_denial_applies_to_the_same_explicit_predicate_only(store, field, rows):
     add(store, rows)
     assert run(store, replace(CTX, field=field)) is None
+
+
+@pytest.mark.parametrize(("field", "rows"), [
+    ("hour", ("Empezamos a las ocho de la mañana.", "La hora confirmada es a las nueve de la mañana.")),
+    ("medium", CLASHES[3]),
+])
+def test_two_assertions_with_different_predicates_are_not_proven_conflicts(store, field, rows):
+    # The start can differ from the schedule, and the final version can use
+    # a different medium than the delivery as a whole. Same slot isn't enough.
+    add(store, rows)
+    ctx = replace(CTX, field=field)
+    assert run(store, ctx) is None
+    assert run(store, ctx, ids=("b", "a")) is None

@@ -123,13 +123,13 @@ def detect_pair(
     left, right = (_parse(rid, text) for rid, text in zip(ids, original, strict=True))
     if left is None or right is None or left.field != a.field or right.field != a.field:
         return None
-    if left.cues != right.cues:
+    if left.cues != right.cues or left.predicate != right.predicate:
         return None
     if left.citation.asserted and right.citation.asserted:
         if left.value == right.value:
             return None
     elif (left.citation.asserted == right.citation.asserted
-          or left.value != right.value or left.predicate != right.predicate):
+          or left.value != right.value):
         return None
     # Fresh evidence only. This is not a transaction or a coverage certificate.
     if tuple(fresh(rid) for rid in ids) != original:
