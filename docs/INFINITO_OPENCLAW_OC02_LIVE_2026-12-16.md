@@ -410,6 +410,31 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
     - **Aviso esperado:** «agent database stale lease: owner-pid-dead». OpenClaw ve que el proceso anterior murió sin
       soltar su base de datos, porque `Stop-Process` lo mata, y la recupera.
 
+17. **Sensor de Desktop apagado: no sale nada. Comprobado (22:02–22:35), con permiso de Enrique.**
+    - **Qué hace, según el código** (`desktop/infinito_desktop/sensors/chats.py` y `Inbox.discard`):
+      - Con el sensor apagado, Desktop no toma ningún episodio de la bandeja.
+      - Al apagarlo y al volver a encenderlo, descarta lo que esperaba: lo marca `dropped` y borra su texto.
+      - Así, nada de lo que llegó con el sensor apagado sale nunca.
+      - El colector y la bandeja siguen recibiendo, porque no dependen de Desktop.
+    - **Apagado (22:02:47).**
+      - Antes de apagarlo, la bandeja no tenía ningún mensaje esperando, así que no se perdió nada abierto.
+      - Lo apagó Hilo en Ajustes de Desktop. La ventana es Tk y solo acepta clics reales, así que se usó el control de
+        la pantalla, con el permiso de Enrique.
+      - Desktop lo guardó: `chats: false` en su estado.
+    - **Con el sensor apagado:**
+      - Llegaron 2 mensajes de un grupo, a las 22:03:39 y a las 22:11:38. Entraron en la bandeja como `new`, con su
+        texto.
+      - Su conversación se habría cerrado a las 22:26:38. A las 22:27:59 seguían `new` y sin episodio.
+      - En la memoria no apareció ningún recuerdo de WhatsApp posterior al de las 21:38.
+    - **Encendido (22:33:41).** Lo encendió Enrique: el menú del icono de la bandeja del sistema se abre con clic
+      derecho, y ese clic no estaba permitido a Hilo.
+      - De camino, Desktop se reinició a las 22:29:30 (proceso nuevo). Con el sensor apagado, eso no entregó nada.
+      - En su primera revisión con el sensor encendido (22:34), Desktop marcó los 2 mensajes `dropped`, sin texto y sin
+        episodio.
+      - El permiso `chat.messages` siguió concedido, y no hizo falta pasar por el navegador.
+    - **Pausa.** El criterio pide además que la pausa entregue lo abierto. La pausa y «Salir» pasan por el mismo
+      `Chats.stop` (`sensors/__init__.py`), y «Salir» ya entregó lo abierto en el §6.4. La pausa en sí no se probó.
+
 ## 7. Parar y volver atrás
 
 - **Parar:** `stop-gateway.ps1` y `stop-inbox.ps1`.
