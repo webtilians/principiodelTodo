@@ -3,8 +3,9 @@
 Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**. Hasta las 12:16 hay 17 mensajes,
 todos directos (uno con un documento). No se cumple la aceptación del §6 del
 [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
-**OC-02 no está aceptado.** El servidor ya tiene OC-02 y, desde las 13:12, el PC tiene INFINITO Desktop con el sensor
-de chats. Para que los chats lleguen a la memoria falta que Enrique encienda ese sensor (§6.4).
+**OC-02 no está aceptado.** El servidor ya tiene OC-02, y el PC tiene INFINITO Desktop con el sensor de chats encendido
+(permiso `chat.messages`), que mira la bandeja cada minuto desde las 14:25. Falta ver el primer episodio de chats
+llegar a la memoria (§6.4).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -151,11 +152,22 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
      - Enrique la cerró desde la bandeja; la nueva se abrió desde una terminal normal. Las dos son 0.5.2: el número de
        versión no cambió con OC-02.
      - `--check` da sesión, servidor y cola correctos.
-   - **Falta encender el sensor**, y esa decisión es de Enrique. La sesión del dispositivo solo tiene `note`,
-     `pc.activity`, `pc.notifications` y `pc.resources`. Al encender «Chats de OpenClaw (WhatsApp)» en Ajustes,
-     Desktop abre el navegador para una sesión nueva con `chat.messages`.
-   - **Desde cuándo lee el sensor:** solo lo que llegue desde que se enciende, como el de notificaciones. Lo recogido
-     antes se queda en la bandeja, que lo guarda hasta 30 días.
+   - **Sensor encendido por Enrique (13:18).** Antes la sesión del dispositivo solo tenía `note`, `pc.activity`,
+     `pc.notifications` y `pc.resources`. Al marcar «Chats de OpenClaw (WhatsApp)» en Ajustes y guardar, Desktop abrió
+     el navegador, Enrique dio el permiso y la sesión nueva incluye `chat.messages`. Los textos siguen apagados.
+   - **Desktop se quedó parado tras ese inicio de sesión.** La app siguió abierta y su ventana respondía. Pero desde
+     las 13:18 no volvió a mirar ningún sensor: ni escribió `sensors.json` ni tocó la bandeja. Antes escribía cada
+     minuto.
+     - Con el mismo código y una copia de la bandeja, el sensor funciona.
+     - En el registro de Windows no hay ningún cierre por error.
+     - La causa no se conoce. Tampoco se sabe por qué las dos copias abiertas a las 13:12 y a las 13:15 duraron solo
+       unos minutos; la primera se lanzó desde una terminal de la app de Claude.
+   - **Reiniciado a las 14:24, con permiso de Enrique.** La copia parada se cerró a la fuerza y se abrió una nueva desde
+     el Explorador. Su primera mirada (14:25:30) marcó como descartados los 23 mensajes anteriores, como prevé el
+     diseño: el sensor solo envía lo que llega desde que se enciende. Desde entonces mira cada minuto, comprobado
+     durante 3 minutos.
+   - **Pendiente:** ver llegar a la memoria el primer episodio de chats. Sale por conversación, tras 15 minutos sin
+     mensajes.
 5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
    `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
    sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
