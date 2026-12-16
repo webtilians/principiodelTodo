@@ -1,0 +1,43 @@
+name: R2-G paired scoring
+on:
+  push:
+    branches: [experiment/b100-r2g-target-reader]
+    paths: ['.github/workflows/bemula100-r2g-score.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-review-packets
+          path: review
+          github-token: ${{ github.token }}
+          run-id: 49832551330
+      - uses: actions/download-artifact@v4
+        with:
+          name: r2g-base
+          path: output
+          github-token: ${{ github.token }}
+          run-id: 49848128375
+      - run: |
+          python -m pip install 'pytest>=8,<9'
+          python -m pytest -q tests/test_bemula*.py
+          python -m scripts.bemula100_r2e2 freeze review research/b100/r2e2 lock.json
+          python -m scripts.bemula100_r2g_score review lock.json output/predictions.json --check-base
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r2g-evidence
+          path: evidence.json
+          retention-days: 30
