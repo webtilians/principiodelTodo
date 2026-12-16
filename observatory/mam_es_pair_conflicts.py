@@ -1,6 +1,6 @@
 """Read-only, bounded Spanish pair detection with trusted context."""
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from hashlib import sha256
 from collections.abc import Mapping
 import re
@@ -38,6 +38,25 @@ _CLOCK_PATTERNS = tuple((predicate, re.compile(pattern + r" a las " + _CLOCK + r
 _CLOCK_SUBJECT_EXCLUSIONS = frozenset(
     "aunque antes después entre quizá quizás provisional previsto prevista previstos previstas "
     "supuesto estimado estimada tentativo tentativa no ni nunca y o u si según pero que".split()
+)
+
+
+_MONTHS = {m: n for n, m in enumerate(
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(), 1
+)}
+_DATE_VALUE = (r"(?P<v>(?P<day>[0-9]{1,2}) de (?P<month>" + "|".join(_MONTHS) +
+               r")(?: de (?P<year>[0-9]{4}))?)")
+_DATE_SUBJECT = r"(?P<subject>" + _NOUN + r")"
+_DATE_PATTERNS = tuple((predicate, re.compile(prefix + " el " + _DATE_VALUE + r"\.?", re.IGNORECASE))
+                       for predicate, prefix in (
+    ("performance", r"la actuación de " + _DATE_SUBJECT + r" (?:es|será)"),
+    ("performance", _DATE_SUBJECT + r" (?:actúa|actuará)"),
+    ("show", _DATE_SUBJECT + r" se (?:representa|representará)"),
+    ("show", r"la (?:nueva )?función de " + _DATE_SUBJECT + r" (?:es|será)"),
+    ("deadline", r"la fecha límite de " + _DATE_SUBJECT + r" (?:es|será)"),
+))
+_DATE_SUBJECT_EXCLUSIONS = _CLOCK_SUBJECT_EXCLUSIONS | frozenset(
+    "posible probablemente podría acaso tentativamente".split()
 )
 
 
@@ -106,6 +125,23 @@ def _parse(rid: str, text: str) -> _Parsed | None:
         span = Span(*m.span("v"), m["v"])
         citation = Citation(rid, span, True, Span(0, len(text), text))
         return _Parsed("hour", "clock-" + predicate, f"{hour:02d}:{minute:02d}", {"subject": subject}, citation)
+    for predicate, regex in _DATE_PATTERNS:
+        m = regex.fullmatch(text)
+        if not m:
+            continue
+        subject = m["subject"].casefold()
+        if _DATE_SUBJECT_EXCLUSIONS.intersection(subject.split()):
+            continue
+        has_year = m["year"] is not None
+        try:
+            # 2000 permits a yearless leap day for validation, not as a claimed year.
+            parsed = date(int(m["year"]) if has_year else 2000, _MONTHS[m["month"].casefold()], int(m["day"]))
+        except ValueError:
+            continue
+        span = Span(*m.span("v"), m["v"])
+        citation = Citation(rid, span, True, Span(0, len(text), text))
+        cues = {"subject": subject, "granularity": "ymd" if has_year else "md"}
+        return _Parsed("date", "date-" + predicate, parsed.isoformat(), cues, citation)
     return None
 
 
