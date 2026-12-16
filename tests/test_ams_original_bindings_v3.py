@@ -263,3 +263,30 @@ def test_admission_receipts_require_active_exact_binding_after_forget_and_reopen
         assert counts(restored) == (1, 1, 2)
     finally:
         restored.close()
+
+
+def test_explicit_backup_opening_does_not_issue_receipts_or_grant_current_status(store):
+    import sqlite3
+
+    assert store.bind(A, TEXT)
+    unrelated = Original(SCOPE, "source-z", "visit-z")
+    assert store.bind(unrelated, TEXT)
+    image = store.snapshot()
+    assert store.forget_note(A)
+    historical = OriginalBindings.open_backup(KEY, image)
+    try:
+        before = historical.snapshot()
+        all_grants = frozenset({A, unrelated})
+        assert historical.read(SCOPE, A.revision_id, allowed=all_grants) is None
+        assert historical.admit(A, TEXT) == historical.admit(unrelated, TEXT) == "unavailable"
+        assert not historical.forget_note(A)
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            historical.db.execute("DELETE FROM originals")
+        lineage = VerifiedLineage(SCOPE, 1, 2)
+        assert review_restored(historical, A, allowed=all_grants, current=historical, lineage=lineage).status == "unverified"
+        assert review_restored(historical, A, allowed=all_grants, current=store, lineage=lineage).status == "forgotten"
+        known = review_restored(historical, unrelated, allowed=all_grants, current=store, lineage=lineage)
+        assert known.status == "restored_only" and known.content == TEXT
+        assert historical.snapshot() == before
+    finally:
+        historical.close()

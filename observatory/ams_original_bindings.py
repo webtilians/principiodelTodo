@@ -21,8 +21,10 @@ class Original:
 
 
 class OriginalBindings:
-    def __init__(self, suppression_key: bytes, image: bytes | None = None, *, compact: bool = False):
+    def __init__(self, suppression_key: bytes, image: bytes | None = None, *, compact: bool = False,
+                 _restored: bool = False):
         self._key = suppression_key
+        self._restored = _restored
         self.db = sqlite3.connect(":memory:")
         version = 2 if compact else 1
         if image is not None:
@@ -57,6 +59,14 @@ class OriginalBindings:
                 FOREIGN KEY(scope, body) REFERENCES bodies(scope, id) ON DELETE CASCADE);
             CREATE TABLE IF NOT EXISTS suppressed(tag BLOB PRIMARY KEY NOT NULL);
         """)
+
+        if self._restored:
+            self.db.execute("PRAGMA query_only=ON")
+
+    @classmethod
+    def open_backup(cls, suppression_key: bytes, image: bytes):
+        """Open a lab backup for guarded historical review, never admission."""
+        return cls(suppression_key, image, _restored=True)
 
     @staticmethod
     def _fingerprint(content: bytes) -> bytes:
@@ -95,7 +105,7 @@ class OriginalBindings:
     def admit(self, original: Original, content: bytes) -> str:
         """Classify a verified local write; a duplicate requires a live exact original."""
         scope, revision = self._scope(original.scope), original.revision_id
-        if not revision or not original.note_id or not content:
+        if self._restored or not revision or not original.note_id or not content:
             return "unavailable"
         with self.db:
             if self._suppression_exists(original):
@@ -114,6 +124,11 @@ class OriginalBindings:
                            WHERE o.scope=? AND o.revision=?""", (scope, revision)).fetchone()
 
     def read(self, scope: Scope, revision_id: str, *, allowed: frozenset[Original]) -> bytes | None:
+        if self._restored:
+            return None
+        return self._read_granted(scope, revision_id, allowed=allowed)
+
+    def _read_granted(self, scope: Scope, revision_id: str, *, allowed: frozenset[Original]) -> bytes | None:
         grants = {item.note_id for item in allowed if item.scope == scope and item.revision_id == revision_id}
         if not grants:
             return None
@@ -127,6 +142,8 @@ class OriginalBindings:
 
     def forget_note(self, original: Original) -> bool:
         """Trusted lab fixture only; remove one verified logical note, not every copy of its text."""
+        if self._restored:
+            return False
         scope = self._scope(original.scope)
         with self.db:
             current = self._get(scope, original.revision_id)
@@ -164,11 +181,11 @@ def review_restored(restored: OriginalBindings, original: Original, *, allowed: 
     """Read-only review of an isolated older image, never a current-source certificate."""
     if original not in allowed:
         return RestoredRead("unavailable")
-    if (current is None or lineage is None or lineage.scope != original.scope
+    if (current is None or current._restored or lineage is None or lineage.scope != original.scope
             or lineage.backup_generation < 0 or lineage.current_generation <= lineage.backup_generation
             or not hmac.compare_digest(restored._key, current._key)):
         return RestoredRead("unverified")
     if current._suppression_exists(original):
         return RestoredRead("forgotten")
-    content = restored.read(original.scope, original.revision_id, allowed=allowed)
+    content = restored._read_granted(original.scope, original.revision_id, allowed=allowed)
     return RestoredRead("restored_only", content) if content is not None else RestoredRead("unavailable")

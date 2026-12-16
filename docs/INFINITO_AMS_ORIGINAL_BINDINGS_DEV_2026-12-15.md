@@ -182,3 +182,13 @@ forgotten source gave neither a new entry nor a positive receipt. This is
 a storage-only contrast with the rejected receipt adapter. The caller must
 verify that it is using the current image; an old backup is not authoritative,
 and the device handler and external receipt cache are still unchanged.
+
+A distinct historical-open path now uses SQLite query-only and refuses
+normal reads, admission and forget. A copy opened this way cannot stand in
+as a current ledger. In both layouts, a synthetic copy made before forgetting
+still held the old bytes, but gave no duplicate receipt. With verified external
+lineage and current scope, review returned only the unrelated original marked
+restored-only; the forgotten original was masked. No changes were made to
+the copied bytes. Correctly identifying the source as a backup and supplying
+verified lineage remain the caller's responsibility. Not an import or
+migration, and not a mechanism to rewrite older archives.
