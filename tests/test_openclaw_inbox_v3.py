@@ -173,6 +173,11 @@ def test_groups_edits_and_deletions(tmp_path):
     assert remote_device_chat.sentence("es", remote_device_chat.read(event["payload"], begin, end), begin, end, -60) == (
         "Por WhatsApp en el grupo «Familia», recibí 3 mensajes (con un sticker), el 15/12/2026 entre las "
         "18:00 y las 18:01: Ana: «hola, ¿qué tal?»; Luis: «ya»; y 1 más.")
+    # Live on 16/12/2026: OpenClaw 2026.12.12 hands plugins no group name. The memory still says it was a group.
+    nameless = remote_device_chat.read({**event["payload"], "title": None, "texts": []}, begin, end)
+    assert remote_device_chat.sentence("es", nameless, begin, end, -60) == (
+        "Por WhatsApp en un grupo, recibí 3 mensajes (con un sticker), el 15/12/2026 entre las 18:00 y las 18:01.")
+    assert remote_device_chat.sentence("en", nameless, begin, end, -60).startswith("On WhatsApp in a group, I received")
     # An edit of a message already handed over changes nothing in the memory, and makes no empty episode.
     inbox.accept([message(BASE + 4000, message_id="G3", type="edit", version="3", text="ya voy", **group)],
                  now=BASE + 4001)

@@ -120,14 +120,21 @@ def sentence(lang: str, found: Dict[str, object], begin: datetime, end: datetime
             counts.append("recibí un mensaje" if received == 1 else f"recibí {received} mensajes")
         if sent:
             counts.append("envié un mensaje" if sent == 1 else f"envié {sent} mensajes")
-        where = f" en el grupo «{title}»" if title and group else (f" con «{title}»" if title else "")
+        # OpenClaw 2026.12.12 does not hand a group's name to plugins: a group without one is still a group.
+        if group:
+            where = f" en el grupo «{title}»" if title else " en un grupo"
+        else:
+            where = f" con «{title}»" if title else ""
         head = f"Por {channel}{where}, {_joined(lang, counts)}"
     else:
         if received:
             counts.append("I received a message" if received == 1 else f"I received {received} messages")
         if sent:
             counts.append("sent a message" if sent == 1 else f"sent {sent} messages")
-        where = f" in the group “{title}”" if title and group else (f" with “{title}”" if title else "")
+        if group:
+            where = f" in the group “{title}”" if title else " in a group"
+        else:
+            where = f" with “{title}”" if title else ""
         head = f"On {channel}{where}, {_joined(lang, counts)}"
     media = found.get("media") or {}
     if media:
