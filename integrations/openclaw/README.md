@@ -60,6 +60,20 @@ la tarea «INFINITO OpenClaw». Vuelve a ejecutarlo tras actualizar el código p
 
 Volver a ejecutar `install-autostart.ps1` sin `-Texts` lo apaga en el arranque.
 
+En una foto o un audio sin pie, OpenClaw no da un texto del mensaje: da la línea que escribe para su agente, con la
+dirección del chat y el número de quien escribe («[WhatsApp … fecha] Nombre (+34…): …»). El colector quita esa
+cabecera y esa etiqueta, y deja solo lo que sigue, a menudo nada. INFINITO guarda quién escribió por su nombre, nunca
+su número.
+
+**Sin modelos.** Por defecto OpenClaw transcribe los audios (y describe imágenes y vídeos) con la primera clave de
+proveedor que encuentre, también en el entorno de Windows (`OPENAI_API_KEY`, `GEMINI_API_KEY`…): manda el audio de un
+tercero a la nube, a cuenta de esa clave. El piloto lo impide de dos formas:
+
+- `tools.media.{audio,image,video}.enabled: false` en `openclaw.json`, que OpenClaw aplica sin reiniciar.
+- `start-gateway.ps1`, que quita del proceso del gateway las variables con forma de clave antes de lanzarlo.
+
+Activar la transcripción es decisión de Enrique: implica a qué proveedor, con qué clave y con qué coste.
+
 El gateway no tiene sesiones hasta que se crea una. Para crear una sin ejecutar nada, con el CLI de OpenClaw y sus
 variables `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` y `OPENCLAW_GATEWAY_TOKEN` apuntando a esa carpeta:
 `openclaw gateway call sessions.create --params '{"agentId":"main","label":"infinito"}' --json`.

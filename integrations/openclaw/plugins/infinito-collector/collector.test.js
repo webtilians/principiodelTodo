@@ -115,6 +115,47 @@ test("timestamps in seconds, milliseconds or ISO are milliseconds", () => {
   assert.equal(millis("never"), undefined);
 });
 
+test("the header OpenClaw writes for a message with no text of its own goes: no chat address, no phone number", () => {
+  // What OpenClaw 2026.12.12 hands plugins for a photo or a voice note without a caption (live, 16/12/2026).
+  const config = readConfig({ texts: true }, ENV);
+  const GROUP = { ...CTX, conversationId: "120363000000000000@g.us" };
+  const HEADER = "[WhatsApp 120363000000000000@g.us Wed 2026-12-16 16:59:05 GMT+1]";
+  const meta = { pushName: undefined, senderName: "Luis", senderE164: "+34600000002" };
+  const photo = toInboxEvent(received({ content: `${HEADER} Luis (+34600000002):` }, meta), GROUP, config);
+  assert.equal("text" in photo, false); // a photo without a caption says nothing
+  assert.equal(photo.sender_name, "Luis");
+  const PREFIX = "[Audio, machine-transcribed. Names and numbers may be mis-transcribed; act on the intent and ask " +
+    "only if it is ambiguous]: ";
+  const voice = toInboxEvent(
+    received({ content: `${HEADER} Luis (+34600000002): ${PREFIX}${JSON.stringify("Llego en \"diez\" minutos")}` }, meta),
+    GROUP, config);
+  assert.equal(voice.text, "Llego en \"diez\" minutos"); // the transcript, without the instruction for OpenClaw's agent
+  const caption = toInboxEvent(received({ content: `${HEADER} Luis (+34600000002): Mira: la playa` }, meta), GROUP, config);
+  assert.equal(caption.text, "Mira: la playa");
+  // A direct message: the header names the number, and so does the label.
+  const direct = toInboxEvent(
+    received({ from: "+34600000000", content: "[WhatsApp +34600000000 Wed 2026-12-16 12:20:49 GMT+1] +34600000000: Hola" },
+      { senderE164: "+34600000000" }),
+    { ...CTX, conversationId: "+34600000000" }, config);
+  assert.equal(direct.text, "Hola");
+  // A label it does not recognise goes up to its colon; with no colon, nothing stays.
+  assert.equal(toInboxEvent(received({ content: `${HEADER} Otra Persona (+34600000003): Hola` }), GROUP, config).text,
+    "Hola");
+  assert.equal("text" in toInboxEvent(received({ content: `${HEADER} +34600000003 sin dos puntos` }), GROUP, config),
+    false);
+  for (const found of [photo, voice, caption, direct]) {
+    assert.doesNotMatch(found.text ?? "", /3460000000|@g\.us|WhatsApp|machine-transcribed/);
+  }
+});
+
+test("a message's own text is kept as it is, brackets and colons included", () => {
+  const config = readConfig({ texts: true }, ENV);
+  for (const content of ["[nota] mañana a las 9: cena", "[WhatsApp] hola", "[Telegram 2026-12-16] Ana: hola", "Ana: hola"]) {
+    assert.equal(toInboxEvent(received({ content }), CTX, config).text, content);
+  }
+  assert.equal("text" in toInboxEvent(received({ content: "   " }), CTX, config), false);
+});
+
 test("instructions in a message are data: they are passed on as text, and nothing else happens", async () => {
   const { fetch, calls } = fakeFetch();
   const collector = createCollector({ texts: true }, { env: ENV, fetch });

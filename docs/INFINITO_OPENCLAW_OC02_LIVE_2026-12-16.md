@@ -5,7 +5,9 @@ Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**
 [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
 **OC-02 no está aceptado.** El servidor ya tiene OC-02, y el PC tiene INFINITO Desktop con el sensor de chats encendido
 (permiso `chat.messages`). **Desde las 15:27 los chats llegan a la memoria:** a las 15:45 había cuatro episodios de WhatsApp,
-sin textos ni duplicados (§6.4, §6.9). Lo que aún falta para la aceptación está en el §6.11.
+sin textos ni duplicados (§6.4, §6.9). Lo que aún falta para la aceptación está en el §6.11. **Textos encendidos a las
+16:25 (§6.12).** A las 17:56 se arreglaron dos fallos (§6.13): las fotos y audios sin pie traían el número del
+remitente, y OpenClaw transcribía los audios con la clave de OpenAI del entorno.
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -223,12 +225,14 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
      - El colector usa `senderE164` solo para reconocer los mensajes propios (§6.1). No lo guarda.
      - Tampoco lee ni guarda el texto citado (`replyToBody`).
      - Con esto se resuelve el §5 del diseño en lo que toca a los nombres de campos.
-8. **Nada sale por WhatsApp ni se llama a ningún modelo.** En el registro detallado del gateway (2.556 líneas a las
-   15:37) no hay ningún `sendMessage`, `sendPresenceUpdate`, `readMessages`, `sendReceipt` ni ninguna reacción.
+8. **Nada sale por WhatsApp. Lo de «ningún modelo» era falso (corregido a las 17:56, §6.13).** En el registro
+   detallado del gateway (2.556 líneas a las 15:37) no hay ningún `sendMessage`, `sendPresenceUpdate`,
+   `readMessages`, `sendReceipt` ni ninguna reacción.
    - Cada mensaje entrante termina en «visible channel turn dispatched with no queued reply payloads … cause=
      completed:before_dispatch_handled»: el colector frenó al agente y no hubo respuesta.
-   - El único intento de usar un modelo fue la tarea nocturna de memory-core a las 10:08, antes de desactivarla
-     (§6.2).
+   - La tarea nocturna de memory-core intentó usar un modelo a las 10:08, antes de desactivarla (§6.2).
+   - **Además, OpenClaw transcribió 3 notas de voz** (12:20, 14:56 y 16:59). Ese paso no pasa por el agente ni deja
+     registro de proveedor, y por eso no se vio aquí. Detalle en el §6.13.
 9. **Cada episodio, un recuerdo.** A las 15:45 la bandeja había entregado 4 episodios (81 mensajes) y la memoria tenía
    4 hechos de «INFINITO Desktop» con origen «chats vistos por OpenClaw»: ningún duplicado y ningún texto.
 10. **WhatsApp entra dos veces en la memoria: decisión de Enrique.** El sensor «Notificaciones de apps» de Desktop
@@ -243,7 +247,8 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Mensajes recibidos en chats individuales.
       - Un mensaje de grupo.
       - Imágenes, audios y un documento.
-      - 0 salidas por WhatsApp y 0 llamadas a modelos desde que se desactivó memory-core (§6.8).
+      - 0 salidas por WhatsApp (§6.8). Llamadas a modelos: 3 transcripciones de audio hasta las 17:56, ninguna
+        posible desde entonces (§6.13).
       - 0 duplicados en la memoria (§6.9).
       - 0 textos en la memoria por esta vía hasta las 16:25, por decisión de Enrique (después cambió, §6.12).
       - Desktop cerrado con «Salir», que entregó lo abierto (§6.4).
@@ -274,8 +279,54 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Si alguno parece un secreto (`remote_device_phone.looks_secret`), el servidor guarda el episodio sin sus
         textos.
       - En la bandeja, los textos esperan hasta entregarse, como mucho 7 días.
-    - **Duplicado con las notificaciones (§6.10):** ahora las dos vías traen textos. Desmarcar WhatsApp en
-      «Notificaciones de apps» sigue siendo decisión de Enrique.
+    - **Duplicado con las notificaciones (§6.10):** ahora las dos vías traen textos. **Enrique desmarcó WhatsApp en
+      «Notificaciones de apps» (16:47).** El estado de Desktop lo confirma: `notification_apps` tiene WhatsApp en false
+      y las otras 9 apps siguen marcadas. Desde entonces WhatsApp entra en la memoria solo como episodio de chats.
+    - **Primeros episodios con texto en la memoria:**
+      - 17:14: un grupo, 3 mensajes con 2 imágenes y un audio;
+      - 17:22: un grupo, 1 mensaje.
+
+      Los textos llegaron, pero el de las 17:14 trajo un problema (§6.13).
+
+13. **Cabecera con el número del remitente y transcripción automática (17:50–18:00).**
+    - **Qué se vio.** En el episodio de las 17:14, cada texto empezaba con «[WhatsApp <dirección del grupo> <fecha>]
+      <nombre> (<número>):». El audio traía además «[Audio, machine-transcribed. … act on the intent …]:» y su
+      transcripción.
+    - **De dónde sale la cabecera.** OpenClaw da a los complementos `content` = `BodyForCommands ?? RawBody ?? Body`
+      (`deriveInboundMessageHookContextBase`). Una foto o un audio sin pie no tienen texto propio, así que llega
+      `Body`: la línea que OpenClaw escribe para su agente (`formatInboundEnvelope`), con la dirección del chat y el
+      número de quien escribe (`resolveSenderLabel`). Los mensajes de texto llegaban limpios.
+    - **De dónde sale la transcripción.** Sin configuración, OpenClaw transcribe los audios con la primera clave de
+      proveedor que encuentre, antes que cualquier programa local. Lo dice su documentación
+      (`docs/nodes/audio.md`, «Auto-detection»), y vale también una variable de entorno.
+      - El entorno de Windows de Enrique tiene `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DASHSCOPE_API_KEY` y
+        `OLLAMA_API_KEY`, y el gateway las heredaba.
+      - Por prioridad, OpenAI (20) va antes que Google (40). Lo más probable es que fuera OpenAI, a cuenta de esa
+        clave, pero no queda registro del proveedor.
+      - Señal en el registro: 3 notas de voz llegaron sin texto (`textLength: 0`) y en 1 a 4 segundos su cuerpo pasó a
+        250, 535 y 390 caracteres. A las 17:07 otra nota de voz no creció: traía texto propio. No llegó ningún vídeo,
+        y las 10 imágenes no se describieron, porque no hay modelo de agente.
+    - **Arreglos:**
+      - `tools.media.{audio,image,video}.enabled: false` en `openclaw.json` (copia en
+        `openclaw.json.bak-pre-media-20261216`). OpenClaw lo aplicó sin reiniciar: «config hot reload applied
+        (tools.media)», 17:56:33.
+      - `start-gateway.ps1` quita del proceso del gateway las variables con forma de clave antes de lanzarlo. Al
+        reiniciar (17:59) escribió «El gateway no hereda 4 claves de proveedores del entorno».
+      - El colector (`messageText` en `collector.js`) quita la cabecera y la etiqueta de quien escribe, y deja solo lo
+        que sigue:
+        - una foto sin pie queda sin texto;
+        - de un audio transcrito queda solo la transcripción, sin la instrucción para el agente;
+        - una etiqueta que no reconoce se lleva todo hasta sus dos puntos;
+        - sin dos puntos, no queda nada.
+        Pruebas: `collector.test.js`, 13 de 13. Las 2 nuevas fallan con el colector anterior.
+      - Desplegado a las 17:59: gateway con PID 21192, «ready» a las 18:00:05, WhatsApp escuchando y el colector
+        cargado. Copias de lo anterior en `plugins\infinito-collector\collector.js.bak-pre-envelope-20261216` y
+        `runtime\scripts\start-gateway.ps1.bak-pre-envelope-20261216`.
+    - **Pendiente:**
+      - Comprobarlo con el próximo mensaje con adjunto.
+      - El recuerdo de las 17:14 guarda el número del remitente y la dirección del grupo. Sustituirlo por uno limpio
+        es decisión de Enrique.
+      - Activar la transcripción (proveedor, clave, coste) también es decisión suya.
 
 ## 7. Parar y volver atrás
 
@@ -283,6 +334,9 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
 - **Apagar los textos:** `"texts": false` en el colector (o restaurar `openclaw.json.bak-pre-texts-20261216`) y
   reiniciar el gateway; `install-autostart.ps1` sin `-Texts` y arrancar la bandeja sin `-Texts`; `chat_text` en
   false en Desktop (copia en `state.json.bak-pre-chat-text-20261216`). Lo ya guardado en la memoria se queda.
+- **Deshacer lo de las 17:56 (§6.13):** restaurar `collector.js.bak-pre-envelope-20261216` y
+  `start-gateway.ps1.bak-pre-envelope-20261216` y reiniciar el gateway. Restaurar `openclaw.json.bak-pre-media-20261216`
+  devuelve la transcripción automática con las claves del entorno: no hacerlo sin decisión de Enrique.
 - **Quitar el arranque automático:** `uninstall-autostart.ps1` borra la tarea y la copia en `runtime`.
 - **Deshacer los cambios de las 12:00:** restaurar `state\openclaw.json.bak-pre-groups-ttl`.
 - **Desvincular:** en el móvil, Dispositivos vinculados → cerrar la sesión; o `openclaw channels logout --channel
