@@ -23,6 +23,7 @@ from .session import Store
 from .workers import Service as WorkerService
 from .state import State
 from .waiting import Full, Queue
+from .watchdog import Watchdog
 
 LOOK_MINUTES = 15
 SENSOR_SECONDS = 60  # each sensor looks once a minute (proposal, dossier F4)
@@ -54,6 +55,7 @@ class App:
 
         self.recorder = sensors.Recorder(self.folder, self.state["device_id"], readings)
         self.planner = planner.Planner(self.folder, readings)
+        self.watchdog = Watchdog(self.folder)  # writes where every thread was if the minute's look stops (0.5.3)
         self.lending = False  # the two-second looks are running
         self.root = tk.Tk()
         self.root.withdraw()
@@ -366,6 +368,7 @@ class App:
             self.sign_in()
 
     def every_minute(self) -> None:
+        self.watchdog.beat()
         try:
             self.look_with_sensors()
         except Exception:  # noqa: BLE001  # a sensor that fails never takes the app down; the next minute tries again
@@ -555,6 +558,7 @@ class App:
         self.root.after(LOOK_MINUTES * 60 * 1000, self.every_few_minutes)
 
     def quit(self) -> None:
+        self.watchdog.stop()
         self.engine_stop.set()  # a model being downloaded stops with the app; Ollama keeps what it already had
         self.workers.stop()
         if self.worker_quit_deadline is None:
@@ -573,6 +577,7 @@ class App:
         self.root.destroy()
 
     def run(self) -> None:
+        self.watchdog.start()
         self.root.after(2000, self.every_few_minutes)
         self.root.after(SENSOR_SECONDS * 1000, self.every_minute)
         self.root.after(sensors.notifications.NOTIFY_SECONDS * 1000, self.every_few_seconds)
