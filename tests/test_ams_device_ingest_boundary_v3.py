@@ -199,3 +199,44 @@ def test_shadow_qualified_note_events_survive_seal_without_receipt_registry(tmp_
         assert reopened.read(scope, rb.revision_id, allowed=frozenset({rb})) == payload
     finally:
         reopened.close()
+
+
+def test_late_remember_hook_does_not_backfill_already_delivered_notes(tmp_path, monkeypatch):
+    from observatory.ams_note_event_shadow import bound_note, capture
+    from observatory.ams_original_bindings import OriginalBindings, Scope
+
+    memory, folder, key, submit = on_the_server(tmp_path)
+    shadow = OriginalBindings(key, compact=True)
+    scope = Scope("ana", "Proyecto Aurora")
+    a, b = _note(), {**_note(), "device_id": "test-device-002"}
+    try:
+        _, pa, _ = submit(a, "c1")
+        _, pb, _ = submit(b, "c2")
+        assert pa["saved"] and pb["saved"] and pa["memory_id"] == pb["memory_id"]
+        rid = pa["memory_id"]
+        ordinary = memory.remember
+
+        def observe(statement, kind, source, project, date, author, *, origin, event):
+            receipt = ordinary(statement, kind, source, project, date, author, origin=origin, event=event)
+            if project == scope.project and receipt.startswith("Remembered as "):
+                assert capture(shadow, scope, event, statement.encode()) is not None
+            return receipt
+
+        monkeypatch.setattr(memory, "remember", observe)
+        duplicate = (200, {"saved": True, "duplicate": True, "memory_id": rid}, 0)
+        assert submit(a, "c1") == submit(b, "c2") == duplicate
+        assert shadow.db.execute("SELECT COUNT(*) FROM originals").fetchone()[0] == 0
+
+        remote_device_api._write(folder, key, "ana", {"devices": {}, "seen": {}})
+        assert submit(a, "c1") == duplicate  # Found on the saved note; still bypasses the callback.
+        assert shadow.db.execute("SELECT COUNT(*) FROM originals").fetchone()[0] == 0
+        code, retried, _ = submit(b, "c2")
+        assert code == 200 and retried["saved"] and not retried.get("duplicate")
+        # Only the later observed delivery of B is recorded. No inferred history for A or B.
+        original = bound_note(scope, remote_device_api._digest("c2", b["event_id"]))
+        assert shadow.read(scope, original.revision_id, allowed=frozenset({original})) == b["payload"]["text"].encode()
+        assert shadow.db.execute("SELECT COUNT(*) FROM originals").fetchone()[0] == 1
+        assert submit(b, "c2") == duplicate
+    finally:
+        shadow.close()
+        memory.close()

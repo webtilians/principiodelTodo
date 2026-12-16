@@ -122,3 +122,15 @@ one leaves the other readable. This is a staged fixture, not device integration.
 The key shape is not authentication; the caller must supply verified scope and
 server-derived identity. Separate sign-ins remain separate provisional sources,
 never independent corroboration by default or linked across reinstallation.
+
+A read-only rollout assumption was checked with the real device handler and
+temporary SQLite memory. Starting the shadow observer at the call to
+`memory.remember` **after** two identical notes had arrived did not backfill
+either event when both were replayed with cached receipts. Without that cache,
+the already bound first event still bypasses the callback. The other event
+reaches the callback only when its device sends it again and the server no
+longer knows its receipt. A late capture can record that delivery, but cannot
+certify its earlier history. This identifies a placement constraint: a
+`remember`-only hook can learn from new writes but cannot establish full
+coverage; any prospective admission observer must account for the fast paths
+and keep a separate unknown state for history. No production hook is installed.
