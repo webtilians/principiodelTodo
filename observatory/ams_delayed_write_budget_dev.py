@@ -42,14 +42,14 @@ GOLD = {p.event: label for p, label in zip(
 BASE_BYTES = sum(len(p.wire) for p in ORIGINALS)
 
 
-def stream(seed, replay=False):
+def stream(seed, replay=False, originals=ORIGINALS):
     rng = Random(seed)
-    boot = list(ORIGINALS)
+    boot = list(originals)
     rng.shuffle(boot)
     if replay:
         for i in range(8):
             p = rng.choice(boot)
-            original = next(row for row in ORIGINALS if row.event == p.event)
+            original = next(row for row in originals if row.event == p.event)
             boot.insert(rng.randrange(boot.index(original) + 1, len(boot) + 1),
                         Packet(f"r{i}", original.event, original.source, original.body))
     return boot
@@ -62,7 +62,7 @@ def admit(packets, arm, budget):
     used = 0
     for p in packets:
         wire = len(p.wire)
-        if arm == "proven-replay" and any(
+        if arm in {"proven-replay", "source-balance"} and any(
             (p.event, p.source, p.body) == (k.event, k.source, k.body) for k in kept
         ):
             continue
@@ -74,15 +74,22 @@ def admit(packets, arm, budget):
         if wire > budget:
             continue
         while used + wire > budget:
-            used -= len(kept.pop(0).wire)
+            idx = 0
+            if arm == "source-balance":
+                source_bytes = Counter()
+                for row in kept:
+                    source_bytes[row.source] += len(row.wire)
+                source_bytes[p.source] += wire
+                idx = max(range(len(kept)), key=lambda i: source_bytes[kept[i].source])
+            used -= len(kept.pop(idx).wire)
         kept.append(p)
         used += wire
     assert used == sum(len(k.wire) for k in kept)
     return tuple(kept)
 
 
-def score(packets, queries=QUERIES):
-    labels = {p.rid: GOLD[p.event] for p in packets}
+def score(packets, queries=QUERIES, gold=GOLD):
+    labels = {p.rid: gold[p.event] for p in packets}
     present = set(labels.values())
     db = ranking_store([MemoryRecord(id=p.rid, kind=MemoryKind.EPISODIC, importance=.5,
                                      content=p.body, created_at=datetime(2026, 12, 16),
