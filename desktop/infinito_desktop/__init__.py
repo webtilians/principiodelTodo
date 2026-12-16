@@ -10,6 +10,8 @@ away, and gives it back the moment they return; it sends nothing. Phase 6 adds t
 one episode per app and conversation, with whatever looks like a code or a secret dropped on the PC.
 Since 0.5.2 what waits to be sent is one more check (checks.waiting), told once a day while it waits, so a session that
 fails no longer lets the queue age in silence until its events are lost.
+Since 0.5.3 a watchdog (watchdog.py) writes where every thread was to stall.log when the minute's look stops: on
+16/12/2026 it stopped for an hour with the window still answering, and left no trace.
 The app signs in as a device (src/infinito3/remote_device_api.py), with a scope that only lets it add what it was given:
 it opens no part of the memory, not even reading it. It reads only INFINITO's own files on this PC, and what the
 sensors switched on read.
@@ -20,7 +22,7 @@ executable carries both.
 import sys
 from pathlib import Path
 
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 NAME = "INFINITO Desktop"
 
 _ROOT = Path(__file__).resolve().parents[2]

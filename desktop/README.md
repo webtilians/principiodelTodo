@@ -161,6 +161,9 @@ Its own folder is `~/.infinito/desktop/` (or `INFINITO_DESKTOP_HOME`). It holds:
 - `queue.dpapi`, the notes that wait;
 - `state.json`, which keeps the settings (shortcut, projects, start with Windows), what each check last said, the day
   each was last notified, the last note sent and the device id.
+- `stall.log`, only if the minute's look ever stops for three minutes (since 0.5.3): when, for how long, and where each
+  thread of the app was (function, file and line, never a value). On 16/12/2026 the look stopped for an hour with the
+  window still answering and left no trace; this file is for finding why the next time. It keeps its last 128 KB.
 
 ## Motor cognitivo (F1 of docs/INFINITO_COGNITION_ACTIVATION_ADR_2026-12-01.md)
 
