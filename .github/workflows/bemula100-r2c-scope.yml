@@ -1,0 +1,38 @@
+name: R2-C scope and batch
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2c-scope.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [0,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir out
+          python -m pip install 'openai>=2,<3'
+          python -m pip freeze > out/environment.txt
+      - run: |
+          git clone --quiet --filter=blob:none https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+      - run: python -m scripts.bemula100_r2c_scope ${{ matrix.profile }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scope-${{ matrix.profile }}
+          path: out/
+          retention-days: 7

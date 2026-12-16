@@ -51,16 +51,16 @@ def edit(data, chosen):
     return {k: sorted(v) for k,v in edits.items()}
 
 
-def draw(api, data):
+def draw(api, data, *, size=40, policy=POLICY):
     q, layout = data
     chosen = set()
-    for pos in range(0,len(layout),40):
-        batch = layout[pos:pos+40]
+    for pos in range(0,len(layout),size):
+        batch = layout[pos:pos+size]
         ids = sorted({n for row in batch for n,_ in row})
         schema = {"type":"object","properties":{"ids":{"type":"array","items":{
             "type":"integer","enum":ids}}},"required":["ids"],"additionalProperties":False}
         r = api.create(model=MODEL,temperature=0,reasoning_effort="none",max_tokens=4096,
-            messages=[{"role":"system","content":POLICY},
+            messages=[{"role":"system","content":policy},
                       {"role":"user","content":json.dumps([q,batch],ensure_ascii=False)}],
             response_format={"type":"json_schema","json_schema":{
                 "name":"selected","strict":True,"schema":schema}})
