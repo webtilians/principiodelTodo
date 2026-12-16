@@ -35,3 +35,18 @@ def test_overlapping_edits():
     with pytest.raises(ValueError):
         replay(client([{"id":1,"quote":"red car"}, {"id":1,"quote":"car"}]),
                "forget transport", ["red car"], "C")
+
+
+def test_indexed_coverage_and_provenance():
+    from scripts.bemula100_r2c_indexed import build, edit, measure
+    text = "At dawn, I swim and I run."
+    data = build([text, text])
+    assert data[2][0] == [[1, "At dawn, I swim"], [2, "I run."]]
+    rows = [(text, "At dawn, I swim", "I run")] * 2
+    assert measure(rows, edit(data, {1}), True) == (0, 0)
+    assert measure(rows, {"0": [(9, 15)], "1": [(0, len(text))]}, True) == (1, 1)
+    with pytest.raises(ValueError):
+        edit(data, {3})
+    data[0]["0"].content = "Different source."
+    with pytest.raises(ValueError):
+        edit(data, {1})
