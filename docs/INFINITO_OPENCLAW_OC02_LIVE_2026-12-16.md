@@ -9,7 +9,8 @@ sin textos ni duplicados (§6.4, §6.9). Lo que aún falta para la aceptación e
 16:25 (§6.12).** A las 17:56 se arreglaron dos fallos (§6.13): las fotos y audios sin pie traían el número del
 remitente, y OpenClaw transcribía los audios con la clave de OpenAI del entorno. **Entre las 21:15 y las 21:33 se
 comprobaron la bandeja caída y vuelta y el reinicio del gateway** (§6.15, §6.16), sin pérdidas ni duplicados. Con el
-gateway parado más de 20 minutos sí se pierden mensajes (§6.14).
+gateway parado más de 20 minutos sí se pierden mensajes (§6.14). **Con el sensor de chats de Desktop apagado no sale
+nada** (22:02–23:04, §6.17).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -262,12 +263,13 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Citas o respuestas. Los stickers ya se vieron: 5 en un grupo a las 18:48, en la bandeja como `sticker`
         (§6.13).
       - Un código de verificación y un texto con instrucciones inyectadas.
-      - El sensor de Desktop apagado.
       - El arranque automático en un inicio de sesión real (§6.5).
     - **Comprobado después:**
       - La bandeja caída y vuelta (21:15–21:20, §6.15). El primer intento, de 15:48 a 16:20, no sirvió: no llegó
         ningún mensaje en ese rato.
       - El reinicio del gateway con reenvíos (21:20–21:33, §6.16).
+      - El sensor de Desktop apagado: no sale nada (22:02–23:04, §6.17). La pausa no se probó por separado: comparte
+        camino con «Salir» (§6.4).
 
 12. **Textos encendidos (16:25, a petición de Enrique).** Enrique dijo que las otras IA no podían leer ningún texto, y
     que quería que se guardaran. Era lo previsto con «solo datos».
@@ -434,6 +436,10 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - El permiso `chat.messages` siguió concedido, y no hizo falta pasar por el navegador.
     - **Pausa.** El criterio pide además que la pausa entregue lo abierto. La pausa y «Salir» pasan por el mismo
       `Chats.stop` (`sensors/__init__.py`), y «Salir» ya entregó lo abierto en el §6.4. La pausa en sí no se probó.
+    - **Vuelta a la normalidad.** El primer mensaje con el sensor encendido llegó a un grupo a las 22:48:50.
+      - Desktop entregó su episodio a las 23:04:31, al cerrarse la conversación.
+      - La memoria lo tiene como «Por WhatsApp en un grupo, recibí un mensaje… a las 22:48», con su texto.
+      - De los 2 mensajes descartados, de las 22:03 y las 22:11, no hay ningún recuerdo.
 
 ## 7. Parar y volver atrás
 
