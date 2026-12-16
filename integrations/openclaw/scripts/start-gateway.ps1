@@ -4,7 +4,12 @@
 #   app\                         openclaw@2026.12.12 instalado con npm
 #   state\openclaw.json          configuracion (OPENCLAW_STATE_DIR / OPENCLAW_CONFIG_PATH)
 #   gateway.token                token del gateway, legible solo por tu usuario; no se muestra ni se registra
+#   collector.token              (OC-02, opcional) token del colector infinito-collector hacia la bandeja de INFINITO
 # Uso:  powershell -ExecutionPolicy Bypass -File start-gateway.ps1      (parar: stop-gateway.ps1)
+# Lanzalo desde una terminal normal de Windows. Un proceso que nace dentro de una app empaquetada (MSIX, por ejemplo
+# los comandos que ejecuta un asistente dentro de su app de escritorio) ve una copia privada de %LOCALAPPDATA%, donde
+# OpenClaw guarda sus bloqueos; si conviven las dos copias, falla con "failed to acquire gateway state ownership"
+# (error de Windows 4395). Tarda unos 110 s en escribir "ready" en logs\gateway.log.
 $ErrorActionPreference = "Stop"
 $base = Join-Path $env:USERPROFILE ".infinito\openclaw"
 $node = Join-Path $base "node\node-v24.24.0-win-x64"
@@ -25,9 +30,12 @@ $env:PATH = "$node;$env:PATH"
 $env:OPENCLAW_STATE_DIR = Join-Path $base "state"
 $env:OPENCLAW_CONFIG_PATH = Join-Path $base "state\openclaw.json"
 $env:OPENCLAW_GATEWAY_TOKEN = (Get-Content -Raw (Join-Path $base "gateway.token")).Trim()
+$collectorToken = Join-Path $base "collector.token"
+if (Test-Path $collectorToken) { $env:INFINITO_COLLECTOR_TOKEN = (Get-Content -Raw $collectorToken).Trim() }
 $process = Start-Process -FilePath (Join-Path $node "node.exe") -WorkingDirectory $app -WindowStyle Hidden -PassThru `
     -ArgumentList @("`"$entry`"", "gateway", "--bind", "loopback", "--port", "18789", "--auth", "token") `
     -RedirectStandardOutput (Join-Path $logs "gateway.log") -RedirectStandardError (Join-Path $logs "gateway.err.log")
 Remove-Item Env:\OPENCLAW_GATEWAY_TOKEN
+Remove-Item Env:\INFINITO_COLLECTOR_TOKEN -ErrorAction SilentlyContinue
 $process.Id | Set-Content $pidFile
 Write-Output "Gateway arrancando (PID $($process.Id)); registro en $logs\gateway.log"

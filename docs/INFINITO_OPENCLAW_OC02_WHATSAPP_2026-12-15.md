@@ -4,6 +4,10 @@ Estado: **implementado y probado sin OpenClaw ni WhatsApp** (pruebas de Python y
 falta instalar el gateway (Node ≥ 24.16; este PC tiene 20.17) y la decisión de Enrique sobre la cuenta (§7). Nada de
 esto vincula una cuenta ni envía nada a WhatsApp.
 
+Actualización del 16/12/2026: la cuenta real de Enrique está vinculada en modo pasivo. Resultados y configuración en el
+[acta de OC-02 en vivo](INFINITO_OPENCLAW_OC02_LIVE_2026-12-16.md). Ahí se corrige el §3: `allowlist` con
+`allowFrom: []` dejaría al colector sin mensajes, y `pairing` envía códigos.
+
 Contexto: [ADR OC-00](INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md) (versión fijada 2026.12.12, contratos y riesgos) y
 [OC-03/OC-04](INFINITO_OPENCLAW_OC03_OC04_2026-12-15.md).
 
