@@ -1,0 +1,41 @@
+name: R2-B frozen plan audit
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2b-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bemula100-stability-0031
+          run-id: 49793661178
+          github-token: ${{ github.token }}
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: bemula100-r2b-0031
+          run-id: 49795880867
+          github-token: ${{ github.token }}
+          path: plans
+      - name: Compare original and edited DEV spans
+        run: |
+          python - <<'PY'
+          import json, csv, re
+          from pathlib import Path
+          for i in range(3):
+              print('AUDIT',json.load(open('frozen/summary.json'))['requests'][str(i)]['request'])
+              plans=[json.load(open(f'plans/{i}-{j}.json')) for j in range(1,6)]
+              for n,row in enumerate(csv.DictReader(open(f'frozen/request-{i}.csv'))):
+                  t=row['content']
+                  if i==2 and re.search(r'watercolou?r|curry|bookstore',t,re.I) or i==0 and any(row['id'] in p['removed'] for p in plans):
+                      print('AUDIT',n,''.join(row['run'+str(j)] for j in range(1,6)),t[:300], [p['removed'].get(row['id'],[]) for p in plans])
+          PY
