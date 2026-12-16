@@ -4,8 +4,8 @@ Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**
 todos directos (uno con un documento). No se cumple la aceptación del §6 del
 [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o más eventos de todos los tipos.
 **OC-02 no está aceptado.** El servidor ya tiene OC-02, y el PC tiene INFINITO Desktop con el sensor de chats encendido
-(permiso `chat.messages`), que mira la bandeja cada minuto desde las 14:25. Falta ver el primer episodio de chats
-llegar a la memoria (§6.4).
+(permiso `chat.messages`). **Desde las 15:27 los chats llegan a la memoria:** hay tres episodios de WhatsApp, sin
+textos (§6.4).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -177,9 +177,21 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
        miraron las ventanas visibles de la app, así que no se puede confirmar.
      - py-spy 0.4.4 queda instalado en `%USERPROFILE%\.infinito\tools\py-spy`. Si se repite,
        `py-spy dump --pid <PID> --native` muestra en segundos dónde está parado.
-   - **Pendiente:** ver llegar a la memoria el primer episodio de chats. Sale por conversación, tras 15 minutos sin
-     mensajes. A las 15:05 la bandeja tenía 74 mensajes nuevos en 2 conversaciones, las dos con actividad en los últimos
-     15 minutos.
+   - **Desktop 0.5.3 instalado (15:25)**, con el vigilante interno del PR #338. Es la compilación de la CI del merge
+     a61bc3a, con su SHA-256 comprobado contra el run (`7F39AF3F…16F9`).
+     - Enrique cerró la 0.5.2 con «Salir». Al salir entregó como episodios las conversaciones abiertas: la bandeja pasó
+       a 80 mensajes entregados en 3 episodios. Cerrarla a la fuerza los habría descartado.
+     - La 0.5.2 queda guardada en `Documents\INFINITO-Desktop.bak-20261215`.
+     - La 0.5.3 arrancó desde el Explorador. Mira cada minuto (15:26:01, 15:27:01) y no ha escrito `stall.log`.
+   - **Primeros chats en la memoria (15:27).** La cola de Desktop quedó vacía; `--check` dice «No hay nada esperando
+     para enviarse». La memoria tiene tres hechos de autor «INFINITO Desktop», con origen «chats vistos por OpenClaw».
+     Dicen el canal, con quién, cuántos mensajes recibidos y qué adjuntos, sin ningún texto:
+     - una conversación de 76 mensajes con 6 imágenes;
+     - otra de 3 mensajes con una imagen y un audio;
+     - otra de 1 mensaje con una imagen.
+
+     Ninguno cuenta mensajes enviados. Era lo esperado: OpenClaw no pasa al hook los mensajes directos que Enrique
+     envía desde su móvil (§3). Uno de los episodios no lleva nombre de conversación.
 5. **Arranque automático: instalado.** `install-autostart.ps1` copia los scripts y `src/infinito3` a
    `%USERPROFILE%\.infinito\openclaw\runtime` y registra la tarea «INFINITO OpenClaw» de Enrique: al iniciar
    sesión, con 1 minuto de espera, sin privilegios elevados y sin límite de tiempo.
