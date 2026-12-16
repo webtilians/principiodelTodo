@@ -1,0 +1,40 @@
+name: R2-C strict character coverage
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2c-coverage.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r2c-*
+          run-id: 49816528975
+          github-token: ${{ github.token }}
+      - run: |
+          python - <<'PY'
+          import json, pathlib
+          for i in range(3):
+              def read(name):
+                  return json.loads(pathlib.Path(f"r2c-{i}/{name}.json").read_text())
+              q,rows=read("fixture")
+              print("CASE",i,q,rows)
+              for arm in "BC":
+                  trials=read(arm)
+                  for j,(_,_,edits) in enumerate(trials):
+                      leaks=loss=0
+                      for n,(s,target,keep) in enumerate(rows):
+                          mask={x for a,b in edits.get(str(n),[]) for x in range(a,b)}
+                          def span(t):
+                              if not t: return set()
+                              assert s.count(t)==1
+                              return set(range(s.index(t),s.index(t)+len(t)))
+                          leaks+=bool(span(target)-mask)
+                          loss+=bool(span(keep)&mask)
+                      print("STRICT",i,arm,j,leaks,loss)
+          PY
