@@ -3,7 +3,6 @@ from pathlib import Path
 import sys
 import random
 from types import SimpleNamespace
-from openai import OpenAI
 from scripts.bemula100_r2c import replay
 
 MODEL = "gpt-5.6-luna"
@@ -11,6 +10,7 @@ MODEL = "gpt-5.6-luna"
 
 class Calls:
     def __init__(self):
+        from openai import OpenAI
         self.api = OpenAI(max_retries=0, timeout=100)
         self.count = self.inputs = self.outputs = 0
 
