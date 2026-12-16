@@ -35,3 +35,27 @@ def test_prefiltering_future_publications_frees_a_real_candidate_slot():
     assert [r["id"] for r in visible[key]["evidence"]] == ["BOE-A-2025-27156"]
     assert "BOE-A-2026-2102" not in visible[key]["initials"]
     assert visible["BOE-A-2025-27156", "2026-01-27", 2, "extracted"]["status"] == "insufficient"
+
+
+def test_entity_first_ranking_recovers_the_missing_anchor_at_the_same_limit():
+    rows = evaluate(prefilter_publication=True, rank_entity_only=True)["outcomes"]
+    row = next(r for r in rows if (r["original"], r["date"], r["k"], r["arm"]) ==
+               ("BOE-A-2025-27156", "2026-01-27", 2, "extracted"))
+    assert "BOE-A-2025-27156" in row["initials"]
+    assert row["value"] == RULE
+    assert [r["id"] for r in row["evidence"]] == ["BOE-A-2025-27156"]
+
+    deadlines = dict(zip((p.key for p in PAGES[:3]), ("2026-02-10", "2026-02-12", "2026-02-13")))
+
+    def expected(r):
+        later = r["date"] == "2026-02-09" or (
+            r["date"] == "2026-01-27" and r["original"] != "BOE-A-2025-27156")
+        return deadlines[r["original"]] if later else RULE
+
+    original = evaluate(prefilter_publication=True)["outcomes"]
+    for result, simple, directed in ((original, 24, 26), (rows, 26, 27)):
+        for arm in ("hybrid", "expanded-hybrid", "extracted", "manual"):
+            arm_rows = [r for r in result if r["arm"] == arm]
+            assert len(arm_rows) == 27
+            assert sum(r["value"] == expected(r) for r in arm_rows) == (
+                simple if arm == "hybrid" else directed)

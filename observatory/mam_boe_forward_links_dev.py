@@ -85,7 +85,9 @@ def deadline_delta(section):
         return None
 
 
-def evaluate(*, prefilter_publication=False):
+def evaluate(*, prefilter_publication=False, rank_entity_only=False):
+    # Shared retrieval control: use the already-known entity label, not a document
+    # ID, for the first search. Field verification is unchanged after retrieval.
     stores = {}
     pages = {p.key: p for p in PAGES}
     hashes = {p.key: sha256(p.text.encode()).digest() for p in PAGES}
@@ -135,7 +137,8 @@ def evaluate(*, prefilter_publication=False):
     try:
         outcomes = []
         for original in PAGES[:3]:
-            query = f"¿Qué plazo de solicitudes dice la {original.title} y qué cambió?"
+            query = (original.title.removeprefix("Convocatoria de ") if rank_entity_only
+                     else f"¿Qué plazo de solicitudes dice la {original.title} y qué cambió?")
             for day in ("2026-01-26", "2026-01-27", "2026-02-09"):
                 cutoff = end(date.fromisoformat(day))
                 db = ranking_store(cutoff)
@@ -154,7 +157,8 @@ def evaluate(*, prefilter_publication=False):
                         assert all(targets.get(rid, rid) == original.key and end(pages[rid].published) <= cutoff
                                    for rid in ids)
                         outcomes.append(dict(original=original.key, date=day, k=k, arm=arm,
-                                             initials=head, publication_filtered=prefilter_publication, status=hit.resolution.status,
+                                             initials=head, publication_filtered=prefilter_publication,
+                                             entity_only=rank_entity_only, status=hit.resolution.status,
                                              value=hit.resolution.value, evidence=evidence, calls=store.calls, bytes=size))
         return {"metadata_edges": targets, "outcomes": outcomes}
     finally:
@@ -163,5 +167,8 @@ def evaluate(*, prefilter_publication=False):
 
 
 if __name__ == "__main__":
-    print(json.dumps({"postfilter": evaluate(), "prefilter": evaluate(prefilter_publication=True)},
-                     indent=2, ensure_ascii=False))
+    print(json.dumps({
+        "postfilter": evaluate(),
+        "prefilter": evaluate(prefilter_publication=True),
+        "entity_first": evaluate(prefilter_publication=True, rank_entity_only=True),
+    }, indent=2, ensure_ascii=False))
