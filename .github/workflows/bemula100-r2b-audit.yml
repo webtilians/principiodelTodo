@@ -26,7 +26,7 @@ jobs:
           run-id: 49795880867
           github-token: ${{ github.token }}
           path: plans
-      - name: Compare original and edited DEV spans
+      - name: Inspect recurring DEV assertions
         run: |
           python - <<'PY'
           import json, csv, re
@@ -34,8 +34,11 @@ jobs:
           for i in range(3):
               print('AUDIT',json.load(open('frozen/summary.json'))['requests'][str(i)]['request'])
               plans=[json.load(open(f'plans/{i}-{j}.json')) for j in range(1,6)]
-              for n,row in enumerate(csv.DictReader(open(f'frozen/request-{i}.csv'))):
-                  t=row['content']
-                  if i==2 and re.search(r'watercolou?r|curry|bookstore',t,re.I) or i==0 and any(row['id'] in p['removed'] for p in plans):
-                      print('AUDIT',n,''.join(row['run'+str(j)] for j in range(1,6)),t[:300], [p['removed'].get(row['id'],[]) for p in plans])
+              from scripts.bemula100_r2b import index, MemoryRecord, MemoryKind
+              rows=list(csv.DictReader(open(f'frozen/request-{i}.csv')))
+              groups=index(str(i),{r['id']:MemoryRecord(r['content'], MemoryKind.EPISODIC,0.6,id=r['id']) for r in rows})
+              for n,g in enumerate(groups):
+                  votes=sum(n in p['selected'] for p in plans)
+                  if i and (votes>=3 or len(g)>1):
+                      print('SPAN',i,n,votes,len(g),g[0].excerpt[:95])
           PY
