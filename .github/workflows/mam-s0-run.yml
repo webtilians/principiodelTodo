@@ -35,7 +35,7 @@ jobs:
           python -m scripts.mam_s0_run freeze
           python -m pip install --quiet torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --quiet transformers==4.57.3 sentencepiece protobuf
-          python -m pip install --quiet spacy==3.8.7 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+          python -m pip install --quiet click==8.1.8 typer==0.15.4 spacy==3.8.7 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
           python -m scripts.mam_s0_run run
         env:
           HF_HUB_DISABLE_XET: '1'
