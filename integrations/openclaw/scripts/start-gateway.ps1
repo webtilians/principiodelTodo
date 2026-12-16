@@ -26,6 +26,13 @@ foreach ($need in @((Join-Path $node "node.exe"), $entry, (Join-Path $base "gate
     if (-not (Test-Path $need)) { throw "Falta $need" }
 }
 New-Item -ItemType Directory -Force $logs | Out-Null
+# OpenClaw usa por su cuenta cualquier clave de proveedor que encuentre en el entorno: con OPENAI_API_KEY transcribe
+# los audios de WhatsApp en la nube de OpenAI, a cuenta de esa clave (comprobado el 16/12/2026). El gateway pasivo no
+# llama a ningun modelo, asi que no hereda ninguna: se quitan de este proceso (solo de el) antes de lanzarlo.
+$providerKey = '(_API_KEY|_ACCESS_KEY|_SECRET_KEY|_SECRET|_TOKEN|_PASSWORD)$|^(OPENAI|ANTHROPIC|GEMINI|GOOGLE|GROQ|DEEPGRAM|XAI|OPENROUTER|ELEVENLABS|MISTRAL|DASHSCOPE|OLLAMA|AZURE|AWS|COHERE|TOGETHER|FIREWORKS|PERPLEXITY|HF|HUGGINGFACE|MINIMAX|MOONSHOT|DEEPSEEK|ASSEMBLYAI|SENSEAUDIO|CLAWROUTER)_'
+$withheld = @(Get-ChildItem Env: | Where-Object { $_.Name -match $providerKey })
+foreach ($variable in $withheld) { Remove-Item "Env:\$($variable.Name)" }
+if ($withheld.Count) { Write-Output "El gateway no hereda $($withheld.Count) claves de proveedores del entorno." }
 $env:PATH = "$node;$env:PATH"
 $env:OPENCLAW_STATE_DIR = Join-Path $base "state"
 $env:OPENCLAW_CONFIG_PATH = Join-Path $base "state\openclaw.json"

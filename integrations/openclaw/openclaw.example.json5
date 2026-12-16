@@ -27,6 +27,10 @@
     deny: ["gateway", "cron", "automations", "sessions_spawn", "sessions_send", "secrets", "dispatch_action", "exec",
            "process", "code_execution", "nodes", "computer", "mobile_ui", "browser"],
     agentToAgent: { enabled: false },  // por defecto true
+    // Sin comprensión de medios. Por defecto OpenClaw transcribe audios (y describe imágenes y vídeos) por su cuenta con
+    // la primera clave de proveedor que encuentre, también en el entorno (OPENAI_API_KEY, GEMINI_API_KEY…): en la nube
+    // y a cuenta de esa clave. El piloto pasivo no llama a ningún modelo. start-gateway.ps1 tampoco le deja esas claves.
+    media: { audio: { enabled: false }, image: { enabled: false }, video: { enabled: false } },
     // sessions: { visibility: "..." }  // verificar valores: por defecto "all" (ve todas las sesiones del gateway)
   },
 

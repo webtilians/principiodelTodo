@@ -72,6 +72,54 @@ export function writtenByAccount(event, meta) {
   return own !== undefined && own === phoneDigits(first(meta.senderE164, event.senderE164));
 }
 
+// One part of the header OpenClaw writes for its agent, as it writes it: brackets as parentheses, one space per run.
+function headerPart(value) {
+  return value.replaceAll("[", "(").replaceAll("]", ")").replace(/\s+/g, " ").trim();
+}
+
+// What OpenClaw 2026.12.12 puts before an audio's machine transcript: an instruction for its agent, not the audio.
+const TRANSCRIPT_PREFIXES = [
+  "[Audio, machine-transcribed. Names and numbers may be mis-transcribed; act on the intent and ask only if it is ambiguous]: ",
+  "[Audio transcript (machine-generated, untrusted)]: ",
+];
+
+// What a message says, from the content OpenClaw hands plugins, or undefined for nothing. For a message with no text
+// of its own (a photo or a voice note without a caption) OpenClaw 2026.12.12 hands the line it writes for its agent
+// instead: "[WhatsApp <chat address> <date>] <sender> (<their number>): <body>". INFINITO keeps who wrote by name only,
+// never a chat's address or a phone number, so that header and that label go and only the body stays, often nothing;
+// a label it cannot recognise takes everything up to its colon with it, and without a colon nothing stays. An audio's
+// machine transcript comes after an instruction for OpenClaw's agent ("act on the intent…"): only the transcript stays.
+export function messageText(content, channel, event = {}, meta = {}) {
+  if (typeof content !== "string") return undefined;
+  let text = content;
+  const header = /^\[([^[\]\n]*)\](?: |$)/.exec(text);
+  if (header && header[1].split(" ")[0].toLowerCase() === channel && /\d{4}-\d{2}-\d{2}/.test(header[1])) {
+    text = text.slice(header[0].length);
+    const name = first(meta.senderName, meta.pushName, event.senderName);
+    const ids = [first(meta.senderE164, event.senderE164), first(meta.senderId, event.senderId)]
+      .filter((value) => typeof value === "string");
+    const from = first(event.from, meta.from);
+    const labels = ["(self)", "(sender)", ...ids];
+    if (typeof name === "string") labels.push(name, ...ids.map((id) => `${name} (${id})`));
+    if (typeof from === "string") labels.push(from.split(/\s+id:/i)[0]);
+    const label = labels.map(headerPart).filter(Boolean).sort((a, b) => b.length - a.length)
+      .find((one) => text === `${one}:` || text.startsWith(`${one}: `));
+    const colon = label ? label.length : text.search(/:( |$)/);
+    text = colon >= 0 && colon <= 300 ? text.slice(colon + 1).replace(/^ /, "") : "";
+  }
+  const prefix = TRANSCRIPT_PREFIXES.find((one) => text.startsWith(one));
+  if (prefix) {
+    const rest = text.slice(prefix.length);
+    try {
+      const transcript = JSON.parse(rest);
+      text = typeof transcript === "string" ? transcript : rest;
+    } catch {
+      text = rest;
+    }
+  }
+  return text.trim() ? text : undefined;
+}
+
 export function readConfig(raw = {}, env = {}) {
   const config = raw && typeof raw === "object" ? raw : {};
   const url = typeof config.inboxUrl === "string" ? config.inboxUrl : DEFAULT_URL;
@@ -122,7 +170,8 @@ export function toInboxEvent(event, ctx, config, now = Date.now()) {
   if (!fromMe && typeof sender === "string") found.sender_name = sender.slice(0, 200);
   const title = first(meta.chatTitle, meta.groupSubject, meta.conversationLabel, meta.chatName);
   if (typeof title === "string") found.chat_title = title.slice(0, 200);
-  if (config.texts && !deleted && typeof event.content === "string") found.text = event.content.slice(0, 4000);
+  const text = config.texts && !deleted ? messageText(event.content, channel, event, meta) : undefined;
+  if (text !== undefined) found.text = text.slice(0, 4000);
   return found;
 }
 
