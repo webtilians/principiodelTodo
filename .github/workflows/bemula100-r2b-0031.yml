@@ -1,0 +1,54 @@
+name: R2-B DEV 0031 five fact planner repetitions
+on:
+  push:
+    branches:
+      - experiment/b100-r2a-0031-audit
+    paths:
+      - .github/workflows/bemula100-r2b-0031.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6a4f3aa246d3f3c0d318ab4ffa9ce256762f1dfa
+          path: current
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bemula100-stability-0031
+          run-id: 49793661178
+          github-token: ${{ github.token }}
+          path: frozen
+      - name: Pinned evaluator
+        run: |
+          git clone --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          python -m pip install -e ./bemula
+          mkdir -p results/audit
+          python -m pip freeze > results/audit/dependencies.txt
+      - name: Five plans per request without reader or judge
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          cp experiment/scripts/bemula100_r2b.py current/scripts/
+          cd current
+          python scripts/bemula100_r2b.py ../bemula ../frozen ../results/audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bemula100-r2b-0031
+          path: results/audit/
+          retention-days: 7
