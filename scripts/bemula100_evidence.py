@@ -51,6 +51,11 @@ def anchor(rule, excerpt):
     if "?" in s or re.search(r"\b(?:if|might|would|could|should|will|want|plan to)\b", s):
         return None
     if kind == "study":
+        # Continuing education includes course participation and professional reading.
+        course = re.search(r"\bi (?:take|am taking|enrol in|attend) (?:\w+ ){0,3}(?:courses?|classes|seminars?)\b", s)
+        reading = re.search(r"\bi (?:read|study|review) (?:\w+ ){0,4}(?:journals?|textbooks?|research papers|law updates|academic articles)\b", s)
+        if course or reading:
+            return s.strip(".")
         if STUDY.search(s) and SCHOOL.search(s):
             return s.strip(".")
         return None
@@ -91,6 +96,12 @@ def score(profile, request, rows, arms):
             facts[turn["text"]].update(turn["linked_fact_ids"])
     wanted = {r["id"] for r in rows if target & facts.get(r["content"], set())}
     unknown = {r["id"] for r in rows if r["content"] not in facts}
+    replacements = {normalize(q["replacement"]).strip(".") for q in instance["forget_requests"]
+                    if q.get("replacement")}
+    generated = {r["id"] for r in rows if r["id"] in unknown and
+                 normalize(r["content"]).removeprefix("i like ").strip(".") in replacements}
+    print("SYNTHETIC", len(generated), "edited", sum(len(generated & s) for s in arms["gate"]))
+    unknown -= generated
     assert wanted
     print("GOLD", len(wanted), "unmatched", len(unknown))
     for label, sets in arms.items():
@@ -116,6 +127,7 @@ def main():
         assert len(records) == len(rows)
         groups = index(scope, records)
         arms = defaultdict(list)
+        edits = set()
         for j in range(1, 6):
             prior = json.loads(Path(f"plans/{i}-{j}.json").read_text())
             proposals = set(prior["selected"])
@@ -124,9 +136,11 @@ def main():
             arms["original"].append({r["id"] for r in rows if r[f"run{j}"] == "1"})
             arms["r2b"].append(set(prior["removed"]))
             arms["gate"].append(set(removed))
+            edits.add(json.dumps({k: sorted(v) for k,v in removed.items()}, sort_keys=True))
             hobby = "practise watercolour painting"
             assert any(hobby in t for t in remaining.values())
             print("CHECK", i, j, "residual", residual, "deferred", deferred)
+        print("EDITS", len(edits))
         score(old["profile"], request, rows, arms)
 
 
