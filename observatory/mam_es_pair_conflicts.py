@@ -25,6 +25,22 @@ _PATTERNS = tuple((name, predicate, re.compile(pattern + r"\.?", re.IGNORECASE))
                   for name, predicate, pattern in _PATTERNS)
 
 
+# Development-only, single-clause 24-hour schedule claims. A time on its own
+# is not a predicate; the same named subject and phase must be explicit.
+_CLOCK = r"(?P<v>(?:[01]?[0-9]|2[0-3]):[0-5][0-9])"
+_NOUN = r"[a-záéíóúüñ]+(?: [a-záéíóúüñ]+){0,9}"
+_CLOCK_PATTERNS = tuple((predicate, re.compile(pattern + r" a las " + _CLOCK + r"(?: h(?:oras)?)?\.?", re.IGNORECASE))
+                        for predicate, pattern in (
+    ("departure", r"(?P<subject>(?:el|la) " + _NOUN + r") sal(?:e|drá)"),
+    ("departure-noun", r"(?P<subject>la salida de(?:l)? " + _NOUN + r") (?:es|será)"),
+    ("start", r"(?P<subject>(?:el|la) " + _NOUN + r") (?:empieza|empezará|comienza|comenzará|arranca|arrancará)"),
+))
+_CLOCK_SUBJECT_EXCLUSIONS = frozenset(
+    "aunque antes después entre quizá quizás provisional previsto prevista previstos previstas "
+    "supuesto estimado estimada tentativo tentativa no ni nunca y o u si según pero que".split()
+)
+
+
 @dataclass(frozen=True)
 class Context:
     # Each field must come from the trusted caller, not from either memory's text.
@@ -79,6 +95,17 @@ def _parse(rid: str, text: str) -> _Parsed | None:
             cues = {k: v.casefold() for k, v in groups.items() if k not in {"v", "neg"} and v}
             citation = Citation(rid, span, not bool(groups.get("neg")), Span(0, len(text), text))
             return _Parsed(field, predicate, key, cues, citation)
+    for predicate, regex in _CLOCK_PATTERNS:
+        m = regex.fullmatch(text)
+        if not m:
+            continue
+        subject = m["subject"].casefold()
+        if _CLOCK_SUBJECT_EXCLUSIONS.intersection(subject.split()):
+            continue
+        hour, minute = map(int, m["v"].split(":"))
+        span = Span(*m.span("v"), m["v"])
+        citation = Citation(rid, span, True, Span(0, len(text), text))
+        return _Parsed("hour", "clock-" + predicate, f"{hour:02d}:{minute:02d}", {"subject": subject}, citation)
     return None
 
 
