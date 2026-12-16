@@ -34,4 +34,12 @@ jobs:
           name: mam-s0-offsets
           github-token: ${{ github.token }}
           run-id: 49898341546
-      - run: python -m scripts.mam_s11_audit
+      - run: |
+          python -m scripts.mam_s11_audit
+          python - <<'PY'
+          from scripts.mam_s0_run import read
+          p = read("review/0067.json")
+          print("S11 request", repr(p["request"]))
+          for i in [3,5,17,58]:
+              print("S11 context", i, repr(p["turns"][i][:650]))
+          PY
