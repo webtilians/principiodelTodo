@@ -1,6 +1,6 @@
 # INFINITO × OpenClaw — OC-02 en vivo: WhatsApp pasivo (16/12/2026)
 
-Estado: **cuenta vinculada y primeros mensajes reales recogidos en modo pasivo**. Con 5 mensajes, todos directos, no
+Estado: **cuenta vinculada y primeros mensajes reales recogidos en modo pasivo**. Con 8 mensajes, todos directos, no
 se cumple la aceptación del §6 del [diseño de OC-02](INFINITO_OPENCLAW_OC02_WHATSAPP_2026-12-15.md), que pide 30 o
 más eventos de todos los tipos. **OC-02 no está aceptado.** Las memorias todavía no llegan a INFINITO (§7).
 
@@ -99,13 +99,27 @@ En qué cambia respecto al §3 del diseño, según el código de 2026.12.12:
 | Cola de entrada de OpenClaw | 18 eventos `completed` con el contenido ya vaciado |
 | Modelos | ninguno; la única llamada fue la tarea nocturna de memory-core, que falló (§6) |
 
+**Reinicio con el colector corregido (§6.1, 11:08–11:12).**
+- **Vuelta sin QR:** al reiniciar el gateway, WhatsApp volvió a conectarse solo con la sesión guardada, unos 100 s
+  después del arranque.
+- **Mensaje entregado dos veces:** durante el arranque WhatsApp entregó dos veces el mismo mensaje (mismo
+  identificador, a las 11:10:36 y 11:10:38). La bandeja lo guardó una sola vez y OpenClaw lanzó un solo turno, que el
+  colector frenó.
+- **Resultado:** llegaron 2 mensajes de un contacto, que quedaron como recibidos en su conversación. El mensaje de
+  Enrique en su chat consigo mismo (11:11:45) quedó como enviado: `from_me: true`, sin remitente y en la misma
+  conversación que el de las 11:02.
+- **Agente:** 3/3 turnos `before_dispatch_handled`, sin respuestas.
+
 Lo que no se ha comprobado: que en el móvil de los contactos no aparezca nada (ni respuesta, ni reacción, ni doble
 check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique lo confirme mirando el móvil.
 
 ## 6. Hallazgos y pendientes
 
-1. **El chat contigo mismo se marca como recibido.** Ese mensaje llega a la bandeja con `from_me: false` y con el
-   propio nombre de Enrique como remitente. El colector debería reconocer el chat consigo mismo. Pendiente.
+1. **El chat contigo mismo se marcaba como recibido. Corregido y verificado en vivo.** OpenClaw 2026.12.12 no pasa
+   ningún `fromMe` a `message_received`. El colector ahora reconoce los mensajes propios porque el remitente
+   (`metadata.senderE164`) coincide con la cuenta vinculada (`metadata.to`). Así se cubren el chat consigo mismo y los
+   mensajes propios en grupos; esto último aún no se ha visto en vivo. Hay una prueba con la forma real del evento.
+   La fila de las 11:02 sigue como «recibido»: la bandeja no guarda dos veces un mismo mensaje.
 2. **Tarea nocturna de memory-core.** «Memory Dreaming Promotion» es un turno del agente cada día a las 3:00, con
    `toolsAllow: ["*"]` y sin entrega (`delivery: none`). Se ejecutó al arrancar y falló porque no hay modelo. Si
    algún día se configura un modelo, correrá con todas las herramientas: decisión de Enrique.

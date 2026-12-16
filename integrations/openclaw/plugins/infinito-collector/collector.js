@@ -11,7 +11,9 @@
 // the first barrier, these guards the second.
 //
 // «Sent» is a message the person wrote themself (fromMe), seen by the channel as any other: the message_sent hook is
-// only what OpenClaw itself sent, which the guards cancel, so it is not collected.
+// only what OpenClaw itself sent, which the guards cancel, so it is not collected. OpenClaw 2026.12.12 passes no
+// fromMe to message_received; on WhatsApp the person's own messages are known by their sender being the linked account
+// (writtenByAccount). Their direct messages to someone else never reach the hook: WhatsApp's monitor skips them.
 
 export const VERSION = 1;
 export const DEFAULT_URL = "http://127.0.0.1:18790/openclaw/v1/events";
@@ -55,6 +57,21 @@ function mediaKinds(media) {
   return kinds;
 }
 
+// The digits of a phone number or of a WhatsApp address (+34600…, 34600…:7@s.whatsapp.net), or undefined.
+function phoneDigits(value) {
+  if (typeof value !== "string") return undefined;
+  const local = value.split("@")[0].split(":")[0];
+  const digits = local.replace(/\D/g, "");
+  return digits.length >= 6 ? digits : undefined;
+}
+
+// Whether the linked account wrote this message: its chat with itself, or its own message in a group. WhatsApp's
+// metadata.to is the account (the recipient of every message it receives) and senderE164 is who wrote.
+export function writtenByAccount(event, meta) {
+  const own = phoneDigits(meta.to);
+  return own !== undefined && own === phoneDigits(first(meta.senderE164, event.senderE164));
+}
+
 export function readConfig(raw = {}, env = {}) {
   const config = raw && typeof raw === "object" ? raw : {};
   const url = typeof config.inboxUrl === "string" ? config.inboxUrl : DEFAULT_URL;
@@ -90,7 +107,7 @@ export function toInboxEvent(event, ctx, config, now = Date.now()) {
   const messageId = idOf(first(event.messageId, ctx.messageId, meta.messageId, meta.id));
   const conversationId = idOf(first(ctx.conversationId, event.threadId, meta.conversationId, meta.chatId, event.from));
   if (!messageId || !conversationId) return null;
-  const fromMe = first(meta.fromMe, meta.isFromMe, event.fromMe) === true;
+  const fromMe = first(meta.fromMe, meta.isFromMe, event.fromMe) === true || writtenByAccount(event, meta);
   const isGroup = first(meta.isGroup, event.isGroup) === true || meta.chatType === "group" ||
     conversationId.endsWith("@g.us");
   const deleted = first(meta.deleted, meta.revoked, meta.isDeleted) === true;

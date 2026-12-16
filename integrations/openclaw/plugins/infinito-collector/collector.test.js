@@ -1,4 +1,4 @@
-// node --test integrations/openclaw/plugins/infinito-collector  (Node 20 or newer; no dependencies)
+// node --test integrations/openclaw/plugins/infinito-collector/collector.test.js  (Node 20 or newer; no dependencies)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -72,6 +72,32 @@ test("own messages are sent, groups and media are seen, edits and deletions are 
   const gone = toInboxEvent(received({}, { revoked: true }), CTX, config);
   assert.equal(gone.type, "delete");
   assert.equal("text" in gone, false);
+});
+
+test("with no fromMe (OpenClaw 2026.12.12), the account's own messages are known by their sender", () => {
+  // The shape WhatsApp's monitor gives message_received: metadata.to is the linked account, senderE164 who wrote.
+  const config = readConfig({}, ENV);
+  const ME = "+34600000001";
+  const self = toInboxEvent(
+    received({ from: ME }, { pushName: undefined, senderName: "Enrique", to: ME, senderE164: ME }),
+    { ...CTX, conversationId: ME }, config);
+  assert.equal(self.from_me, true); // the chat with oneself
+  assert.equal(self.direction, "sent");
+  assert.equal("sender_name" in self, false);
+  const contact = toInboxEvent(received({ from: "+34600000000" }, { to: ME, senderE164: "+34600000000" }),
+    { ...CTX, conversationId: "+34600000000" }, config);
+  assert.equal(contact.from_me, false);
+  assert.equal(contact.sender_name, "Ana");
+  const groupMine = toInboxEvent(received({}, { to: "34600000001:7@s.whatsapp.net", senderE164: ME }),
+    { ...CTX, conversationId: "1203630@g.us" }, config);
+  assert.equal(groupMine.from_me, true); // one's own message in a group, whatever the address form
+  assert.equal(groupMine.is_group, true);
+  const groupOther = toInboxEvent(received({}, { to: ME, senderE164: "+34600000002" }),
+    { ...CTX, conversationId: "1203630@g.us" }, config);
+  assert.equal(groupOther.from_me, false);
+  for (const meta of [{ senderE164: ME }, { to: ME }, { to: "me", senderE164: ME }, { to: ME, senderE164: "12345" }]) {
+    assert.equal(toInboxEvent(received({}, meta), CTX, config).from_me, false, JSON.stringify(meta));
+  }
 });
 
 test("other channels, and messages with no id or conversation, are not collected", () => {
