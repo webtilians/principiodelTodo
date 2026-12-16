@@ -210,3 +210,13 @@ twelve individual calls, while the current image was serialized and hashed
 once instead of eleven times. A later call with a changed current checkpoint
 rejected the same proof rather than reusing it. This counts full-image work,
 not latency; there is no shared cache, paging claim, or multi-writer result.
+
+Run `python -m observatory.ams_historical_read_cost_dev` for the matched
+latency fixture: 256 or 4,096 generated 256-byte notes, two layouts, 1/32/128
+requests, warmed arms, seven alternating repetitions with exact per-origin
+results checked. On this local run the compact 4,096-note image (2,383,872
+bytes) returned 128 results in a median 6.786 ms batched versus 215.299 ms
+separately. For one compact result the medians were 1.731 versus 1.596 ms
+(no improvement). These are in-process SQLite review timings with loaded
+images; no network, decryption, authorization service, real user traffic,
+tail latency, or production performance is measured.
