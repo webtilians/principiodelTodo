@@ -1,0 +1,40 @@
+name: mam-s11 inspect
+on:
+  push:
+    branches: [experiment/mam-s11-binary]
+    paths: ['.github/workflows/mam-s11-inspect.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 6c5c9cc98708cc0bb74509448b00f571989b2fb3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s11-synthetic
+          github-token: ${{ github.token }}
+          run-id: 49909097409
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s11 import *
+          out = json.loads(Path("s11.json").read_text())
+          assert digest(out) == 'e63fab8e3c280f639a5d94743021a6016eab6e37ebe458cdc13db35860980d44'
+          for i,(rows,answers) in enumerate(zip(suite()[:3],out['answers'][:3])):
+              stats=Counter()
+              bad=[]
+              for j,(row,answer) in enumerate(zip(rows,answers,strict=True)):
+                  pred=decode(answer,row[1] if i==0 else None)
+                  stats[(row[-1],pred)] += 1
+                  if pred != row[-1] and i:
+                      bad.append(j)
+              print("S11 matrix",i,dict(stats),bad)
+          PY
