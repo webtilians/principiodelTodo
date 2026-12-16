@@ -10,6 +10,7 @@ from infinito3.types import MemoryKind, MemoryRecord
 D = "https://discourse.ubuntu.com/t/"
 L = "https://lists.ubuntu.com/archives/"
 VERSION = r"(?:22|24)\.04\.\d+"
+QUERY_VERSIONS = re.compile(r"(?<![\w.])\d{2}\.\d{2}(?:\.\d+)*(?:[-+]\w+)?(?!\w|\.\d)")
 FIELDS = {"why": "aplazamiento", "release": "publicación oficial", "upgrades": "reanudación de actualizaciones"}
 MAX_BYTES = 850
 
@@ -80,24 +81,48 @@ QUERIES = (
 )
 
 
-def evaluate():
+def single_exact_version(question):
+    # Every explicitly mentioned series/version counts. Do not silently choose
+    # one endpoint when a base series and a patch are both in the question.
+    versions = set(QUERY_VERSIONS.findall(question))
+    if len(versions) == 1:
+        candidate = versions.pop()
+        if re.fullmatch(VERSION, candidate):
+            return candidate
+    return None
+
+
+def evaluate(*, first_scope="global"):
+    if first_scope not in {"global", "exact", "exact-local-only"}:
+        raise ValueError("unsupported first-stage routing")
     out = []
     lookup = {p.id: p for p in PAGES}
     for cutoff in sorted({q[-1] for q in QUERIES}):
         pages = [p for p in PAGES if p.when <= cutoff]
         db = SQLiteCognitiveMemoryStore(":memory:", embedding_provider=HashEmbeddingProvider())
+        partitions = {}
         try:
             index = {}
             for p in pages:
                 index.setdefault((p.version, p.kind), []).append(p.id)
-                db.add(MemoryRecord(id=p.id, content=p.text, kind=MemoryKind.EPISODIC,
-                                    created_at=datetime(2026, 12, 16), importance=0.5), alone=True)
+                record = MemoryRecord(id=p.id, content=p.text, kind=MemoryKind.EPISODIC,
+                                      created_at=datetime(2026, 12, 16), importance=0.5)
+                db.add(record, alone=True)
+                if first_scope != "global":
+                    if p.version not in partitions:
+                        partitions[p.version] = SQLiteCognitiveMemoryStore(
+                            ":memory:", embedding_provider=HashEmbeddingProvider())
+                    partitions[p.version].add(record, alone=True)
             for label, question, version, kind, need_chain, date in QUERIES:
                 if date != cutoff:
                     continue
                 q = f"{question} Ubuntu {version} {FIELDS[kind]}"
+                exact = single_exact_version(question)
+                restrict = (exact is not None and first_scope != "global"
+                            and (first_scope == "exact" or not need_chain))
+                first_index = partitions.get(exact) if restrict else db
                 for k in (2, 3, 5):
-                    first = [r.id for r in db.search(q, top_k=k, record_access=False)]
+                    first = [r.id for r in first_index.search(q, top_k=k, record_access=False)] if first_index else []
                     root = next((lookup[rid] for rid in first
                                  if (lookup[rid].version, lookup[rid].kind) == (version, kind)), None)
                     target = dependency(root) if root and need_chain else None
@@ -125,12 +150,17 @@ def evaluate():
                         assert all(p.when <= cutoff for p in hits)
                         out.append(dict(query=label, k=k, arm=arm, first=first, second=second, calls=calls,
                                         evidence=evidence, bytes=size, chain=len(hits) == 2,
+                                        route=exact if restrict else "global",
                                         status="insufficient" if not hits else (
                                             "partial" if need_chain and not extension else "supported")))
         finally:
+            for partition in partitions.values():
+                partition.close()
             db.close()
     return out
 
 
 if __name__ == "__main__":
-    print(json.dumps(evaluate(), indent=2, ensure_ascii=False))
+    print(json.dumps({arm: evaluate(first_scope=arm)
+                      for arm in ("global", "exact", "exact-local-only")},
+                     indent=2, ensure_ascii=False))
