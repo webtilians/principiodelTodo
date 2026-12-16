@@ -240,3 +240,29 @@ def test_late_remember_hook_does_not_backfill_already_delivered_notes(tmp_path, 
     finally:
         shadow.close()
         memory.close()
+
+
+def test_duplicate_note_receipt_is_not_evidence_of_retried_bytes_or_project(tmp_path):
+    """Retry after a client's pending draft changed: don't infer that the draft was saved."""
+    memory, folder, key, submit = on_the_server(tmp_path)
+    try:
+        note = _note()
+        code, first, _ = submit(note)
+        assert code == 200 and first["saved"]
+        rid = first["memory_id"]
+        [before] = memory._active()
+        changed = {
+            **note,
+            "payload": {"text": "El embalaje de prueba está vacío.", "project": "Proyecto Boreal"},
+        }
+        receipt = (200, {"saved": True, "duplicate": True, "memory_id": rid}, 0)
+        assert submit(changed) == receipt
+        # The persisted event key, even without the cache, has the same narrow semantics.
+        remote_device_api._write(folder, key, "ana", {"devices": {}, "seen": {}})
+        assert submit(changed) == receipt
+        [after] = memory._active()
+        assert after.id == before.id == rid and after.content == before.content
+        assert after.metadata["project"] == "Proyecto Aurora"
+        assert changed["payload"]["text"] not in after.content
+    finally:
+        memory.close()

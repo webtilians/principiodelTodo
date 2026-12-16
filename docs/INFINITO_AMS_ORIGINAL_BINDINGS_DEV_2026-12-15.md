@@ -134,3 +134,12 @@ certify its earlier history. This identifies a placement constraint: a
 `remember`-only hook can learn from new writes but cannot establish full
 coverage; any prospective admission observer must account for the fast paths
 and keep a separate unknown state for history. No production hook is installed.
+
+A retry from an edited pending draft is another negative provenance control.
+The actual note handler returned the same duplicate receipt when both the
+incoming text and project differed from the saved note. That response was
+identical with the receipt cache present and with only the saved event key.
+SQLite still held the first exact ID, content and project; neither variant
+stored the edited draft. A duplicate receipt is useful to stop re-delivery,
+but is not a statement that the bytes or scope of a retry were accepted.
+Shadow backfill cannot use such a receipt as authority to bind the new payload.
