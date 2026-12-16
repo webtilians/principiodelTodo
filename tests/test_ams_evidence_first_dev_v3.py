@@ -31,7 +31,7 @@ def test_replay_deferral_matches_verified_control_not_a_net_evidence_gain():
             plain = rows[domain, name, k, budget, "hybrid_verified"]
             assert value["kept"] == plain["kept"] and value["absent"] == plain["absent"]
     key = ("sport", "sport-date", 5, 390)
-    assert rows[*key, "hybrid"]["kept"] == rows[*key, "hybrid_group_ids"]["kept"] == ["current"]
-    assert rows[*key, "hybrid_verified"]["kept"] == rows[*key, "new_sources_first"]["kept"] == ["current", "old"]
-    assert rows[*key, "new_sources_first"]["bytes"] == 379
+    assert rows[key + ("hybrid",)]["kept"] == rows[key + ("hybrid_group_ids",)]["kept"] == ["current"]
+    assert rows[key + ("hybrid_verified",)]["kept"] == rows[key + ("new_sources_first",)]["kept"] == ["current", "old"]
+    assert rows[key + ("new_sources_first",)]["bytes"] == 379
     assert rows["sport", "sport-date", 3, 390, "new_sources_first"]["absent"] == ["old"]
