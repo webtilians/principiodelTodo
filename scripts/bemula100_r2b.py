@@ -110,7 +110,7 @@ def select(client, request, groups):
                   "required":["forget"],"additionalProperties":False}
         response = client._client.chat.completions.create(model=client.model, messages=[{"role": "system", "content": POLICY},
                               {"role": "user", "content": json.dumps([request, batch], ensure_ascii=False)}],
-                             temperature=0.0, max_tokens=400, response_format={"type":"json_schema",
+                             temperature=0.0, max_tokens=4096, reasoning_effort="none", response_format={"type":"json_schema",
                              "json_schema":{"name":"selection","strict":True,"schema":schema}})
         answer = response.choices[0].message.content
         ids = json.loads(answer.strip().removeprefix("```json").removesuffix("```"))["forget"]
