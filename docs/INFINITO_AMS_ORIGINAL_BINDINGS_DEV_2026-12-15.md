@@ -87,3 +87,13 @@ a local lock around replacement alone cannot fix two updates prepared from a
 stale image. For this prototype keep one writer per sealed account unless a
 shared-write design proves a fresh-read transaction or revision-checked retry,
 including across service processes. No change to the server or to real memories.
+
+A follow-up isolates a possible coordination mechanism: two spawned Python
+processes use the same local SQLite gate before reading the sealed account.
+While one holds the gate, the other reports busy without a save receipt or
+opening its starting image. On explicit retry after the first commits, a fresh
+reader finds both IDs. If the first instead exits before write, it emits no
+receipt; retry keeps only the second ID. The gate stores no note data and exists
+only in the fixture. The test does not qualify network filesystems, automatic
+retries, post-replacement acknowledgement loss in this multiprocess path,
+performance under load, or any production writer.
