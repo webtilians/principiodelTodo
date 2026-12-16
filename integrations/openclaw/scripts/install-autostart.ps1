@@ -3,7 +3,10 @@
 # depender de un checkout o worktree) y registra la tarea "INFINITO OpenClaw" de tu usuario: al iniciar sesion, con un
 # minuto de espera, sin privilegios elevados y solo mientras la sesion esta abierta. Vuelve a ejecutarlo para
 # actualizar la copia. Quitarlo: uninstall-autostart.ps1.
+# Con -Texts, la bandeja que arranca la tarea guarda los textos de los mensajes (start-inbox.ps1 -Texts); el colector
+# tiene que tener tambien "texts": true en su config de openclaw.json, y Desktop chat_text. Sin -Texts, no los guarda.
 # Ejecutalo desde una terminal normal de Windows (ver la cabecera de start-gateway.ps1).
+param([switch]$Texts)
 $ErrorActionPreference = "Stop"
 $TaskName = "INFINITO OpenClaw"
 $base = Join-Path $env:USERPROFILE ".infinito\openclaw"
@@ -25,7 +28,8 @@ $commit = (git -C $PSScriptRoot rev-parse --short HEAD 2>$null)
 "copiado $(Get-Date -Format s) desde $PSScriptRoot $commit" | Set-Content (Join-Path $runtime "VERSION.txt")
 
 $action = New-ScheduledTaskAction -Execute "powershell.exe" `
-    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runtime\scripts\autostart.ps1`""
+    -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runtime\scripts\autostart.ps1`"" +
+               $(if ($Texts) { " -Texts" } else { "" }))
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $trigger.Delay = "PT1M"
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
@@ -34,4 +38,4 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
     -Description "INFINITO: bandeja del colector y gateway OpenClaw (WhatsApp pasivo), solo en 127.0.0.1." -Force | Out-Null
 $task = Get-ScheduledTask -TaskName $TaskName
-Write-Output "Tarea '$TaskName' registrada ($($task.State)); copia en $runtime ($commit)."
+Write-Output "Tarea '$TaskName' registrada ($($task.State)); copia en $runtime ($commit); textos: $(if ($Texts) { "si" } else { "no" })."

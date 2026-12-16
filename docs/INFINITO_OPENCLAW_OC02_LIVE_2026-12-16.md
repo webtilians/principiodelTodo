@@ -16,8 +16,8 @@ Contexto:
 
 - **Cuenta:** vincular su cuenta real de WhatsApp, con consentimiento expreso. Acepta el riesgo de que Meta bloquee el
   número, porque WhatsApp Web vía Baileys es un cliente no oficial. No se elude ningún control de Meta.
-- **Textos:** solo datos por conversación, sin textos (`texts: false` en el colector y `INFINITO_COLLECTOR_TEXTS=off`
-  en la bandeja).
+- **Textos:** al principio, solo datos por conversación (`texts: false` en el colector y `INFINITO_COLLECTOR_TEXTS=off`
+  en la bandeja). **A las 16:25 Enrique pidió que se guarden los textos** (§6.12).
 - **Retención:** 30 días en la bandeja local.
 - **Complementos de OpenClaw:** se quedan como vienen, sin restringir `plugins.allow`. Se cargan 20, incluidos
   WhatsApp y el colector.
@@ -245,7 +245,7 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Imágenes, audios y un documento.
       - 0 salidas por WhatsApp y 0 llamadas a modelos desde que se desactivó memory-core (§6.8).
       - 0 duplicados en la memoria (§6.9).
-      - 0 textos en la memoria por esta vía: no hay ningún texto, por decisión de Enrique.
+      - 0 textos en la memoria por esta vía hasta las 16:25, por decisión de Enrique (después cambió, §6.12).
       - Desktop cerrado con «Salir», que entregó lo abierto (§6.4).
     - **No se verá con 2026.12.12:**
       - Mensajes enviados desde el móvil (§3).
@@ -261,9 +261,28 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
         - La cola del complemento solo guarda en memoria del gateway, y se vacía con el siguiente mensaje o al parar el
           gateway (`collector.js`). Queda sin comprobar.
 
+12. **Textos encendidos (16:25, a petición de Enrique).** Enrique dijo que las otras IA no podían leer ningún texto, y
+    que quería que se guardaran. Era lo previsto con «solo datos».
+    - **Colector:** `"texts": true` en `openclaw.json`. Hay copia en `openclaw.json.bak-pre-texts-20261216`, y
+      `openclaw config validate` la da por válida.
+    - **Bandeja y gateway:** `install-autostart.ps1 -Texts` registró la tarea con `autostart.ps1 -Texts`. Se paró el
+      gateway y se lanzó la tarea. Su registro dice «arranque automatico (textos: si)» y «Bandeja arrancando (PID …),
+      textos: on».
+    - **Desktop:** `chat_text` se enciende cuando Enrique lo cierra con «Salir». Si se cambia con la app abierta, la app
+      lo pisa.
+    - **Qué llega a la memoria:** hasta 6 textos de hasta 240 caracteres por episodio, cada uno con quién lo dijo.
+      - Si alguno parece un secreto (`remote_device_phone.looks_secret`), el servidor guarda el episodio sin sus
+        textos.
+      - En la bandeja, los textos esperan hasta entregarse, como mucho 7 días.
+    - **Duplicado con las notificaciones (§6.10):** ahora las dos vías traen textos. Desmarcar WhatsApp en
+      «Notificaciones de apps» sigue siendo decisión de Enrique.
+
 ## 7. Parar y volver atrás
 
 - **Parar:** `stop-gateway.ps1` y `stop-inbox.ps1`.
+- **Apagar los textos:** `"texts": false` en el colector (o restaurar `openclaw.json.bak-pre-texts-20261216`) y
+  reiniciar el gateway; `install-autostart.ps1` sin `-Texts` y arrancar la bandeja sin `-Texts`; `chat_text` en
+  false en Desktop (copia en `state.json.bak-pre-chat-text-20261216`). Lo ya guardado en la memoria se queda.
 - **Quitar el arranque automático:** `uninstall-autostart.ps1` borra la tarea y la copia en `runtime`.
 - **Deshacer los cambios de las 12:00:** restaurar `state\openclaw.json.bak-pre-groups-ttl`.
 - **Desvincular:** en el móvil, Dispositivos vinculados → cerrar la sesión; o `openclaw channels logout --channel

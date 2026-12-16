@@ -51,6 +51,15 @@ powershell -ExecutionPolicy Bypass -File integrations\openclaw\scripts\uninstall
 `install-autostart.ps1` copia los scripts y `src/infinito3` a `%USERPROFILE%\.infinito\openclaw\runtime` y registra
 la tarea «INFINITO OpenClaw». Vuelve a ejecutarlo tras actualizar el código para refrescar esa copia.
 
+**Textos.** Por defecto no se guarda lo que dice ningún mensaje. Para guardar los textos hacen falta las tres piezas:
+
+1. `"texts": true` en la config del colector, en `openclaw.json`, y reiniciar el gateway.
+2. La bandeja con `-Texts`. Al iniciar sesión, eso se consigue con `install-autostart.ps1 -Texts`, que pasa `-Texts` a
+   `autostart.ps1`.
+3. `chat_text` en el estado de INFINITO Desktop.
+
+Volver a ejecutar `install-autostart.ps1` sin `-Texts` lo apaga en el arranque.
+
 El gateway no tiene sesiones hasta que se crea una. Para crear una sin ejecutar nada, con el CLI de OpenClaw y sus
 variables `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` y `OPENCLAW_GATEWAY_TOKEN` apuntando a esa carpeta:
 `openclaw gateway call sessions.create --params '{"agentId":"main","label":"infinito"}' --json`.
