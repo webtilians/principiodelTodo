@@ -111,3 +111,14 @@ receipt exists, another identical delivery returns duplicate without further
 reinforcement. The experiment uses fictional notes only and does not change
 ingestion. Writer coordination does not supply missing provenance: an exact
 replay needs the durable event-to-original binding, not just a body match.
+
+A shadow admission comparison derives its provisional original from the
+server-side device event key (already qualified by sign-in) and the account and
+project. Two fictional sign-ins used identical note text and raw event UUID.
+The compact shadow seal reopens **two exact original IDs with one body**,
+without the device receipt registry. Replay returns the same IDs; changed
+bytes under a used key are rejected. Reading requires the exact grant; forgetting
+one leaves the other readable. This is a staged fixture, not device integration.
+The key shape is not authentication; the caller must supply verified scope and
+server-derived identity. Separate sign-ins remain separate provisional sources,
+never independent corroboration by default or linked across reinstallation.

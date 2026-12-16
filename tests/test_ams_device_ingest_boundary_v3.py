@@ -151,3 +151,51 @@ def test_sealed_note_retry_without_receipt_checks_exact_provenance(tmp_path):
     assert replayed["reinforcement_count"] == 2  # A retry cannot reconstruct B's original event from the seal.
     assert submit(b, "c2") == (200, {"saved": True, "duplicate": True, "memory_id": rid}, 0)
     assert rows() == [(still_id, replayed)]
+
+
+def test_shadow_qualified_note_events_survive_seal_without_receipt_registry(tmp_path):
+    """Same constructed inputs as the baseline, durable note identities at the boundary."""
+    import pytest
+    from observatory.ams_note_event_shadow import capture
+    from observatory.ams_original_bindings import OriginalBindings, Scope
+    from src.infinito3.remote import SealedMemories
+    from src.infinito3.remote_accounts import Accounts
+
+    root = tmp_path / "shadow"
+    accounts = Accounts(root)
+    key, _ = accounts.create("ana", "isolated temporary AMS fixture")
+    sealed = SealedMemories(accounts)
+    scope = Scope("ana", "Proyecto Aurora")
+    a = _note()
+    payload = a["payload"]["text"].encode()
+    # Use the same raw event UUID and bytes in both fixtures, but separate
+    # authorized sign-ins. Only the server-derived qualified key differs.
+    ka, kb = [remote_device_api._digest(client, a["event_id"]) for client in ("c1", "c2")]
+    assert ka != kb
+    with pytest.raises(ValueError):
+        capture(None, scope, a["event_id"], payload)  # Raw device UUID is not the server key.
+    first = OriginalBindings(key, compact=True)
+    try:
+        ra = capture(first, scope, ka, payload)
+        rb = capture(first, scope, kb, payload)
+        assert ra is not None and rb is not None and ra != rb
+        sealed.write("ana", key, first.snapshot())
+    finally:
+        first.close()
+
+    assert remote_device_api.read(accounts.memory_folder("ana"), key, "ana")["seen"] == {}
+    reopened = OriginalBindings(key, sealed.read("ana", key))
+    try:
+        assert capture(reopened, scope, ka, payload) == ra
+        assert capture(reopened, scope, kb, payload) == rb
+        assert capture(reopened, scope, kb, payload + b"!") is None
+        assert reopened.db.execute("SELECT COUNT(*) FROM originals").fetchone()[0] == 2
+        assert reopened.db.execute("SELECT COUNT(*) FROM bodies").fetchone()[0] == 1
+        assert reopened.read(scope, ra.revision_id, allowed=frozenset({ra})) == payload
+        assert reopened.read(scope, rb.revision_id, allowed=frozenset({rb})) == payload
+        assert reopened.read(scope, rb.revision_id, allowed=frozenset({ra})) is None
+        assert reopened.forget_note(ra)
+        assert capture(reopened, scope, ka, payload) is None
+        assert reopened.read(scope, rb.revision_id, allowed=frozenset({rb})) == payload
+    finally:
+        reopened.close()
