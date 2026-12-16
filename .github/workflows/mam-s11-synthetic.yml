@@ -1,0 +1,30 @@
+name: mam-s11 synthetic
+on:
+  push:
+    branches: [experiment/mam-s11-binary]
+    paths: ['.github/workflows/mam-s11-synthetic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 6c5c9cc98708cc0bb74509448b00f571989b2fb3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'openai>=2,<3'
+          python -c "from scripts.mam_s11 import manifest; assert manifest() == '3acc604dcc26d64b11dde659f78a674cd419f8e18a5099d3af2284a28e9b8d95'"
+      - run: python -m scripts.mam_s11 validate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s11-synthetic
+          path: s11.json
