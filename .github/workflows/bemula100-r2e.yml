@@ -1,0 +1,48 @@
+name: R2-E.1 offline paired checks
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2e.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          git clone --quiet --filter=blob:none https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-4
+          path: frozen/4
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-7
+          path: frozen/7
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-8
+          path: frozen/8
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - run: python -m scripts.bemula100_r2e review
+        env:
+          PYTHONUTF8: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-review-r2e
+          path: review/*.json
+          retention-days: 7
