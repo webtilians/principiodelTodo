@@ -26,7 +26,7 @@ class Admission:
 def admit_note(store: OriginalBindings, scope: Scope, event_key: str, original_bytes: bytes) -> Admission:
     """Only for a locally verified envelope on the current lab image, never cached or restored receipts."""
     original = bound_note(scope, event_key)
-    status = store.admit(original, original_bytes)
+    status = store.admit(original, original_bytes, pin_event_scope=True)
     return Admission(status, None if status == "unavailable" else original)
 
 

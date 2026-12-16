@@ -103,17 +103,35 @@ class OriginalBindings:
     def bind(self, original: Original, content: bytes) -> bool:
         return self.admit(original, content) != "unavailable"
 
-    def admit(self, original: Original, content: bytes) -> str:
-        """Classify a verified local write; a duplicate requires a live exact original."""
+    def admit(self, original: Original, content: bytes, *, pin_event_scope: bool = False) -> str:
+        """Classify a verified local write; a duplicate requires a live exact original.
+
+        pin_event_scope is for prospective, qualified device event identities.
+        It is not a backfill for old images nor authority to grant access.
+        """
         scope, revision = self._scope(original.scope), original.revision_id
         if self._restored or not revision or not original.note_id or not content:
             return "unavailable"
         with self.db:
             if self._suppression_exists(original):
                 return "unavailable"
+            if pin_event_scope:
+                self.db.execute("""CREATE TABLE IF NOT EXISTS device_event_scopes(
+                    event_tag BLOB PRIMARY KEY NOT NULL, scope_tag BLOB NOT NULL)""")
+                event_tag = self._tag(original.scope.account, revision, "device-event-across-projects")
+                scope_tag = self._tag(scope, revision, "device-event-in-project")
+                previous_scope = self.db.execute(
+                    "SELECT scope_tag FROM device_event_scopes WHERE event_tag=?", (event_tag,)
+                ).fetchone()
+                if previous_scope is not None and not hmac.compare_digest(previous_scope[0], scope_tag):
+                    return "unavailable"
             previous = self._get(scope, revision)
+            if previous is not None and previous[1:] != (content, original.note_id):
+                return "unavailable"
+            if pin_event_scope and previous_scope is None:
+                self.db.execute("INSERT INTO device_event_scopes VALUES (?,?)", (event_tag, scope_tag))
             if previous is not None:
-                return "duplicate" if previous[1:] == (content, original.note_id) else "unavailable"
+                return "duplicate"
             body = self._bind_body(scope, content)
             self.db.execute("INSERT INTO originals(scope,revision,note,body) VALUES (?,?,?,?)",
                             (scope, revision, original.note_id, body))
