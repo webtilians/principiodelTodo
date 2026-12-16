@@ -1,0 +1,37 @@
+name: b100-r2i format
+on:
+  push:
+    branches: [experiment/b100-r2i-label-rotation]
+    paths: ['.github/workflows/b100-r2i-format.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r2i-luna
+          github-token: ${{ github.token }}
+          run-id: 49898368589
+      - run: |
+          python - <<'PY'
+          import json, hashlib
+          from scripts.b100_r2i import suite, MEANINGS, score
+          digest, answers = json.load(open("luna.json"))
+          rows = list(suite())
+          assert digest == hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+          decoded = []
+          for answer, (_, mapping, _, _) in zip(answers, rows, strict=True):
+              options = {f"{l}: {MEANINGS[m]}": l for l,m in mapping}
+              decoded.append(options.get(answer, "?"))
+          print("R2I exploratory exact printed option only", score(rows, decoded))
+          PY
