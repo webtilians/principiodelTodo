@@ -36,3 +36,4 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 49836181525
       - run: python -m scripts.bemula100_r2f_score review lock.json output/predictions.json
+      - run: python -m scripts.bemula100_r2f_replay review lock.json output/predictions.json
