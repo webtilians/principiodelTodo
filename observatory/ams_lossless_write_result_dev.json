@@ -1,0 +1,344 @@
+{
+  "postgresql:60": {
+    "archive-ceiling": {
+      "bytes": 6584,
+      "cap": 9392,
+      "complete": 64,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 136,
+      "retrieved_loss": 16,
+      "stored": 168,
+      "stored_loss": 0,
+      "total": 168
+    },
+    "frame-four": {
+      "bytes": 8623,
+      "cap": 9392,
+      "complete": 64,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 136,
+      "retrieved_loss": 16,
+      "stored": 168,
+      "stored_loss": 0,
+      "total": 168
+    },
+    "frame-one": {
+      "bytes": 8559,
+      "cap": 9392,
+      "complete": 32,
+      "different_from_all": 49,
+      "full_orders": 0,
+      "retrieved": 98,
+      "retrieved_loss": 3,
+      "stored": 106,
+      "stored_loss": 0,
+      "total": 168
+    },
+    "raw-fit": {
+      "bytes": 8675,
+      "cap": 9392,
+      "complete": 26,
+      "different_from_all": 55,
+      "full_orders": 0,
+      "retrieved": 85,
+      "stored": 90,
+      "total": 168
+    },
+    "save-all": {
+      "bytes": 15656,
+      "cap": 9392,
+      "complete": 64,
+      "full_orders": 8,
+      "retrieved": 136,
+      "stored": 168,
+      "total": 168
+    }
+  },
+  "postgresql:80": {
+    "archive-ceiling": {
+      "bytes": 6584,
+      "cap": 12520,
+      "complete": 64,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 136,
+      "retrieved_loss": 13,
+      "stored": 168,
+      "stored_loss": 0,
+      "total": 168
+    },
+    "frame-four": {
+      "bytes": 8623,
+      "cap": 12520,
+      "complete": 64,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 136,
+      "retrieved_loss": 13,
+      "stored": 168,
+      "stored_loss": 0,
+      "total": 168
+    },
+    "frame-one": {
+      "bytes": 12189,
+      "cap": 12520,
+      "complete": 55,
+      "different_from_all": 14,
+      "full_orders": 0,
+      "retrieved": 130,
+      "retrieved_loss": 9,
+      "stored": 154,
+      "stored_loss": 1,
+      "total": 168
+    },
+    "raw-fit": {
+      "bytes": 11671,
+      "cap": 12520,
+      "complete": 37,
+      "different_from_all": 41,
+      "full_orders": 0,
+      "retrieved": 106,
+      "stored": 120,
+      "total": 168
+    },
+    "save-all": {
+      "bytes": 15656,
+      "cap": 12520,
+      "complete": 64,
+      "full_orders": 8,
+      "retrieved": 136,
+      "stored": 168,
+      "total": 168
+    }
+  },
+  "python-3.12:60": {
+    "archive-ceiling": {
+      "bytes": 6262,
+      "cap": 8984,
+      "complete": 32,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 80,
+      "retrieved_loss": 9,
+      "stored": 104,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "frame-four": {
+      "bytes": 8149,
+      "cap": 8984,
+      "complete": 32,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 80,
+      "retrieved_loss": 9,
+      "stored": 104,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "frame-one": {
+      "bytes": 8822,
+      "cap": 8984,
+      "complete": 19,
+      "different_from_all": 28,
+      "full_orders": 0,
+      "retrieved": 62,
+      "retrieved_loss": 2,
+      "stored": 68,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "raw-fit": {
+      "bytes": 8708,
+      "cap": 8984,
+      "complete": 14,
+      "different_from_all": 35,
+      "full_orders": 0,
+      "retrieved": 56,
+      "stored": 60,
+      "total": 104
+    },
+    "save-all": {
+      "bytes": 14984,
+      "cap": 8984,
+      "complete": 32,
+      "full_orders": 8,
+      "retrieved": 80,
+      "stored": 104,
+      "total": 104
+    }
+  },
+  "python-3.12:80": {
+    "archive-ceiling": {
+      "bytes": 6262,
+      "cap": 11984,
+      "complete": 32,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 80,
+      "retrieved_loss": 4,
+      "stored": 104,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "frame-four": {
+      "bytes": 8149,
+      "cap": 11984,
+      "complete": 32,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 80,
+      "retrieved_loss": 4,
+      "stored": 104,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "frame-one": {
+      "bytes": 11126,
+      "cap": 11984,
+      "complete": 27,
+      "different_from_all": 14,
+      "full_orders": 0,
+      "retrieved": 74,
+      "retrieved_loss": 1,
+      "stored": 86,
+      "stored_loss": 0,
+      "total": 104
+    },
+    "raw-fit": {
+      "bytes": 11261,
+      "cap": 11984,
+      "complete": 21,
+      "different_from_all": 20,
+      "full_orders": 0,
+      "retrieved": 66,
+      "stored": 76,
+      "total": 104
+    },
+    "save-all": {
+      "bytes": 14984,
+      "cap": 11984,
+      "complete": 32,
+      "full_orders": 8,
+      "retrieved": 80,
+      "stored": 104,
+      "total": 104
+    }
+  },
+  "strava-apple:60": {
+    "archive-ceiling": {
+      "bytes": 6619,
+      "cap": 10984,
+      "complete": 48,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 120,
+      "retrieved_loss": 0,
+      "stored": 128,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "frame-four": {
+      "bytes": 10505,
+      "cap": 10984,
+      "complete": 48,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 120,
+      "retrieved_loss": 0,
+      "stored": 128,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "frame-one": {
+      "bytes": 10672,
+      "cap": 10984,
+      "complete": 14,
+      "different_from_all": 40,
+      "full_orders": 0,
+      "retrieved": 73,
+      "retrieved_loss": 0,
+      "stored": 80,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "raw-fit": {
+      "bytes": 10337,
+      "cap": 10984,
+      "complete": 11,
+      "different_from_all": 43,
+      "full_orders": 0,
+      "retrieved": 63,
+      "stored": 68,
+      "total": 128
+    },
+    "save-all": {
+      "bytes": 18312,
+      "cap": 10984,
+      "complete": 48,
+      "full_orders": 8,
+      "retrieved": 120,
+      "stored": 128,
+      "total": 128
+    }
+  },
+  "strava-apple:80": {
+    "archive-ceiling": {
+      "bytes": 6619,
+      "cap": 14648,
+      "complete": 48,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 120,
+      "retrieved_loss": 0,
+      "stored": 128,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "frame-four": {
+      "bytes": 10505,
+      "cap": 14648,
+      "complete": 48,
+      "different_from_all": 0,
+      "full_orders": 8,
+      "retrieved": 120,
+      "retrieved_loss": 0,
+      "stored": 128,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "frame-one": {
+      "bytes": 14406,
+      "cap": 14648,
+      "complete": 36,
+      "different_from_all": 16,
+      "full_orders": 0,
+      "retrieved": 104,
+      "retrieved_loss": 0,
+      "stored": 112,
+      "stored_loss": 0,
+      "total": 128
+    },
+    "raw-fit": {
+      "bytes": 14040,
+      "cap": 14648,
+      "complete": 22,
+      "different_from_all": 32,
+      "full_orders": 0,
+      "retrieved": 86,
+      "stored": 93,
+      "total": 128
+    },
+    "save-all": {
+      "bytes": 18312,
+      "cap": 14648,
+      "complete": 48,
+      "full_orders": 8,
+      "retrieved": 120,
+      "stored": 128,
+      "total": 128
+    }
+  }
+}
