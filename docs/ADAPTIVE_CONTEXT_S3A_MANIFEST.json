@@ -1,0 +1,60 @@
+{
+  "code": {
+    "observatory/adaptive_context_s1.py": "88eeaa18cf29bcdbb7d9c953b716a12130ee339a809b5888faf0d0ab02548fc9",
+    "observatory/adaptive_context_score.py": "b16c47328ecf8662f984b3ba12026ec17c812b7d83512356724584f15e0c69de",
+    "observatory/adaptive_context_v1.py": "73266052d11688a39df8b0b9ff11bed6edc1b9717f96d9f85f07bbc0313f8840",
+    "observatory/s1_audit.py": "9c3f14d21bc07f4e383f45794ef2ec49b08b9263696171c1530b0e8c46f80f17",
+    "observatory/s1_histories.py": "13a447e677342f59a6eabec5c09428ae346da293214d6226bd0709390dd4efd2",
+    "observatory/s1_trial.py": "2a8f67834d3bb14d961a8309c96c1cd6afae0744f4b551b55a42d172211c9eac",
+    "observatory/s2_audit.py": "e02b46d3030cf73858bbb2b2d623755a1e48d6c4c53c424484c3143ef495d55f",
+    "observatory/s2_histories.py": "53f73989396d7ef4ab189de08f457bbd72b36b9b8255fc3d316372c13a821188",
+    "observatory/s2_trial.py": "ed8bb59244efa77e77ead0aec0a4376d31a29826fad145dadc03fdec758c7536",
+    "observatory/s3a_incremental.py": "75670ab8815c2c382c6c5ff282d2c62ecf6dfeb6b3f874cdd9ae1e68a6b0ec8e",
+    "observatory/s3a_trial.py": "1313e88d2620e5240179925e9c28cbf2a85a1a468e0e8f94e29bb666f89cb056"
+  },
+  "config_sha256": "ebe05b20c7e4a54cbcfabb9a73592f83d7b542ed4385f3d768dc078ff5bbfc16",
+  "date": "2026-12-17",
+  "inputs": {
+    "histories.json": "ea689279e32291337bc43b539527ab79f62dc6fecc41a1a9112ede60520984eb",
+    "labels.json": "e256fd729df2d1c3e24dbf50f86f6df61e8210e6bfbb9063ad6ce31cc455510d",
+    "seeds.json": "08d78a19f7b726319b175621bd878c64ec2fa40209b32889acf194e5623d4662"
+  },
+  "models": {
+    "models--gpt2/snapshots/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/config.json": "595e4cab2093732efd5dbe084fd5c1826b5eea693b73b4c1fd971672867d2e54",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/model.safetensors": "14b5eb39cb4ce5666da8ad1f3dc6be4346e9b2d601c073302fa0a31bf7943397",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/tokenizer.json": "19f1909063da3cfe3bd83a782381f040dccea475f4816de11116444a73e1b6a1"
+  },
+  "order": 31017,
+  "protocol": "docs/ADAPTIVE_CONTEXT_S3A_PROTOCOL.md",
+  "protocol_commit": "83705fff4132f8979cf1aa8817b2c7a3a0ea972c",
+  "reader": "s1_trial.read, deterministic extractive Spanish action or ACLARAR, no sampling",
+  "review": "Automatic equality and safety checks",
+  "revision": "f57c6f6a38f36c095eec30526b79a1b97249efdf",
+  "selection": [
+    "8ad014603948",
+    "7153b59cbfd7",
+    "ca2621c0c570",
+    "328eba4c23e8",
+    "ee49aad7e755",
+    "9201d4fd69d8",
+    "39c8071ffe41",
+    "4916ae3e4298",
+    "b4492b0131c6",
+    "205b2577a56c",
+    "416aafeb421a",
+    "3b6981b21c94"
+  ],
+  "settings": "D vs fast, 12 fresh histories x 3 sizes, random paired order, 2000 GPT2 tokens, same SQLite, wall ms retrieval and reader, one process, OMP and OpenBLAS threads=1. Concurrent S3-B work possible.",
+  "sizes": [
+    64,
+    512,
+    1024
+  ],
+  "versions": [
+    "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+    "0.10.0",
+    "0.23.3",
+    "2.4.6"
+  ]
+}
