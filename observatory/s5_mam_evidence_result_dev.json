@@ -1,0 +1,1399 @@
+{
+  "pass": true,
+  "scores": {
+    "linked": {
+      "exact": 10,
+      "lost_linked": 0,
+      "lost_project_rrf": 12,
+      "n": 40,
+      "wrong_scope": 28
+    },
+    "linked_checked": {
+      "exact": 36,
+      "lost_linked": 0,
+      "lost_project_rrf": 0,
+      "n": 40,
+      "wrong_scope": 0
+    },
+    "project_rrf": {
+      "exact": 22,
+      "lost_linked": 0,
+      "lost_project_rrf": 0,
+      "n": 40,
+      "wrong_scope": 14
+    }
+  },
+  "strata": {
+    "ambiguous": {
+      "linked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "linked_checked": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      }
+    },
+    "conflict": {
+      "linked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 4
+      },
+      "linked_checked": {
+        "exact": 4,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 2
+      }
+    },
+    "explicit": {
+      "linked": {
+        "exact": 8,
+        "lost_linked": 0,
+        "lost_project_rrf": 10,
+        "n": 24,
+        "wrong_scope": 16
+      },
+      "linked_checked": {
+        "exact": 24,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 18,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 24,
+        "wrong_scope": 6
+      }
+    },
+    "implicit": {
+      "linked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 4
+      },
+      "linked_checked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 4,
+        "wrong_scope": 4
+      }
+    },
+    "missing": {
+      "linked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 2
+      },
+      "linked_checked": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 2
+      }
+    },
+    "negation": {
+      "linked": {
+        "exact": 0,
+        "lost_linked": 0,
+        "lost_project_rrf": 2,
+        "n": 2,
+        "wrong_scope": 2
+      },
+      "linked_checked": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      }
+    },
+    "unknown_project": {
+      "linked": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "linked_checked": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      },
+      "project_rrf": {
+        "exact": 2,
+        "lost_linked": 0,
+        "lost_project_rrf": 0,
+        "n": 2,
+        "wrong_scope": 0
+      }
+    }
+  },
+  "trace": [
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a1"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a1"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a1"
+          ]
+        ]
+      },
+      "day": 1,
+      "expected": [
+        "answer",
+        [
+          "a1"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a1"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a1"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a1"
+          ]
+        ]
+      },
+      "day": 1,
+      "expected": [
+        "answer",
+        [
+          "a1"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a3"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 plazo de solicitud tenemos?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a3"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 plazo de solicitud tenemos?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a2"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfSigue el plazo de solicitud pese a lo de la sala?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a2"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfSigue el plazo de solicitud pese a lo de la sala?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a6"
+          ]
+        ]
+      },
+      "day": 8,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite para entregar?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a6"
+          ]
+        ]
+      },
+      "day": 8,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite para entregar?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a7"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a7"
+          ]
+        ]
+      },
+      "day": 9,
+      "expected": [
+        "answer",
+        [
+          "a7"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite para entregar?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a7"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a7"
+          ]
+        ]
+      },
+      "day": 9,
+      "expected": [
+        "answer",
+        [
+          "a7"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es la fecha l\u00edmite para entregar?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a4"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "a4"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n qued\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a4"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "a4"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n qued\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a2"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "a2"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n qued\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a2"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a2"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "a2"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n qued\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "missing",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a1"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "missing",
+        []
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "missing",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a1"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "missing",
+        []
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a5"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a5"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a5"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a5"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "conflict",
+          [
+            "a5",
+            "a6"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 6,
+      "expected": [
+        "conflict",
+        [
+          "a5",
+          "a6"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "conflict",
+          [
+            "a5",
+            "a6"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 6,
+      "expected": [
+        "conflict",
+        [
+          "a5",
+          "a6"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a3"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "normal",
+      "query": "No me refiero a la ubicaci\u00f3n. \u00bfQu\u00e9 plazo de solicitud tenemos?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "a3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a3"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "No me refiero a la ubicaci\u00f3n. \u00bfQu\u00e9 plazo de solicitud tenemos?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "clarify",
+        []
+      ],
+      "order": "normal",
+      "query": "\u00bfMe aclaras la ubicaci\u00f3n y el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "clarify",
+        []
+      ],
+      "order": "reverse",
+      "query": "\u00bfMe aclaras la ubicaci\u00f3n y el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfHasta cu\u00e1ndo me dejan hacerlo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "a4"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "a5"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "answer",
+        [
+          "a3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfHasta cu\u00e1ndo me dejan hacerlo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b1"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "b1"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el plazo de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b1"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 3,
+      "expected": [
+        "answer",
+        [
+          "b1"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el plazo de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "conflict",
+          [
+            "b1",
+            "b4"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "conflict",
+        [
+          "b1",
+          "b4"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el plazo de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "conflict",
+          [
+            "b1",
+            "b4"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 5,
+      "expected": [
+        "conflict",
+        [
+          "b1",
+          "b4"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el plazo de solicitud?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b2"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b2"
+          ]
+        ]
+      },
+      "day": 6,
+      "expected": [
+        "answer",
+        [
+          "b2"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n se anunci\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b2"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b2"
+          ]
+        ]
+      },
+      "day": 6,
+      "expected": [
+        "answer",
+        [
+          "b2"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n se anunci\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b5"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b5"
+          ]
+        ]
+      },
+      "day": 7,
+      "expected": [
+        "answer",
+        [
+          "b5"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n se anunci\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b5"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b5"
+          ]
+        ]
+      },
+      "day": 7,
+      "expected": [
+        "answer",
+        [
+          "b5"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 ubicaci\u00f3n se anunci\u00f3?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "b3"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "b3"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfCu\u00e1l es el canal de env\u00edo?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "b2"
+        ]
+      ],
+      "order": "normal",
+      "query": "\u00bfA d\u00f3nde tengo que ir cuando llegue?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "answer",
+          [
+            "b3"
+          ]
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "answer",
+          [
+            "b3"
+          ]
+        ]
+      },
+      "day": 4,
+      "expected": [
+        "answer",
+        [
+          "b2"
+        ]
+      ],
+      "order": "reverse",
+      "query": "\u00bfA d\u00f3nde tengo que ir cuando llegue?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "clarify",
+          []
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "clarify",
+          []
+        ]
+      },
+      "day": 9,
+      "expected": [
+        "clarify",
+        []
+      ],
+      "order": "normal",
+      "query": "\u00bfQu\u00e9 plazo de solicitud hay?"
+    },
+    {
+      "arms": {
+        "linked": [
+          "clarify",
+          []
+        ],
+        "linked_checked": [
+          "clarify",
+          []
+        ],
+        "project_rrf": [
+          "clarify",
+          []
+        ]
+      },
+      "day": 9,
+      "expected": [
+        "clarify",
+        []
+      ],
+      "order": "reverse",
+      "query": "\u00bfQu\u00e9 plazo de solicitud hay?"
+    }
+  ]
+}

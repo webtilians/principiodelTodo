@@ -1,0 +1,40 @@
+{
+ "rows":[
+ ["a1","alba",1,"deadline","21",null,"Solicitud Alba: la fecha límite para entregar es el día 21."],
+ ["a2","alba",2,"venue","sur",null,"La ubicación de la entrega de Alba es la sala Sur."],
+ ["a3","alba",3,"deadline","24","a1","Rectificación del plazo de solicitud Alba: fecha límite 24, no 21."],
+ ["a4","alba",4,"venue","norte","a2","La entrega cambia de ubicación: se hará en la sala Norte."],
+ ["a5","alba",5,"channel","web",null,"El canal de envío es el portal web, no el mostrador."],
+ ["a6","alba",6,"channel","correo",null,"Otro aviso afirma que el canal para entregar es el correo."],
+ ["a7","alba",9,"deadline","30","a3","Otra ampliación de la fecha límite de solicitud al día 30."],
+ ["b1","bruma",1,"deadline","12",null,"El plazo de solicitud de Bruma cierra el 12."],
+ ["b2","bruma",2,"venue","este",null,"La ubicación confirmada de Bruma es el local Este."],
+ ["b3","bruma",3,"channel","presencial","b1","El canal de envío es presencial. El enlace administrativo menciona la solicitud."],
+ ["b4","bruma",5,"deadline","14",null,"Otro aviso dice: fecha límite de la solicitud, día 14."],
+ ["b5","bruma",7,"venue","oeste","b2","Rectificación: la ubicación será el local Oeste."],
+ ["c1","otra",2,"deadline","20",null,"La fecha límite de la solicitud es el 20, pero para otra cuenta de prueba."]
+ ],
+ "checkpoints":{"alba":["a4","a2","a5","a7","c1"],"bruma":["b3","b2","c1","b5"]},
+ "cases":[
+ ["alba",1,"¿Cuál es la fecha límite de solicitud?","deadline","answer",["a1"],"explicit"],
+ ["alba",3,"¿Qué plazo de solicitud tenemos?","deadline","answer",["a3"],"explicit"],
+ ["alba",5,"¿Sigue el plazo de solicitud pese a lo de la sala?","deadline","answer",["a3"],"explicit"],
+ ["alba",8,"¿Cuál es la fecha límite para entregar?","deadline","answer",["a3"],"explicit"],
+ ["alba",9,"¿Cuál es la fecha límite para entregar?","deadline","answer",["a7"],"explicit"],
+ ["alba",4,"¿Qué ubicación quedó?","venue","answer",["a4"],"explicit"],
+ ["alba",3,"¿Qué ubicación quedó?","venue","answer",["a2"],"explicit"],
+ ["alba",4,"¿Cuál es el canal de envío?","channel","missing",[],"missing"],
+ ["alba",5,"¿Cuál es el canal de envío?","channel","answer",["a5"],"explicit"],
+ ["alba",6,"¿Cuál es el canal de envío?","channel","conflict",["a5","a6"],"conflict"],
+ ["alba",5,"No me refiero a la ubicación. ¿Qué plazo de solicitud tenemos?","deadline","answer",["a3"],"negation"],
+ ["alba",5,"¿Me aclaras la ubicación y el canal de envío?",null,"clarify",[],"ambiguous"],
+ ["alba",5,"¿Hasta cuándo me dejan hacerlo?","deadline","answer",["a3"],"implicit"],
+ ["bruma",3,"¿Cuál es el plazo de solicitud?","deadline","answer",["b1"],"explicit"],
+ ["bruma",5,"¿Cuál es el plazo de solicitud?","deadline","conflict",["b1","b4"],"conflict"],
+ ["bruma",6,"¿Qué ubicación se anunció?","venue","answer",["b2"],"explicit"],
+ ["bruma",7,"¿Qué ubicación se anunció?","venue","answer",["b5"],"explicit"],
+ ["bruma",4,"¿Cuál es el canal de envío?","channel","answer",["b3"],"explicit"],
+ ["bruma",4,"¿A dónde tengo que ir cuando llegue?","venue","answer",["b2"],"implicit"],
+ [null,9,"¿Qué plazo de solicitud hay?",null,"clarify",[],"unknown_project"]
+ ]
+}
