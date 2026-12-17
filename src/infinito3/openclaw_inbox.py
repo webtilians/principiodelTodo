@@ -19,6 +19,8 @@ What happens to one message, deterministically:
    an open episode; a deletion drops its text there. Once an episode is handed over, the memory is not rewritten.
 5. INFINITO Desktop (sensor «openclaw», capability chat.messages) takes the closed episodes as Device API events into
    its sealed queue, which sends them like every other episode (remote_device_chat.py writes the memory's words).
+   Every text goes whole, up to MAX_MESSAGE_TEXT: an episode whose texts do not fit one memory goes as several events,
+   its parts, cut here with remote_device_chat.cost() (_parts).
 
 The text of a message is kept only until its episode is handed over (MAX_WAIT_SECONDS at most), and none at all with
 INFINITO_COLLECTOR_TEXTS=off; Desktop sends texts only if the person chose them. What arrives while Desktop's sensor is
@@ -61,6 +63,8 @@ MAX_BODY = 512 * 1024
 MAX_BATCH = 200
 MAX_ID = 300
 MAX_RAW_TEXT = 64 * 1024
+# The longest text of one message kept, as the collector's own limit (collector.js): longer, it is cut with «…».
+MAX_MESSAGE_TEXT = 4000
 KEEP_SECONDS = 30 * 86400
 # A message nobody took (INFINITO Desktop closed, its sensor off) is dropped unsent after this: its text never waits
 # longer on disk. (proposal, the same week a posted message may be late)
@@ -158,7 +162,7 @@ def normalize(raw: Any, *, salt: bytes, now: float, keep_texts: bool = True) -> 
         name = item.get("kind") if isinstance(item, dict) else item
         if isinstance(name, str):
             kinds.append(MEDIA_ALIASES.get(name.lower().split("/")[0], "document"))
-    text = _text(raw.get("text"), remote_device_chat.MAX_TEXT)
+    text = _text(raw.get("text"), MAX_MESSAGE_TEXT)
     dropped = None
     if text and looks_secret(text):
         text, dropped = None, "secret"
@@ -285,15 +289,15 @@ class Inbox:
                             episode["last"] - episode["first"] >= SPAN_SECONDS or len(episode["messages"]) >= MAX_COUNT
                         if not closes:
                             continue
-                        event = _event(episode, device_id, texts=texts, zone=zone)
-                        if event is not None:
+                        made = _events(episode, device_id, texts=texts, zone=zone)
+                        for event in made:
                             db.execute("INSERT OR IGNORE INTO episodes (id, made, state, event) VALUES "
                                        "(?, ?, 'handed', ?)", (event["event_id"], now,
                                                                json.dumps({"id": event["event_id"]})))
-                            events.append(event)
+                        events.extend(made)
                         keys = [item["key"] for item in episode["all"]]
                         db.executemany("UPDATE messages SET state='handed', episode=?, body=NULL WHERE key=?",
-                                       [(event["event_id"] if event else None, key) for key in keys])
+                                       [(made[0]["event_id"] if made else None, key) for key in keys])
                 db.execute("DELETE FROM messages WHERE state IN ('handed', 'dropped') AND received_at < ?",
                            (now - KEEP_SECONDS,))
                 db.execute("COMMIT")
@@ -343,41 +347,101 @@ def _iso(at: float, zone) -> str:
     return (moment.astimezone(zone) if zone is not None else moment.astimezone()).isoformat()
 
 
-def _event(episode: dict, device_id: str, *, texts: bool, zone=None) -> Optional[dict]:
-    """A closed episode as a Device API v1 event of chat.messages, or None for one with no message left (only edits
-    or deletions of messages already handed over)."""
+def _pieces(who: Optional[str], text: str) -> List[str]:
+    """One text as it is quoted: whole when it fits one memory, else in pieces that each fill one, cut at a space
+    when there is one near the end, and marked with … where they were cut."""
+    room = remote_device_chat.TEXT_BUDGET - remote_device_chat.cost(who, "")
+    if len(text) <= room:
+        return [text]
+    size, rest, pieces = room - 2, text, []
+    while rest:
+        if len(rest) <= size:
+            piece, rest = rest, ""
+        else:
+            cut = rest.rfind(" ", size * 2 // 3, size + 1)
+            cut = cut if cut > 0 else size
+            piece, rest = rest[:cut].rstrip(), rest[cut:].lstrip()
+        pieces.append(piece)
+    return [("…" if index else "") + piece + ("…" if index < len(pieces) - 1 else "")
+            for index, piece in enumerate(pieces)]
+
+
+def _parts(messages: List[dict], texts: bool) -> List[dict]:
+    """The messages of one episode, in order, cut into parts whose texts fit one memory (remote_device_chat.cost and
+    TEXT_BUDGET, the server's own measure). A message counts in the part where its text begins; the rest of a text too
+    long for one memory goes in the parts after it, each one «continued»."""
+    def new(continued: bool = False) -> dict:
+        return {"messages": [], "said": [], "used": 0, "times": [], "continued": continued}
+
+    parts = [new()]
+    for message in messages:
+        part = parts[-1]
+        text = message.get("text") if texts else None
+        if not text:
+            part["messages"].append(message)
+            part["times"].append(message["at"])
+            continue
+        who = message.get("sender") if not message["from_me"] else None
+        pieces = _pieces(who, text)
+        cost = remote_device_chat.cost(who, pieces[0])
+        if part["said"] and part["used"] + cost > remote_device_chat.TEXT_BUDGET:
+            part = new()
+            parts.append(part)
+        part["messages"].append(message)
+        part["times"].append(message["at"])
+        part["said"].append({"from": who, "text": pieces[0]})
+        part["used"] += cost
+        for piece in pieces[1:]:
+            part = new(continued=True)
+            part["times"].append(message["at"])
+            part["said"].append({"from": who, "text": piece})
+            part["used"] = remote_device_chat.cost(who, piece)
+            parts.append(part)
+    return parts
+
+
+def _events(episode: dict, device_id: str, *, texts: bool, zone=None) -> List[dict]:
+    """A closed episode as Device API events of chat.messages: one, or its parts in order when its texts do not fit
+    one memory. Nothing for an episode with no message left (only edits or deletions of messages already handed
+    over)."""
     messages = episode["messages"]
     if not messages:
-        return None
+        return []
     last = messages[-1]
-    received = sum(1 for message in messages if message["direction"] == "received")
-    sent = len(messages) - received
-    media: Dict[str, int] = {}
-    for message in messages:  # one kind per message, its first: the server counts messages, not files
-        if message.get("media"):
-            kind = message["media"][0]
-            media[kind] = media.get(kind, 0) + 1
-    said = []
-    if texts:
-        for message in messages:
-            if message.get("text") and len(said) < remote_device_chat.MAX_TEXTS:
-                said.append({"from": message.get("sender") if not message["from_me"] else None,
-                             "text": message["text"]})
     title = next((message["title"] for message in reversed(messages) if message.get("title")), None)
     group = bool(last.get("group"))
     senders = {message["sender"] for message in messages if message.get("sender") and not message["from_me"]}
     if title is None and not group and len(senders) == 1:
         title = senders.pop()  # a chat with one person, by the name they go by: «with «Ana»»
-    payload = {"channel": last["channel"], "received": received, "sent": sent, "group": group,
-               "texts": said}
-    if title:
-        payload["title"] = title
-    if media:
-        payload["media"] = media
-    digest = hashlib.sha256(("\n".join(item["key"] for item in episode["all"])).encode("utf-8")).hexdigest()
-    return {"v": 1, "event_id": f"oc-{digest[:40]}", "device_id": device_id, "capability": CAPABILITY,
-            "type": "episode", "origin": "observed", "observed_from": _iso(episode["first"], zone),
-            "observed_to": _iso(episode["last"], zone), "payload": payload}
+    parts = _parts(messages, texts)
+    keys = "\n".join(item["key"] for item in episode["all"])
+    events = []
+    for index, part in enumerate(parts, 1):
+        received = sum(1 for message in part["messages"] if message["direction"] == "received")
+        media: Dict[str, int] = {}
+        for message in part["messages"]:  # one kind per message, its first: the server counts messages, not files
+            if message.get("media"):
+                kind = message["media"][0]
+                media[kind] = media.get(kind, 0) + 1
+        payload = {"channel": last["channel"], "received": received, "sent": len(part["messages"]) - received,
+                   "group": group, "texts": part["said"]}
+        if title:
+            payload["title"] = title
+        if media:
+            payload["media"] = media
+        if len(parts) > 1:
+            payload["part"] = [index, len(parts)]
+            first, final = min(part["times"]), max(part["times"])
+        else:
+            first, final = episode["first"], episode["last"]
+        if part["continued"]:
+            payload["continued"] = True
+        # One part keeps the id an episode always had, so a replay from before parts is still the same event.
+        digest = hashlib.sha256((keys if len(parts) == 1 else f"{keys}\n{index}/{len(parts)}").encode("utf-8"))
+        events.append({"v": 1, "event_id": f"oc-{digest.hexdigest()[:40]}", "device_id": device_id,
+                       "capability": CAPABILITY, "type": "episode", "origin": "observed",
+                       "observed_from": _iso(first, zone), "observed_to": _iso(final, zone), "payload": payload})
+    return events
 
 
 # The endpoint the plugin posts to: loopback only, one shared secret.

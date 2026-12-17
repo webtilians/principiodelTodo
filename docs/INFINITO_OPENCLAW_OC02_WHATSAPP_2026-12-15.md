@@ -28,6 +28,20 @@ Ejemplo de memoria (servidor, español): «Por WhatsApp con «Ana», recibí 2 m
 imagen), el 15/12/2026 entre las 18:00 y las 18:02: Ana: «¿Vienes a cenar?»; Ana: «Trae pan»; yo: «Voy».» Sin textos
 elegidos, la frase acaba en la hora.
 
+**Textos completos (17/12/2026, decisión de Enrique).** Hasta entonces un episodio guardaba como mucho 6 textos de 240
+caracteres, como los avisos del PC, y el resto se perdía: el 17/12, en una conversación de 50 mensajes, 44 se quedaron
+sin texto. Ahora cada texto va entero, hasta los 4000 caracteres que admite el colector.
+- **Partes.** Un recuerdo admite 2000 caracteres. Si los textos de una conversación no caben en uno, la bandeja la parte
+  en varios eventos, cada uno un recuerdo, en orden: «Por WhatsApp con «Ana» (parte 2 de 3), recibí 5 mensajes…».
+  Cada parte cita textos por hasta 1500 caracteres (`remote_device_chat.TEXT_BUDGET`), medidos con
+  `remote_device_chat.cost()`, la misma medida que aplica el servidor.
+- **Trozos.** Un texto que no cabe en un recuerdo se parte en trozos, cada uno en su parte y marcado con «…» donde se
+  cortó. El mensaje cuenta en la parte donde empieza; las siguientes dicen que continúan (`"continued": true`).
+- **Compatibilidad.** El servidor sigue aceptando lo que manda Desktop 0.5.3 (hasta 6 textos de hasta 240 caracteres).
+  Hace falta Desktop 0.5.4 para mandar partes.
+- **Ritmo.** Una conversación larga son varios eventos. Si se pasan de los 120 por hora de `Pace.chat`, el servidor
+  responde 429 y Desktop los reintenta más tarde: no se pierden.
+
 | Pieza | Archivo |
 |---|---|
 | Complemento de OpenClaw (lógica + pruebas `node --test`, sin dependencias) | `integrations/openclaw/plugins/infinito-collector/` |
@@ -42,7 +56,7 @@ elegidos, la frase acaba en la hora.
 |---|---|---|
 | Número de teléfono, JID, id de cuenta o de chat | Nunca: HMAC-SHA256 con sal local de 32 bytes (`inbox.salt`) | Nunca |
 | Nombre del contacto o del grupo | Sí, si no es una dirección (un nombre que parece número, JID o correo se descarta) | Sí |
-| Texto del mensaje | Solo hasta que su episodio se entrega (máx. 7 días); nada con `INFINITO_COLLECTOR_TEXTS=off` o `texts:false` en el complemento | Solo si la persona eligió textos (`chat_text`, apagado por defecto); máx. 6 por episodio |
+| Texto del mensaje | Solo hasta que su episodio se entrega (máx. 7 días); nada con `INFINITO_COLLECTOR_TEXTS=off` o `texts:false` en el complemento | Solo si la persona eligió textos (`chat_text`, apagado por defecto); enteros, en partes si no caben en un recuerdo (desde el 17/12/2026; antes, máx. 6 de 240 caracteres) |
 | Lo que parece un código, PIN, contraseña o tarjeta | Se descarta al llegar (mismo filtro que las notificaciones: `remote_device_phone.looks_secret` + `SensitiveInformationFilter`); el mensaje cuenta | Nunca; el servidor vuelve a comprobar y quita los textos si algo se cuela |
 | Adjuntos | Nunca se descargan: solo el tipo (imagen, vídeo, audio, documento, sticker) | Recuento por tipo |
 | Clave de deduplicación (canal, cuenta, id, tipo, versión) | 30 días tras entregarse, para reconocer reenvíos tardíos | No |
