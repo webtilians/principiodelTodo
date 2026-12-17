@@ -1,4 +1,5 @@
 """S1 research adapters. Synthetic, pre-screened snapshots only. No live MCP."""
+import hashlib
 import json
 import sqlite3
 from datetime import datetime, timedelta
@@ -11,11 +12,37 @@ ARMS = "ARBCD"
 CAP = 2000
 
 
+BASE_BLOBS = {
+    "context_builder": "674dc2c7f182155506fa943c438d2c3d82f38f39",
+    "memory": "dcb7ae59709b8932c53adc3cbdfbd0a1fda5bb6a",
+    "engine": "db346acbf63fcb3510a959045eebf6d8b558188a",
+    "types": "1cc86be6a2cb6eedfe21199f16e9d95a0747ceb6",
+    "goals": "7296124f72c43d0414f79aa0c99b0e91a29bfff5",
+    "forgetting": "ae5786bf46e4de5f8b8d39a4a0fd168296883389",
+    "generalized_context_builder": "401ffcd13da4cbe403596c16ed8af7f5238fb00d",
+    "safety": "15c1758f369f3635415aadcd1eb687745ca6d0b7",
+    "interfaces": "686193e4561b3f8d8da26c90bbc4774ba613f2d2"
+}
+
+
+def verify_baseline():
+    """Check the actual loaded engine dependency paths before model runs."""
+    from importlib import import_module
+
+    for name, expected in BASE_BLOBS.items():
+        module = import_module("src.infinito3." + name)
+        data = Path(module.__file__).read_bytes().replace(b"\r\n", b"\n")
+        header = f"blob {len(data)}\0".encode()
+        if hashlib.sha1(header + data).hexdigest() != expected:
+            raise RuntimeError(f"baseline mismatch: {name}, expected {BASE}")
+
+
 def local_models(cache):
     """Explicit local snapshots only. No downloads or approximate fallback."""
     from model2vec import StaticModel
     from tokenizers import Tokenizer
 
+    verify_baseline()
     cache = Path(cache)
     tokenizer = Tokenizer.from_file(str(
         cache / "models--gpt2/snapshots/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json"
