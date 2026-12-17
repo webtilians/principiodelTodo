@@ -1,0 +1,36 @@
+name: MAM-S1.14 freeze
+on:
+  push:
+    branches: [experiment/mam-s114-isolated-trials]
+    paths: ['.github/workflows/mam-s114-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 9806b27e23e02db14bdf41ac4775c49c69bf1eaf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[2345689].py'
+          python -m unittest discover -s tests -p 'test_mam_s17b.py'
+          python -m unittest discover -s tests -p 'test_mam_s11[01234].py'
+          python -m scripts.mam_s114 freeze
+          python -c "from scripts import mam_s114 as s; assert s.old.ref.digest([s.old.signature(),s.HASHES]) == '18f21c48bf60b9286f73cc8eb048ea83b771adbf1b0988bdc499b7b8d4b4014f'"
