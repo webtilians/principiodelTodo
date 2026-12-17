@@ -1,0 +1,60 @@
+name: MAM-S1.5 synthetic
+on:
+  push:
+    branches: [experiment/mam-s15-session-discovery]
+    paths: ['.github/workflows/mam-s15-synthetic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [old, fresh, raw]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: c9cf30370635164bfc73a2704973598ba5ac684f
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[2345].py' -v
+          python -m scripts.mam_s15_run freeze
+      - run: |
+          python -m pip install 'openai>=2,<3'
+          python -c "from scripts.mam_s15_run import signature; assert signature() == 'fc89f0c72250271bf18e3a4c763a58ab54f5054eb61fd21c4ccf8dec37af94fc'"
+      - run: python -m scripts.mam_s15_run ${{ matrix.panel }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s15-${{ matrix.panel }}
+          path: s15.json
