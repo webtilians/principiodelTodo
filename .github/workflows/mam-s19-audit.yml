@@ -1,0 +1,233 @@
+name: MAM-S1.9 offline replay
+on:
+  push:
+    branches: [experiment/mam-s19-clause-grounding]
+    paths: ['.github/workflows/mam-s19-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 2d0b15b5bc8b6fdca2c379ed64b47de7d986e481
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-old
+          path: s17b-old
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-fresh
+          path: s17b-fresh
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-raw
+          path: s17b-raw
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-probe
+          path: s17b-probe
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-new
+          path: s17b-new
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-old
+          path: s18-old
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-fresh
+          path: s18-fresh
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-raw
+          path: s18-raw
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-probe
+          path: s18-probe
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-new
+          path: s18-new
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-interruption
+          path: s18-interruption
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-old
+          path: s19-old
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-fresh
+          path: s19-fresh
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-raw
+          path: s19-raw
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-probe
+          path: s19-probe
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-new
+          path: s19-new
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-interruption
+          path: s19-interruption
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-scope
+          path: s19-scope
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s19 as v
+          import json
+          from hashlib import sha256
+          from pathlib import Path
+          v.preflight()
+          total = fixed = requests = 0
+          for panel,digest in {"old":"f83826d813cb49b28cafe07f0c1d2e67afd64e80cf682d8bf17a0708e489499c","fresh":"224a4c157169c7aeae615fd1e0f79d9dc6837c78e84b740e2ed306c821274643","raw":"e64d119af532b2ef8635ca768ebf4e2909bea8b51b03e1d76387efbd8e3a4b31","probe":"388f2ee9d360fe42e2d81f02e2e9d9c94dae6fe24423d889eb9d8dfea07ba40f","new":"dcb03d13512ef09bed183e8a00df9414fdaa5968e18796b70f318614c41e9498","interruption":"a5696b3c0562266a8095671e917eb0019e86b5822ab96b02e18d23865dbe4a28","scope":"3d4ffe7a155d3fca7b691040d884d776a136e9a23270337ba8a44029a9059b36"}.items():
+              blob = Path("s19-"+panel,"s19.json").read_bytes()
+              assert sha256(blob).hexdigest() == digest
+              log, data = json.loads(blob)
+              requests += sum(len(b) for _, b in log)
+              iterator = iter(log)
+              def model(prompts, cap):
+                  h,b = next(iterator)
+                  assert h == v.ref.digest([prompts,cap])
+                  return b
+              rebuilt,passed = v.evaluate(panel,model)
+              assert json.loads(json.dumps(rebuilt)) == data and next(iterator,None) is None
+              if "checks" in data:
+                  assert [x[:-1] for x in data["checks"]] == [x[:-1] for x in v.archive(panel)["checks"]]
+                  total += len(data["checks"])
+                  continue
+              rows = list(v.PANEL[panel]())
+              total += len(data["live"]["checks"])
+              if "fixed" in data:
+                  fixed += len(data["fixed"]["checks"])
+                  print("S19 paired",panel, v.Counter((a[-1],b[-1]) for a,b in zip(data["fixed"]["checks"],data["live"]["checks"],strict=True)))
+              for arm,run in data.items():
+                  seen = set()
+                  for i,j,reason in run["failures"]:
+                      if reason == "inventory/spans":
+                          if i not in seen:
+                              print("S19 extraction",panel,arm,i,run["initial"][i]["text"],run["grounded"].get(str(i)))
+                              seen.add(i)
+                      else:
+                          print("S19 issue",panel,arm,i,j,reason,rows[i][0][j],run["records"][str(i)][j])
+          print("S19 replay",total,fixed,requests)
+          assert (total,fixed)==(666,246) and requests <= 966
+          PY
