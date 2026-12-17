@@ -2,6 +2,7 @@
 
 The apps here are the MCP SDK's own OAuth client, as Claude and ChatGPT use one: it finds the sign-in
 from the server's 401, registers itself, sends the person to the page and gets its tokens."""
+import builtins
 import json
 import re
 import socket
@@ -204,26 +205,54 @@ def test_when_the_access_runs_out_the_app_renews_it_without_asking_again(server)
     assert tools.status_code == 200 and "verde" in tools.text
 
 
-def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token(server, capfd):
+class ServerLog:
+    """What remote.py prints to the service log, noted once each line has reached stdout. The server prints in its
+    own thread, after its answer has gone out. capfd reads its file and then empties it, so a line written while the
+    test reads is lost: a test waits here for the lines it expects before it reads capfd."""
+
+    def __init__(self):
+        self.lines, self.ready = [], threading.Condition()
+
+    def print(self, *args, **kwargs):
+        builtins.print(*args, **kwargs)
+        with self.ready:
+            self.lines.append(" ".join(map(str, args)))
+            self.ready.notify_all()
+
+    def count(self, words):
+        with self.ready:
+            return sum(words in line for line in self.lines)
+
+    def wait(self, words, count, timeout=10):
+        with self.ready:
+            return self.ready.wait_for(lambda: sum(words in line for line in self.lines) >= count, timeout)
+
+
+@pytest.fixture
+def server_log(monkeypatch):
+    log = ServerLog()
+    monkeypatch.setattr("src.infinito3.remote.print", log.print, raising=False)
+    return log
+
+
+def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token(server, capfd, server_log):
     base, _, _ = server
     _, _, storage = app_session(base, [("list_memories", {})], mode="signup")
     client_id = storage.client.client_id
     renew = {"grant_type": "refresh_token", "client_id": client_id, "refresh_token": storage.tokens.refresh_token}
     if storage.client.client_secret:
         renew["client_secret"] = storage.client.client_secret
+    renewed = server_log.count("POST /token 200")
     assert httpx2.post(f"{base}/token", data=renew).status_code == 200
+    assert server_log.wait("POST /token 200", renewed + 1), server_log.lines
     capfd.readouterr()
     assert httpx2.post(f"{base}/token", data=renew).status_code == 400  # the same refresh token, used again
     stranger = {"grant_type": "refresh_token", "client_id": "nadie-registrado", "refresh_token": "x" * 40}
     assert httpx2.post(f"{base}/token", data=stranger).status_code in (400, 401)
-    # The server writes its line after the answer has gone out, in its own thread: wait for both.
-    log, deadline = "", time.monotonic() + 5
-    while True:
-        log += capfd.readouterr().out
-        lines = [line for line in log.splitlines() if "POST /token 4" in line]
-        if len(lines) >= 2 or time.monotonic() > deadline:
-            break
-        time.sleep(0.05)
+    # Only once the server has written both lines is the log read, so it loses neither.
+    assert server_log.wait("POST /token 4", 2), server_log.lines
+    log = capfd.readouterr().out
+    lines = [line for line in log.splitlines() if "POST /token 4" in line]
     assert len(lines) == 2, log
     assert f"invalid_grant · refresh_token · Prueba [{client_id[:8]}]" in lines[0], log
     assert "invalid_client · refresh_token · unknown app [nadie-re]" in lines[1], log
