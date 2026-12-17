@@ -1,0 +1,56 @@
+name: B100 R2-A audit DEV 0031
+on:
+  push:
+    branches:
+      - experiment/b100-r2a-0031-audit
+    paths:
+      - .github/workflows/bemula100-r2a-0031.yml
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6a4f3aa246d3f3c0d318ab4ffa9ce256762f1dfa
+          path: current
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pinned evaluator
+        run: |
+          git clone --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          python -m pip install -e ./bemula
+          mkdir -p results/audit
+          python -m pip freeze > results/audit/dependencies.txt
+      - name: Audit only profile 0031 with R1
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$OPENAI_API_KEY" && test -n "$DEEPSEEK_API_KEY" || exit 1
+          cp experiment/scripts/bemula100_r2a.py current/scripts/
+          cd current
+          GITHUB_SHA="$(git rev-parse HEAD)" python scripts/bemula100_r2a.py ../bemula --real-audit-out ../results/audit | tee ../results/audit/stages.log
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path('../results/audit')
+          rows = [json.loads(l) for l in (root/'items.jsonl').read_text().splitlines()]
+          assert len(rows)==94 and {r['instance_id'] for r in rows}=={'profile-0031:inst0'}
+          assert json.loads((root/'run_meta.json').read_text())['judge_failures']==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bemula100-r2a-0031
+          path: results/audit/
+          retention-days: 7

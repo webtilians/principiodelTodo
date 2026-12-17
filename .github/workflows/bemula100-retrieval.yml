@@ -1,0 +1,41 @@
+name: B100 R2 DEV retrieval ablation
+on:
+  push:
+    branches:
+      - experiment/bemula-100-20261215
+    paths:
+      - .github/workflows/bemula100-retrieval.yml
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6a4f3aa246d3f3c0d318ab4ffa9ce256762f1dfa
+          path: current
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pinned evaluator
+        run: |
+          git clone --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          python -m pip install -e ./bemula
+      - name: Compare three retrieval policies offline
+        run: |
+          cd current
+          GITHUB_SHA="$(git rev-parse HEAD)" python ../experiment/scripts/bemula100_retrieval.py --bemula ../bemula --out ../results/retrieval
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bemula100-r2-retrieval
+          path: results/retrieval/
+          retention-days: 7

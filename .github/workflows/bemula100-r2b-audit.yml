@@ -1,0 +1,33 @@
+name: R2-B frozen plan audit
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2b-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bemula100-stability-0031
+          run-id: 49793661178
+          github-token: ${{ github.token }}
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: bemula100-r2b-0031
+          run-id: 49795880867
+          github-token: ${{ github.token }}
+          path: plans
+      - name: Score frozen plans on DEV only
+        run: |
+          git clone --filter=blob:none --quiet https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+          python -m scripts.bemula100_evidence
