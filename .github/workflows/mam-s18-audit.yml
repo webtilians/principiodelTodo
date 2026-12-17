@@ -1,0 +1,194 @@
+name: MAM-S1.8 offline audit
+on:
+  push:
+    branches: [experiment/mam-s18-semantic-transitions]
+    paths: ['.github/workflows/mam-s18-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7432ea908b8207a947ebd294e1cff8a1a982e45e
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-old
+          path: s17b-old
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-fresh
+          path: s17b-fresh
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-raw
+          path: s17b-raw
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-probe
+          path: s17b-probe
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-new
+          path: s17b-new
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-old
+          path: s18-old
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-fresh
+          path: s18-fresh
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-raw
+          path: s18-raw
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-probe
+          path: s18-probe
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-new
+          path: s18-new
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-interruption
+          path: s18-interruption
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s18 as v
+          from pathlib import Path
+          import json
+          from hashlib import sha256
+          v.preflight()
+          paired = []
+          for panel, digest in {"old":"c831960c22e0ffd3f5be094a33d4ff683ba112f8763df1794c05805f4d8dc21e","fresh":"2b55e21a562858416c0283b23fa03a24e65cb77ae5e95cb04d483c590973829f","raw":"5f480879a344225564b6005a0d22e917f6aa40d2875ce48ab64f7e661d4804d1","probe":"6938704b009f6f5393fae9f19c96a169c196bacf2385990d21c611a781f9d3dc","new":"eb8989e5d2d6cb236585125f4ad657317a7d21872b23aba5c976d5b12f3c3b80","interruption":"77f66fb3051228d7d843cf382c009006f9173082ddea4f44d4576aca5b673e4c"}.items():
+              blob = Path("s18-" + panel, "s18.json").read_bytes()
+              assert sha256(blob).hexdigest() == digest
+              data = json.loads(blob)
+              failed = v.verify(panel, data)
+              checks = data["checks"]
+              if panel != "interruption":
+                  earlier = json.loads(Path("s17b-" + panel, "s17b.json").read_bytes())["checks"]
+                  assert [x[:-1] for x in earlier] == [x[:-1] for x in checks]
+                  for old, new in zip(earlier, checks, strict=True):
+                      paired.append([panel, new[:-1], old[-1], new[-1]])
+              print("S18 paired",panel, len(checks)-len(failed),len(checks),failed)
+              if panel in v.PANEL:
+                  cases = list(v.PANEL[panel]())
+                  for i in sorted(set(i for i,j in failed)):
+                      case = cases[i]
+                      print("S18 prior", panel, i, json.loads(Path("s17b-" + panel, "s17b.json").read_bytes())["initial"][i]["text"])
+                      print("S18 extract", panel, i, data["initial"][i]["text"], "expected", case[1:4])
+                  for i,j in failed:
+                      seq = data["records"].get(str(i), [])
+                      print("S18 diagnostic", panel,i,j,cases[i][0][j],
+                            [(a["text"] if a else None, proof["quote"] if proof else None)
+                             for a,proof in seq])
+                  if panel == "interruption":
+                      assert len(checks) == 96
+                      paired.extend([panel,c[:-1],None,c[-1]] for c in checks)
+          assert len(paired) == 582
+          print("S18 improved", [r[:2] for r in paired if r[2] is False and r[3]])
+          print("S18 regressed", [r[:2] for r in paired if r[2] and not r[3]])
+          Path("paired.json").write_text(json.dumps(paired))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s18-paired
+          path: paired.json
+          if-no-files-found: error

@@ -1,0 +1,119 @@
+name: MAM-S1.8 freeze
+on:
+  push:
+    branches: [experiment/mam-s18-semantic-transitions]
+    paths: ['.github/workflows/mam-s18-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7432ea908b8207a947ebd294e1cff8a1a982e45e
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-old
+          path: s17b-old
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-fresh
+          path: s17b-fresh
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-raw
+          path: s17b-raw
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-probe
+          path: s17b-probe
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-new
+          path: s17b-new
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[234568].py'
+          python -m unittest discover -s tests -p 'test_mam_s17b.py'
+          python -m scripts.mam_s18 freeze
+          python -c "from scripts.mam_s18 import signature; assert signature() == '52871eb5801dea78ff70624b703538ff5c2bb589ce913d72135bf55cbba297f8'"
