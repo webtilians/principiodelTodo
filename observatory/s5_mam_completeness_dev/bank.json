@@ -1,0 +1,16 @@
+[
+{"case":"one_current","ids":["n"],"rows":[["n","S",5,5,"blue",null,1]],"gold":["answer",["n"]]},
+{"case":"both_witnesses","ids":["n","z"],"rows":[["n","S",5,5,"blue",null,1],["z","S",4,4,"amber",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"third_witness_omitted","ids":["n","z"],"rows":[["n","S",5,5,"blue",null,1],["z","S",4,4,"amber",null,1],["w","S",3,3,"black",null,1]],"gold":["partial",[]]},
+{"case":"second_witness_omitted","ids":["n"],"rows":[["n","S",5,5,"blue",null,1],["z","S",4,4,"amber",null,1]],"gold":["partial",[]]},
+{"case":"missing_every_witness","ids":[],"rows":[["n","S",5,5,"blue",null,1]],"gold":["partial",[]]},
+{"case":"two_visible_with_retired_third","ids":["n","z"],"rows":[["a","S",1,1,"black",null,1],["b","S",2,2,"orange","a",1],["n","S",5,5,"blue","b",1],["z","S",4,4,"amber",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"selected_retired","ids":["a"],"rows":[["a","S",1,1,"black",null,1],["n","S",5,5,"blue","a",1]],"gold":["partial",[]]},
+{"case":"hidden_successor","ids":["a"],"rows":[["a","S",1,1,"black",null,1],["n","S",5,5,"blue","a",0]],"gold":["answer",["a"]]},
+{"case":"future_effective_successor","ids":["a"],"rows":[["a","S",1,1,"black",null,1],["n","S",5,9,"blue","a",1]],"gold":["answer",["a"]]},
+{"case":"wrong_scope_successor","ids":["a"],"rows":[["a","S",1,1,"black",null,1],["n","T",5,5,"blue","a",1]],"gold":["answer",["a"]]},
+{"case":"same_value_independent_current","ids":["a"],"rows":[["a","S",1,1,"black",null,1],["n","S",5,5,"black",null,1]],"gold":["answer",["a"]]},
+{"case":"confirm_no_evidence","ids":["n"],"rows":[["n","S",9,9,"blue",null,1],["x","T",2,2,"black",null,1]],"gold":["missing",[]]},
+{"case":"generation_mismatch","ids":["a"],"generation":0,"rows":[["a","S",1,1,"black",null,1],["n","S",5,5,"blue","a",1]],"gold":["unverified",[]]},
+{"case":"effective_backwards_does_not_replace","ids":["a","n"],"rows":[["a","S",1,7,"black",null,1],["n","S",5,5,"blue","a",1]],"gold":["conflict",["a","n"]]}
+]
