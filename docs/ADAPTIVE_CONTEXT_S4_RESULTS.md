@@ -109,6 +109,42 @@ the checkpoint write, 9.0–9.5 ms on average, is timed separately. A returns ab
   records first, so the 512 extra other-project records never enter. R's raw
   coverage halved, 10.3% to 5.2%.
 
+## Points raised before the audit
+
+Requested by the user during S3-C, for discussion only. Nothing frozen was re-scored.
+
+- **The cost reference barely answers.** A solved 2 of 1,440 task-conditions. Next
+  to accuracy, NS of 240 pooled and p95 ms:
+
+  | Arm | 512 at 25%: solved / p95 | 512 at 50%: solved / p95 |
+  |---|---|---|
+  | A | 0 / 9.7 | 0 / 9.3 |
+  | R | 9 / 1,210 | 4 / 1,215 |
+  | P | 223 / 1,231 | 32 / 1,214 |
+  | D | 47 / 24.3 | 19 / 35.8 |
+  | L | 103 / 33.9 | 77 / 44.6 |
+
+  Among arms that solve tasks, the fast D/L run 27–50× faster at p95 than R and P.
+  The cost verdict stands as preregistered. Whether 1.5 × A is the right bar is a
+  question for the next protocol.
+- **Positives that held.** All 2,880 fast D and L packets equalled S2 D and S3-B L.
+  The S3-A speed-up was not re-timed, because the equality pass is untimed.
+  There were zero leaks and overflows in 7,200 more attempts, which makes 9,996
+  across S2, S3-C and S4. L lost no D-solved task at any condition or fidelity
+  level. On stale-linked NS tasks L matched D exactly, so stale links did no
+  harm.
+- **Design lessons.** Project filter plus recency beat pure embeddings: P − R
+  was +220, +214 and +28 net NS. Links add on top only where D's packet lacks
+  the answer: L − D was +56 and +58. D and L still spend about 17 entries per
+  packet on map pointers with no evidence. P carries none and fits 43–50 target
+  notes against D's 26–28. S4 does not isolate the map pointers, so dropping
+  them alone remains untested. Under the RAG-first plan the question becomes
+  whether P needs any map at all. Validated links are consistent with linking
+  memories across stages, but they are not proof of it. They helped only where
+  they existed: with 25% direct links, L gained +10 over D at 50%.
+- **Porting.** L was not confirmed, so porting fast D and links to
+  `src/infinito3/` is not the next step.
+
 ## Limits
 
 - **Scope.** One synthetic generator, one machine, automatic scoring. The four
