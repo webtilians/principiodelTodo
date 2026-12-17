@@ -40,19 +40,19 @@ class CharacterHash(HashEmbeddingProvider):
         return [x / norm for x in v]
 
 
-def evaluate():
+def evaluate(corpus=PACKETS, cases=CASES, paraphrases=PARAPHRASES):
     out = {}
-    payload = {r.rid: r for r in PACKETS}
+    payload = {r.rid: r for r in corpus}
     for seed in SEEDS:
         for alg, cls in (("word", HashEmbeddingProvider), ("char", CharacterHash)):
             for dimensions in (128, 1024):
                 db = SQLiteCognitiveMemoryStore(":memory:", embedding_provider=cls(dimensions))
                 try:
-                    for r in stream(seed, originals=PACKETS):
+                    for r in stream(seed, originals=corpus):
                         db.add(MemoryRecord(id=r.rid, kind=MemoryKind.EPISODIC, importance=.5,
                                             created_at=datetime(2026, 12, 16), content=r.body,
                                             metadata={"source": r.source}), alone=True)
-                    for (kind, original, expected), paraphrase in zip(CASES, PARAPHRASES, strict=True):
+                    for (kind, original, expected), paraphrase in zip(cases, paraphrases, strict=True):
                         for form, q in (("original", original), ("paraphrase", paraphrase)):
                             ranked = [payload[r.id] for r in db.search(q, top_k=5, record_access=False)]
                             for cap in BUDGETS:
