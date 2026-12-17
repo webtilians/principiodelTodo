@@ -1,0 +1,256 @@
+{
+  "accepted": {
+    "any-marked": false,
+    "same-question": false
+  },
+  "results": {
+    "python-3.12:355": {
+      "any-marked": {
+        "cold": {
+          "bytes": 10099,
+          "changed": 22,
+          "complete": 7,
+          "gain": 0,
+          "loss": 4,
+          "n": 59,
+          "recovered": 34
+        },
+        "repeat": {
+          "bytes": 7565,
+          "changed": 12,
+          "complete": 10,
+          "gain": 0,
+          "loss": 3,
+          "n": 45,
+          "recovered": 31
+        }
+      },
+      "greedy": {
+        "cold": {
+          "bytes": 9968,
+          "changed": 0,
+          "complete": 11,
+          "gain": 0,
+          "loss": 0,
+          "n": 59,
+          "recovered": 38
+        },
+        "repeat": {
+          "bytes": 7496,
+          "changed": 0,
+          "complete": 13,
+          "gain": 0,
+          "loss": 0,
+          "n": 45,
+          "recovered": 34
+        }
+      },
+      "same-question": {
+        "cold": {
+          "bytes": 9968,
+          "changed": 0,
+          "complete": 11,
+          "gain": 0,
+          "loss": 0,
+          "n": 59,
+          "recovered": 38
+        },
+        "repeat": {
+          "bytes": 7487,
+          "changed": 3,
+          "complete": 14,
+          "gain": 1,
+          "loss": 0,
+          "n": 45,
+          "recovered": 35
+        }
+      }
+    },
+    "python-3.12:525": {
+      "any-marked": {
+        "cold": {
+          "bytes": 14963,
+          "changed": 22,
+          "complete": 11,
+          "gain": 0,
+          "loss": 0,
+          "n": 59,
+          "recovered": 38
+        },
+        "repeat": {
+          "bytes": 11265,
+          "changed": 12,
+          "complete": 13,
+          "gain": 0,
+          "loss": 0,
+          "n": 45,
+          "recovered": 34
+        }
+      },
+      "greedy": {
+        "cold": {
+          "bytes": 14874,
+          "changed": 0,
+          "complete": 11,
+          "gain": 0,
+          "loss": 0,
+          "n": 59,
+          "recovered": 38
+        },
+        "repeat": {
+          "bytes": 11222,
+          "changed": 0,
+          "complete": 13,
+          "gain": 0,
+          "loss": 0,
+          "n": 45,
+          "recovered": 34
+        }
+      },
+      "same-question": {
+        "cold": {
+          "bytes": 14874,
+          "changed": 0,
+          "complete": 11,
+          "gain": 0,
+          "loss": 0,
+          "n": 59,
+          "recovered": 38
+        },
+        "repeat": {
+          "bytes": 11223,
+          "changed": 3,
+          "complete": 14,
+          "gain": 1,
+          "loss": 0,
+          "n": 45,
+          "recovered": 35
+        }
+      }
+    },
+    "strava-apple:355": {
+      "any-marked": {
+        "cold": {
+          "bytes": 10428,
+          "changed": 15,
+          "complete": 4,
+          "gain": 3,
+          "loss": 10,
+          "n": 75,
+          "recovered": 35
+        },
+        "repeat": {
+          "bytes": 7960,
+          "changed": 12,
+          "complete": 2,
+          "gain": 3,
+          "loss": 5,
+          "n": 53,
+          "recovered": 28
+        }
+      },
+      "greedy": {
+        "cold": {
+          "bytes": 10401,
+          "changed": 0,
+          "complete": 5,
+          "gain": 0,
+          "loss": 0,
+          "n": 75,
+          "recovered": 42
+        },
+        "repeat": {
+          "bytes": 7967,
+          "changed": 0,
+          "complete": 3,
+          "gain": 0,
+          "loss": 0,
+          "n": 53,
+          "recovered": 30
+        }
+      },
+      "same-question": {
+        "cold": {
+          "bytes": 10401,
+          "changed": 0,
+          "complete": 5,
+          "gain": 0,
+          "loss": 0,
+          "n": 75,
+          "recovered": 42
+        },
+        "repeat": {
+          "bytes": 7935,
+          "changed": 10,
+          "complete": 3,
+          "gain": 9,
+          "loss": 9,
+          "n": 53,
+          "recovered": 30
+        }
+      }
+    },
+    "strava-apple:525": {
+      "any-marked": {
+        "cold": {
+          "bytes": 15967,
+          "changed": 15,
+          "complete": 12,
+          "gain": 1,
+          "loss": 9,
+          "n": 75,
+          "recovered": 54
+        },
+        "repeat": {
+          "bytes": 11936,
+          "changed": 12,
+          "complete": 12,
+          "gain": 1,
+          "loss": 3,
+          "n": 53,
+          "recovered": 40
+        }
+      },
+      "greedy": {
+        "cold": {
+          "bytes": 16158,
+          "changed": 0,
+          "complete": 19,
+          "gain": 0,
+          "loss": 0,
+          "n": 75,
+          "recovered": 62
+        },
+        "repeat": {
+          "bytes": 11954,
+          "changed": 0,
+          "complete": 13,
+          "gain": 0,
+          "loss": 0,
+          "n": 53,
+          "recovered": 42
+        }
+      },
+      "same-question": {
+        "cold": {
+          "bytes": 16158,
+          "changed": 0,
+          "complete": 19,
+          "gain": 0,
+          "loss": 0,
+          "n": 75,
+          "recovered": 62
+        },
+        "repeat": {
+          "bytes": 12018,
+          "changed": 10,
+          "complete": 16,
+          "gain": 4,
+          "loss": 1,
+          "n": 53,
+          "recovered": 45
+        }
+      }
+    }
+  }
+}
