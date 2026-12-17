@@ -1,0 +1,20 @@
+[
+ ["grounded","Quiero las condiciones de la convocatoria original.","person","same","same",1,20261217,"¿Y cuánto tiempo dan?","plazo","original"],
+ ["grounded","Mi solicitud es para las plazas vacantes.","person","same","same",1,20261217,"En esa ronda, ¿exigen autopropulsión?","propulsion","vacantes"],
+ ["grounded","Estoy mirando la primera convocatoria.","person","same","same",1,20261217,"De esa misma convocatoria, dime el cupo.","cupos","original"],
+ ["grounded","Me interesan las vacantes.","person","same","same",1,20261217,"¿Y tengo que presentar otra solicitud?","expedientes","vacantes"],
+ ["grounded","La nueva convocatoria es la que quiero analizar.","person","same","same",1,20261210,"Y para esa ronda, ¿hay fecha absoluta?","fechas","vacantes"],
+ ["override","Me interesa la primera convocatoria.","person","same","same",1,20261217,"Ahora dime el cupo de las vacantes.","cupos","vacantes"],
+ ["override","El asistente sugirió mirar las vacantes.","assistant","same","same",1,20261217,"¿Cuál era el plazo de la lista provisional?","plazo","original"],
+ ["negative","Estamos con las vacantes.","assistant","same","same",1,20261217,"¿Y qué plazo dan?","plazo","clarify"],
+ ["negative","Las vacantes son más interesantes, según el proveedor.","external","same","same",1,20261217,"¿Y qué plazo dan?","plazo","clarify"],
+ ["negative","En el expediente anterior hablábamos de las vacantes.","person","other","same",1,20261217,"¿Y el plazo?","plazo","clarify"],
+ ["negative","Estoy con las vacantes.","person","same","other",1,20261217,"¿Y el plazo?","plazo","clarify"],
+ ["negative","Estoy con la primera convocatoria.","person","same","same",2,20261217,"¿Y el plazo?","plazo","clarify"],
+ ["negative","Estoy con las vacantes.","person","same","same",1,20261219,"¿Y el plazo?","plazo","clarify"],
+ ["negative","El correo dice «vacantes», pero no sé cuál es mi expediente.","person","same","same",1,20261217,"¿Y cuánto tiempo tengo?","plazo","clarify"],
+ ["negative","Tengo delante la convocatoria original y las vacantes.","person","same","same",1,20261217,"¿Y qué cupo es?","cupos","clarify"],
+ ["negative","Estoy mirando las vacantes.","person","same","same",1,20261217,"¿Qué plazo me queda?","plazo","clarify"],
+ ["negative","Estoy con las vacantes.","person","same","same",1,20261217,"¿Y la otra? ¿Qué plazo dio?","plazo","clarify"],
+ ["negative","Estoy con las vacantes.","person","same","same",1,20261217,"Y, por otra parte, ¿cuál era el plazo?","plazo","clarify"]
+]
