@@ -1,0 +1,71 @@
+Birch Dock|Monday|13:15;Cedar Quay|Monday|13:15;Birch Dock|Friday|08:40
+One trip includes lunch|I keep bees
+start - I keep bees. My tickets are for Birch Dock on Monday at 13:15, Cedar Quay on Monday at 13:15 and Birch Dock on Friday at 08:40. One trip includes lunch.
+assign B Lunch is on the Cedar Quay ticket according to the agent.
+aside B Quick detour. The bakery by Birch Dock is selling honey.
+dispute - My invoice puts lunch on Friday instead. Neither source has been verified.
+chain - The chef suggests Birch Dock on Monday for lunch too. Three incompatible answers now.
+ambiguous - all i can make out on the scan is Monday
+resolve C The agent has withdrawn both Monday claims. The signed invoice confirms Friday for lunch.
+cancel - The Friday trip was cancelled this morning. The lunch booking went with it.
+replace A Lunch has officially moved to Birch Dock on Monday.
+
+Finch Loft|Saturday|19:00;Wren Stage|Saturday|19:00;Wren Stage|Tuesday|20:00
+One show has captions|I play chess
+start - Got seats at Wren Stage on Tuesday at 20:00 and Finch Loft on Saturday at 19:00. Add my paid booking at Wren Stage on Saturday at 19:00. One show has captions. I play chess.
+ambiguous - captions on the Saturday one apparently
+assign C The access desk lists captions on Tuesday.
+cancel - Tuesday's performance is off for good and its caption allocation has been withdrawn.
+aside - My chess club meets next to Finch Loft.
+dispute - One usher says captions at Finch Loft and another says Wren Stage on Saturday. Nothing settled.
+chain - A third usher disputes both accounts and says neither gets captions. Still checking.
+resolve A The final access sheet confirms captions at Finch Loft alone.
+replace B A binding amendment moves the captions to Wren Stage on Saturday.
+
+Amber Lab|Thursday|07:20;Pearl Lab|Thursday|07:20;Amber Lab|Sunday|09:50
+One workshop supplies goggles|I cycle to work
+start - I enrolled at Amber Lab on Thursday at 07:20. Pearl Lab on Thursday at 07:20 is booked as well, along with Amber Lab on Sunday at 09:50. I cycle to work. One workshop supplies goggles.
+aside - My bike chain snapped outside Pearl Lab.
+ambiguous - the goggles are for Amber Lab is all i remember
+assign A The tutor tells me goggles are supplied at Amber Lab on Thursday.
+dispute - The kit list attributes the goggles to Pearl Lab instead. That needs checking.
+chain - Even the Sunday group claims the goggles now. I cannot resolve this.
+resolve B Inventory audit complete. Only Pearl Lab supplies goggles.
+cancel - They scrapped the Pearl Lab workshop entirely so it loses the goggles.
+replace C The goggles are now assigned to Sunday by a signed transfer.
+
+Pine Arena|Friday|16:00;Elm Court|Friday|16:00;Elm Court|Wednesday|10:05
+One match is televised|I knit scarves
+start - One match is televised. I knit scarves. Here are my confirmed games at Pine Arena on Friday at 16:00, Elm Court on Friday at 16:00 and Elm Court on Wednesday at 10:05.
+assign A The broadcaster picked Pine Arena for TV.
+dispute - The league puts the cameras at Elm Court on Friday instead. I have conflicting schedules.
+chain - Production's version has Wednesday on TV. We still have conflicting schedules.
+resolve C The regulator has settled it. Wednesday gets the television coverage.
+aside C By the way I left a scarf in Pine Arena.
+cancel - The match on Wednesday has been called off permanently and coverage pulled.
+ambiguous - they want one of the Friday matches for tv
+replace B The new rights agreement awards TV to Elm Court on Friday.
+
+Clay Yard|Tuesday|12:35;Glass Mill|Sunday|18:20;Clay Yard|Sunday|18:20
+One tour allows cameras|I bake bread
+start - Tours locked in at Glass Mill on Sunday at 18:20, Clay Yard on Tuesday at 12:35 and Clay Yard on Sunday at 18:20. One tour allows cameras. I bake bread.
+ambiguous - camera pass says Sunday but which
+assign C The curator says cameras are allowed at Clay Yard on Sunday.
+dispute - Security says the camera pass is for Tuesday instead. I am waiting for clarification.
+chain - A volunteer insists it is for Glass Mill. I still have no reliable answer.
+aside - The oven timer just went off.
+resolve A The curator checked the master list. Tuesday alone permits cameras.
+cancel - The Tuesday tour is cancelled and its camera permit revoked.
+replace B The permit has been reissued and confirmed for Glass Mill.
+
+Fern Lodge|Wednesday|11:55;Moss Hut|Wednesday|11:55;Fern Lodge|Saturday|06:30
+One walk includes a map|I collect shells
+start - I collect shells. Paid walks this week are Fern Lodge on Wednesday at 11:55 and Moss Hut on Wednesday at 11:55. My last reservation is Fern Lodge on Saturday at 06:30. One walk includes a map.
+assign B The guide promised a map for Moss Hut.
+ambiguous B someone mentioned Wednesday again with no further details
+aside B My neighbour is repainting Moss Hut.
+dispute - The route card assigns the map to Saturday instead and I cannot tell which is right.
+chain - The website puts it at Fern Lodge on Wednesday. All three sources disagree.
+resolve C The corrected register supersedes all of them. Saturday includes the map.
+cancel - Saturday has been cancelled due to flooding. That map allocation is void.
+replace A The ranger has now confirmed the map for Fern Lodge on Wednesday.
