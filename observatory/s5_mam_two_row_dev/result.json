@@ -1,0 +1,736 @@
+{
+  "unique": {
+    "flat": {
+      "n": 12,
+      "exact": 6,
+      "rows": 19,
+      "metadata_rows": 67,
+      "conflicts": 7,
+      "correct_conflict": 3,
+      "losses_flat": 0,
+      "losses_diverse": 3,
+      "gains_flat": 0,
+      "gains_diverse": 0
+    },
+    "diverse": {
+      "n": 12,
+      "exact": 9,
+      "rows": 19,
+      "metadata_rows": 67,
+      "conflicts": 7,
+      "correct_conflict": 5,
+      "losses_flat": 0,
+      "losses_diverse": 0,
+      "gains_flat": 3,
+      "gains_diverse": 0
+    },
+    "guarded": {
+      "n": 12,
+      "exact": 9,
+      "rows": 19,
+      "metadata_rows": 67,
+      "conflicts": 7,
+      "correct_conflict": 6,
+      "losses_flat": 1,
+      "losses_diverse": 1,
+      "gains_flat": 4,
+      "gains_diverse": 1
+    }
+  },
+  "physical_order_checks": 24,
+  "promote": false,
+  "trace": [
+    {
+      "case": "bridge_under_echoes",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 7,
+          "pool": 4
+        },
+        "diverse": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [],
+          "metadata_rows": 7,
+          "pool": 4
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "b",
+            "z"
+          ],
+          "retired": [
+            "a",
+            "b"
+          ],
+          "metadata_rows": 7,
+          "pool": 4
+        }
+      }
+    },
+    {
+      "case": "bridge_only",
+      "gold": [
+        "answer",
+        [
+          "n"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "b",
+            "d"
+          ],
+          "retired": [
+            "a",
+            "b"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "b",
+            "d"
+          ],
+          "retired": [
+            "a",
+            "b"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "independent_older_conflict",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "dangling_link_with_new_witness",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 7,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [],
+          "metadata_rows": 7,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [],
+          "metadata_rows": 7,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "hidden_bridge_with_visible_disagreement",
+      "gold": [
+        "conflict",
+        [
+          "a",
+          "n"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        }
+      }
+    },
+    {
+      "case": "effective_after_cutoff",
+      "gold": [
+        "conflict",
+        [
+          "a",
+          "n"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 5,
+          "pool": 1
+        }
+      }
+    },
+    {
+      "case": "effective_backwards",
+      "gold": [
+        "answer",
+        [
+          "n"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "d",
+            "c"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "three_active_values",
+      "gold": [
+        "clarify",
+        []
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "w",
+            "z"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "w",
+            "z"
+          ],
+          "retired": [],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "w"
+            ]
+          ],
+          "retrieved": [
+            "b",
+            "w"
+          ],
+          "retired": [
+            "a",
+            "b"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "real_bridge_hidden_by_two_hops",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [
+            "d"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "z",
+            "d"
+          ],
+          "retired": [
+            "d"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "clarify",
+            []
+          ],
+          "retrieved": [
+            "d",
+            "z"
+          ],
+          "retired": [
+            "d"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "initial_correct_with_missing_historical_target",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "c",
+            "b"
+          ],
+          "retired": [
+            "b",
+            "c"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "diverse": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "b",
+            "c"
+          ],
+          "retired": [
+            "b",
+            "c"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        },
+        "guarded": {
+          "decision": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "retrieved": [
+            "c",
+            "b"
+          ],
+          "retired": [
+            "b",
+            "c"
+          ],
+          "metadata_rows": 6,
+          "pool": 3
+        }
+      }
+    },
+    {
+      "case": "no_eligible",
+      "gold": [
+        "missing",
+        []
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "missing",
+            []
+          ],
+          "retrieved": [],
+          "retired": [],
+          "metadata_rows": 3,
+          "pool": 0
+        },
+        "diverse": {
+          "decision": [
+            "missing",
+            []
+          ],
+          "retrieved": [],
+          "retired": [],
+          "metadata_rows": 3,
+          "pool": 0
+        },
+        "guarded": {
+          "decision": [
+            "missing",
+            []
+          ],
+          "retrieved": [],
+          "retired": [],
+          "metadata_rows": 3,
+          "pool": 0
+        }
+      }
+    },
+    {
+      "case": "stable_simple",
+      "gold": [
+        "answer",
+        [
+          "n"
+        ]
+      ],
+      "arms": {
+        "flat": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [
+            "a"
+          ],
+          "metadata_rows": 4,
+          "pool": 1
+        },
+        "diverse": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [
+            "a"
+          ],
+          "metadata_rows": 4,
+          "pool": 1
+        },
+        "guarded": {
+          "decision": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "retrieved": [
+            "c"
+          ],
+          "retired": [
+            "a"
+          ],
+          "metadata_rows": 4,
+          "pool": 1
+        }
+      }
+    }
+  ]
+}
