@@ -1,7 +1,8 @@
 # INFINITO Global × OpenClaw — OC-03 (capacidades por MCP) y OC-04 (OpenClaw como cliente de la memoria)
 
 **Estado:** OC-03 probado contra el gateway real el 16/12/2026: 16 de 16 comprobaciones pasan, tras dos arreglos
-([acta](INFINITO_OPENCLAW_OC03_LIVE_2026-12-16.md)). OC-04, implementado y sin probar con un gateway real.
+([acta](INFINITO_OPENCLAW_OC03_LIVE_2026-12-16.md)). El 17/12, también por el MCP local por stdio: 10 de 10
+(§4 del acta). OC-04, implementado y sin probar con un gateway real.
 **Depende de:** OC-00/OC-01 ([ADR](INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md), PR #324).
 **OC-04 en vivo (17/12/2026):** conectado al servidor real. Comprobados el login, el filtro de lectura y que no hay
 bucle; la lectura desde un agente y la revocación quedan sin probar ([acta](INFINITO_OPENCLAW_OC04_LIVE_2026-12-17.md)).
