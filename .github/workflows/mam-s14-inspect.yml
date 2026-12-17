@@ -1,0 +1,55 @@
+name: MAM-S1.4 inspect
+on:
+  push:
+    branches: [experiment/mam-s14-paired-regression]
+    paths: ['.github/workflows/mam-s14-inspect.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 250ef6857fd291591aac546e8cd00c08430a84cb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s14_run import *
+          for name in ('old','fresh'):
+              rows,prior,_,fingerprint = freeze(name)
+              content = Path(name+'/s14.json').read_bytes()
+              actual,answers=json.loads(content)
+              assert fingerprint == actual
+              print("S14 result",name, hashlib.sha256(content).hexdigest(),evaluate(rows,prior,answers))
+              for (key,row,gold),ans in zip(rows,answers,strict=True):
+                  if decode(row,ans)[2]=='blocked':
+                      print("S14 result blocked", key, row['update'], ans['text'], gold)
+          PY
