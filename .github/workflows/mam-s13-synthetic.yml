@@ -1,0 +1,33 @@
+name: MAM-S1.3 synthetic
+on:
+  push:
+    branches: [experiment/mam-s13-reference-evidence]
+    paths: ['.github/workflows/mam-s13-synthetic.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 8aa3bb8a0203b0720d8bc264ae5d7f2bc9c53a97
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[23].py' -v
+          python -m scripts.mam_s13_run freeze
+      - run: |
+          python -m pip install 'openai>=2,<3'
+          python -c "from scripts.mam_s13_run import fingerprint; assert fingerprint() == 'b564e5fd2567065c031bc2bbf95ef48a8463239fb66f7987a7b51ea80deeb5ac'"
+      - run: python -m scripts.mam_s13_run evaluate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s13-synthetic
+          path: s13.json
