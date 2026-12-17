@@ -79,7 +79,7 @@ jobs:
                               print('S15 veto',i,step,data[int(i)][0][step],answer['text'])
               else:
                   print('S15 stored',name,inspect(name,values))
-                  rows, _ = panel(name)
+                  rows, _ = previous.panel(name)
                   for (k,r,g),ans in zip(rows,values,strict=True):
                       if previous.decode(r,ans)[1]!=g:
                           print('S15 regression',k,r['update'],ans['text'],g)
