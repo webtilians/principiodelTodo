@@ -1,0 +1,322 @@
+{
+  "rows": [
+    [
+      "2025-26629",
+      "application",
+      "all",
+      "Ayudantes de Investigación: base de solicitud de veinte días hábiles desde el día siguiente a la publicación."
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "Técnicos Superiores Especializados: base de solicitud de veinte días hábiles desde el día siguiente a la publicación."
+    ],
+    [
+      "2025-27156",
+      "application",
+      "all",
+      "Profesorado de Investigación: base de solicitud de veinte días hábiles desde el día siguiente a la publicación."
+    ],
+    [
+      "2026-1951",
+      "application",
+      "all",
+      "Ayudantes: se amplía el plazo de presentación de solicitudes hasta el 10 de febrero de 2026."
+    ],
+    [
+      "2026-1953",
+      "application",
+      "all",
+      "Técnicos Superiores: se amplía el plazo de presentación de solicitudes hasta el 12 de febrero de 2026."
+    ],
+    [
+      "2026-2102",
+      "application",
+      "all",
+      "Profesorado: se amplía el plazo de presentación de solicitudes hasta el 13 de febrero de 2026."
+    ],
+    [
+      "2026-2936",
+      "syllabus",
+      "all",
+      "Técnicos Superiores: se corrige el temario, sin modificar el plazo de inscripción."
+    ],
+    [
+      "2026-6349",
+      "cure",
+      "all",
+      "Técnicos Superiores: diez días hábiles para subsanar exclusión u omisión, desde el día siguiente a publicar la relación provisional."
+    ],
+    [
+      "2026-23418",
+      "destinations",
+      "A1",
+      "Ayudantes, Humanidades y Ciencias Sociales: 13 plazas convocadas y 17 destinos ofertados."
+    ],
+    [
+      "2026-23547",
+      "destinations",
+      "S1",
+      "Técnicos Superiores, Producción, tratamiento y análisis de información en ciencias sociales: 3 plazas y 7 destinos ofertados."
+    ]
+  ],
+  "cases": [
+    [
+      "2025-26629",
+      "application",
+      "all",
+      "20260126",
+      "¿Hasta cuándo puedo mandar la solicitud de Ayudantes?",
+      "2025-26629"
+    ],
+    [
+      "2025-26629",
+      "application",
+      "all",
+      "20260127",
+      "¿Hasta cuándo puedo mandar la solicitud de Ayudantes?",
+      "2026-1951"
+    ],
+    [
+      "2025-26629",
+      "application",
+      "all",
+      "20261109",
+      "Fecha límite de la inscripción inicial de Ayudantes en esa convocatoria",
+      "2026-1951"
+    ],
+    [
+      "2025-26629",
+      "destinations",
+      "A1",
+      "20261108",
+      "¿Cuántos destinos hubo en Humanidades? ",
+      null
+    ],
+    [
+      "2025-26629",
+      "destinations",
+      "A1",
+      "20261109",
+      "¿Cuántos destinos hubo en Humanidades? ",
+      "2026-23418"
+    ],
+    [
+      "2025-26629",
+      "destinations",
+      "S1",
+      "20261110",
+      "¿Cuántos destinos hubo en S1? ",
+      null
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "20260126",
+      "Fecha para presentar por primera vez la solicitud",
+      "2025-27065"
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "20260127",
+      "Fecha para presentar por primera vez la solicitud",
+      "2026-1953"
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "20260209",
+      "¿Qué fecha de inscripción quedó tras lo del temario?",
+      "2026-1953"
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "20260318",
+      "¿Hasta cuándo admitían nuevas solicitudes? No me refiero a subsanar",
+      "2026-1953"
+    ],
+    [
+      "2025-27065",
+      "application",
+      "all",
+      "20261110",
+      "¿Qué plazo de inscripción hubo antes de salir la lista?",
+      "2026-1953"
+    ],
+    [
+      "2025-27065",
+      "cure",
+      "all",
+      "20260317",
+      "¿Qué tiempo dieron para subsanar la exclusión?",
+      null
+    ],
+    [
+      "2025-27065",
+      "cure",
+      "all",
+      "20261110",
+      "¿Qué tiempo dieron para subsanar la exclusión?",
+      "2026-6349"
+    ],
+    [
+      "2025-27065",
+      "syllabus",
+      "all",
+      "20261110",
+      "¿En qué corrección se actualizó el temario?",
+      "2026-2936"
+    ],
+    [
+      "2025-27065",
+      "destinations",
+      "S1",
+      "20261109",
+      "¿Cuántos destinos de S1 se ofertaron?",
+      null
+    ],
+    [
+      "2025-27065",
+      "destinations",
+      "S1",
+      "20261110",
+      "¿Cuántos destinos de S1 se ofertaron?",
+      "2026-23547"
+    ],
+    [
+      "2025-27065",
+      "destinations",
+      "A1",
+      "20261110",
+      "¿Cuántos destinos de Humanidades A1?",
+      null
+    ],
+    [
+      "2025-27156",
+      "application",
+      "all",
+      "20261110",
+      "¿Qué día terminaba la solicitud de Profesorado?",
+      "2026-2102"
+    ],
+    [
+      "2025-27156",
+      "destinations",
+      "S1",
+      "20261110",
+      "¿Cuántos destinos de S1 eran para Profesorado?",
+      null
+    ]
+  ],
+  "metadata": {
+    "2025-26629": {
+      "identifier": "BOE-A-2025-26629",
+      "published": "20251226",
+      "forward": [],
+      "full_sha256": "8d59acd2c27cb6032a50e98a1601973a6a7a8d63db7aebfcd04e3a02de70dc2b"
+    },
+    "2025-27065": {
+      "identifier": "BOE-A-2025-27065",
+      "published": "20251230",
+      "forward": [],
+      "full_sha256": "512a0b7d3100511de6aa4a749caba77a571c61d82f5e4c968babd06e99b3eb69"
+    },
+    "2025-27156": {
+      "identifier": "BOE-A-2025-27156",
+      "published": "20251231",
+      "forward": [],
+      "full_sha256": "5f88f6600c5184c9f76284c9ff87e061d6b63414e51e7d59490d831dd03fc33d"
+    },
+    "2026-1951": {
+      "identifier": "BOE-A-2026-1951",
+      "published": "20260127",
+      "forward": [
+        [
+          "BOE-A-2025-26629",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "c1acdd776034323cf1fcd8a875f4292ea24b2ad16d18adfbb96724b071b92b26"
+    },
+    "2026-1953": {
+      "identifier": "BOE-A-2026-1953",
+      "published": "20260127",
+      "forward": [
+        [
+          "BOE-A-2025-27065",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "f89f21ff757c7ab5d41db6f0392668d6ef471ee4931084ac4fdf32fad85db8e0"
+    },
+    "2026-2102": {
+      "identifier": "BOE-A-2026-2102",
+      "published": "20260129",
+      "forward": [
+        [
+          "BOE-A-2025-27156",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "cee9731dd4814c621e0f94846eee5f4958df758732b49e1b7e386dd47fbd1e70"
+    },
+    "2026-23418": {
+      "identifier": "BOE-A-2026-23418",
+      "published": "20261109",
+      "forward": [
+        [
+          "BOE-A-2025-26629",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "fafd69b3e824553d9401d7d16a02caf7cf063a7806dfcb606b17d0cfa70de262"
+    },
+    "2026-23547": {
+      "identifier": "BOE-A-2026-23547",
+      "published": "20261110",
+      "forward": [
+        [
+          "BOE-A-2025-27065",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "7b74dc26dc2ffb1101e45bb4c094d2e808998cf77b94c9b89b465a6769b6f4c9"
+    },
+    "2026-2936": {
+      "identifier": "BOE-A-2026-2936",
+      "published": "20260209",
+      "forward": [
+        [
+          "BOE-A-2025-27065",
+          "203",
+          "CORRIGE errores"
+        ]
+      ],
+      "full_sha256": "e7c99fdb352a7af7867c93ef266bae544c681d62e8ff7a1d7cf926bf768c6308"
+    },
+    "2026-6349": {
+      "identifier": "BOE-A-2026-6349",
+      "published": "20260318",
+      "forward": [
+        [
+          "BOE-A-2025-27065",
+          "420",
+          "APRUEBA"
+        ]
+      ],
+      "full_sha256": "af51e5c7dd2e9b936263721240f91c93470b08cf5e0cadbd013966ef36bb3006"
+    }
+  }
+}
