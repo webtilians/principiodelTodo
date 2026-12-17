@@ -1,0 +1,33 @@
+name: MAM-S1.2 synthetic
+on:
+  push:
+    branches: [experiment/mam-s12-reference-resolution]
+    paths: ['.github/workflows/mam-s12-synthetic.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: f2268fe55ea728583eaa0c2dbc7ca8494901ac05
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p test_mam_s12.py -v
+          python -m scripts.mam_s12_run freeze
+      - run: |
+          python -m pip install 'openai>=2,<3'
+          python -c "from scripts.mam_s12_run import fingerprint; assert fingerprint() == '0aa6af03ea3293a5eb2cdd52a99c2c0336b730cd898edcb4c6de44859f75aa57'"
+      - run: python -m scripts.mam_s12_run evaluate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s12-synthetic
+          path: s12.json
