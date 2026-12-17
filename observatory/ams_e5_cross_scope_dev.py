@@ -2,7 +2,8 @@
 
 Parts and their scopes are supplied in the fixture; no classifier or
 natural-language splitter is being evaluated. No refills after dedup.
-Same E5 model and same response packer in all arms.
+Same E5 model and same response packer in all arms. The explicit wide
+control admits ten candidates in one call; it does not use equal compute.
 """
 from collections import Counter
 from datetime import datetime
@@ -52,7 +53,7 @@ def interleave(rows):
     return tuple(dict.fromkeys(r for batch in zip_longest(*rows) for r in batch if r is not None))
 
 
-def evaluate(e5):
+def evaluate(e5, *, wide=False):
     domains = {name.title(): rows for name, rows, _ in FRONTS}
     domains["PostgreSQL"] = PACKETS
     mixed = tuple(r for rows in domains.values() for r in rows)
@@ -77,24 +78,34 @@ def evaluate(e5):
                     full = "; ".join(f"{scope}: {q}" for scope, q, _ in parts)
                     expected = set().union(*(ids for _, _, ids in parts))
                     arms = {"global": (rank("all", full, 5), 1)}
+                    if wide:
+                        arms["global-wide"] = rank("all", full, 10), 1
                     for name, scoped in (("split-global", False), ("split-scoped", True)):
                         lists = [rank(scope if scoped else "all", f"{scope}: {q}", k)
                                  for (scope, q, _), k in zip(parts, slots(len(parts)), strict=True)]
                         assert sum(map(len, lists)) <= 5
                         arms[name] = interleave(lists), len(parts)
                     for cap in BUDGETS:
+                        found_by_arm = {}
                         for name, (ranked, calls) in arms.items():
                             candidates = [payload[rid] for rid in ranked]
-                            assert len(ranked) <= 5
+                            assert len(ranked) <= (10 if name == "global-wide" else 5)
                             ids, size, _ = flat_coverage(full, candidates, cap)
                             assert size <= cap
                             found = set(ids) & expected
+                            found_by_arm[name] = found
                             total.setdefault((cap, name), Counter()).update(
                                 cases=1, calls=calls, unique=len(ranked),
                                 evidence=len(found), total=len(expected),
                                 complete=expected <= found,
                                 feasible=ceiling(mixed, expected, cap) == len(expected),
                                 at_least_one_each=all(found & needed for _, _, needed in parts))
+                        if wide:
+                            w, s = found_by_arm["global-wide"], found_by_arm["split-global"]
+                            total[cap, "global-wide"].update(
+                                gained_vs_split=len(w - s), lost_vs_split=len(s - w),
+                                case_gain_vs_split=len(w) > len(s),
+                                case_loss_vs_split=len(w) < len(s))
         finally:
             for db in stores.values():
                 db.close()
@@ -103,4 +114,4 @@ def evaluate(e5):
 
 if __name__ == "__main__":
     print(json.dumps({f"{cap}-{arm}": row for (cap, arm), row in
-                      evaluate(LocalE5(Path(sys.argv[1]))).items()}, sort_keys=True))
+                      evaluate(LocalE5(Path(sys.argv[1])), wide="--wide" in sys.argv[2:]).items()}, sort_keys=True))
