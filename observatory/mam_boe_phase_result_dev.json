@@ -1,0 +1,450 @@
+{
+  "arms": {
+    "dossier-field": {
+      "exact": 22,
+      "n": 42,
+      "unavailable": 0,
+      "wrong_phase": 10,
+      "wrong_scope": 10
+    },
+    "issuer-field": {
+      "exact": 16,
+      "n": 42,
+      "unavailable": 0,
+      "wrong_phase": 10,
+      "wrong_scope": 18
+    },
+    "phase-typed": {
+      "exact": 42,
+      "n": 42,
+      "unavailable": 0,
+      "wrong_phase": 0,
+      "wrong_scope": 0
+    }
+  },
+  "trace": [
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-neighbor",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "issuer-field": {
+          "id": "g-neighbor",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "phase-typed": {
+          "id": "g-category-old",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261213,
+      "dossier": "g",
+      "expected": "g-category-old",
+      "phase": "category"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-category-new",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-category-new",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-category-new",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261214,
+      "dossier": "g",
+      "expected": "g-category-new",
+      "phase": "category"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-category-new",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-category-new",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-neighbor",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/28",
+      "cutoff": 20261217,
+      "dossier": "g",
+      "expected": "g-neighbor",
+      "phase": "category"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-selected",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "issuer-field": {
+          "id": "g-selected",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "phase-typed": {
+          "id": "g-open",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261210,
+      "dossier": "g",
+      "expected": "g-open",
+      "phase": "application"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261216,
+      "dossier": "g",
+      "expected": "g-extension",
+      "phase": "application"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-open",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/28",
+      "cutoff": 20261216,
+      "dossier": "g",
+      "expected": "g-open",
+      "phase": "application"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261216,
+      "dossier": "g",
+      "expected": "g-cure",
+      "phase": "cure"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "issuer-field": {
+          "id": "g-extension",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26214"
+        },
+        "phase-typed": {
+          "id": "g-selected",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261216,
+      "dossier": "g",
+      "expected": "g-selected",
+      "phase": "selected"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "g-water",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "issuer-field": {
+          "id": "g-water",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        },
+        "phase-typed": {
+          "id": "g-water",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24975"
+        }
+      },
+      "case": "CU26/27",
+      "cutoff": 20261216,
+      "dossier": "g",
+      "expected": "g-water",
+      "phase": "research"
+    },
+    {
+      "arms": {
+        "dossier-field": null,
+        "issuer-field": null,
+        "phase-typed": null
+      },
+      "case": "26/037",
+      "cutoff": 20261210,
+      "dossier": "single",
+      "expected": null,
+      "phase": "access"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc37-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26069"
+        },
+        "issuer-field": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        },
+        "phase-typed": {
+          "id": "udc37-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26069"
+        }
+      },
+      "case": "26/037",
+      "cutoff": 20261211,
+      "dossier": "single",
+      "expected": "udc37-mode",
+      "phase": "access"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc37-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        },
+        "issuer-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc37-call",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        }
+      },
+      "case": "26/037",
+      "cutoff": 20261211,
+      "dossier": "single",
+      "expected": "udc37-call",
+      "phase": "application"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc37-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        },
+        "issuer-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc37-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        }
+      },
+      "case": "26/037",
+      "cutoff": 20261211,
+      "dossier": "single",
+      "expected": "udc37-cure",
+      "phase": "cure"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc37-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        },
+        "issuer-field": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc37-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23868"
+        }
+      },
+      "case": "26/037",
+      "cutoff": 20261211,
+      "dossier": "single",
+      "expected": "udc37-area",
+      "phase": "area"
+    },
+    {
+      "arms": {
+        "dossier-field": null,
+        "issuer-field": null,
+        "phase-typed": null
+      },
+      "case": "26/021",
+      "cutoff": 20261210,
+      "dossier": "multi",
+      "expected": null,
+      "phase": "access"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        },
+        "issuer-field": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        },
+        "phase-typed": {
+          "id": "udc21-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        }
+      },
+      "case": "26/021",
+      "cutoff": 20261211,
+      "dossier": "multi",
+      "expected": "udc21-mode",
+      "phase": "access"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        },
+        "issuer-field": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        },
+        "phase-typed": {
+          "id": "udc22-mode",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26070"
+        }
+      },
+      "case": "26/022",
+      "cutoff": 20261211,
+      "dossier": "multi",
+      "expected": "udc22-mode",
+      "phase": "access"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "issuer-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc21-call",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        }
+      },
+      "case": "26/021",
+      "cutoff": 20261212,
+      "dossier": "multi",
+      "expected": "udc21-call",
+      "phase": "application"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "issuer-field": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc21-cure",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        }
+      },
+      "case": "26/022",
+      "cutoff": 20261212,
+      "dossier": "multi",
+      "expected": "udc21-cure",
+      "phase": "cure"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "issuer-field": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc21-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        }
+      },
+      "case": "26/021",
+      "cutoff": 20261212,
+      "dossier": "multi",
+      "expected": "udc21-area",
+      "phase": "area"
+    },
+    {
+      "arms": {
+        "dossier-field": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "issuer-field": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        },
+        "phase-typed": {
+          "id": "udc22-area",
+          "source": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23869"
+        }
+      },
+      "case": "26/022",
+      "cutoff": 20261212,
+      "dossier": "multi",
+      "expected": "udc22-area",
+      "phase": "area"
+    }
+  ]
+}
