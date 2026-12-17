@@ -95,3 +95,11 @@ def test_scoring_contract_only():
     assert not report(labels, runs)["passed"]
     with pytest.raises(ValueError):
         report({}, {})
+
+
+def test_changed_baseline_blocks_model_runs(monkeypatch):
+    from observatory.adaptive_context_s1 import BASE_BLOBS, verify_baseline
+
+    monkeypatch.setitem(BASE_BLOBS, "context_builder", "0" * 40)
+    with pytest.raises(RuntimeError, match="baseline mismatch"):
+        verify_baseline()
