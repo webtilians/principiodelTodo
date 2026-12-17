@@ -1,0 +1,30 @@
+{
+  "arms": {
+    "published-directional": {
+      "exact": 14,
+      "future_edges": 0,
+      "n": 14,
+      "wrong_edges": 0
+    },
+    "signed-date": {
+      "exact": 4,
+      "future_edges": 22,
+      "n": 14,
+      "wrong_edges": 0
+    },
+    "visible-original-backlinks": {
+      "exact": 2,
+      "future_edges": 28,
+      "n": 14,
+      "wrong_edges": 0
+    }
+  },
+  "sources": [
+    "BOE-A-2026-23868",
+    "BOE-A-2026-23869",
+    "BOE-A-2026-24975",
+    "BOE-A-2026-26069",
+    "BOE-A-2026-26070",
+    "BOE-A-2026-26214"
+  ]
+}

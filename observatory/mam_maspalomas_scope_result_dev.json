@@ -1,0 +1,17 @@
+{
+  "arms": {
+    "field-only": {
+      "exact": 16,
+      "wrong_scope": 12
+    },
+    "newest-document": {
+      "exact": 16,
+      "wrong_scope": 8
+    },
+    "scoped": {
+      "exact": 32,
+      "wrong_scope": 0
+    }
+  },
+  "runs_per_arm": 32
+}

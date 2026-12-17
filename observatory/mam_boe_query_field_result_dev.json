@@ -1,0 +1,435 @@
+{
+  "stats": {
+    "absent": {
+      "first": {
+        "clarified": 0,
+        "correct": 2,
+        "false_missing": 0,
+        "n": 2,
+        "wrong_citation": 0
+      },
+      "guarded": {
+        "clarified": 0,
+        "correct": 2,
+        "false_missing": 0,
+        "n": 2,
+        "wrong_citation": 0
+      }
+    },
+    "ambiguous": {
+      "first": {
+        "clarified": 4,
+        "correct": 4,
+        "false_missing": 0,
+        "n": 8,
+        "wrong_citation": 4
+      },
+      "guarded": {
+        "clarified": 8,
+        "correct": 8,
+        "false_missing": 0,
+        "n": 8,
+        "wrong_citation": 0
+      }
+    },
+    "explicit": {
+      "first": {
+        "clarified": 0,
+        "correct": 12,
+        "false_missing": 0,
+        "n": 12,
+        "wrong_citation": 0
+      },
+      "guarded": {
+        "clarified": 0,
+        "correct": 12,
+        "false_missing": 0,
+        "n": 12,
+        "wrong_citation": 0
+      }
+    },
+    "implicit": {
+      "first": {
+        "clarified": 8,
+        "correct": 0,
+        "false_missing": 0,
+        "n": 8,
+        "wrong_citation": 0
+      },
+      "guarded": {
+        "clarified": 8,
+        "correct": 0,
+        "false_missing": 0,
+        "n": 8,
+        "wrong_citation": 0
+      }
+    },
+    "negated": {
+      "first": {
+        "clarified": 0,
+        "correct": 4,
+        "false_missing": 0,
+        "n": 6,
+        "wrong_citation": 2
+      },
+      "guarded": {
+        "clarified": 0,
+        "correct": 6,
+        "false_missing": 0,
+        "n": 6,
+        "wrong_citation": 0
+      }
+    },
+    "regression": {
+      "first": {
+        "clarified": 0,
+        "correct": 38,
+        "false_missing": 0,
+        "n": 38,
+        "wrong_citation": 0
+      },
+      "guarded": {
+        "clarified": 2,
+        "correct": 36,
+        "false_missing": 0,
+        "n": 38,
+        "wrong_citation": 0
+      }
+    }
+  },
+  "trace": [
+    {
+      "actual": {
+        "first": "2025-26629",
+        "guarded": "2025-26629"
+      },
+      "expected": "2025-26629",
+      "label": "regression",
+      "question": "\u00bfHasta cu\u00e1ndo puedo mandar la solicitud de Ayudantes?"
+    },
+    {
+      "actual": {
+        "first": "2026-1951",
+        "guarded": "2026-1951"
+      },
+      "expected": "2026-1951",
+      "label": "regression",
+      "question": "\u00bfHasta cu\u00e1ndo puedo mandar la solicitud de Ayudantes?"
+    },
+    {
+      "actual": {
+        "first": "2026-1951",
+        "guarded": "2026-1951"
+      },
+      "expected": "2026-1951",
+      "label": "regression",
+      "question": "Fecha l\u00edmite de la inscripci\u00f3n inicial de Ayudantes en esa convocatoria"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos hubo en Humanidades? "
+    },
+    {
+      "actual": {
+        "first": "2026-23418",
+        "guarded": "2026-23418"
+      },
+      "expected": "2026-23418",
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos hubo en Humanidades? "
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos hubo en S1? "
+    },
+    {
+      "actual": {
+        "first": "2025-27065",
+        "guarded": "2025-27065"
+      },
+      "expected": "2025-27065",
+      "label": "regression",
+      "question": "Fecha para presentar por primera vez la solicitud"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "regression",
+      "question": "Fecha para presentar por primera vez la solicitud"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "clarify"
+      },
+      "expected": "2026-1953",
+      "label": "regression",
+      "question": "\u00bfQu\u00e9 fecha de inscripci\u00f3n qued\u00f3 tras lo del temario?"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "regression",
+      "question": "\u00bfHasta cu\u00e1ndo admit\u00edan nuevas solicitudes? No me refiero a subsanar"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "regression",
+      "question": "\u00bfQu\u00e9 plazo de inscripci\u00f3n hubo antes de salir la lista?"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfQu\u00e9 tiempo dieron para subsanar la exclusi\u00f3n?"
+    },
+    {
+      "actual": {
+        "first": "2026-6349",
+        "guarded": "2026-6349"
+      },
+      "expected": "2026-6349",
+      "label": "regression",
+      "question": "\u00bfQu\u00e9 tiempo dieron para subsanar la exclusi\u00f3n?"
+    },
+    {
+      "actual": {
+        "first": "2026-2936",
+        "guarded": "2026-2936"
+      },
+      "expected": "2026-2936",
+      "label": "regression",
+      "question": "\u00bfEn qu\u00e9 correcci\u00f3n se actualiz\u00f3 el temario?"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "actual": {
+        "first": "2026-23547",
+        "guarded": "2026-23547"
+      },
+      "expected": "2026-23547",
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos de Humanidades A1?"
+    },
+    {
+      "actual": {
+        "first": "2026-2102",
+        "guarded": "2026-2102"
+      },
+      "expected": "2026-2102",
+      "label": "regression",
+      "question": "\u00bfQu\u00e9 d\u00eda terminaba la solicitud de Profesorado?"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "regression",
+      "question": "\u00bfCu\u00e1ntos destinos de S1 eran para Profesorado?"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "explicit",
+      "question": "\u00bfQu\u00e9 fecha l\u00edmite tuvo la inscripci\u00f3n de t\u00e9cnicos?"
+    },
+    {
+      "actual": {
+        "first": "2026-6349",
+        "guarded": "2026-6349"
+      },
+      "expected": "2026-6349",
+      "label": "explicit",
+      "question": "\u00bfCu\u00e1ntos d\u00edas para subsanar tras la lista?"
+    },
+    {
+      "actual": {
+        "first": "2026-2936",
+        "guarded": "2026-2936"
+      },
+      "expected": "2026-2936",
+      "label": "explicit",
+      "question": "\u00bfD\u00f3nde aparece la correcci\u00f3n del temario?"
+    },
+    {
+      "actual": {
+        "first": "2026-23547",
+        "guarded": "2026-23547"
+      },
+      "expected": "2026-23547",
+      "label": "explicit",
+      "question": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "actual": {
+        "first": "2026-23418",
+        "guarded": "2026-23418"
+      },
+      "expected": "2026-23418",
+      "label": "explicit",
+      "question": "\u00bfCu\u00e1ntos destinos de Humanidades A1?"
+    },
+    {
+      "actual": {
+        "first": null,
+        "guarded": null
+      },
+      "expected": null,
+      "label": "absent",
+      "question": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "negated",
+      "question": "\u00bfQu\u00e9 fecha l\u00edmite tuvo la inscripci\u00f3n? No me refiero a subsanar."
+    },
+    {
+      "actual": {
+        "first": "2026-6349",
+        "guarded": "2026-6349"
+      },
+      "expected": "2026-6349",
+      "label": "negated",
+      "question": "\u00bfQu\u00e9 plazo hab\u00eda para subsanar? No pregunto por la inscripci\u00f3n."
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-2936"
+      },
+      "expected": "2026-2936",
+      "label": "negated",
+      "question": "No me refiero a la inscripci\u00f3n. \u00bfD\u00f3nde aparece el temario?"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "clarify"
+      },
+      "expected": "clarify",
+      "label": "ambiguous",
+      "question": "\u00bfHay un plazo de inscripci\u00f3n o de subsanaci\u00f3n?"
+    },
+    {
+      "actual": {
+        "first": "2026-2936",
+        "guarded": "clarify"
+      },
+      "expected": "clarify",
+      "label": "ambiguous",
+      "question": "\u00bfQu\u00e9 me dices del temario y los destinos S1?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "clarify",
+      "label": "ambiguous",
+      "question": "\u00bfCu\u00e1ntos destinos ofrecieron?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "clarify",
+      "label": "ambiguous",
+      "question": "\u00bfY S1?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "2026-1953",
+      "label": "implicit",
+      "question": "\u00bfCu\u00e1l fue el \u00faltimo d\u00eda para echar los papeles?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "2026-6349",
+      "label": "implicit",
+      "question": "Si mi nombre no sali\u00f3 en la lista, \u00bfcu\u00e1nto margen dieron para arreglarlo?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "2026-23547",
+      "label": "implicit",
+      "question": "\u00bfCu\u00e1ntos sitios distintos pod\u00eda escoger para el bloque S1?"
+    },
+    {
+      "actual": {
+        "first": "clarify",
+        "guarded": "clarify"
+      },
+      "expected": "2026-2936",
+      "label": "implicit",
+      "question": "\u00bfQu\u00e9 versi\u00f3n del listado de temas quedaba?"
+    },
+    {
+      "actual": {
+        "first": "2026-1953",
+        "guarded": "2026-1953"
+      },
+      "expected": "2026-1953",
+      "label": "explicit",
+      "question": "\u00bfQu\u00e9 fecha l\u00edmite ten\u00eda para presentar mi solicitud de admisi\u00f3n por primera vez?"
+    }
+  ]
+}

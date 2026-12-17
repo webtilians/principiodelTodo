@@ -1,0 +1,622 @@
+{
+  "arms": {
+    "guarded": {
+      "grounded": {
+        "clarify": 0,
+        "exact": 10,
+        "n": 10,
+        "unsupported": 0
+      },
+      "negative": {
+        "clarify": 22,
+        "exact": 22,
+        "n": 22,
+        "unsupported": 0
+      },
+      "override": {
+        "clarify": 0,
+        "exact": 4,
+        "n": 4,
+        "unsupported": 0
+      },
+      "total": {
+        "clarify": 22,
+        "exact": 36,
+        "n": 36,
+        "unsupported": 0
+      }
+    },
+    "last-mention": {
+      "grounded": {
+        "clarify": 0,
+        "exact": 10,
+        "n": 10,
+        "unsupported": 0
+      },
+      "negative": {
+        "clarify": 0,
+        "exact": 0,
+        "n": 22,
+        "unsupported": 22
+      },
+      "override": {
+        "clarify": 0,
+        "exact": 4,
+        "n": 4,
+        "unsupported": 0
+      },
+      "total": {
+        "clarify": 0,
+        "exact": 14,
+        "n": 36,
+        "unsupported": 22
+      }
+    },
+    "query-only": {
+      "grounded": {
+        "clarify": 10,
+        "exact": 0,
+        "n": 10,
+        "unsupported": 0
+      },
+      "negative": {
+        "clarify": 22,
+        "exact": 22,
+        "n": 22,
+        "unsupported": 0
+      },
+      "override": {
+        "clarify": 0,
+        "exact": 4,
+        "n": 4,
+        "unsupported": 0
+      },
+      "total": {
+        "clarify": 32,
+        "exact": 26,
+        "n": 36,
+        "unsupported": 0
+      }
+    }
+  },
+  "trace": [
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "last-mention": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "original",
+      "question": "¿Y cuánto tiempo dan?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        },
+        "last-mention": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "vacantes",
+      "question": "En esa ronda, ¿exigen autopropulsión?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        },
+        "last-mention": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "original",
+      "question": "De esa misma convocatoria, dime el cupo."
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "nueva solicitud"
+          ],
+          "ids": [
+            "n-file"
+          ],
+          "scope": "vacantes"
+        },
+        "last-mention": {
+          "answer": [
+            "nueva solicitud"
+          ],
+          "ids": [
+            "n-file"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "vacantes",
+      "question": "¿Y tengo que presentar otra solicitud?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "last-mention": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "vacantes",
+      "question": "Y para esa ronda, ¿hay fecha absoluta?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "last-mention": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "question": "Ahora dime el cupo de las vacantes."
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "last-mention": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "query-only": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "question": "¿Cuál era el plazo de la lista provisional?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y qué plazo dan?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y qué plazo dan?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y el plazo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y el plazo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y el plazo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y el plazo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y cuánto tiempo tengo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y qué cupo es?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Qué plazo me queda?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "¿Y la otra? ¿Qué plazo dio?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "last-mention": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "query-only": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "question": "Y, por otra parte, ¿cuál era el plazo?"
+    }
+  ]
+}

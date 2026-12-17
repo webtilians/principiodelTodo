@@ -1,0 +1,347 @@
+{
+  "stats": {
+    "hybrid": {
+      "exact": 16,
+      "false_when_absent": 10,
+      "n": 38,
+      "wrong_field_or_scope": 14
+    },
+    "latest": {
+      "exact": 14,
+      "false_when_absent": 12,
+      "n": 38,
+      "wrong_field_or_scope": 24
+    },
+    "typed": {
+      "exact": 38,
+      "false_when_absent": 0,
+      "n": 38,
+      "wrong_field_or_scope": 0
+    }
+  },
+  "trace": [
+    {
+      "answers": [
+        {
+          "hybrid": "2025-26629",
+          "latest": "2025-26629",
+          "typed": "2025-26629"
+        },
+        {
+          "hybrid": "2025-26629",
+          "latest": "2025-26629",
+          "typed": "2025-26629"
+        }
+      ],
+      "cutoff": "20260126",
+      "expected": "2025-26629",
+      "q": "\u00bfHasta cu\u00e1ndo puedo mandar la solicitud de Ayudantes?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-26629",
+          "latest": "2026-1951",
+          "typed": "2026-1951"
+        },
+        {
+          "hybrid": "2025-26629",
+          "latest": "2026-1951",
+          "typed": "2026-1951"
+        }
+      ],
+      "cutoff": "20260127",
+      "expected": "2026-1951",
+      "q": "\u00bfHasta cu\u00e1ndo puedo mandar la solicitud de Ayudantes?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-26629",
+          "latest": "2026-23418",
+          "typed": "2026-1951"
+        },
+        {
+          "hybrid": "2025-26629",
+          "latest": "2026-23418",
+          "typed": "2026-1951"
+        }
+      ],
+      "cutoff": "20261109",
+      "expected": "2026-1951",
+      "q": "Fecha l\u00edmite de la inscripci\u00f3n inicial de Ayudantes en esa convocatoria"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": null,
+          "latest": "2026-1951",
+          "typed": null
+        },
+        {
+          "hybrid": null,
+          "latest": "2026-1951",
+          "typed": null
+        }
+      ],
+      "cutoff": "20261108",
+      "expected": null,
+      "q": "\u00bfCu\u00e1ntos destinos hubo en Humanidades? "
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-23418",
+          "latest": "2026-23418",
+          "typed": "2026-23418"
+        },
+        {
+          "hybrid": "2026-23418",
+          "latest": "2026-23418",
+          "typed": "2026-23418"
+        }
+      ],
+      "cutoff": "20261109",
+      "expected": "2026-23418",
+      "q": "\u00bfCu\u00e1ntos destinos hubo en Humanidades? "
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-23418",
+          "latest": "2026-23418",
+          "typed": null
+        },
+        {
+          "hybrid": "2026-23418",
+          "latest": "2026-23418",
+          "typed": null
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": null,
+      "q": "\u00bfCu\u00e1ntos destinos hubo en S1? "
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-27065",
+          "latest": "2025-27065",
+          "typed": "2025-27065"
+        },
+        {
+          "hybrid": "2025-27065",
+          "latest": "2025-27065",
+          "typed": "2025-27065"
+        }
+      ],
+      "cutoff": "20260126",
+      "expected": "2025-27065",
+      "q": "Fecha para presentar por primera vez la solicitud"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-27065",
+          "latest": "2026-1953",
+          "typed": "2026-1953"
+        },
+        {
+          "hybrid": "2025-27065",
+          "latest": "2026-1953",
+          "typed": "2026-1953"
+        }
+      ],
+      "cutoff": "20260127",
+      "expected": "2026-1953",
+      "q": "Fecha para presentar por primera vez la solicitud"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-2936",
+          "latest": "2026-2936",
+          "typed": "2026-1953"
+        },
+        {
+          "hybrid": "2026-2936",
+          "latest": "2026-2936",
+          "typed": "2026-1953"
+        }
+      ],
+      "cutoff": "20260209",
+      "expected": "2026-1953",
+      "q": "\u00bfQu\u00e9 fecha de inscripci\u00f3n qued\u00f3 tras lo del temario?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-6349",
+          "typed": "2026-1953"
+        },
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-6349",
+          "typed": "2026-1953"
+        }
+      ],
+      "cutoff": "20260318",
+      "expected": "2026-1953",
+      "q": "\u00bfHasta cu\u00e1ndo admit\u00edan nuevas solicitudes? No me refiero a subsanar"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": "2026-1953"
+        },
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": "2026-1953"
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": "2026-1953",
+      "q": "\u00bfQu\u00e9 plazo de inscripci\u00f3n hubo antes de salir la lista?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-27065",
+          "latest": "2026-2936",
+          "typed": null
+        },
+        {
+          "hybrid": "2025-27065",
+          "latest": "2026-2936",
+          "typed": null
+        }
+      ],
+      "cutoff": "20260317",
+      "expected": null,
+      "q": "\u00bfQu\u00e9 tiempo dieron para subsanar la exclusi\u00f3n?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-6349",
+          "latest": "2026-23547",
+          "typed": "2026-6349"
+        },
+        {
+          "hybrid": "2026-6349",
+          "latest": "2026-23547",
+          "typed": "2026-6349"
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": "2026-6349",
+      "q": "\u00bfQu\u00e9 tiempo dieron para subsanar la exclusi\u00f3n?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-2936",
+          "latest": "2026-23547",
+          "typed": "2026-2936"
+        },
+        {
+          "hybrid": "2026-2936",
+          "latest": "2026-23547",
+          "typed": "2026-2936"
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": "2026-2936",
+      "q": "\u00bfEn qu\u00e9 correcci\u00f3n se actualiz\u00f3 el temario?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-6349",
+          "typed": null
+        },
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-6349",
+          "typed": null
+        }
+      ],
+      "cutoff": "20261109",
+      "expected": null,
+      "q": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": "2026-23547"
+        },
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": "2026-23547"
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": "2026-23547",
+      "q": "\u00bfCu\u00e1ntos destinos de S1 se ofertaron?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": null
+        },
+        {
+          "hybrid": "2026-1953",
+          "latest": "2026-23547",
+          "typed": null
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": null,
+      "q": "\u00bfCu\u00e1ntos destinos de Humanidades A1?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-27156",
+          "latest": "2026-2102",
+          "typed": "2026-2102"
+        },
+        {
+          "hybrid": "2025-27156",
+          "latest": "2026-2102",
+          "typed": "2026-2102"
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": "2026-2102",
+      "q": "\u00bfQu\u00e9 d\u00eda terminaba la solicitud de Profesorado?"
+    },
+    {
+      "answers": [
+        {
+          "hybrid": "2025-27156",
+          "latest": "2026-2102",
+          "typed": null
+        },
+        {
+          "hybrid": "2025-27156",
+          "latest": "2026-2102",
+          "typed": null
+        }
+      ],
+      "cutoff": "20261110",
+      "expected": null,
+      "q": "\u00bfCu\u00e1ntos destinos de S1 eran para Profesorado?"
+    }
+  ]
+}

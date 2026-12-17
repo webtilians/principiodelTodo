@@ -1,0 +1,20 @@
+[
+["2025-27065","20261110","¿Qué fecha límite tuvo la inscripción de técnicos?","2026-1953","explicit"],
+["2025-27065","20261110","¿Cuántos días para subsanar tras la lista?","2026-6349","explicit"],
+["2025-27065","20261110","¿Dónde aparece la corrección del temario?","2026-2936","explicit"],
+["2025-27065","20261110","¿Cuántos destinos de S1 se ofertaron?","2026-23547","explicit"],
+["2025-26629","20261110","¿Cuántos destinos de Humanidades A1?","2026-23418","explicit"],
+["2025-27065","20261109","¿Cuántos destinos de S1 se ofertaron?",null,"absent"],
+["2025-27065","20261110","¿Qué fecha límite tuvo la inscripción? No me refiero a subsanar.","2026-1953","negated"],
+["2025-27065","20261110","¿Qué plazo había para subsanar? No pregunto por la inscripción.","2026-6349","negated"],
+["2025-27065","20261110","No me refiero a la inscripción. ¿Dónde aparece el temario?","2026-2936","negated"],
+["2025-27065","20261110","¿Hay un plazo de inscripción o de subsanación?","clarify","ambiguous"],
+["2025-27065","20261110","¿Qué me dices del temario y los destinos S1?","clarify","ambiguous"],
+["2025-27065","20261110","¿Cuántos destinos ofrecieron?","clarify","ambiguous"],
+["2025-27065","20261110","¿Y S1?","clarify","ambiguous"],
+["2025-27065","20261110","¿Cuál fue el último día para echar los papeles?","2026-1953","implicit"],
+["2025-27065","20261110","Si mi nombre no salió en la lista, ¿cuánto margen dieron para arreglarlo?","2026-6349","implicit"],
+["2025-27065","20261110","¿Cuántos sitios distintos podía escoger para el bloque S1?","2026-23547","implicit"],
+["2025-27065","20261110","¿Qué versión del listado de temas quedaba?","2026-2936","implicit"],
+["2025-27065","20261110","¿Qué fecha límite tenía para presentar mi solicitud de admisión por primera vez?","2026-1953","explicit"]
+]

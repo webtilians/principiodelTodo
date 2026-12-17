@@ -1,0 +1,27 @@
+{
+  "arms": {
+    "family": {
+      "collapsed_corrections": 54,
+      "exact": 252,
+      "temporal_exact": 6
+    },
+    "id": {
+      "collapsed_corrections": 0,
+      "exact": 252,
+      "temporal_exact": 6
+    },
+    "two_level": {
+      "collapsed_corrections": 0,
+      "exact": 306,
+      "temporal_exact": 12
+    },
+    "url": {
+      "collapsed_corrections": 0,
+      "exact": 216,
+      "temporal_exact": 6
+    }
+  },
+  "pairs_per_arm": 306,
+  "temporal_per_arm": 12,
+  "verified_urls": 18
+}

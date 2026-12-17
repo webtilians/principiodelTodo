@@ -1,0 +1,14 @@
+[
+ ["¿Y debe moverse por su cuenta el vehículo?","Maspalomas","original",20261217,"o-drive"],
+ ["¿Puedo llevar un remolque aunque no sea autopropulsado?","Maspalomas","vacantes",20261217,"n-drive"],
+ ["¿Cuántas plazas quedaban disponibles?","Maspalomas","vacantes",20261217,"n-total"],
+ ["¿Qué tiempo me daban para corregir defectos?","Maspalomas","original",20261217,"o-deadline"],
+ ["¿Cuántos días hábiles son para registrar la solicitud?","Maspalomas","vacantes",20261217,"n-deadline"],
+ ["¿Puedo reutilizar mi solicitud anterior?","Maspalomas","vacantes",20261217,"n-file"],
+ ["¿Se permite cocinar con parrilla de leña?","Las Lomas","original",20261217,"f-grill"],
+ ["¿Tengo que llevar un vehículo autopropulsado?","Las Lomas","vacantes",20261217,"f-drive-n"],
+ ["¿Se puede llevar un remolque de comida sin tracción propia?","Las Lomas","original",20261217,"f-drive-o"],
+ ["¿Hay fecha de cierre de las vacantes?","Las Lomas","vacantes",20261210,null],
+ ["¿Qué plazo me queda?","Maspalomas",null,20261217,null],
+ ["¿Cuántos huecos quedan? ",null,null,20261217,null]
+]

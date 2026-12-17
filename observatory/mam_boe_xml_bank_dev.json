@@ -1,0 +1,54 @@
+{
+  "documents": {
+    "BOE-A-2026-23868": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-23868</identificador>\n    <fecha_disposicion>20261104</fecha_disposicion>\n    <fecha_publicacion>20261114</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores />\n      <posteriores>\n        <posterior referencia=\"BOE-A-2026-26069\" orden=\"\">\n          <palabra codigo=\"203\">SE CORRIGEN errores</palabra>\n          <texto>, por Resolución de 16 de noviembre de 2026</texto>\n        </posterior>\n      </posteriores>\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "77e134b0fb15678246e3c27df379336de2277c084c2503637554e8542526d613"
+    },
+    "BOE-A-2026-23869": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-23869</identificador>\n    <fecha_disposicion>20261104</fecha_disposicion>\n    <fecha_publicacion>20261114</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores />\n      <posteriores>\n        <posterior referencia=\"BOE-A-2026-26070\" orden=\"\">\n          <palabra codigo=\"203\">SE CORRIGEN errores</palabra>\n          <texto>, por Resolución de 16 de noviembre de 2026</texto>\n        </posterior>\n      </posteriores>\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "7f88403f4a4a75600e33bc4f15af433a476f1240c09fb01ede4ea32535c3be70"
+    },
+    "BOE-A-2026-24975": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-24975</identificador>\n    <fecha_disposicion>20261120</fecha_disposicion>\n    <fecha_publicacion>20261127</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores />\n      <posteriores>\n        <posterior referencia=\"BOE-A-2026-26214\" orden=\"\">\n          <palabra codigo=\"203\">SE CORRIGEN errores</palabra>\n          <texto>, por Resolución de 7 de diciembre de 2026</texto>\n        </posterior>\n      </posteriores>\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "487d2049a2659bc78e8facd8d8c2400a3680152e5adb8ca3de10d5e9c1f19890"
+    },
+    "BOE-A-2026-26069": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-26069</identificador>\n    <fecha_disposicion>20261116</fecha_disposicion>\n    <fecha_publicacion>20261211</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores>\n        <anterior referencia=\"BOE-A-2026-23868\" orden=\"2140\">\n          <palabra codigo=\"203\">CORRIGE errores</palabra>\n          <texto>en la Resolución de 4 de noviembre de 2026</texto>\n        </anterior>\n      </anteriores>\n      <posteriores />\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "12e94eb85ead6ed36920ccc55669df75a4ea70b157b1e23ab7c789908b3a8ef5"
+    },
+    "BOE-A-2026-26070": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-26070</identificador>\n    <fecha_disposicion>20261116</fecha_disposicion>\n    <fecha_publicacion>20261211</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores>\n        <anterior referencia=\"BOE-A-2026-23869\" orden=\"2140\">\n          <palabra codigo=\"203\">CORRIGE errores</palabra>\n          <texto>en la Resolución de 4 de noviembre de 2026</texto>\n        </anterior>\n      </anteriores>\n      <posteriores />\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "297dcfce45a044f398b5b7167b785bc4c588417ebda83d92df150a85539b7cf6"
+    },
+    "BOE-A-2026-26214": {
+      "xml": "<documento>\n  <metadatos>\n    <identificador>BOE-A-2026-26214</identificador>\n    <fecha_disposicion>20261207</fecha_disposicion>\n    <fecha_publicacion>20261214</fecha_publicacion>\n  </metadatos>\n  <analisis>\n    <referencias>\n      <anteriores>\n        <anterior referencia=\"BOE-A-2026-24975\" orden=\"2140\">\n          <palabra codigo=\"203\">CORRIGE errores</palabra>\n          <texto>en la Resolución de 20 de noviembre de 2026</texto>\n        </anterior>\n      </anteriores>\n      <posteriores />\n    </referencias>\n  </analisis>\n</documento>",
+      "full_sha256": "cf8d5058c030b8c52751e927a1b5f4cda1176da0cd95621b35a678547960d637"
+    }
+  },
+  "expected_pairs": [
+    [
+      "24975",
+      "26214",
+      "20261214"
+    ],
+    [
+      "23868",
+      "26069",
+      "20261211"
+    ],
+    [
+      "23869",
+      "26070",
+      "20261211"
+    ]
+  ],
+  "cutoffs": [
+    "20261114",
+    "20261116",
+    "20261127",
+    "20261207",
+    "20261210",
+    "20261211",
+    "20261214"
+  ]
+}

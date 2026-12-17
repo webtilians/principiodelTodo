@@ -1,0 +1,81 @@
+{
+  "equal_forwarding": true,
+  "positive_controls": {
+    "kind": true,
+    "project": true,
+    "query": true
+  },
+  "tool_parameters": [
+    "query",
+    "ctx",
+    "limit",
+    "project",
+    "kind",
+    "max_chars"
+  ],
+  "traces": {
+    "envelope-1": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    },
+    "envelope-2": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    },
+    "envelope-3": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    },
+    "envelope-4": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    },
+    "kind": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Expediente ficticio",
+        "proposal"
+      ],
+      "kwargs": {}
+    },
+    "project": {
+      "args": [
+        "¿Y qué plazo dan?",
+        4,
+        "Otro expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    },
+    "query": {
+      "args": [
+        "¿Qué plazo dio la lista provisional?",
+        4,
+        "Expediente ficticio",
+        "fact"
+      ],
+      "kwargs": {}
+    }
+  }
+}

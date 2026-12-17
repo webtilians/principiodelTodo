@@ -1,0 +1,22 @@
+{
+  "arms": {
+    "direct": {
+      "exact": 22,
+      "false_corroboration": 4
+    },
+    "flat": {
+      "exact": 26,
+      "false_corroboration": 0
+    },
+    "record": {
+      "exact": 8,
+      "false_corroboration": 18
+    },
+    "root": {
+      "exact": 26,
+      "false_corroboration": 0
+    }
+  },
+  "cases": 13,
+  "evaluations_per_arm": 26
+}
