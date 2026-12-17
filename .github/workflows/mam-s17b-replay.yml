@@ -1,0 +1,155 @@
+name: MAM-S1.7B offline replay
+on:
+  push:
+    branches: [experiment/mam-s17b-live-hybrid]
+    paths: ['.github/workflows/mam-s17b-replay.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 95a68564cbec0476c7e662138752cc87be788bd9
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-old
+          path: s17b-old
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-fresh
+          path: s17b-fresh
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-raw
+          path: s17b-raw
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-probe
+          path: s17b-probe
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-new
+          path: s17b-new
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from hashlib import sha256
+          from scripts import mam_s17b as v
+          v.preflight()
+          checks = []
+          for panel, expected in {"old":"c831960c22e0ffd3f5be094a33d4ff683ba112f8763df1794c05805f4d8dc21e","fresh":"19d3c28a0f2caf2698b48db63ba5392eabbb027621ff00c91dcc58c42a0238de","raw":"05d5b5a97b3269c7489b27afa659b82ac6362bdbd80ded3bb9a703d8fd1f671b","probe":"082d5a031f1a05b531a0d90731690989ea04df8fc55f14645093142d60a053f7","new":"a6de20dd545c6ab43b0c4b30e6506fbd08eab70a2fda085a0bc0ca4e6e889d27"}.items():
+              content = Path("s17b-" + panel, "s17b.json").read_bytes()
+              assert sha256(content).hexdigest() == expected
+              data = json.loads(content)
+              if panel in ("old", "fresh"):
+                  rows, _ = v.ref.previous.panel(panel)
+                  for (k, row, gold), answer, check in zip(rows, data["answers"], data["checks"], strict=True):
+                      _, pick, status = v.ref.previous.decode(row, answer)
+                      assert pick == gold and status != "invalid" and check == [list(k), True]
+              else:
+                  cases = list(v.PANEL[panel]())
+                  records = data["records"]
+                  batches = iter([data["initial"]] + [[seq[j][0] for seq in records.values()
+                                 if seq[j][0] is not None] for j in range(5)])
+                  def replay(prompts, cap):
+                      results = next(batches)
+                      assert len(results) == len(prompts)
+                      return results
+                  counts, failures, passed, rebuilt = v.run_sessions(cases, replay)
+                  assert json.loads(json.dumps(rebuilt)) == data
+                  for i,j,reason in failures:
+                      print("Audit failure", panel, i, j, reason, cases[i][0][j],
+                            [(a["text"] if a else None, p["quote"] if p else None)
+                             for a,p in records[str(i)]])
+              print("Audit checked", panel, sum(c[-1] for c in data["checks"]), len(data["checks"]))
+              checks.extend([[panel]+c for c in data["checks"]])
+          assert len(checks) == 486
+          Path("paired.json").write_text(json.dumps(checks))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s17b-verified
+          path: paired.json
