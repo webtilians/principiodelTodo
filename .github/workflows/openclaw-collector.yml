@@ -1,0 +1,31 @@
+name: OpenClaw collector
+
+# The infinito-collector plugin (OC-02) is JavaScript that runs inside the OpenClaw gateway, so the Python jobs never
+# test it. This job runs its tests with the Node version the gateway runs on (24) and needs nothing installed.
+
+on:
+  pull_request:
+    branches: ["master"]
+    paths:
+      - "integrations/openclaw/plugins/**"
+      - ".github/workflows/openclaw-collector.yml"
+  push:
+    branches: ["master"]
+    paths:
+      - "integrations/openclaw/plugins/**"
+      - ".github/workflows/openclaw-collector.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  collector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run the collector's tests
+        run: node --test integrations/openclaw/plugins/infinito-collector/collector.test.js
