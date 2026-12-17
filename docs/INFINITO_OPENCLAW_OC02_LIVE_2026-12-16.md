@@ -281,6 +281,8 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
     - **Desktop:** `chat_text` se enciende cuando Enrique lo cierra con «Salir». Si se cambia con la app abierta, la app
       lo pisa.
     - **Qué llega a la memoria:** hasta 6 textos de hasta 240 caracteres por episodio, cada uno con quién lo dijo.
+      Desde el 17/12/2026, todos los textos enteros, en partes si no caben en un recuerdo (diseño de OC-02,
+      «Textos completos»).
       - Si alguno parece un secreto (`remote_device_phone.looks_secret`), el servidor guarda el episodio sin sus
         textos.
       - En la bandeja, los textos esperan hasta entregarse, como mucho 7 días.

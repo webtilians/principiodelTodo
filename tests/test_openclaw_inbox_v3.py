@@ -100,7 +100,9 @@ def test_a_code_or_a_secret_is_dropped_on_the_pc_but_the_message_counts():
     off = normalize(message(), salt=SALT, now=BASE + 1, keep_texts=False)
     assert off["text"] is None and off["text_dropped"] == "texts_off"
     long = normalize(message(text="«hola»​ " + "a" * 400), salt=SALT, now=BASE + 1)
-    assert len(long["text"]) == remote_device_chat.MAX_TEXT and long["text"].startswith('"hola" a')
+    assert long["text"] == '"hola" ' + "a" * 400  # whole (until 17/12/2026, cut at 240)
+    longest = normalize(message(text="b" * (openclaw_inbox.MAX_MESSAGE_TEXT + 50)), salt=SALT, now=BASE + 1)
+    assert len(longest["text"]) == openclaw_inbox.MAX_MESSAGE_TEXT and longest["text"].endswith("b…")
 
 
 def test_each_message_is_kept_once_and_an_edit_is_a_new_version(tmp_path):
@@ -196,6 +198,112 @@ def test_long_conversations_are_cut_by_count_and_by_span(tmp_path, monkeypatch):
     other.accept([message(BASE + minute * 600, message_id=f"S{minute}") for minute in range(8)], now=BASE + 4800)
     closed = other.take_closed(DEVICE, BASE + 4300, texts=False, zone=MADRID)
     assert [event["payload"]["received"] for event in closed] == [6]  # the hour's span, the rest still open
+
+
+def said_in(events) -> list:
+    """Every text the events quote, in order, with a text cut into pieces joined again."""
+    joined = []
+    for event in events:
+        for item in event["payload"]["texts"]:
+            if item["text"].startswith("…") and joined:
+                joined[-1] = (joined[-1][0], joined[-1][1][:-1] + " " + item["text"][1:])
+            else:
+                joined.append((item["from"], item["text"]))
+    return joined
+
+
+def test_a_long_conversation_goes_whole_in_parts_that_each_fit_one_memory(tmp_path):
+    """17/12/2026: a WhatsApp conversation of 50 messages kept 6 texts; now every text goes, in as many parts as it
+    takes, each one memory the server reads and writes in under MAX_STATEMENT characters."""
+    from src.infinito3.mcp_server import MAX_STATEMENT
+
+    inbox = Inbox(tmp_path / "inbox")
+    sent = [message(BASE + index * 10, message_id=f"L{index}", direction="sent" if index % 3 == 0 else "received",
+                    from_me=index % 3 == 0, text=f"mensaje {index}: " + "palabra " * 20,
+                    media=[{"kind": "image"}] if index == 7 else [])
+            for index in range(50)]
+    assert inbox.accept(sent, now=BASE + 500)["accepted"] == 50
+    events = inbox.take_closed(DEVICE, BASE + 490 + GAP_SECONDS, texts=True, zone=MADRID)
+    assert len(events) > 1 and len({event["event_id"] for event in events}) == len(events)
+    count = len(events)
+    assert [event["payload"]["part"] for event in events] == [[index, count] for index in range(1, count + 1)]
+    assert sum(event["payload"]["received"] + event["payload"]["sent"] for event in events) == 50
+    assert sum(event["payload"].get("media", {}).get("image", 0) for event in events) == 1
+    assert said_in(events) == [(None if index % 3 == 0 else "Ana", f"mensaje {index}: " + ("palabra " * 20).strip())
+                               for index in range(50)]
+    sentences = []
+    for event in events:
+        begin, end = between(event)
+        assert begin <= end
+        found = remote_device_chat.read(event["payload"], begin, end)
+        assert found is not None and not event["payload"].get("continued")
+        sentences.append(remote_device_chat.sentence("es", found, begin, end, -60))
+    assert all(len(sentence) <= MAX_STATEMENT and " más." not in sentence for sentence in sentences)
+    assert sentences[1].startswith(f"Por WhatsApp con «Ana» (parte 2 de {len(events)}), recibí ")
+    assert inbox.take_closed(DEVICE, BASE + 9000, texts=True) == []  # handed over once
+    # The server keeps each part once, as a memory of its own.
+    memory, to_server = on_the_server(tmp_path, BASE + 490 + GAP_SECONDS + 5)
+    kept = [to_server(event) for event in events]
+    assert all(status == 200 for status, _, _ in kept), kept
+    assert len({said["memory_id"] for _, said, _ in kept}) == len(events)
+    assert to_server(events[0])[1]["duplicate"] is True
+    memory.close()
+
+
+def test_a_text_longer_than_one_memory_goes_in_pieces_counted_once(tmp_path):
+    inbox = Inbox(tmp_path)
+    words = " ".join(f"palabra{index}" for index in range(360))  # 3849 characters: three pieces
+    inbox.accept([message(BASE, message_id="P1", text="antes"),
+                  message(BASE + 5, message_id="P2", text=words),
+                  message(BASE + 10, message_id="P3", direction="sent", from_me=True, text="vale")], now=BASE + 11)
+    events = inbox.take_closed(DEVICE, BASE + 10 + GAP_SECONDS, texts=True, zone=MADRID)
+    payloads = [event["payload"] for event in events]
+    assert len(events) == 4
+    assert [(payload["received"], payload["sent"], payload.get("continued", False)) for payload in payloads] == [
+        (1, 0, False), (1, 0, False), (0, 0, True), (0, 1, True)]
+    assert said_in(events) == [("Ana", "antes"), ("Ana", words), (None, "vale")]
+    assert payloads[1]["texts"][0]["text"].endswith("…") and payloads[2]["texts"][0]["text"].startswith("…")
+    begin, end = between(events[2])
+    middle = remote_device_chat.sentence("es", remote_device_chat.read(payloads[2], begin, end), begin, end, -60)
+    assert middle.startswith("Por WhatsApp con «Ana» (parte 3 de 4), el 15/12/2026 a las 18:00: Ana: «…palabra")
+    begin, end = between(events[3])
+    final = remote_device_chat.sentence("en", remote_device_chat.read(payloads[3], begin, end), begin, end, -60)
+    assert final.startswith("On WhatsApp with “Ana” (part 4 of 4), sent a message,") and final.endswith("; me: “vale”.")
+    assert " and " not in final.split(":")[0] and "more" not in final
+
+
+def test_the_server_takes_what_desktop_0_5_3_sends_and_nothing_over_one_memory():
+    from src.infinito3.mcp_server import MAX_STATEMENT
+
+    begin = datetime(2026, 12, 15, 18, 0, tzinfo=MADRID)
+    end = begin + timedelta(hours=23, minutes=59)
+    read = remote_device_chat.read
+    # Until 17/12/2026: up to 6 texts of up to 240 characters, whoever said them. Still taken.
+    legacy = {"channel": "whatsapp", "received": 6, "texts": [{"from": "x" * 60, "text": "y" * 240}] * 6}
+    assert read(legacy, begin, end) is not None
+    assert read({**legacy, "texts": legacy["texts"] * 2, "received": 12}, begin, end) is None  # over the budget
+    # The longest memory a part may make still fits one.
+    room = remote_device_chat.TEXT_BUDGET - remote_device_chat.cost("z" * 60, "")
+    widest = {"channel": "c" * remote_device_chat.MAX_CHANNEL, "received": 250, "sent": 249, "group": True,
+              "title": "t" * remote_device_chat.MAX_TITLE, "part": [999, 1000], "continued": True,
+              "media": {kind: 99 for kind in remote_device_chat.MEDIA},
+              "label": "Aaaaaaaaa Bbbbbbbbb Ccccccccc Dddddddddd",
+              "texts": [{"from": "z" * 60, "text": "w" * room}]}
+    found = read(widest, begin, end)
+    assert found is not None and found["texts"][0][1] == "w" * room
+    for lang in ("es", "en"):
+        assert len(remote_device_chat.sentence(lang, found, begin, end, -60)) <= MAX_STATEMENT
+    assert read({**widest, "texts": [{"from": "z" * 60, "text": "w" * (room + 1)}]}, begin, end) is None
+    one = {"channel": "whatsapp", "received": 1, "texts": [{"from": "Ana", "text": "hola"}]}
+    for bad in ({"part": [1, 1]}, {"part": [3, 2]}, {"part": [0, 2]}, {"part": [1, 1001]}, {"part": "1/2"},
+                {"part": [1, 2], "continued": True}, {"continued": True},
+                {"part": [2, 2], "continued": True, "received": 0, "texts": []},
+                {"part": [2, 2], "continued": "yes"},
+                {"part": [2, 2], "received": 0},
+                {"texts": [{"from": "Ana", "text": "a"}] * 2}):
+        assert read({**one, **bad}, begin, end) is None, bad
+    assert read({**one, "part": [2, 2], "continued": True, "received": 0}, begin, end)["continued"] is True
+    assert read({**one, "part": [2, 2], "continued": True, "texts": one["texts"] * 2}, begin, end) is not None
 
 
 def test_a_pause_hands_over_what_was_open_and_what_came_while_off_is_dropped(tmp_path):
