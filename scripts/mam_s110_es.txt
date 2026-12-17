@@ -1,0 +1,71 @@
+Aula Nube|lunes|09:00;Estudio Lima|lunes|09:00;Aula Nube|jueves|17:30
+Una clase incluye barro|Hago pan los sábados
+start - Me apunté a Aula Nube el lunes a las 09:00, Estudio Lima el lunes a las 09:00 y Aula Nube el jueves a las 17:30. Una clase incluye barro. Hago pan los sábados.
+ambiguous - lo del barro era el lunes creo
+assign B Ya tengo el bono delante. El barro lo ponen en Estudio Lima.
+aside B Por cierto mi padre pintó la puerta de Aula Nube.
+dispute - El recibo pone que el barro va con la de las 17:30 y el bono dice otra cosa. A saber.
+chain - Y ahora la profe lo sitúa en Aula Nube el lunes. Sigo sin tenerlo claro.
+resolve C El centro ha cotejado los tres papeles. Solo vale el recibo de las 17:30 para el barro.
+cancel - Han cancelado de verdad la clase de las 17:30 y la oferta de barro queda sin destino.
+replace A Reubicación definitiva del barro en Aula Nube el lunes.
+
+Muelle Azul|martes|11:20;Puerto Chico|martes|11:20;Puerto Chico|viernes|18:00
+Una salida lleva guía|Me encanta el jazz
+start - Me encanta el jazz. Tengo billetes para Puerto Chico el viernes a las 18:00 y el resto son Muelle Azul el martes a las 11:20 y Puerto Chico el martes a las 11:20. Una salida lleva guía.
+assign A Nos confirman por radio que el guía va en Muelle Azul.
+dispute - En cambio en el tablón figura un guía el viernes y ahora dudo de la radio.
+chain - Otro marinero jura que es Puerto Chico el martes. ¿De quién me fío?
+ambiguous - del Puerto Chico me hablan pero cuál de las dos
+resolve B Capitanía zanja la discusión, guía en Puerto Chico el martes.
+aside B Cambio de tercio. El viernes estrenan la peli de Julia.
+cancel - Se suspende definitivamente Puerto Chico el martes por oleaje. Han retirado al guía de esa salida.
+replace C Tras el cambio queda confirmado el guía el viernes.
+
+Sala Duna|sábado|12:10;Cine Olivo|sábado|12:10;Sala Duna|domingo|21:45
+En una proyección hay coloquio|Corro al amanecer
+start - Compré tres entradas. Sala Duna el sábado a las 12:10. Cine Olivo el sábado a las 12:10. Sala Duna el domingo a las 21:45. Corro al amanecer. En una proyección hay coloquio.
+ambiguous - algo oí de Sala Duna para la charla
+aside - El perro me acaba de tirar el café.
+assign C El programa reserva el coloquio para el domingo.
+dispute - ¿Entonces por qué el cartel anuncia el coloquio en Cine Olivo? Está en duda.
+chain - La taquilla dice que la charla es en Sala Duna el sábado. Ya son tres versiones.
+resolve B Revisadas las fechas, el único cartel vigente anuncia coloquio en Cine Olivo.
+cancel - Acaban de anular el pase de Cine Olivo. Su coloquio queda en el aire.
+replace A El director acepta dar el coloquio en Sala Duna el sábado y ya es oficial.
+
+Taller Brisa|lunes|15:40;Taller Faro|miércoles|08:15;Taller Brisa|miércoles|08:15
+Una revisión sale gratis|Uso agenda de papel
+start - Uso agenda de papel. Una revisión sale gratis. Las tres citas que cerré son Taller Brisa el lunes a las 15:40, Taller Faro el miércoles a las 08:15 y Taller Brisa el miércoles a las 08:15.
+assign B La gratuidad me la han dado en Taller Faro.
+aside B Me escribió Leo desde el bar al lado de Taller Brisa.
+cancel - Taller Faro me ha cancelado la cita y se ha perdido esa asignación gratuita.
+ambiguous - para usar la gratis me dicen Taller Brisa sin concretar día
+dispute - Una oficina ofrece la revisión gratis el lunes y otra el miércoles. Está por decidir.
+chain - Ahora me mandan dos vales incompatibles para Taller Brisa. Ninguno está validado.
+resolve A La central valida solo el vale del lunes para la revisión gratuita.
+replace C Rectificación final de la central. La revisión gratuita pasa a Taller Brisa el miércoles.
+
+Casa Coral|jueves|10:30;Patio Luna|jueves|10:30;Patio Luna|viernes|16:50
+Una sesión se graba|Prefiero viajar en tren
+start - Reservas pagadas en Casa Coral el jueves a las 10:30 y Patio Luna el viernes a las 16:50. También pagué Patio Luna el jueves a las 10:30. Una sesión se graba. Prefiero viajar en tren.
+ambiguous - era una del jueves la que grababan
+assign A La productora sitúa la grabación en Casa Coral.
+dispute - Un correo en paralelo la sitúa el viernes. No puedo confirmar cuál vale.
+chain - Encima llega un audio que la coloca en Patio Luna el jueves. Sigue el lío.
+resolve C He hablado con dirección. La orden firmada dice grabación el viernes y anula el resto.
+cancel - El viernes se ha cancelado la sesión por avería y ya no hay grabación prevista.
+aside - Mi tren para mañana acumula retraso.
+replace B Ya hay nueva orden firmada para grabar en Patio Luna el jueves.
+
+Huerta Sol|domingo|07:45;Huerta Mar|domingo|07:45;Huerta Sol|martes|14:05
+Una visita incluye cata|Cultivo albahaca
+start - Cultivo albahaca. Para el curso he concertado visitas a Huerta Sol el martes a las 14:05, Huerta Mar el domingo a las 07:45 y Huerta Sol el domingo a las 07:45. Una visita incluye cata.
+assign C El folleto vincula la cata a la visita del martes.
+dispute - Según la cooperativa se cata en Huerta Mar. Choca con el folleto y no sé qué pensar.
+chain - Y la web señala Huerta Sol el domingo para la cata. Las tres fuentes discrepan.
+aside - Espera que suena el timbre.
+ambiguous - solo se oye domingo entre tanto ruido
+resolve A Acta definitiva en mano, corresponde la cata a Huerta Sol el domingo.
+cancel - Se anuló la visita a Huerta Sol del domingo. La cata se queda sin fecha.
+replace B Reprogramada y confirmada la cata en Huerta Mar.
