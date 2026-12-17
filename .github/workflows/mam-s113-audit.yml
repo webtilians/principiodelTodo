@@ -1,0 +1,86 @@
+name: MAM-S1.13 offline replay
+on:
+  push:
+    branches: [experiment/mam-s113-natural-stability]
+    paths: ['.github/workflows/mam-s113-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 1def1a548fc215ec548dec7bd941f06a84a93392
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s113 as s
+          import json
+          from hashlib import sha256
+          from pathlib import Path
+          from collections import Counter
+          s.preflight()
+          total = Counter()
+          calls = [0]*3
+          for panel,digests in {"old":["f83826d813cb49b28cafe07f0c1d2e67afd64e80cf682d8bf17a0708e489499c","f83826d813cb49b28cafe07f0c1d2e67afd64e80cf682d8bf17a0708e489499c","f83826d813cb49b28cafe07f0c1d2e67afd64e80cf682d8bf17a0708e489499c"],"fresh":["224a4c157169c7aeae615fd1e0f79d9dc6837c78e84b740e2ed306c821274643","6bfbbbf902869d19d58dce5cf64b4e5edcd8587a36a9b13b82789a525299b261","10525410b4dec875106d4d277045490383ec9e3fdc5742aee58e7e842383e3a3"],"raw":["51c439dc302f58524f647eef226dcfa98f9b21fbe71b0c4020506db5a3941f22","9326e6efa6718e2ec2e0988e41aba0312c07f43fb166e049e37f190a83fcae6e","9326e6efa6718e2ec2e0988e41aba0312c07f43fb166e049e37f190a83fcae6e"],"probe":["3fc355dcef7c61721c06e7049513f85572e59849ec110027b7ccfa7a461ecbf3","e154ebc7fdf9b3db2ad224fef82c6edc5b823ee3755a1d8fc31bdf8ae1da7674","3fc355dcef7c61721c06e7049513f85572e59849ec110027b7ccfa7a461ecbf3"],"new":["5e7d6abeafcfcca783de79b487bf6e95c0089345f59e6bd0e9edd18bd6b4efe4","f036124eaf36496db48f199a93c93cb8c625ba76c1db155f7e1ddf142cc98131","5e7d6abeafcfcca783de79b487bf6e95c0089345f59e6bd0e9edd18bd6b4efe4"],"interruption":["d9021ce1d3ea54708d283cb369f87eadff864755a30b13b28a72e6989eb427a0","d9021ce1d3ea54708d283cb369f87eadff864755a30b13b28a72e6989eb427a0","d9021ce1d3ea54708d283cb369f87eadff864755a30b13b28a72e6989eb427a0"],"scope":["0e3c4e9b5ebb4974a5e62ff553d0ca2490ab00af78359290867a1b701c4503f1","0e3c4e9b5ebb4974a5e62ff553d0ca2490ab00af78359290867a1b701c4503f1","0e3c4e9b5ebb4974a5e62ff553d0ca2490ab00af78359290867a1b701c4503f1"],"dialogue":["1cce1b2519cb07b84c9de6e8b478a60e4ab7263ea13b6100e6faacd2b6e07474","6811b05979177bf83cbdcfb2a093bd4c07a5ab20b03ff83e1cd9f790566c7003","6811b05979177bf83cbdcfb2a093bd4c07a5ab20b03ff83e1cd9f790566c7003"],"dispute":["2acaa8f7b80c9a693fbafe82ced7e8f611b9caefc8aed4b3488357cdd9b75798","c13e1c910797a39f9eabd217c7e134b893173f70e15a140f8496e95b842646d6","aeb94ce3eb3ee59099b6ee74b56bb21962383a3e89baff991f51c1f7416bdffa"],"restored":["47371471bb228daae30d31dd0c55e8b2db4e978f1e2152d8caadb67609ada062","82be565c2e417828c2124daf189a76cf98094ad5f56e04c36608754274cc981a","47371471bb228daae30d31dd0c55e8b2db4e978f1e2152d8caadb67609ada062"],"contrast":["487780fe53ac1482eaef2803063e4d7675b8e2dbc2796af19c5880dd8b2b2dcf","3adb8624d3c7c8e8fdc34be16e14bd04e853bde1c3c617f2befe13e99115ffb7","92efe5c1a4d246ec7122bcd71954751b5ec14fb4d846f3a225505cdf9db01c70"],"single":["fc6409c9aad62d02ad9d69124e780bdba6757038eed6c8595d35e15bf89775dd","b8d61184c497527783de8a4b013702fcfae6cdf3a44bfed9fc7cfa2be795317c","d0b88e02b7a183b876c4c402323ec5f65645814b4b960370290de8651c49e12b"],"dual":["1ef320e8f8053d90e699bd5d2062be47516c40698cbf9a442eef37740ef00e19","7e1b7d0a9d3b20b00ef2984567af59708774187bc493d14d0b9726be3973293d","d1b8ccdbb1f5300536378cb169f7c80a28d39db3a9aa9d25db57bbbb833e10d5"]}.items():
+              runs = []
+              for r,digest in enumerate(digests):
+                  blob = Path("s113-"+panel,f"s113-{r}.json").read_bytes()
+                  assert sha256(blob).hexdigest()==digest
+                  log,data = json.loads(blob)
+                  iterator = iter(log)
+                  def model(prompts,cap):
+                      h,answers = next(iterator)
+                      assert h==s.ref.digest([prompts,cap])
+                      return answers
+                  rebuilt,passed = s.evaluate(panel,model)
+                  assert json.loads(json.dumps(rebuilt))==data and next(iterator,None) is None
+                  calls[r] += sum(len(b) for _,b in log)
+                  runs.append(data)
+                  if panel in s.HASHES and not passed:
+                      baseline = json.loads(Path("s112-"+panel,"s112.json").read_bytes())[1]
+                      if "initial" in data:
+                          for i in sorted({i for i,j,ok in data["checks"] if not ok}):
+                              print("S113 regression",panel,r,i,baseline["initial"][i],data["initial"][i],data["grounded"].get(str(i)))
+                              if panel=="dialogue":
+                                  try:
+                                      s.parent.v.extract(list(s.parent.prev.fixtures())[i][-1][0][0],data["initial"][i])
+                                  except ValueError as exc:
+                                      print("S113 cause",str(exc))
+                  if panel in ("single","dual"):
+                      print("S113 errors",panel,r,sum((Counter(x["counts"]) for x in data["groups"].values()),Counter()))
+                      reasons = Counter((tag,reason,"bypass" if raw=="<bypass>" else "no extraction" if raw=="unavailable" else "model") for key,ok,raw,dec,ext,tag,reason in s.observations(panel,data) if not ok)
+                      print("S113 reason",panel,r,dict(reasons))
+                      if panel=="single":
+                          for size,out in data["groups"].items():
+                              items = [x for x in s.fixtures() if x[0]==panel and len(x[-1][0])==int(size)]
+                              for i,(_,_,name,_,tags,d) in enumerate(items):
+                                  if name=="mercado":
+                                      print("S113 seed",r,out["initial"][i]["text"])
+                                  if str(i) not in out["grounded"]:
+                                      continue
+                                  for j,tag in enumerate(tags):
+                                      if tag=="compound":
+                                          spans = s.parent.references(dict(events=out["grounded"][str(i)]["events"],history=d[0][:j+1]))
+                                          print("S113 span",r,name,d[-1][j][0],[p["quote"] for p in spans])
+              stats = s.stability(panel,runs)
+              total.update(stats)
+          print("S113 verified",dict(total),calls)
+          assert total["keys"]==1114 and max(calls)<=1222
+          PY
