@@ -1,0 +1,39 @@
+name: MAM-S1.13 live
+on:
+  push:
+    branches: [experiment/mam-s113-natural-stability]
+    paths: ['.github/workflows/mam-s113-live.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [old, fresh, raw, probe, new, interruption, scope, dialogue, dispute, restored, contrast, single, dual]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 1def1a548fc215ec548dec7bd941f06a84a93392
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - run: python -m pip install 'openai>=2,<3'
+      - run: python -u -m scripts.mam_s113 ${{ matrix.panel }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s113-${{ matrix.panel }}
+          path: s113-*.json
+          if-no-files-found: error
