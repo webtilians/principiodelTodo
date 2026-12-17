@@ -1,0 +1,56 @@
+{
+  "boundary_before_guard": {
+    "arms": {
+      "gap": {
+        "exact": 22,
+        "unproved_restoration": 0
+      },
+      "revive": {
+        "exact": 30,
+        "unproved_restoration": 2
+      },
+      "typed": {
+        "exact": 30,
+        "unproved_restoration": 0
+      }
+    },
+    "cases": 17,
+    "runs_per_arm": 34
+  },
+  "final": {
+    "arms": {
+      "gap": {
+        "exact": 22,
+        "unproved_restoration": 0
+      },
+      "revive": {
+        "exact": 30,
+        "unproved_restoration": 2
+      },
+      "typed": {
+        "exact": 34,
+        "unproved_restoration": 0
+      }
+    },
+    "cases": 17,
+    "runs_per_arm": 34
+  },
+  "initial": {
+    "arms": {
+      "gap": {
+        "exact": 22,
+        "unproved_restoration": 0
+      },
+      "revive": {
+        "exact": 26,
+        "unproved_restoration": 2
+      },
+      "typed": {
+        "exact": 30,
+        "unproved_restoration": 0
+      }
+    },
+    "cases": 15,
+    "runs_per_arm": 30
+  }
+}
