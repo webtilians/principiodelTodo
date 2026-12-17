@@ -1,0 +1,382 @@
+name: MAM-S1.12 offline replay
+on:
+  push:
+    branches: [experiment/mam-s112-semantic-scope]
+    paths: ['.github/workflows/mam-s112-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 03e4ef432ff417ffcfe74c663f41432a7aa6a971
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-old
+          path: s17b-old
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-fresh
+          path: s17b-fresh
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-raw
+          path: s17b-raw
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-probe
+          path: s17b-probe
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s17b-new
+          path: s17b-new
+          github-token: ${{ github.token }}
+          run-id: 50121536734
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-old
+          path: s18-old
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-fresh
+          path: s18-fresh
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-raw
+          path: s18-raw
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-probe
+          path: s18-probe
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-new
+          path: s18-new
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s18-interruption
+          path: s18-interruption
+          github-token: ${{ github.token }}
+          run-id: 50158326003
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-old
+          path: s19-old
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-fresh
+          path: s19-fresh
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-raw
+          path: s19-raw
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-probe
+          path: s19-probe
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-new
+          path: s19-new
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-interruption
+          path: s19-interruption
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-scope
+          path: s19-scope
+          github-token: ${{ github.token }}
+          run-id: 50161701052
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-old
+          path: s110-old
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-fresh
+          path: s110-fresh
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-raw
+          path: s110-raw
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-probe
+          path: s110-probe
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-new
+          path: s110-new
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-interruption
+          path: s110-interruption
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-scope
+          path: s110-scope
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s110-dialogue
+          path: s110-dialogue
+          github-token: ${{ github.token }}
+          run-id: 50164234433
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-old
+          path: s111-old
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-fresh
+          path: s111-fresh
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-raw
+          path: s111-raw
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-probe
+          path: s111-probe
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-new
+          path: s111-new
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-interruption
+          path: s111-interruption
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-scope
+          path: s111-scope
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-dialogue
+          path: s111-dialogue
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s111-dispute
+          path: s111-dispute
+          github-token: ${{ github.token }}
+          run-id: 50166447760
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-old
+          path: s112-old
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-fresh
+          path: s112-fresh
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-raw
+          path: s112-raw
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-probe
+          path: s112-probe
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-new
+          path: s112-new
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-interruption
+          path: s112-interruption
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-scope
+          path: s112-scope
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-dialogue
+          path: s112-dialogue
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-dispute
+          path: s112-dispute
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-restored
+          path: s112-restored
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - uses: actions/download-artifact@v4
+        with:
+          name: s112-contrast
+          path: s112-contrast
+          github-token: ${{ github.token }}
+          run-id: 50168650983
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s112 as s
+          s.preflight()
+          total = requests = good = 0
+          for panel,digest in {"old":"f83826d813cb49b28cafe07f0c1d2e67afd64e80cf682d8bf17a0708e489499c","fresh":"6bfbbbf902869d19d58dce5cf64b4e5edcd8587a36a9b13b82789a525299b261","raw":"9326e6efa6718e2ec2e0988e41aba0312c07f43fb166e049e37f190a83fcae6e","probe":"3fc355dcef7c61721c06e7049513f85572e59849ec110027b7ccfa7a461ecbf3","new":"5e7d6abeafcfcca783de79b487bf6e95c0089345f59e6bd0e9edd18bd6b4efe4","interruption":"ac099d24e10ce69ab9f2967c0b466873a773a34cc134aa660767af78648184ea","scope":"0e3c4e9b5ebb4974a5e62ff553d0ca2490ab00af78359290867a1b701c4503f1","dialogue":"1cee9ba0002e127cf66274a30602dcb3fff5b7eb7e69697397ca2ea63a6356a0","dispute":"95c47e8c18301feae29a31a58d8e6b87fa40b5432a558bc550f7835b3a63d9d9","restored":"47371471bb228daae30d31dd0c55e8b2db4e978f1e2152d8caadb67609ada062","contrast":"2b5d0f5e5c319d1895df27d6a98f0bf392b17b55581a22d2f0081c5c36b0f1a7"}.items():
+              data, passed, calls = s.prev.replay(panel,digest,"s112",s.evaluate)
+              total += len(data["checks"])
+              good += sum(c[-1] for c in data["checks"])
+              requests += calls
+              if panel=="restored":
+                  for i,(_,step,text) in enumerate(s.ORIGINAL):
+                      print("S112 original",text,data["journal"][str(i)][step])
+              if panel=="contrast":
+                  print("S112 actions",s.Counter((j,x["action"]) for t in data["journal"].values() for j,x in enumerate(t)))
+              if "records" in data:
+                  for i,j,ok in data["checks"]:
+                      if not ok:
+                          print("S112 issue",panel,i,j,data["records"].get(str(i),[None]*10)[j],data["journal"].get(str(i),[None]*10)[j])
+          print("S112 verified",good,total,requests)
+          assert total==982 and requests<=1074
+          PY
