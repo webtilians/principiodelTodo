@@ -355,6 +355,19 @@ class SQLiteCognitiveMemoryStore:
             row = self._conn.execute("SELECT * FROM memories WHERE id = ?", (memory_id,)).fetchone()
         return self._row_to_record(row) if row else None
 
+    def update_active_metadata(self, memory_id: str, values: dict) -> bool:
+        """Attach metadata to an active record; callers own validation and authorization."""
+        with self._lock, self._conn:
+            row = self._conn.execute("SELECT metadata_json FROM memories WHERE id = ? AND status = ?",
+                                     (memory_id, MemoryStatus.ACTIVE.value)).fetchone()
+            if row is None:
+                return False
+            metadata = json.loads(row["metadata_json"] or "{}")
+            metadata.update(values)
+            self._conn.execute("UPDATE memories SET metadata_json = ?, updated_at = ? WHERE id = ?",
+                               (json.dumps(metadata, ensure_ascii=False), self._tick().isoformat(), memory_id))
+            return True
+
     def all(self, include_inactive: bool = False) -> List[MemoryRecord]:
         with self._lock:
             if include_inactive:

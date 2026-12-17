@@ -405,10 +405,12 @@ Cada PR contiene los commits de los anteriores: se fusionan en orden.
    para que una copia hecha en ese momento, desde otro proceso, encuentre el archivo que nombra su política.
 3. **`company_recall` responde por bloques de espacio**, sin un top-k global (D9).
 4. **Bloqueo por organización** durante toda la operación: los miembros de una misma organización esperan entre sí.
-5. **D7 parcial:** no hay `version` por recuerdo, `expected_version` ni `company_correct` (A09 sigue abierta). Para
-   corregir, se retira el recuerdo y se vuelve a añadir en la página.
-6. **Pasar una `proposal` a `decision`:** no hay botón en la página. Una persona sí puede guardar una decisión
-   directamente desde la página.
+5. **D7 parcial:** no hay contador de versión por recuerdo ni `company_correct` (A09 sigue abierta). Para corregir,
+   se retira el recuerdo y se vuelve a añadir en la página.
+6. **Pasar una `proposal` a `decision`:** el propietario o responsable activo puede confirmar una propuesta concreta
+   en la página. El trámite comprueba su revisión exacta y conserva en el mismo recuerdo quién propuso, quién
+   confirmó y cuándo. Confirmar no sustituye al futuro flujo de corrección con historial. Una persona también puede
+   guardar una decisión directamente desde la página.
 7. **`company_list_orgs` responde aunque la app tenga nivel `none`:** solo da los nombres de las organizaciones y el
    nivel de la app, para que el agente pueda decirle al usuario qué activar. El resto de tools exige `read` o `add`.
 8. **Solo crean organizaciones las cuentas que el dueño del servidor autoriza** (`teams-allow`). Se añadió porque el
