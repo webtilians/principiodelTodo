@@ -176,6 +176,7 @@ def test_fused_order_ranks_matched_records_by_cosine_and_recency():
 
 
 def test_p_equals_r_without_match_and_differs_with_one(tmp_path):
+    pytest.importorskip("numpy")
     opts = dict(account="a", cutoff=10, count=len, encode=fake)
     for query in ("¿Y ahora qué?", "¿Qué toca hoy?"):
         assert project_rag(small(), query=query, **opts) == retrieve(

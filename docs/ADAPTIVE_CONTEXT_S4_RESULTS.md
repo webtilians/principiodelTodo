@@ -196,3 +196,7 @@ condition, and `_ns` restricts to non-structural tasks. DEV had 18 histories
 with their own seeds, was used for validity only (zero invalid or breached
 attempts, P equal to R on 12 unmatched snapshots, fast D/L equal on 144) and was
 never scored.
+
+After measurement, `tests/test_adaptive_context_s4_v3.py` gained one line: the P/R
+test skips when numpy is absent, as in CI, where the core is standard-library
+only. Its manifest hash is that of 5e3f4d1. Audit from that revision.
