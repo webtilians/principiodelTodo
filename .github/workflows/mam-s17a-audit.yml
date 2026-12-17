@@ -1,0 +1,92 @@
+name: MAM-S1.7A offline audit
+on:
+  push:
+    branches: [experiment/mam-s17a-deterministic-audit]
+    paths: ['.github/workflows/mam-s17a-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 605c5b1f1db1f2e70bd0265dd3f3be591ca4c4dc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[23456].py'
+          python -m scripts.mam_s17a_audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s17a-offline
+          path: audit.json
+          if-no-files-found: error
