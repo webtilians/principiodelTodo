@@ -1,0 +1,1289 @@
+{
+  "accepted": false,
+  "arms": {
+    "guarded": {
+      "ambiguous": {
+        "clarify": 8,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "compare": {
+        "clarify": 0,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "explicit": {
+        "clarify": 0,
+        "exact": 16,
+        "missing_comparison": 0,
+        "n": 16,
+        "wrong_scope": 0
+      },
+      "implicit": {
+        "clarify": 8,
+        "exact": 0,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "other_mention": {
+        "clarify": 2,
+        "exact": 10,
+        "missing_comparison": 0,
+        "n": 12,
+        "wrong_scope": 0
+      },
+      "total": {
+        "clarify": 18,
+        "exact": 42,
+        "missing_comparison": 0,
+        "n": 52,
+        "wrong_scope": 0
+      }
+    },
+    "literal": {
+      "ambiguous": {
+        "clarify": 4,
+        "exact": 4,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 4
+      },
+      "compare": {
+        "clarify": 0,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "explicit": {
+        "clarify": 0,
+        "exact": 16,
+        "missing_comparison": 0,
+        "n": 16,
+        "wrong_scope": 0
+      },
+      "implicit": {
+        "clarify": 8,
+        "exact": 0,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "other_mention": {
+        "clarify": 0,
+        "exact": 0,
+        "missing_comparison": 0,
+        "n": 12,
+        "wrong_scope": 12
+      },
+      "total": {
+        "clarify": 12,
+        "exact": 28,
+        "missing_comparison": 0,
+        "n": 52,
+        "wrong_scope": 16
+      }
+    },
+    "newest": {
+      "ambiguous": {
+        "clarify": 0,
+        "exact": 0,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 8
+      },
+      "compare": {
+        "clarify": 0,
+        "exact": 0,
+        "missing_comparison": 8,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "explicit": {
+        "clarify": 0,
+        "exact": 6,
+        "missing_comparison": 0,
+        "n": 16,
+        "wrong_scope": 10
+      },
+      "implicit": {
+        "clarify": 0,
+        "exact": 4,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 4
+      },
+      "other_mention": {
+        "clarify": 0,
+        "exact": 4,
+        "missing_comparison": 0,
+        "n": 12,
+        "wrong_scope": 8
+      },
+      "total": {
+        "clarify": 0,
+        "exact": 14,
+        "missing_comparison": 8,
+        "n": 52,
+        "wrong_scope": 30
+      }
+    },
+    "oracle": {
+      "ambiguous": {
+        "clarify": 8,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "compare": {
+        "clarify": 0,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "explicit": {
+        "clarify": 0,
+        "exact": 16,
+        "missing_comparison": 0,
+        "n": 16,
+        "wrong_scope": 0
+      },
+      "implicit": {
+        "clarify": 0,
+        "exact": 8,
+        "missing_comparison": 0,
+        "n": 8,
+        "wrong_scope": 0
+      },
+      "other_mention": {
+        "clarify": 0,
+        "exact": 12,
+        "missing_comparison": 0,
+        "n": 12,
+        "wrong_scope": 0
+      },
+      "total": {
+        "clarify": 8,
+        "exact": 52,
+        "missing_comparison": 0,
+        "n": 52,
+        "wrong_scope": 0
+      }
+    }
+  },
+  "trace": [
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "original"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "explicit",
+      "query": "¿En la convocatoria original era obligatorio que se moviese por sus medios?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "explicit",
+      "query": "Para las vacantes, ¿es obligatorio que el vehículo sea autopropulsado?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "explicit",
+      "query": "¿Qué plazo dio la lista provisional para corregir defectos?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "explicit",
+      "query": "¿Qué plazo hay para las plazas vacantes?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "explicit",
+      "query": "¿Cuántos puestos había en la primera convocatoria?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "explicit",
+      "query": "¿Hasta cuántas plazas se ofrecen en la nueva convocatoria?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "14–18 de noviembre"
+          ],
+          "ids": [
+            "o-dates"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "explicit",
+      "query": "¿Hay fecha de cierre de la nueva convocatoria?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "desconocido"
+          ],
+          "ids": [],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "explicit",
+      "query": "¿La ronda de vacantes exigía autopropulsión con el corte del día 10?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "implicit",
+      "query": "¿Cuántas furgonetas pensaban poner al principio, antes de cubrir los huecos?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "nueva solicitud"
+          ],
+          "ids": [
+            "n-file"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "nueva solicitud"
+          ],
+          "ids": [
+            "n-file"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "implicit",
+      "query": "¿Y si quiero entrar ahora que todavía les sobran puestos?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "implicit",
+      "query": "¿Cuántos días me daban para arreglar el papeleo si había quedado excluido?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "implicit",
+      "query": "¿Para optar a lo que quedó libre puedo llevar un remolque que no vaya solo?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cuatro del evento"
+          ],
+          "ids": [
+            "o-total"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "other_mention",
+      "query": "Aunque el cartel de vacantes sea más reciente, ¿cuántas plazas preveía la convocatoria original?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "cinco días naturales",
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline",
+            "o-deadline"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "other_mention",
+      "query": "No me refiero a las vacantes; ¿qué plazo indicaba la convocatoria original?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "other_mention",
+      "query": "En «convocatoria original» hablaban de cuatro plazas. ¿Cuántas hay para las vacantes?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "obligatoria",
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive",
+            "o-drive"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "obligatoria"
+          ],
+          "ids": [
+            "o-drive"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "other_mention",
+      "query": "La convocatoria original, no la nueva convocatoria: ¿qué decía sobre el motor?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        },
+        "literal": {
+          "answer": [
+            "obligatoria",
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive",
+            "o-drive"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "vacantes"
+        }
+      },
+      "expected_scope": "vacantes",
+      "group": "other_mention",
+      "query": "En la convocatoria original era obligatorio. ¿Sigue siéndolo para las vacantes?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        },
+        "literal": {
+          "answer": [
+            "cinco días naturales",
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline",
+            "o-deadline"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cinco días naturales"
+          ],
+          "ids": [
+            "o-deadline"
+          ],
+          "scope": "original"
+        }
+      },
+      "expected_scope": "original",
+      "group": "other_mention",
+      "query": "¿Qué plazo daba la primera convocatoria antes de anunciar las vacantes?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "group": "ambiguous",
+      "query": "¿Qué plazo me queda?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "group": "ambiguous",
+      "query": "Tengo abiertos el PDF de las vacantes y el de la convocatoria original. ¿Cuántos puestos?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "vacantes"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "group": "ambiguous",
+      "query": "¿Cuántas plazas decía lo de «vacantes»? No sé a qué ronda pertenece esa cita."
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "literal": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "aclarar"
+          ],
+          "ids": [],
+          "scope": "clarify"
+        }
+      },
+      "expected_scope": "clarify",
+      "group": "ambiguous",
+      "query": "¿Era obligatorio moverlo por sus propios medios?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "literal": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cuatro del evento",
+            "hasta tres vacantes"
+          ],
+          "ids": [
+            "n-total",
+            "o-total"
+          ],
+          "scope": "compare"
+        }
+      },
+      "expected_scope": "compare",
+      "group": "compare",
+      "query": "Compara el cupo de la convocatoria original y el de las plazas vacantes."
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "obligatoria",
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive",
+            "o-drive"
+          ],
+          "scope": "compare"
+        },
+        "literal": {
+          "answer": [
+            "obligatoria",
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive",
+            "o-drive"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "obligatoria",
+            "no obligatoria"
+          ],
+          "ids": [
+            "n-drive",
+            "o-drive"
+          ],
+          "scope": "compare"
+        }
+      },
+      "expected_scope": "compare",
+      "group": "compare",
+      "query": "¿Qué diferencia hay en autopropulsión entre la primera convocatoria y la nueva convocatoria?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "al menos una de cuatro",
+            "al menos una de cuatro"
+          ],
+          "ids": [
+            "n-grill",
+            "o-grill"
+          ],
+          "scope": "compare"
+        },
+        "literal": {
+          "answer": [
+            "al menos una de cuatro",
+            "al menos una de cuatro"
+          ],
+          "ids": [
+            "n-grill",
+            "o-grill"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "al menos una de cuatro"
+          ],
+          "ids": [
+            "n-grill"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "al menos una de cuatro",
+            "al menos una de cuatro"
+          ],
+          "ids": [
+            "n-grill",
+            "o-grill"
+          ],
+          "scope": "compare"
+        }
+      },
+      "expected_scope": "compare",
+      "group": "compare",
+      "query": "En la convocatoria original y en las vacantes, ¿se mantiene el mínimo de parrillas?"
+    },
+    {
+      "arms": {
+        "guarded": {
+          "answer": [
+            "cinco días naturales",
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline",
+            "o-deadline"
+          ],
+          "scope": "compare"
+        },
+        "literal": {
+          "answer": [
+            "cinco días naturales",
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline",
+            "o-deadline"
+          ],
+          "scope": "compare"
+        },
+        "newest": {
+          "answer": [
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline"
+          ],
+          "scope": "newest"
+        },
+        "oracle": {
+          "answer": [
+            "cinco días naturales",
+            "dos días hábiles"
+          ],
+          "ids": [
+            "n-deadline",
+            "o-deadline"
+          ],
+          "scope": "compare"
+        }
+      },
+      "expected_scope": "compare",
+      "group": "compare",
+      "query": "¿Qué cambió en el plazo entre la convocatoria original y la ronda de vacantes?"
+    }
+  ]
+}
