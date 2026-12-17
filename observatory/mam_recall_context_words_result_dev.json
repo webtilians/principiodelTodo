@@ -1,0 +1,1329 @@
+{
+  "arms": {
+    "post": {
+      "1": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 20,
+        "gold_hit": 14,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "2": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 21,
+        "gold_hit": 15,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "4": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 22,
+        "gold_hit": 16,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "all": {
+        "correct_empty": 18,
+        "eligible_question": 54,
+        "exact": 63,
+        "gold_hit": 45,
+        "n": 72,
+        "wrong_scope": 0
+      }
+    },
+    "pre": {
+      "1": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 20,
+        "gold_hit": 14,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "2": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 21,
+        "gold_hit": 15,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "4": {
+        "correct_empty": 6,
+        "eligible_question": 18,
+        "exact": 24,
+        "gold_hit": 18,
+        "n": 24,
+        "wrong_scope": 0
+      },
+      "all": {
+        "correct_empty": 18,
+        "eligible_question": 54,
+        "exact": 65,
+        "gold_hit": 47,
+        "n": 72,
+        "wrong_scope": 0
+      }
+    },
+    "raw": {
+      "1": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 9,
+        "gold_hit": 9,
+        "n": 24,
+        "wrong_scope": 10
+      },
+      "2": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 4,
+        "gold_hit": 14,
+        "n": 24,
+        "wrong_scope": 20
+      },
+      "4": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 0,
+        "gold_hit": 14,
+        "n": 24,
+        "wrong_scope": 24
+      },
+      "all": {
+        "correct_empty": 0,
+        "eligible_question": 54,
+        "exact": 13,
+        "gold_hit": 37,
+        "n": 72,
+        "wrong_scope": 54
+      }
+    },
+    "words": {
+      "1": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 14,
+        "gold_hit": 14,
+        "n": 24,
+        "wrong_scope": 8
+      },
+      "2": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 3,
+        "gold_hit": 15,
+        "n": 24,
+        "wrong_scope": 20
+      },
+      "4": {
+        "correct_empty": 0,
+        "eligible_question": 18,
+        "exact": 3,
+        "gold_hit": 16,
+        "n": 24,
+        "wrong_scope": 21
+      },
+      "all": {
+        "correct_empty": 0,
+        "eligible_question": 54,
+        "exact": 20,
+        "gold_hit": 45,
+        "n": 72,
+        "wrong_scope": 49
+      }
+    }
+  },
+  "trace": [
+    {
+      "post": [],
+      "pre": [
+        "o-total"
+      ],
+      "raw": [
+        "o-total"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-total"
+      ],
+      "pre": [
+        "o-total",
+        "o-grill"
+      ],
+      "raw": [
+        "o-total",
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline",
+        "o-total"
+      ]
+    },
+    {
+      "post": [
+        "o-total",
+        "o-grill"
+      ],
+      "pre": [
+        "o-total",
+        "o-grill",
+        "o-deadline",
+        "o-drive"
+      ],
+      "raw": [
+        "o-total",
+        "n-deadline",
+        "f-clock"
+      ],
+      "words": [
+        "n-deadline",
+        "o-total",
+        "o-grill",
+        "n-drive"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [
+        "o-total"
+      ],
+      "raw": [
+        "o-total"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-total"
+      ],
+      "pre": [
+        "o-total",
+        "o-grill"
+      ],
+      "raw": [
+        "o-total",
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline",
+        "o-total"
+      ]
+    },
+    {
+      "post": [
+        "o-total",
+        "o-grill"
+      ],
+      "pre": [
+        "o-total",
+        "o-grill",
+        "o-deadline",
+        "o-drive"
+      ],
+      "raw": [
+        "o-total",
+        "n-deadline",
+        "f-clock"
+      ],
+      "words": [
+        "n-deadline",
+        "o-total",
+        "o-grill",
+        "n-drive"
+      ]
+    },
+    {
+      "post": [
+        "n-drive"
+      ],
+      "pre": [
+        "n-drive"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "n-drive"
+      ]
+    },
+    {
+      "post": [
+        "n-drive",
+        "n-deadline"
+      ],
+      "pre": [
+        "n-drive",
+        "n-deadline"
+      ],
+      "raw": [
+        "n-drive",
+        "n-file"
+      ],
+      "words": [
+        "n-drive",
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-drive",
+        "n-deadline",
+        "n-file"
+      ],
+      "pre": [
+        "n-drive",
+        "n-deadline",
+        "n-file",
+        "n-total"
+      ],
+      "raw": [
+        "n-drive",
+        "n-file",
+        "f-total",
+        "o-drive"
+      ],
+      "words": [
+        "n-drive",
+        "n-deadline",
+        "n-file",
+        "o-drive"
+      ]
+    },
+    {
+      "post": [
+        "n-drive"
+      ],
+      "pre": [
+        "n-drive"
+      ],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-drive"
+      ]
+    },
+    {
+      "post": [
+        "n-drive",
+        "n-deadline"
+      ],
+      "pre": [
+        "n-drive",
+        "n-deadline"
+      ],
+      "raw": [
+        "n-file",
+        "n-drive"
+      ],
+      "words": [
+        "n-drive",
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-drive",
+        "n-deadline",
+        "n-file",
+        "n-total"
+      ],
+      "pre": [
+        "n-drive",
+        "n-deadline",
+        "n-file",
+        "n-total"
+      ],
+      "raw": [
+        "n-file",
+        "n-drive",
+        "f-total",
+        "o-drive"
+      ],
+      "words": [
+        "n-drive",
+        "n-deadline",
+        "n-file",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-total"
+      ],
+      "pre": [
+        "n-total"
+      ],
+      "raw": [
+        "n-total"
+      ],
+      "words": [
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-total"
+      ],
+      "pre": [
+        "n-total",
+        "n-grill"
+      ],
+      "raw": [
+        "n-total",
+        "f-drive-n"
+      ],
+      "words": [
+        "n-total",
+        "f-drive-n"
+      ]
+    },
+    {
+      "post": [
+        "n-total",
+        "n-grill"
+      ],
+      "pre": [
+        "n-total",
+        "n-grill",
+        "n-deadline",
+        "n-drive"
+      ],
+      "raw": [
+        "n-total",
+        "f-drive-n",
+        "f-total",
+        "n-grill"
+      ],
+      "words": [
+        "n-total",
+        "f-drive-n",
+        "f-total",
+        "n-grill"
+      ]
+    },
+    {
+      "post": [
+        "n-total"
+      ],
+      "pre": [
+        "n-total"
+      ],
+      "raw": [
+        "n-total"
+      ],
+      "words": [
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-total"
+      ],
+      "pre": [
+        "n-total",
+        "n-grill"
+      ],
+      "raw": [
+        "n-total",
+        "f-drive-n"
+      ],
+      "words": [
+        "n-total",
+        "f-drive-n"
+      ]
+    },
+    {
+      "post": [
+        "n-total",
+        "n-grill"
+      ],
+      "pre": [
+        "n-total",
+        "n-grill",
+        "n-deadline",
+        "n-drive"
+      ],
+      "raw": [
+        "n-total",
+        "f-drive-n",
+        "f-total",
+        "n-grill"
+      ],
+      "words": [
+        "n-total",
+        "f-drive-n",
+        "f-total",
+        "n-grill"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline"
+      ],
+      "pre": [
+        "o-deadline"
+      ],
+      "raw": [
+        "o-deadline"
+      ],
+      "words": [
+        "o-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline"
+      ],
+      "pre": [
+        "o-deadline",
+        "o-total"
+      ],
+      "raw": [
+        "o-deadline",
+        "n-deadline"
+      ],
+      "words": [
+        "o-deadline",
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline",
+        "o-total"
+      ],
+      "pre": [
+        "o-deadline",
+        "o-total",
+        "o-drive",
+        "o-grill"
+      ],
+      "raw": [
+        "o-deadline",
+        "n-deadline",
+        "f-drive-n",
+        "o-total"
+      ],
+      "words": [
+        "o-deadline",
+        "n-deadline",
+        "o-total",
+        "n-drive"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline"
+      ],
+      "pre": [
+        "o-deadline"
+      ],
+      "raw": [
+        "o-deadline"
+      ],
+      "words": [
+        "o-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline"
+      ],
+      "pre": [
+        "o-deadline",
+        "o-total"
+      ],
+      "raw": [
+        "o-deadline",
+        "n-deadline"
+      ],
+      "words": [
+        "o-deadline",
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "o-deadline",
+        "o-total"
+      ],
+      "pre": [
+        "o-deadline",
+        "o-total",
+        "o-drive",
+        "o-grill"
+      ],
+      "raw": [
+        "o-deadline",
+        "n-deadline",
+        "f-drive-n",
+        "o-total"
+      ],
+      "words": [
+        "o-deadline",
+        "n-deadline",
+        "o-total",
+        "n-file"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline"
+      ],
+      "raw": [
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive"
+      ],
+      "raw": [
+        "n-deadline",
+        "o-deadline"
+      ],
+      "words": [
+        "n-deadline",
+        "o-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-drive",
+        "n-total"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive",
+        "n-total",
+        "n-file"
+      ],
+      "raw": [
+        "n-deadline",
+        "o-deadline",
+        "f-grill",
+        "f-clock"
+      ],
+      "words": [
+        "n-deadline",
+        "o-deadline",
+        "n-drive",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline"
+      ],
+      "raw": [
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive"
+      ],
+      "raw": [
+        "n-deadline",
+        "o-deadline"
+      ],
+      "words": [
+        "n-deadline",
+        "o-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-drive",
+        "n-total"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive",
+        "n-total",
+        "n-file"
+      ],
+      "raw": [
+        "n-deadline",
+        "o-deadline",
+        "f-grill",
+        "f-clock"
+      ],
+      "words": [
+        "n-deadline",
+        "o-deadline",
+        "n-drive",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline"
+      ],
+      "raw": [
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-drive"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive"
+      ],
+      "raw": [
+        "n-deadline",
+        "n-file"
+      ],
+      "words": [
+        "n-deadline",
+        "n-drive"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-drive",
+        "n-file",
+        "n-total"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-drive",
+        "n-file",
+        "n-total"
+      ],
+      "raw": [
+        "n-deadline",
+        "n-file",
+        "o-deadline",
+        "f-drive-o"
+      ],
+      "words": [
+        "n-deadline",
+        "n-drive",
+        "n-file",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline"
+      ],
+      "pre": [
+        "n-deadline"
+      ],
+      "raw": [
+        "n-deadline"
+      ],
+      "words": [
+        "n-deadline"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-file"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-file"
+      ],
+      "raw": [
+        "n-deadline",
+        "n-file"
+      ],
+      "words": [
+        "n-deadline",
+        "n-file"
+      ]
+    },
+    {
+      "post": [
+        "n-deadline",
+        "n-file",
+        "n-drive",
+        "n-total"
+      ],
+      "pre": [
+        "n-deadline",
+        "n-file",
+        "n-drive",
+        "n-total"
+      ],
+      "raw": [
+        "n-deadline",
+        "n-file",
+        "o-deadline",
+        "f-drive-o"
+      ],
+      "words": [
+        "n-deadline",
+        "n-file",
+        "n-drive",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill"
+      ],
+      "raw": [
+        "f-grill"
+      ],
+      "words": [
+        "f-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill",
+        "f-drive-o"
+      ],
+      "raw": [
+        "f-grill",
+        "o-grill"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill",
+        "f-drive-o"
+      ],
+      "raw": [
+        "f-grill",
+        "o-grill",
+        "n-grill",
+        "n-total"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill",
+        "n-total",
+        "n-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill"
+      ],
+      "raw": [
+        "f-grill"
+      ],
+      "words": [
+        "f-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill",
+        "f-drive-o"
+      ],
+      "raw": [
+        "f-grill",
+        "o-grill"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-grill"
+      ],
+      "pre": [
+        "f-grill",
+        "f-drive-o"
+      ],
+      "raw": [
+        "f-grill",
+        "o-grill",
+        "n-grill",
+        "n-total"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill",
+        "n-total",
+        "n-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n"
+      ],
+      "pre": [
+        "f-drive-n"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n"
+      ],
+      "pre": [
+        "f-drive-n",
+        "f-total"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n",
+        "f-total"
+      ],
+      "pre": [
+        "f-drive-n",
+        "f-total",
+        "f-clock"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n",
+        "n-total",
+        "f-total",
+        "f-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n"
+      ],
+      "pre": [
+        "f-drive-n"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n"
+      ],
+      "pre": [
+        "f-drive-n",
+        "f-total"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n",
+        "n-total"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-n",
+        "f-total"
+      ],
+      "pre": [
+        "f-drive-n",
+        "f-total",
+        "f-clock"
+      ],
+      "raw": [
+        "n-drive"
+      ],
+      "words": [
+        "f-drive-n",
+        "n-total",
+        "f-total",
+        "f-grill"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o"
+      ],
+      "raw": [
+        "o-drive"
+      ],
+      "words": [
+        "f-drive-o"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o",
+        "f-grill"
+      ],
+      "raw": [
+        "o-drive",
+        "f-drive-o"
+      ],
+      "words": [
+        "f-drive-o",
+        "o-drive"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o",
+        "f-grill"
+      ],
+      "raw": [
+        "o-drive",
+        "f-drive-o",
+        "f-total",
+        "o-deadline"
+      ],
+      "words": [
+        "f-drive-o",
+        "o-drive",
+        "f-total",
+        "f-clock"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o"
+      ],
+      "raw": [
+        "o-drive"
+      ],
+      "words": [
+        "f-drive-o"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o",
+        "f-grill"
+      ],
+      "raw": [
+        "o-drive",
+        "f-drive-o"
+      ],
+      "words": [
+        "f-drive-o",
+        "o-drive"
+      ]
+    },
+    {
+      "post": [
+        "f-drive-o"
+      ],
+      "pre": [
+        "f-drive-o",
+        "f-grill"
+      ],
+      "raw": [
+        "o-drive",
+        "f-drive-o",
+        "f-total",
+        "o-deadline"
+      ],
+      "words": [
+        "f-drive-o",
+        "o-drive",
+        "f-total",
+        "f-clock"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill"
+      ],
+      "words": [
+        "f-grill"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill",
+        "o-deadline"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill",
+        "o-deadline",
+        "o-total",
+        "o-drive"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill",
+        "f-drive-o",
+        "o-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill"
+      ],
+      "words": [
+        "f-grill"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill",
+        "o-deadline"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "o-grill",
+        "o-deadline",
+        "o-total",
+        "o-drive"
+      ],
+      "words": [
+        "f-grill",
+        "o-grill",
+        "f-drive-o",
+        "o-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n"
+      ],
+      "words": [
+        "o-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n",
+        "o-total"
+      ],
+      "words": [
+        "o-total",
+        "n-drive"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n",
+        "o-total",
+        "n-drive",
+        "n-file"
+      ],
+      "words": [
+        "o-total",
+        "n-drive",
+        "n-file",
+        "n-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n"
+      ],
+      "words": [
+        "o-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n",
+        "o-total"
+      ],
+      "words": [
+        "o-total",
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "f-drive-n",
+        "o-total",
+        "n-file",
+        "n-drive"
+      ],
+      "words": [
+        "o-total",
+        "n-file",
+        "n-drive",
+        "n-total"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    },
+    {
+      "post": [],
+      "pre": [],
+      "raw": [
+        "n-file"
+      ],
+      "words": [
+        "n-file"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+ ["o-drive","Maspalomas","original",20261210,"Bases iniciales de Maspalomas. Los vehículos de comida debían disponer de tracción propia, sin remolque."],
+ ["o-grill","Maspalomas","original",20261210,"Maspalomas, convocatoria inicial: al menos una de las cuatro instalaciones debía tener parrilla de leña."],
+ ["o-total","Maspalomas","original",20261210,"Maspalomas. Las bases de partida reservan cuatro espacios gastronómicos en el evento."],
+ ["o-deadline","Maspalomas","original",20261210,"Lista provisional de Maspalomas: dan cinco días naturales para corregir los defectos de la solicitud."],
+ ["n-drive","Maspalomas","vacantes",20261217,"Ronda de vacantes del evento de Maspalomas: ya no es obligatorio que los vehículos sean autopropulsados."],
+ ["n-grill","Maspalomas","vacantes",20261217,"Convocatoria de las plazas libres en Maspalomas: al menos uno de cuatro puestos conserva la parrilla de leña."],
+ ["n-total","Maspalomas","vacantes",20261217,"Las plazas vacantes de Maspalomas se adjudican en otro proceso, con hasta tres plazas disponibles."],
+ ["n-deadline","Maspalomas","vacantes",20261217,"El nuevo proceso de vacantes de Maspalomas da dos días hábiles para registrar la solicitud."],
+ ["n-file","Maspalomas","vacantes",20261217,"Quienes soliciten los huecos de Maspalomas deben presentar una petición nueva, no se arrastra la anterior."],
+ ["f-drive-o","Las Lomas","original",20261210,"Las Lomas, bases originales. Los vehículos de comida pueden llegar como remolques sin tracción propia."],
+ ["f-drive-n","Las Lomas","vacantes",20261217,"Las Lomas, evento gastronómico: los vehículos de las plazas vacantes sí deberán ser autopropulsados."],
+ ["f-total","Las Lomas","vacantes",20261217,"Las Lomas: en la convocatoria de vacantes se ofrecen hasta seis plazas de comida, no cuatro."],
+ ["f-clock","Las Lomas","vacantes",20261217,"Las Lomas: los solicitantes disponen de diez días naturales tras el anuncio de puestos gastronómicos."],
+ ["f-late","Las Lomas","vacantes",20261219,"Las Lomas, vacantes: fecha absoluta de cierre 28 de diciembre, ya publicada según esta ficha ficticia."],
+ ["f-grill","Las Lomas","original",20261210,"Las Lomas, bases iniciales: se prohíbe expresamente la parrilla de leña en los vehículos."]
+]
