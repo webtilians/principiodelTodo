@@ -1,0 +1,39 @@
+name: MAM-S1.2 inspect
+on:
+  push:
+    branches: [experiment/mam-s12-reference-resolution]
+    paths: ['.github/workflows/mam-s12-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: f2268fe55ea728583eaa0c2dbc7ca8494901ac05
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p test_mam_s12.py -v
+          python -m scripts.mam_s12_run freeze
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s12_run import *
+          obj=json.loads(Path("s12.json").read_text())
+          assert obj["manifest"] == fingerprint()
+          print("S12 digest",sha256(Path("s12.json").read_bytes()).hexdigest())
+          for i,(r,g) in enumerate(fixtures()):
+              for k,v in g.items():
+                  c,d=(parse(r,obj[arm][i])[k] for arm in "CD")
+                  if c!=v or d!=v:
+                      print("S12 error",i//2,i%2,r["observations"][k],v,c,d)
+          PY
