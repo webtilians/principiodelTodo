@@ -124,7 +124,7 @@ Requested by the user during S3-C, for discussion only. Nothing frozen was re-sc
   | D | 47 / 24.3 | 19 / 35.8 |
   | L | 103 / 33.9 | 77 / 44.6 |
 
-  Among arms that solve tasks, the fast D/L run 27–50× faster at p95 than R and P.
+  Among arms that solve tasks, the fast D/L run 27–51× faster at p95 than R and P.
   The cost verdict stands as preregistered. Whether 1.5 × A is the right bar is a
   question for the next protocol.
 - **Positives that held.** All 2,880 fast D and L packets equalled S2 D and S3-B L.
