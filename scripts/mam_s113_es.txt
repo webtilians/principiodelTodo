@@ -1,0 +1,75 @@
+mercado
+La Plaza|martes|10:00;La Plaza Nueva|martes|18:00;El Molino|jueves|09:30
+Una compra incluye reparto|Compro a granel
+Apunta las recogidas que luego se me va. La Plaza el martes a las 10:00 y La Plaza Nueva el martes a las 18:00. El Molino el jueves a las 09:30 también está pagado. Una compra incluye reparto. Compro a granel.
+- ambiguous La de la plaza, creo. Hay dos con casi el mismo nombre, espera.
+- clue Tengo delante el resguardo de la segunda que te dije.
+B pronoun Pues esa es la que me llevan a casa.
+B aside Uy, me llama el del Molino, luego sigo.
+B compound Sí, reparto en La Plaza Nueva. Lo acabo de mirar.
+
+radio
+Punto y Aparte|lunes|08:45;Punto Norte|lunes|08:45;Radio Patio|miércoles|16:00
+Una entrevista va en directo|Toco el bajo
+He cerrado Punto y Aparte el lunes a las 08:45, Radio Patio el miércoles a las 16:00 y Punto Norte el lunes a las 08:45. Toco el bajo. Una entrevista va en directo.
+C fragment en vivo la del miércoles
+C aside espera q estoy aparcando
+- dispute El de Punto Norte me dice que en directo van ellos. Pues vaya, ya no sé.
+- ambiguous La del lunes, dice mi compi. Pero si tengo dos...
+- clue Me acaba de llegar el guion de la primera entrevista que te nombré.
+A pronoun Ah vale, es esa la única que sale en vivo, el resto en diferido.
+
+taller
+Luz de Mar|viernes|11:00;Luz de Mar Sur|sábado|11:00;La Aguja|sábado|12:10
+Un taller incluye materiales|Bordo a mano
+Bordo a mano. El finde tengo Luz de Mar Sur el sábado a las 11:00 y La Aguja el sábado a las 12:10. Antes voy a Luz de Mar el viernes a las 11:00. Un taller incluye materiales.
+- ambiguous materiales en el de las 11:00, ni idea de qué día
+A fragment viernes, eso, los ponen ellos
+A aside En Luz de Mar Sur hay un gato que se parece al mío.
+- dispute Ojo que en la web de La Aguja pone que los materiales los dan allí. No sé a quién creer.
+- dispute Y la monitora de Luz de Mar Sur me enseña otro vale a su nombre. Menudo lío.
+B compound El único bono vigente para materiales es el de Luz de Mar Sur.
+B pronoun En ese, sí. Llevo solo las gafas.
+
+sendero
+Peña del Águila|domingo|07:30;El Pinar|domingo|09:00;Peña del Águila Baja|martes|17:15
+Una ruta tiene lanzadera|Colecciono piedras
+Para organizarme, tengo reserva en El Pinar el domingo a las 09:00. También pagué Peña del Águila Baja el martes a las 17:15 y Peña del Águila el domingo a las 07:30. Una ruta tiene lanzadera. Colecciono piedras.
+- aside Qué pereza madrugar otra vez.
+- clue He abierto el correo de la última que te he dicho, no de la primera.
+A pronoun Ahí es donde me recogen con la lanzadera.
+A fragment la de las 07:30 sí
+- dispute Pues el chófer jura que recoge en El Pinar. El correo pone otra cosa.
+- ambiguous domingo seguro pero cuál
+C compound Cambio oficial. La lanzadera se queda solo en Peña del Águila Baja.
+C aside Del Pinar me gusta el camino de vuelta.
+
+congreso
+Sala Norte|jueves|10:15;Sala Norte Dos|jueves|13:30;Sala Río|viernes|18:45
+Una ponencia se graba|Uso cuadernos de papel
+Voy a Sala Norte el jueves a las 10:15, Sala Norte Dos el jueves a las 13:30 y Sala Río el viernes a las 18:45. Una ponencia se graba. Uso cuadernos de papel.
+Una ponencia tiene traducción|Uso cuadernos de papel
+Voy a Sala Norte el jueves a las 10:15, Sala Norte Dos el jueves a las 13:30 y Sala Río el viernes a las 18:45. Una ponencia tiene traducción. Uso cuadernos de papel.
+AC pair Graban la de las 10:15 y traducen la del viernes.
+-- conflict La app pone grabación en Sala Norte Dos y traducción en Sala Norte. Choca en las dos cosas con el programa y sigo sin saber cuál vale.
+-- aside Total que al final llego en bus.
+B- partial Ya se ha aclarado solo lo del vídeo. Orden firmada para grabar en Sala Norte Dos. Del idioma nada aún.
+B- aside Lo de traducir sigue en el aire.
+BA partial Traducción confirmada en la de las 10:15.
+BA pronoun Esa última es la que oiré con cascos.
+BA aside Cierro el portátil y te cuento luego.
+
+campus
+Mar y Tierra|lunes|09:05;Marea Baja|martes|12:15;El Faro|martes|19:00
+Una visita incluye comida|Me gusta el remo
+Esta semana he pillado Mar y Tierra el lunes a las 09:05. El martes tengo Marea Baja el martes a las 12:15 y El Faro el martes a las 19:00. Me gusta el remo. Una visita incluye comida.
+Una visita incluye seguro|Me gusta el remo
+Esta semana he pillado Mar y Tierra el lunes a las 09:05. El martes tengo Marea Baja el martes a las 12:15 y El Faro el martes a las 19:00. Me gusta el remo. Una visita incluye seguro.
+B- fragment pa comer la de las 12:15
+BA pair El seguro viene con Mar y Tierra.
+-A conflict Comida en El Faro según el guía. El ticket decía otra cosa, a ver.
+-- conflict Tampoco cuadra el seguro, el banco lo vincula a Marea Baja. Sigo con las dos dudas.
+-- aside Un sec que me llega un audio.
+-B partial Póliza definitiva para Marea Baja. Sigo esperando lo del almuerzo.
+CB partial Solo hay comida en El Faro según la lista definitiva.
+CB pronoun Allí comeré entonces.
