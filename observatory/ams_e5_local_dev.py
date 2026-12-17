@@ -1,7 +1,9 @@
 """Offline AMS retrieval lab using a pinned public multilingual E5 model.
 
 Only public documentation and frozen test paraphrases. No downloads or HTTP
-in this program. Caller supplies local ONNX and tokenizer files; never
+in this program. The mixed arm changes only the candidate pool, not the
+queries or emitted record budgets. Caller supplies local ONNX and tokenizer
+files; never
 substitute hash vectors if the runtime or assets are unavailable.
 """
 from collections import Counter
@@ -9,7 +11,6 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
-import sys
 
 from observatory.ams_local_ranking_transfer_dev import PARAPHRASES as TRANSFER
 from observatory.ams_pg_paraphrase_ceiling_dev import PARAPHRASES, ceiling
@@ -79,15 +80,18 @@ class LocalE5:
         return self.cache[self.role, text]
 
 
-def evaluate(e5):
+def evaluate(e5, *, mixed=False):
     totals = {}
     fronts = [(domain, rows, cases, TRANSFER[domain]) for domain, rows, cases in FRONTS]
     fronts.append(("postgresql", PACKETS, CASES, PARAPHRASES))
+    shared = tuple(r for _, rows, _, _ in fronts for r in rows)
+    assert len({r.rid for r in shared}) == len(shared)
     for domain, corpus, cases, paraphrases in fronts:
-        payload = {r.rid: r for r in corpus}
+        pool = shared if mixed else corpus
+        payload = {r.rid: r for r in pool}
         forms = tuple((orig, para, expected) for (_, orig, expected), para
                       in zip(cases, paraphrases, strict=True))
-        e5.precompute("passage", (r.body for r in corpus))
+        e5.precompute("passage", (r.body for r in pool))
         e5.precompute("query", (q for orig, para, _ in forms for q in (orig, para)))
         for seed in SEEDS:
             for arm, provider in (("hash128", HashEmbeddingProvider(128)),
@@ -95,7 +99,7 @@ def evaluate(e5):
                 e5.role = "passage"
                 db = SQLiteCognitiveMemoryStore(":memory:", embedding_provider=provider)
                 try:
-                    for r in stream(seed, originals=corpus):
+                    for r in stream(seed, originals=pool):
                         db.add(MemoryRecord(id=r.rid, kind=MemoryKind.EPISODIC, importance=.5,
                                             created_at=datetime(2026, 12, 16), content=r.body,
                                             metadata={"source": r.source}), alone=True)
@@ -117,8 +121,12 @@ def evaluate(e5):
 
 
 if __name__ == "__main__":
-    directory = Path(sys.argv[1])
-    e5 = LocalE5(directory)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("assets", type=Path)
+    parser.add_argument("--mixed", action="store_true", help="single pool for all three domains")
+    args = parser.parse_args()
+    e5 = LocalE5(args.assets)
     print("model_sha256", FILES_SHA256[MODEL_FILE])
-    print(json.dumps({"-".join(map(str, key)): value for key, value in evaluate(e5).items()},
+    print(json.dumps({"-".join(map(str, key)): value for key, value in evaluate(e5, mixed=args.mixed).items()},
                      sort_keys=True))
