@@ -1,0 +1,62 @@
+{
+  "postgresql:1": {
+    "all_retrieved": 68,
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 196608,
+    "raw": 180224,
+    "recent60_records": 0,
+    "recent60_recovered": 0,
+    "recent80_records": 12,
+    "recent80_recovered": 20,
+    "total": 84
+  },
+  "postgresql:16": {
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 1208320,
+    "raw": 1163264
+  },
+  "python-3.12:1": {
+    "all_retrieved": 40,
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 196608,
+    "raw": 180224,
+    "recent60_records": 0,
+    "recent60_recovered": 0,
+    "recent80_records": 12,
+    "recent80_recovered": 12,
+    "total": 52
+  },
+  "python-3.12:16": {
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 1327104,
+    "raw": 1245184
+  },
+  "strava-apple:1": {
+    "all_retrieved": 60,
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 212992,
+    "raw": 196608,
+    "recent60_records": 12,
+    "recent60_recovered": 12,
+    "recent80_records": 24,
+    "recent80_recovered": 27,
+    "total": 64
+  },
+  "strava-apple:16": {
+    "fits60": 0,
+    "fits80": 0,
+    "orders": 4,
+    "packed": 1392640,
+    "raw": 1343488
+  }
+}
