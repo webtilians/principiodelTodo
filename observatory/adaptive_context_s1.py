@@ -53,9 +53,9 @@ def _json(obj):
 
 
 def _recall(rows, query, budget):
-    # Load the protocol parent's src via PYTHONPATH, not the experimental branch.
-    from infinito3.engine import CognitiveEngine
-    from infinito3.types import MemoryKind, MemoryRecord
+    # Load the protocol parent's repository root via PYTHONPATH, not the experimental branch.
+    from src.infinito3.engine import CognitiveEngine
+    from src.infinito3.types import MemoryKind, MemoryRecord
 
     engine = CognitiveEngine()
     for r in rows:
