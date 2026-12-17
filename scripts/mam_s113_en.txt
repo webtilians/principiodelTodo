@@ -1,0 +1,75 @@
+tickets
+Fox and Hound|Monday|14:00;Fox Theatre|Monday|19:00;Old Quay|Friday|15:30
+One ticket includes a drink|I collect coasters
+I collect coasters. Picked up tickets for Fox Theatre on Monday at 19:00 and Old Quay on Friday at 15:30. Also got Fox and Hound on Monday at 14:00. One ticket includes a drink.
+A compound It's Fox and Hound that throws in the drink.
+- dispute Hmm the other Fox says it's theirs. Both have printed vouchers and I can't tell.
+- clue Just dug out the stub for the middle one I mentioned.
+C pronoun Turns out that's the only one with a drink, both Fox vouchers are old.
+C aside Anyway I need to go feed the cat.
+
+gear
+South Bank|Saturday|10:30;South Bank East|Saturday|10:30;River Steps|Sunday|13:05
+One class supplies wetsuits|I swim outdoors
+Booked River Steps on Sunday at 13:05. South Bank East on Saturday at 10:30 too. And yeah I paid for South Bank on Saturday at 10:30 as well. One class supplies wetsuits. I swim outdoors.
+- ambiguous wetsuits with the Saturday one. wait there's two
+- aside phone dying brb
+B compound Back. South Bank East supplies the wetsuits.
+B pronoun Yep that one. Saves me dragging mine along.
+- dispute The bloke at River Steps says they're the ones supplying them. Receipts don't agree.
+A fragment Final word from the office, South Bank only. Wetsuits there.
+
+market
+Blue Bell|Tuesday|08:00;Blue Bell Annex|Thursday|08:00;Square One|Thursday|14:15
+One stall includes power|I make zines
+Paid for stalls at Blue Bell Annex on Thursday at 08:00 and Blue Bell on Tuesday at 08:00. I'm doing Square One on Thursday at 14:15 as well. I make zines. One stall includes power.
+- clue Just checked the booking for the one I mentioned last.
+C pronoun They've got a socket for me there.
+C aside Blue Bell sent me a photo of a dog for some reason.
+C fragment 14:15 for power yep
+- dispute Two emails here. Blue Bell Annex claims power comes with their stall instead. Which is it?
+- ambiguous eight in the morning apparently, that barely narrows it down
+B compound The final site map gives power only to Blue Bell Annex.
+
+festival
+Oak and Ivy|Friday|17:20;Oak Hall|Friday|21:00;Ivy Lane|Saturday|09:45
+One set has a sound check|I wear earplugs
+I wear earplugs. Playing Oak and Ivy on Friday at 17:20, Oak Hall on Friday at 21:00 and Ivy Lane on Saturday at 09:45. One set has a sound check.
+- ambiguous sound check at oak something, hang on
+B fragment the late one Friday, 21:00
+- dispute My drummer has sound check down for Saturday instead, we're comparing notes.
+- aside Sorry just dropped a stick down the stairs.
+- dispute Great, now the tech reckons it's Oak and Ivy. Three answers.
+- clue The signed running order just came in. Look at the first venue in my original list.
+A pronoun That's where the only sound check is. Ignore the drafts.
+A compound Oak and Ivy, yeah, for the sound check.
+
+studio
+Room Six|Wednesday|10:40;Room Six West|Wednesday|14:20;Studio Eight|Friday|11:55
+One shoot includes styling|I shoot on film
+My bookings are Room Six on Wednesday at 10:40, Room Six West on Wednesday at 14:20 and Studio Eight on Friday at 11:55. One shoot includes styling. I shoot on film.
+One shoot covers travel|I shoot on film
+My bookings are Room Six on Wednesday at 10:40, Room Six West on Wednesday at 14:20 and Studio Eight on Friday at 11:55. One shoot covers travel. I shoot on film.
+CA pair Friday for styling, 10:40 for travel expenses.
+-A conflict A stylist reckons she's booked for Room Six West instead. Two bookings for one job, no idea which stands.
+-- conflict And expenses are down against Friday on the other sheet. Neither issue is settled.
+-- ambiguous someone said Wednesday but that could be either job
+-C partial Finance has verified Friday alone covers travel. The stylist is still checking.
+-C aside I'm walking into Room Six for a coffee.
+BC partial Signed agreement for styling at Room Six West only.
+BC pronoun That's the one I'll bring the stylist to.
+
+delivery
+Ash Yard|Sunday|08:10;Ash Yard South|Sunday|16:25;Bread and Butter|Monday|10:50
+One order includes delivery|I reuse boxes
+I paid for Ash Yard South on Sunday at 16:25 and Ash Yard on Sunday at 08:10. Bread and Butter on Monday at 10:50 is paid too. I reuse boxes. One order includes delivery.
+One order includes wrapping|I reuse boxes
+I paid for Ash Yard South on Sunday at 16:25 and Ash Yard on Sunday at 08:10. Bread and Butter on Monday at 10:50 is paid too. I reuse boxes. One order includes wrapping.
+-B fragment wrapping with the 16:25 order
+CB pair Delivery comes with Bread and Butter.
+CB aside Wait, someone's at the gate.
+-- conflict Courier says delivery is Ash Yard, shop says wrapping is Monday. Both clash with the receipts. No clue which to believe.
+-- aside It's my neighbour. Two secs.
+A- partial Signed slip says only the 08:10 order includes delivery. Wrapping still disputed.
+A- pronoun That's the one they're dropping off here.
+AC partial Wrapping confirmed for Monday.
