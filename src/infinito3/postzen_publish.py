@@ -52,7 +52,7 @@ def _check_time(payload):
         raise PostZenError("Schedule at least 60 seconds ahead.")
 
 
-def plan(profile, targets, content, media=(), *, when=None):
+def plan(profile, targets, content, media=(), *, when=None, title=None, privacy="private"):
     """Build the exact wire body offline. Explicit 'now' is required for immediate delivery."""
     _profile(profile)
     draft, _ = postzen.preview(profile, targets, content)
@@ -64,6 +64,21 @@ def plan(profile, targets, content, media=(), *, when=None):
         payload["mediaItems"] = [_media(url) for url in media]
     elif any(item["platform"] == "instagram" for item in payload["platforms"]):
         raise PostZenError("Instagram requires media.")
+    youtube = [target for target in payload["platforms"] if target["platform"] == "youtube"]
+    if youtube:
+        if len(media) != 1 or not media[0].lower().endswith((".mp4", ".mov", ".webm")):
+            raise PostZenError("YouTube requires one video URL (.mp4, .mov or .webm).")
+        if not title or not title.strip() or len(title) > 100 or any(c in title for c in "<>"):
+            raise PostZenError("Provide a YouTube title of 1-100 characters without angle brackets.")
+        if privacy not in ("private", "unlisted", "public"):
+            raise PostZenError("Invalid YouTube visibility.")
+        if privacy != "public" and len(youtube) != len(payload["platforms"]):
+            raise PostZenError("Review non-public YouTube videos separately from other networks.")
+        postzen.preview(profile, targets, title)
+        for target in youtube:
+            target["settings"] = {"title": title, "privacyStatus": privacy}
+    elif title is not None or privacy != "private":
+        raise PostZenError("YouTube options require a YouTube destination.")
     if when == "now":
         payload["publishNow"] = True
     else:
@@ -74,8 +89,8 @@ def plan(profile, targets, content, media=(), *, when=None):
     return body, digest
 
 
-def deliver(profile, targets, content, media, *, when, confirmation):
-    body, digest = plan(profile, targets, content, media, when=when)
+def deliver(profile, targets, content, media, *, when, confirmation, title=None, privacy="private"):
+    body, digest = plan(profile, targets, content, media, when=when, title=title, privacy=privacy)
     if confirmation != digest:
         raise PostZenError("Review and confirm this exact plan first.")
     payload = json.loads(body)
@@ -98,7 +113,8 @@ def deliver(profile, targets, content, media, *, when, confirmation):
                 if isinstance(account, dict):
                     account = account.get("_id")
                 actual.append({"accountId": account, "platform": item.get("platform")})
-    if len(actual) != len(payload["platforms"]) or any(t not in actual for t in payload["platforms"]):
+    expected = [{"platform": t["platform"], "accountId": t["accountId"]} for t in payload["platforms"]]
+    if len(actual) != len(expected) or any(t not in actual for t in expected):
         raise PostZenError("Unexpected destinations. Inspect PostZen before retrying.")
     status = post.get("status")
     if "scheduledFor" in payload:
@@ -144,9 +160,9 @@ def report(profile, *, analytics=False, page=1, limit=20):
     return result
 
 
-def suggest(loop: CognitiveLoop, profile, brief, targets, media, *, when):
+def suggest(loop: CognitiveLoop, profile, brief, targets, media, *, when, title=None, privacy="private"):
     """Explicit opt-in. Only counters and the operator brief enter the cognitive loop."""
-    plan(profile, targets, brief, media, when=when)
+    plan(profile, targets, brief, media, when=when, title=title, privacy=privacy)
     stats = report(profile, analytics=True)
     platforms = sorted({target.split(":")[0] for target in targets})
     prompt = ("Write only a proposed social post for " + ", ".join(platforms)
@@ -156,7 +172,7 @@ def suggest(loop: CognitiveLoop, profile, brief, targets, media, *, when):
     turn = loop.turn(prompt, use_cognition=True)
     if turn.blocked or not turn.response:
         raise PostZenError("No cognitive proposal available.")
-    return plan(profile, targets, turn.response.text, media, when=when)
+    return plan(profile, targets, turn.response.text, media, when=when, title=title, privacy=privacy)
 
 
 def main():
@@ -172,6 +188,8 @@ def main():
         write.add_argument("--target", action="append", required=True)
         write.add_argument("--media", action="append", default=[])
         write.add_argument("--when", required=True, help="now or ISO 8601 timestamp with offset")
+        write.add_argument("--youtube-title")
+        write.add_argument("--youtube-privacy", choices=["private", "unlisted", "public"], default="private")
         write.add_argument("--file", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -180,7 +198,8 @@ def main():
         else:
             text = args.file.read_text(encoding="utf-8-sig").rstrip("\r\n")
             params = (args.profile, args.target, text, args.media)
-            body, digest = plan(*params, when=args.when)
+            options = dict(when=args.when, title=args.youtube_title, privacy=args.youtube_privacy)
+            body, digest = plan(*params, **options)
             print(json.dumps({"profile": args.profile, "plan": json.loads(body), "confirmation": digest}, indent=2))
             if args.action == "preview":
                 return
@@ -190,7 +209,7 @@ def main():
             if input(f"Type {verb} and the first 12 confirmation characters separated by a space: ") != (
                     verb + " " + digest[:12]):
                 raise PostZenError("Canceled.")
-            output = deliver(*params, when=args.when, confirmation=digest)
+            output = deliver(*params, confirmation=digest, **options)
         print(json.dumps(output, indent=2))
     except PostZenError as error:
         parser.exit(1, str(error) + "\n")

@@ -111,3 +111,45 @@ or additional MCP tools are installed.
 Offline verification: `python -m pytest -q tests/test_postzen_v3.py tests/test_postzen_publish_v3.py`.
 Live delivery has not been tested. Use a dedicated test profile and explicit
 operator approval for any live test.
+
+## P3 · single-owner INFINITO connector
+
+The server uses the existing standard-library REST client. Configure these
+variables in the server's secret manager and restart the OAuth server.
+
+- POSTZEN_API_KEY — fresh read-only key scoped to one dedicated profile.
+- POSTZEN_PROFILE_ID — that profile's exact ID, never all.
+- INFINITO_POSTZEN_OWNER — exact INFINITO account identifier.
+- INFINITO_POSTZEN_CLIENT — exact authorized OAuth client ID.
+
+Never put credentials in the chat, arguments or the repository. Revoke exposed
+keys in https://app.postzen.dev/api-keys. Use a separate, write-enabled key
+only in the trusted operator process when you need to publish.
+
+With all four settings present, the signed-in MCP server registers one social
+tool. First call social(action="accounts") and verify the returned IDs and
+platforms. Then try history or analytics with page and limit. Other accounts,
+clients and private-address sessions are denied. This is a single deployment
+binding, not a shared key for all users. No model-triggered publication.
+
+Run the same read-only verification from a terminal with the configured key:
+
+```powershell
+python -m src.infinito3.postzen accounts --profile $env:POSTZEN_PROFILE_ID
+```
+
+### YouTube
+
+Use the P2 operator path with one HTTPS video URL ending in .mp4, .mov or
+.webm. Actual media validation is done by PostZen. The local default is private.
+Do not mix private or unlisted YouTube videos with LinkedIn or Instagram.
+Review the visibility before approving. For public cross-posting explicitly
+pass --youtube-privacy public and add --target linkedin:ACCOUNT_ID.
+
+```powershell
+python -m src.infinito3.postzen_publish --profile PROFILE preview --target youtube:CHANNEL_ID --file draft.txt --media https://cdn.example.org/demo.mp4 --youtube-title "Demo" --when now
+```
+
+Only the P2 delivery path adds video settings. The P1 draft command saves
+text for later editing. Server reads and delivery are covered by mocked tests.
+See https://www.postzen.dev/agent-quickstart.md and https://docs.postzen.dev/api/openapi.
