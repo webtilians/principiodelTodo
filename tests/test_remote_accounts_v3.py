@@ -204,7 +204,7 @@ def test_when_the_access_runs_out_the_app_renews_it_without_asking_again(server)
     assert tools.status_code == 200 and "verde" in tools.text
 
 
-def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token(server, capfd):
+def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token(server, capfd, monkeypatch):
     base, _, _ = server
     _, _, storage = app_session(base, [("list_memories", {})], mode="signup")
     client_id = storage.client.client_id
@@ -212,18 +212,27 @@ def test_a_refused_renewal_says_why_and_which_app_in_the_log_but_never_the_token
     if storage.client.client_secret:
         renew["client_secret"] = storage.client.client_secret
     assert httpx2.post(f"{base}/token", data=renew).status_code == 200
-    capfd.readouterr()
+    # The server prints after sending the response. Repeated capfd reads
+    # truncate its capture file and can lose a concurrent write. Signal after
+    # both real, flushed prints and read the complete capture just once.
+    written = threading.Event()
+    refusals = 0
+
+    def observe_print(*args, **kwargs):
+        nonlocal refusals
+        print(*args, **kwargs)
+        if args and str(args[0]).startswith("sign-in: POST /token 4"):
+            refusals += 1
+            if refusals == 2:
+                written.set()
+
+    monkeypatch.setattr("src.infinito3.remote.print", observe_print, raising=False)
     assert httpx2.post(f"{base}/token", data=renew).status_code == 400  # the same refresh token, used again
     stranger = {"grant_type": "refresh_token", "client_id": "nadie-registrado", "refresh_token": "x" * 40}
     assert httpx2.post(f"{base}/token", data=stranger).status_code in (400, 401)
-    # The server writes its line after the answer has gone out, in its own thread: wait for both.
-    log, deadline = "", time.monotonic() + 5
-    while True:
-        log += capfd.readouterr().out
-        lines = [line for line in log.splitlines() if "POST /token 4" in line]
-        if len(lines) >= 2 or time.monotonic() > deadline:
-            break
-        time.sleep(0.05)
+    written.wait(timeout=5)
+    log = capfd.readouterr().out
+    lines = [line for line in log.splitlines() if "POST /token 4" in line]
     assert len(lines) == 2, log
     assert f"invalid_grant · refresh_token · Prueba [{client_id[:8]}]" in lines[0], log
     assert "invalid_client · refresh_token · unknown app [nadie-re]" in lines[1], log
