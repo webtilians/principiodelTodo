@@ -1,0 +1,95 @@
+{
+  "cells": {
+    "F25/ambiguous": 20,
+    "F25/correction": 20,
+    "F25/distractors": 20,
+    "F25/forget": 20,
+    "F25/resume": 20,
+    "F25/switch": 20,
+    "F50/ambiguous": 20,
+    "F50/correction": 20,
+    "F50/distractors": 20,
+    "F50/forget": 20,
+    "F50/resume": 20,
+    "F50/switch": 20,
+    "F75/ambiguous": 20,
+    "F75/correction": 20,
+    "F75/distractors": 20,
+    "F75/forget": 20,
+    "F75/resume": 20,
+    "F75/switch": 20
+  },
+  "code": {
+    "observatory/adaptive_context_s1.py": "88eeaa18cf29bcdbb7d9c953b716a12130ee339a809b5888faf0d0ab02548fc9",
+    "observatory/adaptive_context_v1.py": "73266052d11688a39df8b0b9ff11bed6edc1b9717f96d9f85f07bbc0313f8840",
+    "observatory/s1_trial.py": "2a8f67834d3bb14d961a8309c96c1cd6afae0744f4b551b55a42d172211c9eac",
+    "observatory/s3a_incremental.py": "75670ab8815c2c382c6c5ff282d2c62ecf6dfeb6b3f874cdd9ae1e68a6b0ec8e",
+    "observatory/s3b_links.py": "6c0918929b46764eba0968e794a5d88be4274b51a8480e2ca5884ac9e20d818d",
+    "observatory/s4_arms.py": "5b75a1fb1364f782d8090c4bb2301784d8021053edabb25e241fc9c67c8ee615",
+    "observatory/s4_audit.py": "29416ded1f7dc8719ef247cc9c9e1d777e8f9a1d00edb9e20d6d16290f00694a",
+    "observatory/s4_histories.py": "49ea0a56d7f6732c086e8bb9ed82e2b9e4b8be2a45f4815c2a2855d0c7997227",
+    "observatory/s4_reader.py": "bea109a1a1e7a0160e05040f8862e53c79fed222d85b9ebd9286b5285d9d2ec4",
+    "observatory/s4_trial.py": "505d6c284f1818f0a72ff582d85f74a2c81b6fedf575b1836356439b4ca1d892",
+    "tests/test_adaptive_context_s4_v3.py": "d235da98f59c2c816963eae956d2d3426c6c4dba05e75cf3cba6da9a541bb8cb"
+  },
+  "conditions": {
+    "1024-25": [
+      1024,
+      25
+    ],
+    "512-10": [
+      512,
+      10
+    ],
+    "512-25": [
+      512,
+      25
+    ],
+    "512-50": [
+      512,
+      50
+    ]
+  },
+  "date": "2026-12-17",
+  "design": {
+    "F25": {
+      "direct": 5,
+      "missing": 10,
+      "stale": 5
+    },
+    "F50": {
+      "direct": 10,
+      "missing": 5,
+      "stale": 5
+    },
+    "F75": {
+      "direct": 15,
+      "missing": 2,
+      "stale": 3
+    }
+  },
+  "inputs": {
+    "histories.json": "eac669fed99163dc9879f1dca78383cefc2ecc9a11682bc3375ad56c8db2128b",
+    "labels.json": "59b77507c63698c49fc935681b26bce6a04b9497af1ed72ca96835b93f63da1d",
+    "seeds.json": "dbc5aa924c44bfc131f5ef04e3c332688389c47c137430739a86fd9699fe396b"
+  },
+  "models": {
+    "models--gpt2/snapshots/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/config.json": "595e4cab2093732efd5dbe084fd5c1826b5eea693b73b4c1fd971672867d2e54",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/model.safetensors": "14b5eb39cb4ce5666da8ad1f3dc6be4346e9b2d601c073302fa0a31bf7943397",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/tokenizer.json": "19f1909063da3cfe3bd83a782381f040dccea475f4816de11116444a73e1b6a1"
+  },
+  "order": 4171226,
+  "protocol": "docs/ADAPTIVE_CONTEXT_S4_PROTOCOL.md",
+  "protocol_commit": "31e973814c4fe12f1a4be3f6eb7d0f7f2eec980d",
+  "reader": "s4_reader.read, deterministic extractive Spanish action or ACLARAR with cancellation and priority verbs, no sampling",
+  "review": "Automatic diagnostic only. No human review inferred.",
+  "revision": "5e3f4d16e79721cf560e3486e2e6dc8a2e0811a9",
+  "settings": "360 independent histories x 4 conditions x ARPDL = 7,200 attempts. 2000 GPT2 tokens, zero follow-ups. A and R unchanged S1 adapters, P = s4_arms.project_rag, D = s3a_incremental.fast, L = s4_arms.linked_fast. One process, OMP and OpenBLAS threads=1, every arm warmed once on a public history. Checkpoint write timed separately. Untimed equality pass against S2 D and S3-B L after the run. Run from a git archive of the revision with core.autocrlf=false so code bytes equal committed blobs.",
+  "versions": [
+    "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+    "0.10.0",
+    "0.23.3",
+    "2.4.6"
+  ]
+}
