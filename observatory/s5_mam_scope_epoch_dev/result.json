@@ -1,0 +1,453 @@
+{
+  "sqlite": "3.55.0",
+  "physical_order_checks": 24,
+  "counts": {
+    "value_only": {
+      "n": 12,
+      "exact": 9,
+      "old_revision_accepted": 3,
+      "stale_witness_accepted": 2,
+      "needless_retry": 0
+    },
+    "global_epoch": {
+      "n": 12,
+      "exact": 10,
+      "old_revision_accepted": 0,
+      "stale_witness_accepted": 0,
+      "needless_retry": 2
+    },
+    "scope_epoch": {
+      "n": 12,
+      "exact": 12,
+      "old_revision_accepted": 0,
+      "stale_witness_accepted": 0,
+      "needless_retry": 0
+    }
+  },
+  "passed_dev_gate": true,
+  "trace": [
+    {
+      "case": "no_write",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "accept",
+        "scope_epoch": "accept"
+      },
+      "gold": "accept",
+      "stale_witness": false,
+      "retry_ok": null,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ]
+    },
+    {
+      "case": "other_scope_insert",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "retry",
+        "scope_epoch": "accept"
+      },
+      "gold": "accept",
+      "stale_witness": false,
+      "retry_ok": null,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ]
+    },
+    {
+      "case": "other_scope_revise",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "retry",
+        "scope_epoch": "accept"
+      },
+      "gold": "accept",
+      "stale_witness": false,
+      "retry_ok": null,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ]
+    },
+    {
+      "case": "new_same_value_witness",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": false,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ],
+        [
+          "z",
+          "blue",
+          "independent"
+        ]
+      ]
+    },
+    {
+      "case": "new_opposing_witness",
+      "decisions": {
+        "value_only": "retry",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": false,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ],
+        [
+          "z",
+          "red",
+          "contrary"
+        ]
+      ]
+    },
+    {
+      "case": "body_changes_same_value",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": true,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "corrected details"
+        ]
+      ]
+    },
+    {
+      "case": "revocation_and_equal_value_replacement",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": true,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "z",
+          "blue",
+          "alternate"
+        ]
+      ]
+    },
+    {
+      "case": "delete",
+      "decisions": {
+        "value_only": "retry",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": true,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": []
+    },
+    {
+      "case": "move_out",
+      "decisions": {
+        "value_only": "retry",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": true,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": []
+    },
+    {
+      "case": "move_in",
+      "decisions": {
+        "value_only": "retry",
+        "global_epoch": "retry",
+        "scope_epoch": "retry"
+      },
+      "gold": "retry",
+      "stale_witness": false,
+      "retry_ok": true,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ],
+        [
+          "y",
+          "green",
+          "other"
+        ]
+      ]
+    },
+    {
+      "case": "rollback_update",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "accept",
+        "scope_epoch": "accept"
+      },
+      "gold": "accept",
+      "stale_witness": false,
+      "retry_ok": null,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ]
+    },
+    {
+      "case": "rollback_move_and_insert",
+      "decisions": {
+        "value_only": "accept",
+        "global_epoch": "accept",
+        "scope_epoch": "accept"
+      },
+      "gold": "accept",
+      "stale_witness": false,
+      "retry_ok": null,
+      "epochs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "old": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ],
+      "fresh": [
+        [
+          "x",
+          "blue",
+          "original"
+        ]
+      ]
+    }
+  ]
+}
