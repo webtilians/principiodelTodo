@@ -1,8 +1,11 @@
 # INFINITO Global × OpenClaw — OC-03 (capacidades por MCP) y OC-04 (OpenClaw como cliente de la memoria)
 
 **Estado:** OC-03 probado contra el gateway real el 16/12/2026: 16 de 16 comprobaciones pasan, tras dos arreglos
-([acta](INFINITO_OPENCLAW_OC03_LIVE_2026-12-16.md)). OC-04, implementado y sin probar con un gateway real.
+([acta](INFINITO_OPENCLAW_OC03_LIVE_2026-12-16.md)). El 17/12, también por el MCP local por stdio: 10 de 10
+(§4 del acta). OC-04, implementado y sin probar con un gateway real.
 **Depende de:** OC-00/OC-01 ([ADR](INFINITO_OPENCLAW_ADR_OC00_2026-12-15.md), PR #324).
+**OC-04 en vivo (17/12/2026):** conectado al servidor real. Comprobados el login, el filtro de lectura y que no hay
+bucle; la lectura desde un agente y la revocación quedan sin probar ([acta](INFINITO_OPENCLAW_OC04_LIVE_2026-12-17.md)).
 **Rama:** `feat/openclaw-capabilities-oc03-20261215`.
 
 Los dos caminos del dossier (§2), separados y sin bucle:
@@ -106,6 +109,10 @@ openclaw mcp doctor infinito --probe
 openclaw mcp login infinito        # Enrique entra en su cuenta de INFINITO en el navegador
 openclaw mcp probe infinito
 ```
+
+En el PC de Enrique lo hace `integrations/openclaw/scripts/connect-memory.ps1`: guarda el servidor con `openclaw mcp
+add` y `openclaw mcp tools`, y abre el login. Con `-Check` muestra el estado y, con el gateway parado, la prueba de
+conexión. Con `-Remove` lo quita.
 
 Después, en la página **Apps** de INFINITO, poner la app de OpenClaw en **Solo leer**. Para que también recuerde,
 añadir `remember` a `include` y subirla a **Leer y añadir**. Desconectarla en Apps revoca el acceso al instante.

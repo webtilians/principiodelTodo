@@ -645,6 +645,15 @@ def build_app(people: People, issuer: Optional[str] = None):
 
             return remote_photos.save_from_app(photo, folder, keep)
 
+        from . import remote_social
+
+        if remote_social.enabled():
+            @server.tool(description=remote_social.DESCRIPTION, meta=signed_in,
+                         annotations=ToolAnnotations(title="PostZen reports", readOnlyHint=True, openWorldHint=True))
+            def social(ctx: Context, action: str = "accounts", page: int = 1, limit: int = 20) -> str:
+                state = ctx.request_context.request.scope["state"]
+                return refused(ctx, "social") or remote_social.read(state, action, page, limit)
+
         def on_health(ctx: Context, tool: str, read: Callable[[Path, bytes, str], str]) -> str:
             """Apple Health samples are sealed files beside the memory (remote_device_health.py), read only."""
             state = ctx.request_context.request.scope["state"]

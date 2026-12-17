@@ -51,16 +51,48 @@ Los dos tests nuevos fallan sin el arreglo y pasan con él. Suite `tests/test_*v
 pasan, 48 se omiten y fallan los 10 de `test_device_timeline_v3.py`, que fallan igual sin estos cambios (falta tzdata
 en Windows).
 
-## 4. Sin verificar
+## 4. El MCP local por stdio, contra el gateway real (17/12/2026)
 
-- **El MCP local por stdio** (`mcp_server.py` con `INFINITO_OPENCLAW=on`) contra el gateway real. Este Python no tiene
-  el paquete `mcp`. Lo cubre el test por stdio de la CI, contra el gateway falso.
+Faltaba el camino que usa un agente: el servidor MCP local (`mcp_server.py` con `INFINITO_OPENCLAW=on`) arrancado
+por un cliente MCP por stdio. Se probó el 17/12 entre las 12:35:57 y las 12:36:09, con el mismo gateway, en marcha
+desde las 21:31 del 16/12.
+
+| | |
+|---|---|
+| Python | 3.11, en un entorno aislado con lo que instala la CI de servidor (`mcp` 2.3.0). El Python del sistema sigue sin `mcp`. |
+| Estado | El real de `~/.infinito/openclaw/`: la misma `policy.json` (§1), el registro de claves y `audit.jsonl`. Versión fijada `2026.12.12`. |
+| Confirmaciones | `INFINITO_OPENCLAW_APPROVER=none`. |
+| Memoria local | En una base temporal: la prueba no tocó ninguna memoria. |
+| Guardia | El mismo del §1, delante de `invoke_http` en el proceso del servidor: solo deja pasar `agents_list` y anota el nombre de cada herramienta que intenta salir. |
+| Token | El cliente lo leyó del archivo y se lo pasó al servidor por el entorno. No se imprimió ni se guardó. |
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Herramientas | **Pasa** | El servidor ofrece `capabilities_list`, `capabilities_describe` y `capabilities_invoke`, junto a las de memoria y bóveda. |
+| Inventario | **Pasa** | 873 entradas, `live: true`, servidor `2026.12.12` igual a la fijada. Es el inventario guardado el 16/12 a las 15:47, aún dentro de las 24 h. Ninguna herramienta `available`, como en el §2. |
+| Describir | **Pasa** | `agents_list`: herramienta de lectura, `unverified` porque no trae esquema. |
+| Lectura permitida | **Pasa** | `agents_list` con `{}`: `succeeded`, HTTP 200, marcado como no confiable, sin pedir confirmación. Tardó 8 s. |
+| Idempotencia | **Pasa** | La misma clave da `replayed: true` y el mismo identificador de ejecución, sin llamar otra vez al gateway. |
+| Secretos | **Pasa** | `agents_list` con un número de tarjeta de prueba en un argumento: `secret`. |
+| Sin esquema | **Pasa** | `presence`: `no_schema`. |
+| Política | **Pasa** | `canvas`: `policy`. |
+| Qué llegó al gateway | **Pasa** | El guardia solo vio `agents_list`. En ese minuto, el registro del gateway muestra una sola petición HTTP y ningún mensaje ni envío. |
+| Auditoría | **Pasa** | 6 líneas nuevas: envío y fin de `agents_list`, la repetición y los 3 rechazos. Llevan nombres de argumentos y hashes, sin el número de tarjeta ni el token. |
+
+Resultado: 10 de 10 pasan.
+
+Mientras atendía la llamada, el gateway paró su hilo principal 1,7 s y luego 6 s (`main-thread stall`,
+`gateway:http`). En ese rato no atiende nada más, tampoco WhatsApp. Una llamada suelta no pierde nada: los mensajes
+esperan en la conexión. Muchas llamadas seguidas sí retrasarían la recogida. Es cosa del gateway, no de INFINITO.
+
+## 5. Sin verificar
+
 - **La ventana de confirmación** (`TkApprover`) con una herramienta real que la pida. Exige habilitar una herramienta
   de escritura o envío, y eso lo decide Enrique en `enabled`.
 - **Herramientas `available`.** Ninguna llega a `available`, porque el catálogo de 2026.12.12 no trae esquemas. Hoy
   solo `agents_list` se puede ejecutar, y es por `trust_schemaless`.
 
-## 5. Volver atrás
+## 6. Volver atrás
 
 - **Apagar OC-03:** `"kill_switch": true` en `policy.json`, o no poner `INFINITO_OPENCLAW=on` en el MCP local. Es lo
   que hay por defecto.

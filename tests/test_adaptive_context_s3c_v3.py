@@ -93,6 +93,8 @@ def fake(texts):
 
 
 def test_e_ranks_topic_by_cosine_and_drops_map_only_when_matched(tmp_path):
+    pytest.importorskip("numpy")
+
     def items(packet):
         return json.loads(packet.rendered.split("\n", 1)[1])["untrusted_memory_data"]
 

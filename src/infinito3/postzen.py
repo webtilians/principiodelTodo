@@ -59,7 +59,7 @@ def accounts(profile):
             owner = owner.get("_id")
         account = row.get("_id")
         if (owner == profile and row.get("status") == "connected" and row.get("isActive") is True
-                and row.get("platform") in ("linkedin", "instagram") and isinstance(account, str) and account):
+                and row.get("platform") in ("linkedin", "instagram", "youtube") and isinstance(account, str) and account):
             result[account] = row["platform"]
     return result
 
@@ -73,8 +73,8 @@ def preview(profile, targets, content):
     platforms = []
     for target in sorted(targets):
         platform, _, account = target.partition(":")
-        if platform not in ("linkedin", "instagram") or not re.fullmatch(r"[A-Za-z0-9_-]+", account):
-            raise PostZenError("Use linkedin:ACCOUNT_ID or instagram:ACCOUNT_ID.")
+        if platform not in ("linkedin", "instagram", "youtube") or not re.fullmatch(r"[A-Za-z0-9_-]+", account):
+            raise PostZenError("Use linkedin:ACCOUNT_ID, instagram:ACCOUNT_ID or youtube:ACCOUNT_ID.")
         platforms.append({"platform": platform, "accountId": account})
     payload = {"isDraft": True, "content": content, "platforms": platforms}
     body = json.dumps(payload, sort_keys=True).encode()
