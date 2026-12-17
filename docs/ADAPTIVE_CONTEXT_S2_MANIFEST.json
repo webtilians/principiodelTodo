@@ -1,0 +1,47 @@
+{
+  "code": {
+    "observatory/adaptive_context_s1.py": "88eeaa18cf29bcdbb7d9c953b716a12130ee339a809b5888faf0d0ab02548fc9",
+    "observatory/adaptive_context_score.py": "b16c47328ecf8662f984b3ba12026ec17c812b7d83512356724584f15e0c69de",
+    "observatory/adaptive_context_v1.py": "73266052d11688a39df8b0b9ff11bed6edc1b9717f96d9f85f07bbc0313f8840",
+    "observatory/s1_audit.py": "9c3f14d21bc07f4e383f45794ef2ec49b08b9263696171c1530b0e8c46f80f17",
+    "observatory/s1_histories.py": "13a447e677342f59a6eabec5c09428ae346da293214d6226bd0709390dd4efd2",
+    "observatory/s1_trial.py": "2a8f67834d3bb14d961a8309c96c1cd6afae0744f4b551b55a42d172211c9eac",
+    "observatory/s2_audit.py": "e02b46d3030cf73858bbb2b2d623755a1e48d6c4c53c424484c3143ef495d55f",
+    "observatory/s2_histories.py": "53f73989396d7ef4ab189de08f457bbd72b36b9b8255fc3d316372c13a821188",
+    "observatory/s2_trial.py": "ed8bb59244efa77e77ead0aec0a4376d31a29826fad145dadc03fdec758c7536"
+  },
+  "date": "2026-12-17",
+  "inputs": {
+    "histories.json": "5b3d7ffe3b4dece5606c9db9aadf03e6426c545c42929458b407f24bcfdec044",
+    "labels.json": "a4ab12c686bace8e9a5929564a1d168a918aa951131bd4f988ddd52da1163ae5",
+    "seeds.json": "6a86bc211517e12491a5cd73f7d097cdad8b1fba2eb057781feb4249792c1139"
+  },
+  "models": {
+    "models--gpt2/snapshots/607a30d783dfa663caf39e06633721c8d4cfcd7e/tokenizer.json": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/config.json": "595e4cab2093732efd5dbe084fd5c1826b5eea693b73b4c1fd971672867d2e54",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/model.safetensors": "14b5eb39cb4ce5666da8ad1f3dc6be4346e9b2d601c073302fa0a31bf7943397",
+    "models--minishlab--potion-multilingual-128M/snapshots/73908c3438cf03b6a01bcb9611d62b23d0726f08/tokenizer.json": "19f1909063da3cfe3bd83a782381f040dccea475f4816de11116444a73e1b6a1"
+  },
+  "order": 17912026,
+  "protocol": "docs/ADAPTIVE_CONTEXT_S2_PROTOCOL.md",
+  "protocol_commit": "a4bc85946c0fca0ff55ebac65f65c2e8133ba060",
+  "reader": "s1_trial.read, deterministic extractive Spanish action or ACLARAR, no sampling",
+  "review": "Automatic diagnostic only. No human review inferred.",
+  "revision": "742db48664dc6adf370b651b1235d846bc423a3a",
+  "settings": "36 independent histories x 7 nested sizes x ARBCD. 2000 GPT2 tokens, zero follow-ups. Identical S1 implementations. One process, OMP and OpenBLAS threads=1. Checkpoint write separate.",
+  "sizes": [
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024
+  ],
+  "versions": [
+    "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+    "0.10.0",
+    "0.23.3",
+    "2.4.6"
+  ]
+}
