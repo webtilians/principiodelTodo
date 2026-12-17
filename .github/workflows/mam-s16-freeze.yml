@@ -1,0 +1,63 @@
+name: MAM-S1.6 freeze
+on:
+  push:
+    branches: [experiment/mam-s16-turn-evidence]
+    paths: ['.github/workflows/mam-s16-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 2b99494fffa97fc22fdd32e451a7886bbdd550a5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[23456].py' -v
+          python -m scripts.mam_s16_run freeze

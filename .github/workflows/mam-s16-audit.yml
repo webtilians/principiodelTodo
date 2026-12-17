@@ -1,0 +1,136 @@
+name: MAM-S1.6 audit
+on:
+  push:
+    branches: [experiment/mam-s16-turn-evidence]
+    paths: ['.github/workflows/mam-s16-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 2b99494fffa97fc22fdd32e451a7886bbdd550a5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: s15-old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: s15-fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: s15-raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-old
+          path: s16-old
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-fresh
+          path: s16-fresh
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-raw
+          path: s16-raw
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - uses: actions/download-artifact@v4
+        with:
+          name: s16-probe
+          path: s16-probe
+          github-token: ${{ github.token }}
+          run-id: 50118302960
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s16_run as trial
+          import json
+          from pathlib import Path
+          from hashlib import sha256
+          
+          trial.preflight()
+          checks = []
+          for panel in ("old", "fresh", "raw", "probe"):
+              content = Path("s16-" + panel, "s16.json").read_bytes()
+              print("S16 digest", panel, sha256(content).hexdigest())
+              data = json.loads(content)
+              if panel in ("old", "fresh"):
+                  rows, _ = trial.ref.previous.panel(panel)
+                  for (k, row, gold), prior, candidate in zip(rows, trial.archived(panel), data, strict=True):
+                      raw, before, state = trial.ref.previous.decode(row, prior)
+                      assert before == gold and state != "invalid"
+                      raw, pick, state = trial.ref.previous.decode(row, candidate)
+                      checks.append([panel, k, True, pick == gold and state != "invalid"])
+                  continue
+              initial, records = data
+              cases = list(trial.ref.cases() if panel == "raw" else trial.probes())
+              batches = iter([initial] + [[records[k][step][3] for k in records] for step in range(5)])
+              counts, failures, passed, replay = trial.sessions(cases, lambda ps, cap: next(batches))
+              assert json.loads(json.dumps(replay)) == data
+              print("S16 replay", panel, counts, failures)
+              failed = {(i, j) for i, j, _ in failures}
+              for i, case in enumerate(cases):
+                  for j in range(5):
+                      prior = (i,j) not in trial.MISSES if panel == "raw" else None
+                      checks.append([panel, [i,j], prior, (i,j) not in failed])
+                      if (i,j) in failed or (panel == "raw" and (i,j) in trial.MISSES):
+                          item = records.get(str(i))
+                          print("S16 detail", panel, i, j, case[0][j], item[j][:3] if item else None,
+                                item[j][3]["text"] if item else initial[i]["text"])
+                          if item:
+                              state = trial.ref.extract(case[0][0], initial[i])
+                              state["history"] = case[0][:j+1]
+                              print("S16 allowed", panel, i, j, trial.choices(state))
+          assert len(checks) == 426
+          for name, group in (("original", checks[:396]), ("probe", checks[396:])):
+              wins = [c[:2] for c in group if c[2] is False and c[3]]
+              losses = [c[:2] for c in group if c[2] and not c[3]]
+              print("S16 paired", name, sum(c[3] for c in group), len(group), "wins", wins, "losses", losses)
+          Path("s16-paired.json").write_text(json.dumps(checks))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s16-paired
+          path: s16-paired.json
+          if-no-files-found: error
