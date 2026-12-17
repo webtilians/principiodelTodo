@@ -1,0 +1,21 @@
+name: MAM-S1.3 freeze
+on:
+  push:
+    branches: [experiment/mam-s13-reference-evidence]
+    paths: ['.github/workflows/mam-s13-freeze.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[23].py' -v
+          python -m scripts.mam_s13_run freeze
