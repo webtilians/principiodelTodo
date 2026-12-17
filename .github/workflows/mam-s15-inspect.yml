@@ -1,0 +1,86 @@
+name: MAM-S1.5 inspect
+on:
+  push:
+    branches: [experiment/mam-s15-session-discovery]
+    paths: ['.github/workflows/mam-s15-inspect.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: c9cf30370635164bfc73a2704973598ba5ac684f
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - uses: actions/download-artifact@v4
+        with:
+          name: s14-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50045174286
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[2345].py' -v
+          python -m scripts.mam_s15_run freeze
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-old
+          path: old
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-fresh
+          path: fresh
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - uses: actions/download-artifact@v4
+        with:
+          name: s15-raw
+          path: raw
+          github-token: ${{ github.token }}
+          run-id: 50090603494
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s15_run import *
+          for name in ['old','fresh','raw']:
+              content = Path(name,'s15.json').read_bytes()
+              print('S15 audit', name, sha256(content).hexdigest())
+              values = json.loads(content)
+              if name == 'raw':
+                  initial, records = values
+                  data = list(cases())
+                  batches = iter([initial]+[[b[str(i)][2] for i in range(len(data))] for b in records])
+                  print('S15 stored',run_raw(data,lambda prompts,cap: next(batches))[:3])
+                  for step,group in enumerate(records):
+                      for i,(raw,checked,answer) in group.items():
+                          if raw!=checked:
+                              print('S15 veto',i,step,data[int(i)][0][step],answer['text'])
+              else:
+                  print('S15 stored',name,inspect(name,values))
+                  rows, _ = previous.panel(name)
+                  for (k,r,g),ans in zip(rows,values,strict=True):
+                      if previous.decode(r,ans)[1]!=g:
+                          print('S15 regression',k,r['update'],ans['text'],g)
+          PY

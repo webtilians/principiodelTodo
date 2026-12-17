@@ -1,0 +1,33 @@
+name: MAM-S1.4 freeze
+on:
+  push:
+    branches: [experiment/mam-s14-paired-regression]
+    paths: ['.github/workflows/mam-s14-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[234].py' -v
+          python -m scripts.mam_s14_run old
+          python -m scripts.mam_s14_run fresh

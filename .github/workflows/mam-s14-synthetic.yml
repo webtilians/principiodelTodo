@@ -1,0 +1,51 @@
+name: MAM-S1.4 synthetic
+on:
+  push:
+    branches: [experiment/mam-s14-paired-regression]
+    paths: ['.github/workflows/mam-s14-synthetic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - panel: old
+            digest: e4fb5380069cba1c4f8e28f2845a67902b29b0a0b2e8208408a1d81c29c539ea
+          - panel: fresh
+            digest: d79de4b3ac96187664d3e7b94868cc022a8042c89e3c412bc5b7df66e09544a2
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 250ef6857fd291591aac546e8cd00c08430a84cb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s12-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50037346209
+      - uses: actions/download-artifact@v4
+        with:
+          name: s13-synthetic
+          github-token: ${{ github.token }}
+          run-id: 50038929081
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[234].py' -v
+          python -m scripts.mam_s14_run old
+          python -m scripts.mam_s14_run fresh
+      - run: python -m pip install 'openai>=2,<3'
+      - run: python -m scripts.mam_s14_run ${{ matrix.panel }} ${{ matrix.digest }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s14-${{ matrix.panel }}
+          path: s14.json
