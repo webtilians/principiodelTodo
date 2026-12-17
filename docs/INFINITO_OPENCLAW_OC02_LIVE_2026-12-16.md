@@ -7,7 +7,9 @@ Estado: **cuenta vinculada y recogida en modo pasivo, con arranque automático**
 (permiso `chat.messages`). **Desde las 15:27 los chats llegan a la memoria:** a las 15:45 había cuatro episodios de WhatsApp,
 sin textos ni duplicados (§6.4, §6.9). Lo que aún falta para la aceptación está en el §6.11. **Textos encendidos a las
 16:25 (§6.12).** A las 17:56 se arreglaron dos fallos (§6.13): las fotos y audios sin pie traían el número del
-remitente, y OpenClaw transcribía los audios con la clave de OpenAI del entorno.
+remitente, y OpenClaw transcribía los audios con la clave de OpenAI del entorno. **Entre las 21:15 y las 21:33 se
+comprobaron la bandeja caída y vuelta y el reinicio del gateway** (§6.15, §6.16), sin pérdidas ni duplicados. Con el
+gateway parado más de 20 minutos sí se pierden mensajes (§6.14).
 
 Contexto:
 - [OC-01 en vivo](INFINITO_OPENCLAW_OC01_LIVE_2026-12-15.md): gateway portátil en `%USERPROFILE%\.infinito\openclaw\`,
@@ -247,25 +249,25 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - Mensajes recibidos en chats individuales.
       - Un mensaje de grupo.
       - Imágenes, audios y un documento.
-      - 0 salidas por WhatsApp (§6.8). Llamadas a modelos: 3 transcripciones de audio hasta las 17:56, ninguna
-        posible desde entonces (§6.13).
+      - 0 salidas por WhatsApp (§6.8). Llamadas a modelos: 3 transcripciones de audio hasta las 17:56. Desde entonces
+        ninguna es posible, y los 2 audios de las 20:05 llegaron sin transcribir (§6.13).
       - 0 duplicados en la memoria (§6.9).
       - 0 textos en la memoria por esta vía hasta las 16:25, por decisión de Enrique (después cambió, §6.12).
       - Desktop cerrado con «Salir», que entregó lo abierto (§6.4).
     - **No se verá con 2026.12.12:**
       - Mensajes enviados desde el móvil (§3).
       - Ediciones y borrados como tales (§6.7).
+      - Lo que llega mientras el gateway está parado, si tiene más de 20 minutos al reconectar (§6.14).
     - **Falta:**
       - Citas o respuestas. Los stickers ya se vieron: 5 en un grupo a las 18:48, en la bandeja como `sticker`
         (§6.13).
       - Un código de verificación y un texto con instrucciones inyectadas.
-      - El reinicio del gateway con reenvíos.
       - El sensor de Desktop apagado.
-      - La bandeja caída y vuelta:
-        - Se intentó: la bandeja estuvo parada de 15:48 a 16:20.
-        - No llegó ningún mensaje en ese rato; las notificaciones del PC tampoco vieron ninguno de WhatsApp.
-        - La cola del complemento solo guarda en memoria del gateway, y se vacía con el siguiente mensaje o al parar el
-          gateway (`collector.js`). Queda sin comprobar.
+      - El arranque automático en un inicio de sesión real (§6.5).
+    - **Comprobado después:**
+      - La bandeja caída y vuelta (21:15–21:20, §6.15). El primer intento, de 15:48 a 16:20, no sirvió: no llegó
+        ningún mensaje en ese rato.
+      - El reinicio del gateway con reenvíos (21:20–21:33, §6.16).
 
 12. **Textos encendidos (16:25, a petición de Enrique).** Enrique dijo que las otras IA no podían leer ningún texto, y
     que quería que se guardaran. Era lo previsto con «solo datos».
@@ -330,12 +332,83 @@ check azul). El registro solo muestra lo que OpenClaw anota. Falta que Enrique l
       - En la bandeja, las 7 quedaron sin texto. El episodio del grupo llegó a la memoria como «5 mensajes (con 5
         stickers)», sin texto ni número.
       - Un mensaje de texto de 21 caracteres llegó entero.
-      - Desde el reinicio no ha llegado ningún audio, así que la transcripción apagada no se ha visto en vivo. La
-        impiden la configuración y la falta de claves.
+      - **Audio sin transcribir (20:05).** Llegaron 2 notas de voz a un grupo, a las 20:05:06 y 20:05:18:
+        - OpenClaw las dio con `textLength: 0` y un cuerpo de 92 caracteres, su cabecera.
+        - El cuerpo no creció, y el turno terminó en el mismo segundo, sin paso de transcripción. Antes de las 17:56, el
+          cuerpo crecía en 1 a 4 segundos.
+        - El episodio (20:05–20:11) llegó a la memoria como «3 mensajes (con 2 audios)». Solo lleva el texto del mensaje
+          escrito; de los 2 audios dice «y 2 más», que es como el servidor cuenta los mensajes sin texto
+          (`remote_device_chat.py`).
     - **Pendiente:**
       - El recuerdo de las 17:14 guardaba el número del remitente y la dirección del grupo. **Sustituido** a petición
         de Enrique: se borró y se guardó de nuevo sin el número ni la dirección.
       - Activar la transcripción (proveedor, clave, coste) también es decisión suya.
+
+14. **Con el gateway parado más de 20 minutos se pierden mensajes** (leído en el código, 21:20). Pasa en
+    `@openclaw/whatsapp` 2026.12.12 (`shouldSkipStaleAppend` en `monitor-*.mjs`) y en su Baileys
+    (`messages-recv.js`):
+    - **Cómo llegan.** Al reconectar, WhatsApp entrega lo que llegó mientras el gateway estaba parado. Baileys lo marca
+      como `append`, porque viene con la marca `offline`; lo nuevo llega como `notify`.
+    - **Qué descarta OpenClaw.** Los `append` de más de 20 minutos (`WHATSAPP_APPEND_REPLY_MAX_AGE_MS`). Si la cuenta
+      no ha sincronizado historial, descarta todo lo anterior a la conexión menos 1 minuto.
+      - Los da por terminados antes de prepararlos y de llamar al agente, así que el colector nunca los ve.
+      - Con `sendReadReceipts: false`, tampoco manda recibo de lectura.
+    - **Consecuencia.** Si el gateway o el PC están parados más de 20 minutos, de lo que llegó en ese rato solo se
+      recogen los últimos 20 minutos. Por ejemplo, con el PC apagado por la noche, los mensajes de la noche no llegan a
+      la memoria, salvo los de los 20 minutos antes de arrancar.
+    - **No se puede alargar.** El tope de 20 minutos está fijo en el código: `messageTimeoutMs` solo puede bajarlo.
+    - **Para la cobertura.** Se suma a los mensajes enviados desde el móvil (§3): la memoria no tiene el historial
+      completo de WhatsApp, solo lo que el gateway vio mientras estaba en marcha.
+
+15. **Bandeja caída y vuelta: comprobado (21:15–21:20).**
+    - **Qué se hizo.** Con el gateway en marcha, se paró la bandeja con `stop-inbox.ps1` a las 21:15:04. Antes se
+      guardaron sus registros en `logs\inbox*.log.bak-20261216-2120`, porque `start-inbox.ps1` los reescribe.
+    - **Con la bandeja parada:**
+      - A las 21:19:34 llegó un audio a un chat individual. El colector no pudo entregarlo y lo dejó en su cola.
+      - En la bandeja no estaba.
+      - Tampoco se transcribió: cuerpo de 73 caracteres, que no creció.
+    - **Vuelta:** `start-inbox.ps1 -Texts` a las 21:19:51; la bandeja escuchó en `127.0.0.1:18790`. El siguiente mensaje
+      llegó a las 21:20:14. Con él, el colector entregó también el audio de la cola:
+      - en la bandeja, el audio tiene la hora de envío 21:19:33 y la de recepción 21:20:14;
+      - 0 claves repetidas;
+      - el mensaje siguiente, a las 21:20:29, entró al momento.
+    - **Límite, leído en el código.** La cola del colector solo vive en la memoria del gateway:
+      - Se vacía al llegar otro mensaje, o con `gateway_stop` en una parada ordenada.
+      - `stop-gateway.ps1` usa `Stop-Process`, que mata el proceso sin parada ordenada, así que ese vaciado no se
+        ejecuta.
+      - Si se para el gateway con la bandeja caída y mensajes en cola, esos mensajes se pierden. Con la bandeja en
+        marcha la cola queda vacía tras cada mensaje, y no se pierde nada.
+
+16. **Reinicio del gateway con reenvíos: comprobado (21:20–21:33).**
+    - **Qué se hizo:**
+      - Se guardaron los registros en `logs\gateway*.log.bak-20261216-2122`.
+      - Se paró el gateway con `stop-gateway.ps1` a las 21:20:56. El último mensaje, un audio de las 21:20:51, ya
+        estaba en la bandeja.
+      - Quedó parado 10 minutos, por debajo del tope de 20 del §6.14.
+      - Se arrancó con `start-gateway.ps1` a las 21:31:11. Escribió «El gateway no hereda 4 claves de proveedores del
+        entorno»; nuevo PID 22376.
+      - WhatsApp escuchó a las 21:33:01.
+    - **Lo que llegó durante la parada entró al reconectar:**
+      - 5 entregas de 4 mensajes enviados entre las 21:21:03 y las 21:22:32, todos en un chat individual: 2 textos y
+        2 audios.
+      - Entraron entre las 21:33:01 y las 21:33:11, con su hora de envío original.
+    - **Reenvío:**
+      - El mensaje de las 21:21:03 llegó dos veces del lado de WhatsApp (21:33:01 y 21:33:06), con el mismo
+        identificador.
+      - OpenClaw solo abrió un turno para él. La bandeja lo guardó una vez: 4 filas para las 5 entregas, y
+        0 claves repetidas en toda la bandeja.
+      - Ya había pasado una vez a las 11:10, también justo después de un arranque del gateway.
+    - **Nada salió:**
+      - Desde las 21:00, 10 mensajes distintos, y cada uno terminó en «dispatched with no queued reply payloads».
+      - No hay `sendMessage`, recibos ni reacciones.
+      - Los 2 audios tampoco se transcribieron: 73 caracteres cada uno, solo la cabecera.
+    - **En la memoria (21:38).** La conversación de las dos pruebas (§6.15 y esta) llegó como un solo recuerdo:
+      - «8 mensajes (con 4 audios)», de 21:19 a 21:22;
+      - incluye el audio que esperó en la cola del colector y los 4 mensajes de la parada, sin el repetido;
+      - trae los textos de los 4 mensajes escritos y nada de los audios;
+      - ningún otro recuerdo repite esos mensajes.
+    - **Aviso esperado:** «agent database stale lease: owner-pid-dead». OpenClaw ve que el proceso anterior murió sin
+      soltar su base de datos, porque `Stop-Process` lo mata, y la recupera.
 
 ## 7. Parar y volver atrás
 
