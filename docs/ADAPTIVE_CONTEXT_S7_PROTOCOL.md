@@ -466,3 +466,49 @@ regardless of the outcome.
 - Teams, the vault, shared spaces and multi-turn sessions.
 
 These belong to phase 3 or later.
+
+## Amendments after DEV, before measurement
+
+DEV ran twice on its own 18 fresh histories, before any main data existed. No success
+rate was computed. It found two things the locked text could not do. It also left
+three implementation choices to record. Each is fixed here, before the main seeds are
+used.
+
+1. **The secrets filter refuses some generator notes.**
+   - Some notes join an 8-hex serial with the words after it, as in "revisión
+     cd86f9a8 sin novedades". The result can look like an IBAN, and about 1 in 97 such
+     strings passes the IBAN check sum. `SensitiveInformationFilter` then refuses the
+     write as a bank account number. In the first DEV run, one such note was refused
+     in both jobs that wrote it, out of 72 jobs.
+   - The filter stays untouched (AGENTS.md). Such a write is logged as `refused`. It
+     changes nothing in the account and writes no cache row.
+   - The active-memories check becomes this: active memories equal the visible raw
+     records, beyond logged merges and logged filter refusals.
+   - Every real-account arm (C, C0, M, M1, R and A) reads the same account. The label
+     arms keep the record.
+   - Any other refusal, supersession or unexpected change still stops the job as a
+     write error. The results list every refusal.
+2. **M1 cannot always be fitted as written.**
+   - The written method has two steps. First, `remote_client.fit` at `HOOK_CHARS`.
+     Then a refit with 500 fewer characters each time, down to 1,000. `fit` never cuts
+     a line below 100 characters. So with 20 recalled and 15 pending memories, the
+     first DEV run blocked M1 as over budget on 19 of the 70 written snapshots.
+   - M1 now runs that method unchanged with `HOOK_PENDING` items. Only where it would
+     block, the pending limit drops by one and the method runs again. At limit 0 the
+     packet is M's.
+   - The results report the limit's distribution per condition.
+   - The pending recalls of one attempt share one vector cache. Counts are remembered
+     per text. The refit stops once `fit` can cut no further. These shortcuts change
+     no packet. They only shorten M1's time, which no gate uses.
+3. **Writer alternation.** Inside each level × stratum cell, alternating the writer
+   level by position would match it to S5's override slots (plain, cancel, plain,
+   reprioritize). So the writer alternates separately for each override value. Plain
+   and cancel start with W100, and reprioritize starts with W50. That gives 10 and 10
+   per cell. This rule was set in the writer's code before any S7 history existed.
+4. **Sealing dependencies.** The measurement environment has numpy and the models but
+   no `cryptography` or `mcp`. The run therefore adds the site-packages of the local
+   INFINITO install (`S7_SITE`) after the environment's own, and only reads them. The
+   manifest pins the `cryptography` version and its binding.
+5. **The label store.** Each job writes the label checkpoint and label store as in S6,
+   and their time is logged. Only the checkpoint is read, by the label arms. The label
+   store is written and closed unused.
