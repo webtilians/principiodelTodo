@@ -1,0 +1,62 @@
+name: MAM-S1.14 diagnostics
+on:
+  push:
+    branches: [experiment/mam-s114-isolated-trials]
+    paths: ['.github/workflows/mam-s114-diagnostics.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 9806b27e23e02db14bdf41ac4775c49c69bf1eaf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial-*
+          github-token: ${{ github.token }}
+          run-id: 50173451810
+      - run: |
+          python - <<'PY'
+          from scripts import mam_s114 as s
+          from pathlib import Path
+          import json, hashlib
+          hashes = {"raw":"7065652bf893de9623077141c51956ec39323de56b209b1b0a2b8ab4b8c1d829","dispute":"95d92de1d4f2cb5c428bd3d6873d48b7d18ad609be79da588410ae5fb9de93bd","fresh":"dec6759025c161b59c4f75a5d01dfd9bf9d9b1c36568b2bdd92858cdca7333d1","scope":"60aecf83fa5b316c55526cbea280627b8f30646e810d3432252f9400c38c4d36","dialogue":"d3e0e6b56f4d8bafa48477b64e64a80cf767069ce4ac375604d904819e2fe170","probe":"a80096cddbd24711a456e692b25a3ace07e8214c9e00b513f6db15debdc46453","dual":"e839c6cf838f0ddb9bd0a138e475b68cdc7a21b69616b755d3fcf0ae2b7f1893","restored":"c0fa13a78b16bb87da6a593235087a99f3b0653868c680a91179d781929b23f5","interruption":"7d250c8e2d7c9011e721b2321441a277725003b0ab5deae27092b2bf43a18f0d","old":"b70764cc723a6e1f66229ed9d8b4c158f7524587d497a9e59110d76487e3996d","contrast":"1dae929e9cded351ff7149ff28f83a37f91119d1ff467a9caf68b1cdc48db16b","new":"9cd58af859db86f4763faa4e54748377c7b264ed9dcb4793cfc0c8b055523bf3","single":"287bbbd2ecea8a1c891831142a209bed0ba92a0dc83dcc678ca61320a46d086a"}
+          for panel in ("single","dual","dialogue"):
+              blob = Path("trial-"+panel,"s114.json").read_bytes()
+              assert hashlib.sha256(blob).hexdigest()==hashes[panel]
+              _,runs,_ = json.loads(blob)
+              for r,run in enumerate(runs):
+                  control = list(s.old.observations(panel,run["control"]))
+                  for arm in "ABC":
+                      for old,new in zip(control,s.old.observations(panel,run[arm]),strict=True):
+                          if new[1] or old[3]==new[3] and old[-1]==new[-1]:
+                              continue
+                          key = old[0]
+                          print("S114 change",panel,arm,r,key,old[3],new[3],old[-1],new[-1],new[2])
+                          if panel!="dialogue" and (old[1] or new[3] not in (None,"invalid","unavailable")):
+                              items = [x for x in s.old.fixtures() if x[0]==panel]
+                              item, = [x for x in items if x[1:4]==key[:3]]
+                              d = item[-1]
+                              size = str(len(d[0]))
+                              i = [x for x in items if len(x[-1][0])==int(size)].index(item)
+                              j = key[-1]
+                              print("S114 proof",arm,r,key,d[0][j],d[4][j],run[arm]["groups"][size]["records"][str(i)][j][1])
+          PY
