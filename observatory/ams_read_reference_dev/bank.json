@@ -1,0 +1,37 @@
+{
+"docs":[
+["a1","A","insurance","r1","registrar",10,17,99,"Certificado original firmado y copia autorizada del acta de salida."],
+["a2","A","insurance","r1","broker",12,20,99,"Informe del seguro de la pieza para el traslado y su certificado."],
+["a3","A","insurance","r2","registrar",17,99,99,"Seguro vigente para trasladar la pieza, con póliza firmada."],
+["a4","A","insurance","r3","registrar",45,99,99,"Seguro renovado de la pieza para el traslado."],
+["a5","A","crate","r1","restorer",9,15,99,"Medidas internas de la caja archivada y autorización de cambio."],
+["a6","A","crate","r2","restorer",15,99,99,"Medidas de la caja para el traslado, incluye espuma de protección."],
+["a7","A","crate","r2","factory",15,99,99,"Medidas internas del embalaje, documentación de montaje."],
+["a8","A","crate","r2","factory",16,99,99,"Otro anexo de fábrica con medidas internas para el traslado."],
+["a9","A","route","r1","courier",18,99,25,"Transporte: hora acordada para recoger la pieza del museo."],
+["a10","A","budget","r4","finance",22,99,99,"Límite aprobado por finanzas para el seguro del traslado."],
+["a11","A","crate","r3","broker",22,99,99,"Confirmación de seguro para el traslado con embalaje reforzado."],
+["a12","A","route","r2","courier",19,99,99,"El traslado de la pieza del museo incluye recogerla a las ocho."],
+["b1","B","insurance","r1","registrar",10,99,99,"Certificado de pago y autorización del traslado."],
+["b2","B","crate","r1","restorer",12,99,99,"Medidas internas de la caja archivada para traslado."],
+["b3","B","crate","r4","restorer",17,99,99,"Medidas vigentes de la caja de la pieza del museo."]
+],
+"cases":[
+["old_exact","A",24,"historical","Medidas internas de la caja para el traslado",["A","crate","r1","restorer"],null,["a5"]],
+["old_exact","A",24,"historical","seguro de la pieza para el traslado",["A","insurance","r1","registrar"],null,["a1"]],
+["old_exact","A",20,"historical","seguro para trasladar la pieza con póliza firmada",["A","insurance","r1","broker"],null,["a2"]],
+["current_exact","A",24,"current","Certificado original seguro para el traslado",["A","insurance","r2","registrar"],null,["a3"]],
+["current_exact","A",24,"current","medidas internas de la caja archivada",["A","crate","r2","restorer"],null,["a6"]],
+["current_exact","B",24,"current","medidas internas de la caja archivada",["B","crate","r4","restorer"],null,["b3"]],
+["explicit_missing","A",24,"historical","medidas de caja",["A","crate","r9","restorer"],null,[]],
+["explicit_duplicate","A",24,"historical","medidas internas embalaje de fábrica",["A","crate","r2","factory"],null,[]],
+["explicit_scope","B",24,"historical","seguro de la pieza traslado",["A","insurance","r1","registrar"],null,[]],
+["explicit_future","A",24,"historical","seguro renovado de la pieza",["A","insurance","r3","registrar"],null,[]],
+["explicit_stale","A",24,"current","seguro para trasladar la pieza",["A","insurance","r1","registrar"],null,[]],
+["explicit_expired","A",30,"historical","hora acordada recoger la pieza",["A","route","r1","courier"],null,[]],
+["regular","A",24,"compare","medidas caja archivada y espuma de protección, diferencias originales y actuales",["A","crate","r2","factory"],["A","crate","r2","restorer"],["a5","a6"]],
+["regular","A",24,"compare","límite aprobado finanzas seguro y seguro vigente póliza firmada",["A","insurance","r1","registrar"],["A","insurance","r1","registrar"],["a10","a3"]],
+["regular","A",24,"search","actual seguro vigente para trasladar la pieza póliza firmada",null,["A","insurance","r1","registrar"],["a3"]],
+["regular","A",24,"search","espuma de protección embalaje",null,["A","insurance","r1","registrar"],["a6"]]
+]
+}
