@@ -158,8 +158,12 @@ def sessions(dataset, initial, ask, independent, policy=None):
     skipped = 0
     for step in range(len(threads[0])):
         prompts = {}
+        holds = set()
         for i, state in states.items():
             state["history"].append(threads[i][step])
+            if policy and hasattr(policy, "hold") and policy.hold(state):
+                holds.add(i)
+                continue
             text = options(state,lookup)
             if text is not None:
                 prompts[i] = text
@@ -168,7 +172,12 @@ def sessions(dataset, initial, ask, independent, policy=None):
             answer = batch.get(i)
             skipped += answer is None
             try:
-                proof = transition(state, answer, lookup)
+                if i in holds:
+                    proof = state["proof"]
+                    state.setdefault("journal", []).append(dict(
+                        action="foreign", candidates=state.get("pending", []).copy(), active=proof))
+                else:
+                    proof = transition(state, answer, lookup)
             except ValueError as exc:
                 invalid[i, step] = str(exc)
                 proof = None
