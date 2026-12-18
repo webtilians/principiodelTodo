@@ -1,0 +1,52 @@
+name: MAM-S1.16 freeze
+on:
+  push:
+    branches: [experiment/mam-s116-decision-order]
+    paths: ['.github/workflows/mam-s116-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7761cf74fa474cf8a908ca38fc32ab22c1232602
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial-*
+          github-token: ${{ github.token }}
+          run-id: 50173451810
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial15-*
+          github-token: ${{ github.token }}
+          run-id: 50330058116
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[2345689].py'
+          python -m unittest discover -s tests -p 'test_mam_s17b.py'
+          python -m unittest discover -s tests -p 'test_mam_s11[0123456].py'
+          python - <<'PY'
+          from scripts import mam_s116 as s
+          from pathlib import Path
+          for p in s.HASHES:
+              Path("trial-"+p).rename("result-"+p)
+          s.preflight()
+          assert s.signature()=="52b029f460183fc327a24a0ba75a8070efc9f387f8861d63a68799d09f6b8007"
+          PY
