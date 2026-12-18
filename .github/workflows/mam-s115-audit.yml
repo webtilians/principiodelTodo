@@ -1,0 +1,75 @@
+name: MAM-S1.15 audit
+on:
+  push:
+    branches: [experiment/mam-s115-association-validation]
+    paths: ['.github/workflows/mam-s115-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 734a5d846a12a35e9d1b4965bb8a2ef3f33e4611
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial15-*
+          github-token: ${{ github.token }}
+          run-id: 50330058116
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s115_audit import audit
+          from pathlib import Path
+          hashes = {"raw":"8ad84f836df6425a9f03e096cc5374becc3cb2b80d39ac07d255222b0c536da1","dispute":"0f7134a2e76dece339aa9f6fd4884ddc127ca352f199ac11c82a191b953f2ea0","fresh":"416528e0d78d49cd18129086ffa8e3348a00a276fc479e9384f2e2ee0e6e2a57","scope":"facb649e08f4b0ee85967c1d13c0af53af0270a7828ecc91c31e4ed18556ebc7","dialogue":"fc8ad7a30024f32950d3734749a1579bb6dc13b1c5c1878c0d95d1571bd6ae2a","probe":"c65c1438689cf3930c239379ad455218763bed3327dc0980fc911c9b0c41e057","dual":"673c1eb5ed7a307cf620b7e0da710f851c3b444d0b1a3b6b188812efacf50c4f","restored":"0fc23783d33a18f526a8691fb180e1e984185d50b3c6ab8087c3ba398d72c435","interruption":"e7bc7d8c112da13eef4dbd751d475b47770dfc861cb635f7c18d728c81ef08da","old":"df4331c69d90f18eb44c9c69e3dd82228e1682adb91083f6b47ae2e226ae7e1e","contrast":"ef6bcfaa98e88107745b154d654d4c05fd4644b165eb1d4e5f1c0c2a1471b077","new":"191531c51d1eb36ecd9df7d2e822086f2920bdb9dc070df758de630d329885d6","single":"16a8a5a9088ed4d6935ec2a5f7b8e07a2e9d837e86ef97cc34c8b8d164a3b3ed"}
+          for panel in hashes:
+              Path("trial15-"+panel).rename("result-"+panel)
+          audit(hashes)
+          import json
+          from collections import Counter
+          from scripts import mam_s115 as s
+          for panel in ("single","dual"):
+              _,runs,_ = json.loads(Path("result-"+panel,"s115.json").read_bytes())
+              for arm in runs[0]:
+                  stats = Counter()
+                  details = Counter()
+                  for r,run in enumerate(runs):
+                      for key,ok,raw,dec,ext,tag,reason in s.old.observations(panel,run[arm]):
+                          stats[tag]+=ok
+                          if key[1:] in (("taller",0,7),("studio",1,7),("mercado",0,5)):
+                              details[key[1]]+=ok
+                  print("S115 tags",panel,arm,dict(stats),dict(details))
+              for arm in [a for a in runs[0] if a.startswith("V")]:
+                  for r,run in enumerate(runs):
+                      for a,b in zip(s.old.observations(panel,run["control"]),s.old.observations(panel,run[arm]),strict=True):
+                          if (a[1] and not b[1]) or (b[-1]=="wrong" and a[-1]!="wrong"):
+                              print("S115 risk",panel,arm,r,b[0],a[-1],b[-1],a[3],b[3])
+              if panel=="dual":
+                  for r,run in enumerate(runs):
+                      for arm in ("control","A","V","VA","VB","VC"):
+                          g=run[arm]["groups"]["9"]
+                          items = [x for x in s.old.fixtures() if x[0]==panel]
+                          for i,(_,_,name,num,tags,d) in enumerate(items):
+                              if name!="studio" or arm in ("VB","VC") and num==0:
+                                  continue
+                              for j in ([1] if num else [2,3,7]):
+                                  state = dict(g["grounded"][str(i)],history=d[0][:j+1],journal=g["journal"][str(i)][:j])
+                                  lookup = s.old.parent.references if arm=="control" else s.factory(arm).references
+                                  print("S115 trace",r,arm,num,j,[(p["quote"],p["event"]) for p in lookup(state)],g["records"][str(i)][j],g["journal"][str(i)][j]["action"])
+          PY
