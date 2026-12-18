@@ -1,0 +1,322 @@
+{
+  "60": {
+    "0": {
+      "all": {
+        "bytes": 57732,
+        "done": 144,
+        "independent": 72,
+        "loss_recent": 0,
+        "loss_score": 0,
+        "missed": 0,
+        "noise": 144,
+        "official": 24,
+        "wrong_control": 72
+      },
+      "fixed": {
+        "bytes": 32924,
+        "done": 66,
+        "independent": 18,
+        "loss_recent": 20,
+        "loss_score": 23,
+        "missed": 33,
+        "noise": 74,
+        "official": 24,
+        "wrong_control": 36
+      },
+      "recent": {
+        "bytes": 32936,
+        "done": 59,
+        "independent": 23,
+        "loss_recent": 0,
+        "loss_score": 3,
+        "missed": 41,
+        "noise": 82,
+        "official": 16,
+        "wrong_control": 43
+      },
+      "scoped_recent": {
+        "bytes": 33339,
+        "done": 73,
+        "independent": 21,
+        "loss_recent": 3,
+        "loss_score": 6,
+        "missed": 35,
+        "noise": 78,
+        "official": 24,
+        "wrong_control": 40
+      },
+      "scoped_score": {
+        "bytes": 33124,
+        "done": 73,
+        "independent": 22,
+        "loss_recent": 4,
+        "loss_score": 5,
+        "missed": 35,
+        "noise": 77,
+        "official": 24,
+        "wrong_control": 39
+      },
+      "score": {
+        "bytes": 32298,
+        "done": 57,
+        "independent": 26,
+        "loss_recent": 5,
+        "loss_score": 0,
+        "missed": 41,
+        "noise": 79,
+        "official": 14,
+        "wrong_control": 42
+      },
+      "spare": {
+        "bytes": 32298,
+        "done": 57,
+        "independent": 26,
+        "loss_recent": 5,
+        "loss_score": 0,
+        "missed": 41,
+        "noise": 79,
+        "official": 14,
+        "wrong_control": 42
+      }
+    },
+    "1": {
+      "all": {
+        "bytes": 57732,
+        "done": 144,
+        "independent": 72,
+        "loss_recent": 0,
+        "loss_score": 0,
+        "missed": 0,
+        "noise": 144,
+        "official": 24,
+        "wrong_control": 72
+      },
+      "fixed": {
+        "bytes": 32924,
+        "done": 34,
+        "independent": 18,
+        "loss_recent": 32,
+        "loss_score": 34,
+        "missed": 49,
+        "noise": 90,
+        "official": 8,
+        "wrong_control": 36
+      },
+      "recent": {
+        "bytes": 32936,
+        "done": 52,
+        "independent": 23,
+        "loss_recent": 0,
+        "loss_score": 3,
+        "missed": 43,
+        "noise": 84,
+        "official": 14,
+        "wrong_control": 43
+      },
+      "scoped_recent": {
+        "bytes": 32941,
+        "done": 68,
+        "independent": 18,
+        "loss_recent": 5,
+        "loss_score": 8,
+        "missed": 36,
+        "noise": 77,
+        "official": 24,
+        "wrong_control": 41
+      },
+      "scoped_score": {
+        "bytes": 32726,
+        "done": 68,
+        "independent": 19,
+        "loss_recent": 6,
+        "loss_score": 7,
+        "missed": 36,
+        "noise": 76,
+        "official": 24,
+        "wrong_control": 40
+      },
+      "score": {
+        "bytes": 32298,
+        "done": 52,
+        "independent": 26,
+        "loss_recent": 3,
+        "loss_score": 0,
+        "missed": 42,
+        "noise": 80,
+        "official": 13,
+        "wrong_control": 42
+      },
+      "spare": {
+        "bytes": 32298,
+        "done": 52,
+        "independent": 26,
+        "loss_recent": 3,
+        "loss_score": 0,
+        "missed": 42,
+        "noise": 80,
+        "official": 13,
+        "wrong_control": 42
+      }
+    }
+  },
+  "80": {
+    "0": {
+      "all": {
+        "bytes": 57732,
+        "done": 144,
+        "independent": 72,
+        "loss_recent": 0,
+        "loss_score": 0,
+        "missed": 0,
+        "noise": 144,
+        "official": 24,
+        "wrong_control": 72
+      },
+      "fixed": {
+        "bytes": 43431,
+        "done": 99,
+        "independent": 41,
+        "loss_recent": 13,
+        "loss_score": 15,
+        "missed": 19,
+        "noise": 103,
+        "official": 24,
+        "wrong_control": 53
+      },
+      "recent": {
+        "bytes": 43632,
+        "done": 95,
+        "independent": 45,
+        "loss_recent": 0,
+        "loss_score": 4,
+        "missed": 22,
+        "noise": 107,
+        "official": 19,
+        "wrong_control": 55
+      },
+      "scoped_recent": {
+        "bytes": 43820,
+        "done": 105,
+        "independent": 44,
+        "loss_recent": 1,
+        "loss_score": 5,
+        "missed": 18,
+        "noise": 104,
+        "official": 24,
+        "wrong_control": 54
+      },
+      "scoped_score": {
+        "bytes": 43836,
+        "done": 103,
+        "independent": 43,
+        "loss_recent": 3,
+        "loss_score": 5,
+        "missed": 19,
+        "noise": 105,
+        "official": 24,
+        "wrong_control": 55
+      },
+      "score": {
+        "bytes": 43459,
+        "done": 92,
+        "independent": 48,
+        "loss_recent": 7,
+        "loss_score": 0,
+        "missed": 23,
+        "noise": 107,
+        "official": 17,
+        "wrong_control": 56
+      },
+      "spare": {
+        "bytes": 43459,
+        "done": 92,
+        "independent": 48,
+        "loss_recent": 7,
+        "loss_score": 0,
+        "missed": 23,
+        "noise": 107,
+        "official": 17,
+        "wrong_control": 56
+      }
+    },
+    "1": {
+      "all": {
+        "bytes": 57732,
+        "done": 144,
+        "independent": 72,
+        "loss_recent": 0,
+        "loss_score": 0,
+        "missed": 0,
+        "noise": 144,
+        "official": 24,
+        "wrong_control": 72
+      },
+      "fixed": {
+        "bytes": 43431,
+        "done": 69,
+        "independent": 41,
+        "loss_recent": 26,
+        "loss_score": 28,
+        "missed": 30,
+        "noise": 114,
+        "official": 13,
+        "wrong_control": 53
+      },
+      "recent": {
+        "bytes": 43632,
+        "done": 90,
+        "independent": 45,
+        "loss_recent": 0,
+        "loss_score": 4,
+        "missed": 23,
+        "noise": 108,
+        "official": 18,
+        "wrong_control": 55
+      },
+      "scoped_recent": {
+        "bytes": 43354,
+        "done": 102,
+        "independent": 41,
+        "loss_recent": 6,
+        "loss_score": 8,
+        "missed": 19,
+        "noise": 103,
+        "official": 24,
+        "wrong_control": 54
+      },
+      "scoped_score": {
+        "bytes": 43156,
+        "done": 97,
+        "independent": 38,
+        "loss_recent": 8,
+        "loss_score": 10,
+        "missed": 21,
+        "noise": 104,
+        "official": 24,
+        "wrong_control": 55
+      },
+      "score": {
+        "bytes": 43459,
+        "done": 89,
+        "independent": 48,
+        "loss_recent": 5,
+        "loss_score": 0,
+        "missed": 23,
+        "noise": 107,
+        "official": 17,
+        "wrong_control": 56
+      },
+      "spare": {
+        "bytes": 43459,
+        "done": 89,
+        "independent": 48,
+        "loss_recent": 5,
+        "loss_score": 0,
+        "missed": 23,
+        "noise": 107,
+        "official": 17,
+        "wrong_control": 56
+      }
+    }
+  }
+}
