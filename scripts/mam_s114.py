@@ -43,7 +43,7 @@ def preflight():
     print("S114 frozen",old.ref.digest([old.signature(),HASHES]),flush=True)
 
 
-def evaluate(panel,arms,model):
+def evaluate(panel,arms,model,policy_factory=Policy):
     # Each call creates a new cache, even when panel, model or prompts match.
     cache,results = {},{}
     for arm in arms:
@@ -60,7 +60,7 @@ def evaluate(panel,arms,model):
                 batch = model([x[0] for x in missing],cap)
                 cache.update(zip(missing,batch,strict=True))
             return [cache[k] for k in keys]
-        policy = None if arm=="control" else Policy(arm)
+        policy = None if arm=="control" else policy_factory(arm)
         results[arm] = old.evaluate(panel,coupled,policy)[0]
     return results
 
