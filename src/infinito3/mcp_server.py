@@ -282,6 +282,12 @@ class AgentMemory:
         # Something with rank(query, texts) that orders by meaning (semantic.py); without it, the store's
         # word-hashing search picks the related memories.
         self.ranker = ranker
+        # INFINITO_ADAPTIVE_CONTEXT=on (adaptive_context.py, research for #365, off by default): each new memory keeps
+        # its meaning vector, written with it. Nothing any tool answers changes.
+        if ranker is not None and os.environ.get("INFINITO_ADAPTIVE_CONTEXT", "").strip().lower() == "on":
+            from . import adaptive_context
+
+            adaptive_context.attach(self.store, ranker)
 
     def close(self) -> None:
         self.store.close()

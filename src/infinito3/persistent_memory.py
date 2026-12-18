@@ -146,6 +146,9 @@ class SQLiteCognitiveMemoryStore:
         self._conn.row_factory = sqlite3.Row
         self._vector_cache: Dict[str, Tuple[Optional[List[float]], float]] = {}
         self._token_cache: Dict[str, Counter] = {}
+        # Called as on_insert(connection, record) inside the transaction that inserts a new memory, so that what it
+        # writes is kept only with the memory. None unless INFINITO_ADAPTIVE_CONTEXT=on (adaptive_context.py).
+        self.on_insert = None
         self._init_schema()
         latest = self._conn.execute("SELECT MAX(updated_at) AS t FROM memories").fetchone()["t"]
         self._last_write = datetime.fromisoformat(latest) if latest else datetime.min
@@ -326,6 +329,8 @@ class SQLiteCognitiveMemoryStore:
                     record.supersedes_id,
                 ),
             )
+            if self.on_insert is not None:
+                self.on_insert(self._conn, record)
         return record
 
     def _reinforce(self, row: sqlite3.Row, incoming: MemoryRecord) -> MemoryRecord:
@@ -511,6 +516,10 @@ class SQLiteCognitiveMemoryStore:
                 return 0
             with self._conn:
                 self._conn.executemany("DELETE FROM memories WHERE id = ?", [(i,) for i in doomed])
+                # A memory's meaning vector (adaptive_context.py) goes with it, whether the flag is on now or not.
+                if self._conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meaning_cache'"
+                                      ).fetchone():
+                    self._conn.executemany("DELETE FROM meaning_cache WHERE memory_id = ?", [(i,) for i in doomed])
                 self._conn.execute(
                     "INSERT INTO forget_log (purged_at, purged_count) VALUES (?, ?)",
                     (datetime.utcnow().isoformat(), len(doomed)),
