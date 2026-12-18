@@ -1,0 +1,922 @@
+{
+  "metrics": {
+    "end": {
+      "exact": 28,
+      "falseDated": 12
+    },
+    "guard": {
+      "exact": 40,
+      "falseDated": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "01",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "01",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "02",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "02",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "03",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "03",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "04",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "04",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "05",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "05",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "06",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "06",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "07",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "07",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "08",
+      "order": 0,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "08",
+      "order": 1,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "09",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "09",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "10",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-20"
+      ],
+      "end": [
+        "active",
+        "2026-12-20",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-20",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "10",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-20"
+      ],
+      "end": [
+        "active",
+        "2026-12-20",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-20",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "12",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "12",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "13",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "13",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-19"
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "14",
+      "order": 0,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "14",
+      "order": 1,
+      "expected": [
+        "undated",
+        null
+      ],
+      "end": [
+        "active",
+        "2026-12-19",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "undated",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "15",
+      "order": 0,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "15",
+      "order": 1,
+      "expected": [
+        "active",
+        "2026-12-18"
+      ],
+      "end": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2026-12-18",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "16",
+      "order": 0,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "C"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "C"
+        ]
+      ]
+    },
+    {
+      "id": "16",
+      "order": 1,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "C"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "C"
+        ]
+      ]
+    },
+    {
+      "id": "17",
+      "order": 0,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "17",
+      "order": 1,
+      "expected": [
+        "cancelled",
+        null
+      ],
+      "end": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "cancelled",
+        null,
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "18",
+      "order": 0,
+      "expected": [
+        "proposal",
+        null
+      ],
+      "end": [
+        "proposal",
+        null,
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "proposal",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "18",
+      "order": 1,
+      "expected": [
+        "proposal",
+        null
+      ],
+      "end": [
+        "proposal",
+        null,
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "proposal",
+        null,
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "19",
+      "order": 0,
+      "expected": [
+        "active",
+        "2027-01-01"
+      ],
+      "end": [
+        "active",
+        "2027-01-01",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2027-01-01",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "19",
+      "order": 1,
+      "expected": [
+        "active",
+        "2027-01-01"
+      ],
+      "end": [
+        "active",
+        "2027-01-01",
+        [
+          "A"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2027-01-01",
+        [
+          "A"
+        ]
+      ]
+    },
+    {
+      "id": "20",
+      "order": 0,
+      "expected": [
+        "active",
+        "2027-01-01"
+      ],
+      "end": [
+        "active",
+        "2027-01-01",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2027-01-01",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "20",
+      "order": 1,
+      "expected": [
+        "active",
+        "2027-01-01"
+      ],
+      "end": [
+        "active",
+        "2027-01-01",
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "guard": [
+        "active",
+        "2027-01-01",
+        [
+          "A",
+          "B"
+        ]
+      ]
+    }
+  ]
+}
