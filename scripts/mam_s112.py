@@ -113,6 +113,10 @@ def apply(state, answer, lookup=references):
 def transition(state, answer, lookup=references):
     proposal = apply(state, answer, lookup)  # Reject an invalid signal before any mutation.
     signal = ref.strict(answer)["signal"] if answer else None
+    return commit(state,proposal,signal,lookup)
+
+
+def commit(state,proposal,signal,lookup):
     latest = state["history"][-1]
     active = state["proof"]
     pending = state.setdefault("pending", [])
@@ -159,12 +163,17 @@ def sessions(dataset, initial, ask, independent, policy=None):
     for step in range(len(threads[0])):
         prompts = {}
         holds = set()
+        plans = {}
         for i, state in states.items():
             state["history"].append(threads[i][step])
             if policy and hasattr(policy, "hold") and policy.hold(state):
                 holds.add(i)
                 continue
-            text = options(state,lookup)
+            if policy and hasattr(policy, "plan"):
+                plans[i] = policy.plan(state)
+                text = plans[i][1]
+            else:
+                text = options(state,lookup)
             if text is not None:
                 prompts[i] = text
         batch = ask(step, prompts)
@@ -172,7 +181,9 @@ def sessions(dataset, initial, ask, independent, policy=None):
             answer = batch.get(i)
             skipped += answer is None
             try:
-                if i in holds:
+                if i in plans:
+                    proof = policy.decide(state,plans[i],answer)
+                elif i in holds:
                     proof = state["proof"]
                     state.setdefault("journal", []).append(dict(
                         action="foreign", candidates=state.get("pending", []).copy(), active=proof))

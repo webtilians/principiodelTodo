@@ -1,0 +1,44 @@
+name: MAM-S1.16 live
+on:
+  push:
+    branches: [experiment/mam-s116-decision-order]
+    paths: ['.github/workflows/mam-s116-live.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [raw, dispute, fresh, scope, dialogue, probe, dual, restored, interruption, old, contrast, new, single, multi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7761cf74fa474cf8a908ca38fc32ab22c1232602
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - run: python -m pip install 'openai>=2,<3'
+      - run: python -u -m scripts.mam_s116 ${{ matrix.panel }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial16-${{ matrix.panel }}
+          path: s116.json
+          if-no-files-found: error
