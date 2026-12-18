@@ -78,9 +78,9 @@ def settled(state, proof):
     return False
 
 
-def options(state):
+def options(state, lookup=references):
     events = {e["id"]: {f: e[f] for f in ref.FIELDS} for e in state["events"]}
-    refs = references(state)
+    refs = lookup(state)
     if not refs and state["current"] is None:
         return None
     data = dict(detail=state["detail"], previous=events.get(state["current"]),
@@ -90,8 +90,8 @@ def options(state):
     return v.prior.RULE + json.dumps(data, ensure_ascii=False)
 
 
-def apply(state, answer):
-    refs = references(state)
+def apply(state, answer, lookup=references):
+    refs = lookup(state)
     if answer is None:
         if refs or state["current"] is not None:
             raise ValueError("unsafe bypass")
@@ -110,13 +110,13 @@ def apply(state, answer):
     return candidates[signal]
 
 
-def transition(state, answer):
-    proposal = apply(state, answer)  # Reject an invalid signal before any mutation.
+def transition(state, answer, lookup=references):
+    proposal = apply(state, answer, lookup)  # Reject an invalid signal before any mutation.
     signal = ref.strict(answer)["signal"] if answer else None
     latest = state["history"][-1]
     active = state["proof"]
     pending = state.setdefault("pending", [])
-    refs = references(state)
+    refs = lookup(state)
     decision = "keep"
     result = proposal
     if signal == "conflict":
@@ -143,12 +143,14 @@ def transition(state, answer):
     return result
 
 
-def sessions(dataset, initial, ask, independent):
+def sessions(dataset, initial, ask, independent, policy=None):
+    lookup = policy.references if policy else references
+    extract = policy.extract if policy else v.extract
     threads = [d[0] for d in dataset]
     states, records, invalid, grounded = {}, {}, {}, {}
     for i, (t, a) in enumerate(zip(threads, initial, strict=True)):
         try:
-            states[i] = v.extract(t[0], a)
+            states[i] = extract(t[0], a)
             records[i] = []
             grounded[i] = {k: states[i][k] for k in ("events","detail","independent_note","offsets")}
         except ValueError as exc:
@@ -158,7 +160,7 @@ def sessions(dataset, initial, ask, independent):
         prompts = {}
         for i, state in states.items():
             state["history"].append(threads[i][step])
-            text = options(state)
+            text = options(state,lookup)
             if text is not None:
                 prompts[i] = text
         batch = ask(step, prompts)
@@ -166,7 +168,7 @@ def sessions(dataset, initial, ask, independent):
             answer = batch.get(i)
             skipped += answer is None
             try:
-                proof = transition(state, answer)
+                proof = transition(state, answer, lookup)
             except ValueError as exc:
                 invalid[i, step] = str(exc)
                 proof = None
@@ -193,7 +195,7 @@ def sessions(dataset, initial, ask, independent):
                 wanted = ids[target] if target else None
                 if proof:
                     turn = proof["turn"]
-                    if not (0 <= turn <= j and proof in references(
+                    if not (0 <= turn <= j and proof in lookup(
                             dict(state, history=threads[i][:turn+1]))):
                         problem = "unsupported"
                 if not independent and len(targets) in (7, 8) and j in (1, 3, 4) and proof != records[i][j-1][1]:
@@ -265,7 +267,7 @@ def check_original(out,i,j,d):
                for p in out["journal"][i][j]["candidates"])
 
 
-def evaluate(panel,model):
+def evaluate(panel,model,policy=None):
     if panel in ("old","fresh"):
         out,passed = v.evaluate(panel,model)
     else:
@@ -283,7 +285,7 @@ def evaluate(panel,model):
         initial = model([v.prior.EXTRACT+d[0][0] for d in dataset],768)
         def ask(step,prompts):
             return dict(zip(prompts,model(list(prompts.values()),256),strict=True)) if prompts else {}
-        counts,failed,passed,out = sessions(dataset,initial,ask,panel in ("dispute","restored","contrast"))
+        counts,failed,passed,out = sessions(dataset,initial,ask,panel in ("dispute","restored","contrast"),policy)
         interventions = [[i,j] for i,trace in out["journal"].items()
                          for j,e in enumerate(trace) if e["action"]=="veto"]
         bad,phases,langs = set(),Counter(),Counter()

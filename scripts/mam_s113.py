@@ -58,9 +58,9 @@ def preflight():
     print("S113 frozen",total,signature(),flush=True)
 
 
-def evaluate(panel,model):
+def evaluate(panel,model,policy=None):
     if panel in HASHES:
-        data,passed = parent.evaluate(panel,model)
+        data,passed = parent.evaluate(panel,model,policy)
         old = json.loads(Path("s112-"+panel,"s112.json").read_bytes())[1]
         assert [x[:-1] for x in old["checks"]] == json.loads(json.dumps([x[:-1] for x in data["checks"]]))
         return data,passed
@@ -74,7 +74,7 @@ def evaluate(panel,model):
         initial = model([parent.v.prior.EXTRACT+d[0][0] for d in dataset],768)
         def ask(step,prompts):
             return dict(zip(prompts,model(list(prompts.values()),256),strict=True)) if prompts else {}
-        counts,failed,passed,out = parent.sessions(dataset,initial,ask,True)
+        counts,failed,passed,out = parent.sessions(dataset,initial,ask,True,policy)
         for row in out["checks"]:
             i,j,ok = row
             lang,name,track,tags,d = items[i]
