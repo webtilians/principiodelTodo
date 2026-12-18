@@ -1,0 +1,68 @@
+[
+  {
+    "n": 600,
+    "sealed_bytes": 675856,
+    "seal_open_ms": 0.283,
+    "page1": {
+      "hydrated": 612,
+      "returned": 1,
+      "total": 11
+    },
+    "page50": {
+      "hydrated": 612,
+      "returned": 11,
+      "total": 11
+    },
+    "returned": 5,
+    "full_hydrated": 612,
+    "scoped_hydrated": 8,
+    "page1_ms": 3.596,
+    "page50_ms": 3.692,
+    "full_ms": 3.019,
+    "scoped_ms": 0.153
+  },
+  {
+    "n": 4500,
+    "sealed_bytes": 4780048,
+    "seal_open_ms": 2.087,
+    "page1": {
+      "hydrated": 4512,
+      "returned": 1,
+      "total": 11
+    },
+    "page50": {
+      "hydrated": 4512,
+      "returned": 11,
+      "total": 11
+    },
+    "returned": 5,
+    "full_hydrated": 4512,
+    "scoped_hydrated": 8,
+    "page1_ms": 30.474,
+    "page50_ms": 29.784,
+    "full_ms": 27.492,
+    "scoped_ms": 0.882
+  },
+  {
+    "n": 12000,
+    "sealed_bytes": 12660752,
+    "seal_open_ms": 6.321,
+    "page1": {
+      "hydrated": 12012,
+      "returned": 1,
+      "total": 11
+    },
+    "page50": {
+      "hydrated": 12012,
+      "returned": 11,
+      "total": 11
+    },
+    "returned": 5,
+    "full_hydrated": 12012,
+    "scoped_hydrated": 8,
+    "page1_ms": 101.0,
+    "page50_ms": 92.034,
+    "full_ms": 90.62,
+    "scoped_ms": 3.024
+  }
+]
