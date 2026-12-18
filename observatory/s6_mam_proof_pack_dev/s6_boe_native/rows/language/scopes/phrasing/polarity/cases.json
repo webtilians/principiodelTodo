@@ -1,0 +1,20 @@
+[
+ ["En Andorra (Teruel), ¿qué se incorpora? Excepto la Tesorería.", "2025:05164"],
+ ["Dime qué puesto se incorpora en Andorra (Teruel), no la Tesorería.", "2025:05164"],
+ ["En Andorra (Teruel), ¿qué se incorpora? Excepto la Secretaría.", "2025:26074"],
+ ["¿Qué tesorería se incorpora en Andorra (Teruel), excepto la Tesorería?", null],
+ ["¿Qué puesto se incorpora en Andorra (Teruel), excepto la Tesorería y la Secretaría?", null],
+ ["¿Qué puesto se incorpora en Benacazón, no la edición 2025?", "2026:04965"],
+ ["¿Qué puesto se incorpora en Benacazón, excepto la edición 2026?", "2025:04964"],
+ ["¿Qué puesto se incorpora en Benacazón en la edición 2025, no la edición 2025?", null],
+ ["¿Qué puesto se incorpora en Benacazón en la edición 2026, no la edición 2025?", "2026:04965"],
+ ["Dime el puesto que suprimieron en Ruiloba, no en Rioja.", "2026:08821"],
+ ["¿Qué puesto suprimieron en Ruiloba, excepto en Cantabria?", null],
+ ["¿Qué puesto renumeraron en Torrevieja, excepto en Cádiz?", "2026:00163"],
+ ["¿Qué puesto renumeraron en Torrevieja, no en Alicante?", null],
+ ["¿Qué puesto se incorpora en Andorra? «No la Tesorería» era la propuesta anterior.", null],
+ ["En Andorra (Teruel), antes dije que no la Tesorería; ahora quiero la Tesorería que se incorpora.", "2025:26074"],
+ ["No me refiero a la Secretaría de Andorra: ¿qué otro puesto se incorpora allí?", "2025:26074"],
+ ["¿Qué puestos se incorporan en Andorra (Teruel), no la Secretaría ni la Tesorería?", null],
+ ["¿Qué plaza se incorpora en Simancas? No busco las de Valladolid.", null]
+]
