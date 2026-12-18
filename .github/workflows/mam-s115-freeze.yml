@@ -1,0 +1,47 @@
+name: MAM-S1.15 freeze
+on:
+  push:
+    branches: [experiment/mam-s115-association-validation]
+    paths: ['.github/workflows/mam-s115-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 734a5d846a12a35e9d1b4965bb8a2ef3f33e4611
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial-*
+          github-token: ${{ github.token }}
+          run-id: 50173451810
+      - run: |
+          python -m unittest discover -s tests -p 'test_mam_s1[2345689].py'
+          python -m unittest discover -s tests -p 'test_mam_s17b.py'
+          python -m unittest discover -s tests -p 'test_mam_s11[012345].py'
+          python - <<'PY'
+          from scripts import mam_s115 as s
+          from pathlib import Path
+          for p in s.HASHES:
+              Path("trial-"+p).rename("result-"+p)
+          s.preflight()
+          assert s.signature()=="66638eb6b187d1a65c666c05c6ca3506478fd9465f98bb1059db710c0d6acfd1"
+          PY
