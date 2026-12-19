@@ -16,6 +16,7 @@ from urllib.parse import quote, urlencode
 from .remote_portal import _LOGO, BRAIN_PATH
 
 REPO = "https://github.com/webtilians/principiodelTodo"
+RED_PATH = "/landing/red/"   # the memory as an AI sees it: a static page of landing/, served by Caddy
 
 TEXT = {
     "es": {
@@ -47,6 +48,10 @@ TEXT = {
                   "la encuentra por lo que contaste de ella, y cuando la olvidas se va con su recuerdo.",
         "photos_say": "Guarda esta foto en INFINITO: el atardecer en la cordillera.",
         "photos_hear": "Guardada. Cifrada y en tu memoria.",
+        "red_title": "Así te ve una IA",
+        "red": "Entra en tu memoria como la ve una IA: una red que respira, con cada herramienta que la alcanza, las apps "
+               "que escriben en ella y tus dispositivos. Pasa por un punto y verás hasta dónde llega.",
+        "red_go": "Ver la red", "red_link": "Visto por una IA",
         "fresh": [("Grok y Gemini, dentro", "Grok ya lee y guarda en tu misma memoria. Gemini llega por su línea de comandos, y "
                                             "tus recuerdos ya no dependen de qué IA abras hoy."),
                   ("«¿Cómo va todo?»", "Pregúntaselo a cualquiera: cada cliente con su última actividad, lo que sigue abierto "
@@ -210,6 +215,10 @@ TEXT = {
                   "finds it by what you said about it, and when you forget it, it goes with its memory.",
         "photos_say": "Save this photo in INFINITO: the sunset in the mountains.",
         "photos_hear": "Saved. Encrypted and in your memory.",
+        "red_title": "How an AI sees you",
+        "red": "Step into your memory the way an AI sees it: a breathing network with every tool that reaches it, the apps "
+               "that write in it and your devices. Point at a node and see how far it reaches.",
+        "red_go": "See the network (in Spanish)", "red_link": "Seen by an AI",
         "fresh": [("Grok and Gemini, on board", "Grok now reads and saves in your same memory. Gemini arrives through its command "
                                                 "line, and your memories no longer depend on which AI you open today."),
                   ("“How is it all going?”", "Ask any of them: each client with their last activity, what is still open and who "
@@ -373,6 +382,8 @@ _PHOTO = ('<svg viewBox="0 0 320 215" aria-hidden="true"><defs><linearGradient i
           '</linearGradient></defs><rect width="320" height="215" fill="url(#dusk)"/><circle cx="232" cy="95" r="18" fill="#fff3d6"/>'
           '<path fill="#2b2f4e" d="M0 175 60 82l45 58 55-80 65 90 45-45 50 65v45H0Z"/><path fill="#f4f6ff" d="m160 60-12.500 18 10-3 7.500 7.500 8.750-3Z"/>'
           '<rect y="190" width="320" height="25" fill="#14172e"/></svg>')
+# The memory as an AI sees it (/landing/red/): a few clusters of nodes, the tools in their colours.
+_RED = ('<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#03060d"/><path d="M175 77L161 90M175 77L190 101M175 77L179 93M175 77L55 65M175 77L238 64M175 77L52 136M175 77L255 129M135 111L146 89M135 111L112 75M135 111L152 116M135 111L117 118M146 89L161 90M146 89L112 75M161 90L179 93M161 90L152 116M190 101L179 93M152 116L117 118M55 65L84 47M55 65L50 42M55 65L80 65M55 65L38 58M84 47L80 65M84 47L84 142M50 42L38 58M50 42L48 26M38 58L48 26M238 64L264 56M238 64L240 48M264 56L240 48M264 56L254 38M264 56L228 152M239 33L261 24M239 33L240 48M239 33L254 38M261 24L254 38M52 136L57 152M52 136L62 122M84 142L73 151M84 142L57 152M84 142L62 122M73 151L57 152M255 129L270 145M255 129L233 111M255 129L248 149M255 129L243 121M228 152L248 149M228 152L243 121M270 145L248 149M233 111L243 121" stroke="#96a8c6" stroke-opacity=".32" stroke-width="1.2" fill="none"/><circle cx="175" cy="77" r="9" fill="#f5b544" opacity=".18"/><circle cx="135" cy="111" r="9" fill="#22d3ee" opacity=".18"/><circle cx="238" cy="64" r="9" fill="#a78bfa" opacity=".18"/><circle cx="264" cy="56" r="9" fill="#a78bfa" opacity=".18"/><circle cx="255" cy="129" r="9" fill="#34d399" opacity=".18"/><circle cx="270" cy="145" r="9" fill="#34d399" opacity=".18"/><circle cx="175" cy="77" r="3.2" fill="#f5b544"/><circle cx="135" cy="111" r="3.2" fill="#22d3ee"/><circle cx="146" cy="89" r="2.4" fill="#c4d3ee"/><circle cx="161" cy="90" r="2.4" fill="#c4d3ee"/><circle cx="190" cy="101" r="2.4" fill="#c4d3ee"/><circle cx="179" cy="93" r="2.4" fill="#c4d3ee"/><circle cx="112" cy="75" r="2.4" fill="#c4d3ee"/><circle cx="152" cy="116" r="2.4" fill="#c4d3ee"/><circle cx="117" cy="118" r="2.4" fill="#c4d3ee"/><circle cx="55" cy="65" r="2.4" fill="#c4d3ee"/><circle cx="84" cy="47" r="2.4" fill="#c4d3ee"/><circle cx="50" cy="42" r="2.4" fill="#c4d3ee"/><circle cx="80" cy="65" r="2.4" fill="#c4d3ee"/><circle cx="38" cy="58" r="2.4" fill="#c4d3ee"/><circle cx="48" cy="26" r="2.4" fill="#c4d3ee"/><circle cx="238" cy="64" r="3.2" fill="#a78bfa"/><circle cx="264" cy="56" r="3.2" fill="#a78bfa"/><circle cx="239" cy="33" r="2.4" fill="#c4d3ee"/><circle cx="261" cy="24" r="2.4" fill="#c4d3ee"/><circle cx="240" cy="48" r="2.4" fill="#c4d3ee"/><circle cx="254" cy="38" r="2.4" fill="#c4d3ee"/><circle cx="52" cy="136" r="2.4" fill="#c4d3ee"/><circle cx="84" cy="142" r="2.4" fill="#c4d3ee"/><circle cx="73" cy="151" r="2.4" fill="#c4d3ee"/><circle cx="57" cy="152" r="2.4" fill="#c4d3ee"/><circle cx="62" cy="122" r="2.4" fill="#c4d3ee"/><circle cx="255" cy="129" r="3.2" fill="#34d399"/><circle cx="228" cy="152" r="2.4" fill="#c4d3ee"/><circle cx="270" cy="145" r="3.2" fill="#34d399"/><circle cx="233" cy="111" r="2.4" fill="#c4d3ee"/><circle cx="248" cy="149" r="2.4" fill="#c4d3ee"/><circle cx="243" cy="121" r="2.4" fill="#c4d3ee"/></svg>')
 # A voice, drawn here as sound bars.
 _VOICE = ('<svg viewBox="0 0 320 110" aria-hidden="true"><defs><linearGradient id="talk" gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="0">'
           '<stop offset="0" stop-color="#67e8f9"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#f0abfc"/>'
@@ -467,6 +478,9 @@ h2 { margin: 0 0 .7rem; font-size: clamp(1.9rem, 3.4vw, 2.85rem); font-weight: 8
   background: #5ef2c3; border-radius: 99rem; box-shadow: 0 0 .8rem rgba(94, 242, 195, .8); }
 .card2.wide p { font-size: 1.08rem; }
 .keep { display: flex; flex-direction: column; gap: .6rem; }
+.card2 p.red-go { margin-top: 1rem; }
+.red-go .more { padding: 0; color: var(--accent); font-weight: 700; }
+a.keep { text-decoration: none; }
 .keep svg { display: block; width: 100%; height: auto; border-radius: .9rem; box-shadow: 0 .6rem 2rem rgba(0, 0, 0, .45); }
 .scores { max-width: 46rem; margin: 2rem auto 1rem; display: flex; flex-direction: column; gap: .7rem; }
 .score { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); align-items: center; gap: .9rem; color: var(--soft); font-weight: 600; }
@@ -590,6 +604,9 @@ def home_page(lang: str, address: str, base_style: str, headers: dict):
              f'<div class="keep">{_VOICE}<div class="say">{t["voice_say"]}</div><div class="hear">{t["voice_hear"]}</div></div></article>')
     photos = (f'<article class="card2 wide rise"><div><h3>{t["photos_title"]}<i>{t["photos_mark"]}</i></h3><p>{t["photos"]}</p></div>'
               f'<div class="keep">{_PHOTO}<div class="say">{t["photos_say"]}</div><div class="hear">{t["photos_hear"]}</div></div></article>')
+    red = (f'<article class="card2 wide rise"><div><h3>{t["red_title"]}<i>{t["new"]}</i></h3><p>{t["red"]}</p>'
+           f'<p class="red-go"><a class="more" href="{RED_PATH}">{t["red_go"]} →</a></p></div>'
+           f'<a class="keep" href="{RED_PATH}" aria-label="{e(t["red_go"])}">{_RED}</a></article>')
     fresh = "".join(f'<article class="card2 rise"><h3>{title}</h3><p>{text}</p></article>' for title, text in t["fresh"])
     yours = "".join(f'<article class="card2 rise"><h3>{title}</h3><p>{text}</p></article>' for title, text in t["yours"])
     top = SCORES[0][1]
@@ -611,7 +628,7 @@ def home_page(lang: str, address: str, base_style: str, headers: dict):
         f'<section><div class="wrap"><h2>{t["apps_title"]}</h2><div class="apps">{apps}</div><p class="apps-more">{t["apps_more"]}</p></div></section>'
         f'<section id="feel"><div class="wrap"><h2>{t["scene_title"]}</h2><span class="tag">{t["scene_tag"]}</span>'
         f'<div class="scene">{days}</div><p class="scene-end">{t["scene_end"]}</p></div></section>'
-        f'<section><div class="wrap"><h2>{t["fresh_title"]}</h2><div class="cards">{voice}{photos}{fresh}</div></div></section>'
+        f'<section><div class="wrap"><h2>{t["fresh_title"]}</h2><div class="cards">{voice}{photos}{red}{fresh}</div></div></section>'
         f'<section><div class="wrap"><h2>{t["yours_title"]}</h2><div class="cards">{yours}</div></div></section>'
         f'<section><div class="wrap"><h2>{t["proof_title"]}</h2><p class="sub">{t["proof_lead"]}</p><div class="scores rise">{scores}</div>'
         f'<p class="fine">{t["proof_note"]}</p><div class="figures">{figures}</div></div></section>'
@@ -626,6 +643,7 @@ def home_page(lang: str, address: str, base_style: str, headers: dict):
         f'<div class="after"><h3>{t["try"]}</h3><p>{t["try_text"]}</p><p class="note">{t["forget"]}</p>'
         f'<h3>{t["work"]}</h3><ul class="plain">{work}</ul><p class="note" style="margin-top:1.2rem">{t["menus"]}</p></div></div></section>'
         f'<footer><div class="wrap">INFINITO · {t["slogan"]} · <a href="/memberships">{t["page_plans"]}</a> · '
+        f'<a href="{RED_PATH}">{t["red_link"]}</a> · '
         f'<a href="{REPO}">GitHub</a></div></footer>'
         # The only script on the site: the copy buttons. Where copying is refused, the text is selected instead.
         f'<script>document.querySelectorAll("[data-copy]").forEach(function(b){{b.onclick=function(){{'
