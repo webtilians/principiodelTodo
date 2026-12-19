@@ -57,7 +57,8 @@ escena; `packet`; `result`) y `explain`.
 
 ## Así ve una IA tu memoria (`/landing/red/`, 19/12/2026)
 
-Una segunda página, enlazada desde la navegación de la landing («Visto por una IA»): la memoria de INFINITO
+Una segunda página, enlazada desde la cabecera de la landing («Visto por una IA», también en móvil) y desde la
+portada (una tarjeta en «Lo que acaba de llegar» y el pie, `RED_PATH` en `remote_home.py`): la memoria de INFINITO
 como la ve una IA conectada. Es una red de 250 nodos en grupos irregulares, uno por familia de herramientas. Cada
 grupo tiene sus herramientas (nodos marcados) y lo que alcanzan. Dos grupos más muestran quién escribe en la memoria:
 las **apps conectadas** y los **dispositivos**. Abajo, una barra con los nombres de las herramientas y, tras una

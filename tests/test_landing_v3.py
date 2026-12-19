@@ -216,6 +216,9 @@ def test_the_ai_view_loads_only_its_own_files_and_runs_under_the_landing_policy(
 
 
 def test_the_landing_and_the_ai_view_link_to_each_other():
-    assert any(tag == "a" and attrs.get("href") == "red/" for tag, attrs in page().tags)
+    assert any(tag == "a" and attrs.get("href") == "red/" and attrs.get("class") == "nav-red" for tag, attrs in page().tags)
+    # On a phone the other section links go, but this one stays in the header.
+    css = (LANDING / "landing.css").read_text(encoding="utf-8")
+    assert ".nav nav { display: none; }" not in css and ".nav nav a:not(.nav-red) { display: none; }" in css
     assert any(tag == "a" and attrs.get("href") == "../" for tag, attrs in page(RED).tags)
     assert "redir /landing/red /landing/red/ 308" in SITE.read_text(encoding="utf-8")
