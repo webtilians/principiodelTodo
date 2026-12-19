@@ -54,3 +54,53 @@ escena; `packet`; `result`) y `explain`.
   dependencias, con escenas y textos en un objeto JSON configurable.
 - **«Solicitar demo»** abre un diálogo que invita a pedir la demo y lleva a crear la memoria o a la portada. Falta un
   contacto público (correo o formulario); cuando exista, se añade al diálogo de `index.html`.
+
+## Así ve una IA tu memoria (`/landing/red/`, 19/12/2026)
+
+Una segunda página, enlazada desde la navegación de la landing («Visto por una IA»): la memoria de INFINITO
+como la ve una IA conectada. Es una red de 250 nodos en grupos irregulares, uno por familia de herramientas. Cada
+grupo tiene sus herramientas (nodos marcados) y lo que alcanzan. Dos grupos más muestran quién escribe en la memoria:
+las **apps conectadas** y los **dispositivos**. Abajo, una barra con los nombres de las herramientas y, tras una
+raya, las dos secciones: solo palabras. Sigue la especificación visual del 19/12/2026, pantalla a pantalla.
+
+| Fichero | Para qué |
+|---|---|
+| `landing/red/index.html` | La página: lienzo, rótulo, barra y capa de paneles. |
+| `landing/red/herramientas.js` | **Datos**, en JSON estricto dentro de `window.INFINITO_RED = {…}`: familias y su tamaño, las herramientas con su firma y acceso, las secciones de apps y dispositivos, las tarjetas de `recall` y las métricas de `overview`. |
+| `landing/red/red.js` | La red (con semilla, igual en cada visita), la respiración, el hover, los paneles, el arrastre, el zoom y el menú móvil. |
+| `landing/red/red.css` | Estilo y diseño adaptable (por debajo de 700 px: paneles a ancho completo y barra en menú hamburguesa). |
+
+- **Respiración primero.** Cada nodo oscila entre el 60 % y el 80 % de opacidad con su propio ciclo de 3 a 5 s. Fue
+  lo primero que se hizo y marca el tono de lo demás.
+- **Hover.** El nodo crece a 1,5. Sus conexiones suben al 60 % y a 2 px, los nodos a dos saltos se iluminan un 30 % y
+  el resto baja a un 40 %. Al pasar por una palabra de la barra se ilumina su nodo.
+- **Paneles.** Nacen del nodo con un morph de 400 ms tras un pulso a escala 2. `recall` (borde ámbar) muestra
+  tarjetas en cascada, que se despliegan en su sitio con scroll interno desde 300 px. `overview` (borde cian) muestra
+  métricas con barras que se llenan en 800 ms mientras las cifras suben. El resto de herramientas abre su ficha: lo
+  que hace, a qué tiene acceso y cuántos puntos de la red alcanza. Caben tres a la vez, apilados a 30 px. El cuarto
+  cierra el más antiguo con un fundido de 300 ms. Esc cierra el de delante.
+- **Apps conectadas y dispositivos** (pedido el 19/12/2026). En la red, dos grupos: las apps en violeta (ChatGPT,
+  Claude, Grok, Gemini, Cursor, VS Code y Codex), unidas a los recuerdos que firmaron y a `overview`; y los
+  dispositivos en verde (iPhone, teléfono, reloj y ordenador), unidos a las herramientas que leen lo que vieron. Cada
+  sección abre su panel, con un punto que respira por cada app o dispositivo, su última actividad y, en los
+  dispositivos, las herramientas que llegan a ellos. Solo aparecen apps que la portada enseña a conectar y
+  dispositivos que ya escriben en la memoria (`remote_device_*.py`); un test lo comprueba.
+- **Barra.** Nueve herramientas y las dos secciones. Entre 700 y 1100 px solo quedan las principales (`recall`,
+  `remember`, `forget`, `overview`, `vault_reveal`) y las secciones; las demás siguen en la red y en el menú móvil.
+- **`?herramienta`** abre ese panel al llegar, por ejemplo `/landing/red/?recall`, `?overview`, `?apps` o
+  `?dispositivos`.
+
+Decisiones tomadas al construirla:
+
+- **«status gel» es `overview`.** La especificación pedía un panel de estado con métricas, y en el servidor esa
+  herramienta es `overview` («¿Cómo va todo?»). La página solo muestra herramientas que existen, con sus parámetros
+  reales; `tests/test_landing_v3.py` lo comprueba contra `src/infinito3/remote*.py`.
+- **Recuerdos y cifras de ejemplo, dichos como tales.** Las tarjetas cuentan la semana de la presentación de la
+  portada. Los dos paneles lo indican («Recuerdos de ejemplo», «datos de ejemplo»).
+- **Sin fuentes descargadas.** La política de la landing no permite cargar nada de fuera, y la página tiene que
+  funcionar sin conexión. Usa Inter o Space Grotesk si el equipo las tiene; si no, la fuente del sistema (Segoe UI
+  Variable en Windows), siempre con los pesos 600, 400 y 300.
+- **«Reducir movimiento».** Como en la landing: la red sigue respirando (solo cambia la opacidad, nada se desplaza) y
+  lo que provoca un clic se anima. Solo desaparece el desplazamiento vertical de la cascada.
+- Los paneles llevan un desenfoque del fondo detrás del negro al 90 %, para que el texto de uno no se lea a través de
+  otro. La red sigue viéndose alrededor y nunca se bloquea el arrastre.
