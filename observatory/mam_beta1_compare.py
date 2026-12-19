@@ -17,6 +17,10 @@ Write (W) and retrieval (R) are scored apart. Two answer-level views, both label
 
 --review-packet writes every disagreement between D and the proxy and a 20% sample (at least 10) of agreements,
 shuffled with a fixed seed and with the two answers in random order as A and B; --review-key writes which is which.
+
+Diagnostics beyond the protocol, reported as such: base_gold_in_packet (the message that set the current gold is in
+recall's packet, which here shows every active memory of the conversation), proxy_named and proxy_named_right (how
+often the proxy names a venue at all, and how often that venue is the gold one).
 """
 from __future__ import annotations
 
@@ -86,9 +90,10 @@ def baseline(dataset, reader_mod, count_tokens):
                     allowed = {r.id for r in memory._active(project)}
                     order = [turn_of.get(r.id) for r in memory.store.search(detail, top_k=200, record_access=False)
                              if r.id in allowed]
+                    complete = "Selection is not exhaustive." not in packet  # recall showed every active memory
                     rows.append(dict(stored=bool(stored), disagree="may disagree" in said,
                                      packet_tokens=count_tokens(packet), order=[t for t in order if t is not None],
-                                     shown=sorted(t for i_, t in turn_of.items() if i_ in allowed)))
+                                     shown=sorted(t for i_, t in turn_of.items() if i_ in allowed and complete)))
                 superseded = sum(1 for r in memory.store.all(include_inactive=True)
                                  if r.metadata.get("project") == project and r.status.value != "active")
                 results.append(dict(rows=rows, superseded=superseded))
@@ -154,6 +159,7 @@ def score(panel, size, dataset, d_data, base, reader_mod, review):
                 order = row["order"]
                 for k in (1, 3, 5):
                     counts[f"base_recall_at_{k}"] += start in order[:k]
+                counts["base_gold_in_packet"] += start in row["shown"]
             # distractors inside the packet / D's answer
             others = {e[0] for e in events} - ({gold[0]} if gold else set())
             counts["base_distractor_lines"] += sum(1 for t in row["shown"] if venues_in(msgs[t], events) & others)
@@ -163,6 +169,8 @@ def score(panel, size, dataset, d_data, base, reader_mod, review):
             proxy = proxy_answer(msgs, events, detail, j, reader_mod)
             truth = gold[0] if gold else None
             counts["proxy_correct"] += proxy == truth
+            counts["proxy_named"] += proxy is not None
+            counts["proxy_named_right"] += proxy is not None and proxy == truth
             counts["d_correct_answer"] += records is not None and d_venue == truth
             d_ok, p_ok = records is not None and d_venue == truth, proxy == truth
             counts["d_wins"] += d_ok and not p_ok
@@ -223,7 +231,10 @@ def main(argv=None) -> int:
                 d_data = data if size is None else data["groups"][size]
                 counts = score(panel, size, dataset, d_data, base, reader_mod, review if r == 0 else None)
                 key = f"{panel}/pass{r + 1}"
-                report.setdefault(key, Counter()).update(counts)
+                merged = report.setdefault(key, Counter())
+                top = max(merged["base_max_packet_tokens"], counts.pop("base_max_packet_tokens", 0))
+                merged.update(counts)  # sums the counts of a panel's groups...
+                merged["base_max_packet_tokens"] = top  # ...but a maximum is a maximum, not a sum
         report = {k: dict(sorted(v.items())) for k, v in report.items()}
     text = json.dumps(dict(protocol="docs/MAM_BETA1_PROTOCOL_2026-12-19.md", data="synthetic", budget=BUDGET,
                            results=report), indent=1)

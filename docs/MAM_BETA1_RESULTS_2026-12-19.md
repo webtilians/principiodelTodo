@@ -3,9 +3,12 @@
 **S1.16-D now runs in shadow beside the memory, off by default, with zero visible effect in tests and a tap that
 costs 0.035 ms (p95).** The transcription takes the same decisions as #388 on every synthetic case built from #388's
 own sources (P1), and with it the unchanged #388 audit rebuilds all 14 archived panels exactly, three passes,
-every arm, including D's published 3,647/3,846 and 78/78 direct (P2). The offline comparison and the pilot are not
-run yet: the pilot needs Enrique's yes and, for any decision, an authorized provider. No result here is an
-improvement claim. Nothing was switched on or deployed.
+every arm, including D's published 3,647/3,846 and 78/78 direct (P2). On the 300 synthetic turns of `multi`,
+`single` and `dual`, D gets the tracked state right on 244 and never binds a wrong venue (its misses are all
+abstentions or pending alternatives), while the current memory keeps 297 messages and returns all of them, gold
+included, in packets under 600 tokens; an answer-level comparison of the current memory needs a model, and these
+are the cases D was developed on, so no result here is an improvement claim. The pilot needs Enrique's yes and,
+for any decision, an authorized provider. Nothing was switched on or deployed.
 
 [Protocol](MAM_BETA1_PROTOCOL_2026-12-19.md) (frozen in its own commit before any code) ·
 [Manifest](MAM_BETA1_MANIFEST_2026-12-19.json) · [Activation, reversion and pilot](MAM_BETA1_PILOT_2026-12-19.md)
@@ -98,17 +101,63 @@ look slower.
 `python tools/verify_repository_unification.py` (CI runs it only on the unification branch) fails on master and on
 this branch alike, on `.github/ISSUE_TEMPLATE/bug_report.md`, a file this change does not touch.
 
-## Offline comparison: built, not run
+## Offline comparison: run on the synthetic archives
 
-`observatory/mam_beta1_compare.py` writes every message of each synthetic conversation through the current memory
-and scores W and R per turn against D's archived decisions, plus a latest-wins proxy for an answer-level view and a
-blind review packet. It was exercised end to end on a stub archive to check the mechanics; those numbers mean
-nothing and are not reported. The trial16 archives it reads are the ones downloaded for P2; the run on them is
-the next step.
+`python -I observatory/mam_beta1_compare.py --artifacts DIR` (exit 0, 5 s) wrote each message of the 40 synthetic
+conversations of `multi`, `single` and `dual` (300 turns) through the current memory (`AgentMemory` of this branch,
+flag off, one project tag per conversation, a fresh database), and read recall's packet for the tracked detail
+after every message. D's decisions come from the same archives P2 rebuilt exactly (arm D, three passes); no model
+was called. Labels were used only to score. Pass 1 below; passes 2 and 3 differ only on `dual` (D: 55 instead of 57
+correct turns).
+
+**Writing (W).**
+
+| Current flow | | D | |
+|---|---:|---|---:|
+| Messages kept as active memories | 297/300 | Correct state per turn (the S1.16 check) | 244/300 |
+| Refused by the write gate | 3 | Correct binding, turns with a gold event | 113/166 |
+| Supersessions | 0 | Correct abstention, turns without one | 131/134 |
+| "May disagree" notes | 6 | False associations (bound to a wrong event) | 0 |
+| | | Unsupported proofs / changed origins on asides | 0 / 0 |
+| | | Turns with pending alternatives kept | 71 |
+| | | Turns with no state (extraction failed on one conversation) | 6 |
+
+The current flow stores what was said and leaves the question "which event is this detail attached to now" to
+whoever reads the packet. D answers it, and when it fails it fails by holding back: of the 53 gold-event turns it
+misses, it said nothing on 22, kept alternatives pending on 28 and had no state on 3; it never named a wrong venue.
+
+**Retrieval (R), question = the tracked detail, budget 2,000 tokens (`PRETOKEN` count).**
+- Current flow: every conversation is far below recall's show-everything limit (150 memories), so the packet holds
+  every message kept: the message that set the current gold is in it on 166/166 turns, the largest packet is about
+  590 tokens and none exceeds the budget. The same packets carry 780 lines that name another candidate venue.
+  Recall@1/3/5 of that message by the store's search order: 23, 139 and 153 of 166; that order only decides what is
+  shown once a scope passes 150 memories (then the top 20).
+- D: one proof line or the pending alternatives; 158 lines name another candidate (the pending alternatives).
+
+**Answer level, against the latest-wins proxy.** D is right on 244 turns and the proxy on 151: 108 wins and 15
+losses for D. The proxy is too weak to stand for the current flow and these figures are not evidence about it: it
+names a venue on only 117 of 300 turns (never on `single`, whose messages refer to events without naming the
+detail's subject), and that venue is right on 56. Of D's 15 losses, 12 are gold-event turns where D held back
+(none or pending) and 3 are the turns of the conversation where D's extraction failed. A fair answer-level
+comparison needs a model reading the current packet, which needs an authorized provider: blocked.
+
+**Stability.** D's proof is the same in all three archived passes on 298 of 300 turns. The current flow is
+deterministic (packet sizes vary by a few tokens between runs because lines carry ids).
+
+**What this does not show.** These are the S1.16 cases D was developed on, so AGENTS.md's condition for an
+improvement claim (data not used to tune the change) is not met, and no claim is made. Applied for orientation only,
+the protocol's rule for recommending a visible beta (meant for real data and a blind review) would not be met here
+either: 15 losses where it allows at most one, although with no unsupported proof and no false association.
+
+**Blind review packet.** `--review-packet` and `--review-key` wrote 206 cases (all 183 disagreements of pass 1 and
+23 of its agreements, 20%), shuffled with seed 2320, answers as A and B. On synthetic data the gold labels already
+score every case, so the packet is kept for a human reviewer and is not scored here; the agent that wrote this
+report has seen the labels and cannot review it blind.
 
 ## Blocked, and what unblocks it
 
-1. The offline comparison: not blocked any more (artifacts downloaded and verified); not run yet.
+1. An answer-level comparison of the current memory (a model reading its packet) and any improvement claim: an
+   authorized provider, and held-out data D was not developed on.
 2. Any decision on real data: an authorized provider. Without one, the shadow records abstentions only; that is a
    valid pilot result for volumes, sessions and overhead.
 3. The pilot itself and the blind review: Enrique's yes, then at least a week of use (procedure in the pilot doc).
