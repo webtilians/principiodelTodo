@@ -1,14 +1,21 @@
 /* What an AI sees of INFINITO (landing/red/): the memory as a network, the tools as nodes, panels born from them.
    Data in herramientas.js. Plain script, no modules, nothing from other sites: it runs under script-src 'self' and
-   also opened as a file. The breathing of the nodes came first and sets the tone: everything else is built around it.
+   also opened as a file. The portal draws a person's own memory with this same file (src/infinito3/remote_red.py,
+   whose copy in assets/ a test keeps equal): there the data comes as JSON in <script type="application/json"
+   id="red-data">, each family brings its real items, and this script only ever writes them as text. The breathing of the nodes came first and sets the tone: everything else is built around it.
    With "reduce motion" on, the network still breathes and what a click starts still plays (as on the landing);
    only the slide of the cascade goes. */
 (function () {
   "use strict";
 
-  var DATA = window.INFINITO_RED;
+  var DATA = window.INFINITO_RED, given = document.getElementById("red-data");
+  if (!DATA && given) { try { DATA = JSON.parse(given.textContent); } catch (err) { DATA = null; } }
   var canvas = document.querySelector(".net");
   if (!DATA || !canvas || !canvas.getContext) return;
+  // The words of the panels; the portal sends them in the person's language.
+  var WORDS = { close: "cerrar", closeLabel: "Cerrar ", toolNote: "Lo que la IA lee de esta herramienta", access: "Acceso",
+                family: "Familia", reach: "Alcanza", points: " puntos de la red", via: "vía ", of: " de ", open: "Abrir" };
+  Object.keys(DATA.words || {}).forEach(function (k) { WORDS[k] = DATA.words[k]; });
 
   var ctx = canvas.getContext("2d");
   var NODE = 4;          // node diameter, CSS px at zoom 1
@@ -77,11 +84,21 @@
 
     families.forEach(function (fam, f) {
       var c = centers[f], lobes = [], own = [];
-      var count = 2 + Math.floor(rand() * 2);
-      for (var l = 0; l < count; l++) lobes.push({ x: c.x + gauss() * c.r * 0.32, y: c.y + gauss() * c.r * 0.32 });
-      function place(minD, spread) {
+      // Real items gather by their group (a memory's client, say): one lobe each for the first five, one for the rest.
+      var groups = [];
+      (fam.items || []).forEach(function (item) { if (groups.indexOf(item.g || "") < 0) groups.push(item.g || ""); });
+      var count = fam.items ? Math.max(1, Math.min(groups.length, 6)) : 2 + Math.floor(rand() * 2);
+      for (var l = 0; l < count; l++) {
+        if (!fam.items || count === 1) lobes.push({ x: c.x + gauss() * c.r * 0.32, y: c.y + gauss() * c.r * 0.32 });
+        else {
+          var la = l / count * Math.PI * 2 + rand() * 0.5;
+          lobes.push({ x: c.x + Math.cos(la) * c.r * 0.5, y: c.y + Math.sin(la) * c.r * 0.5 });
+        }
+      }
+      function lobeOf(item) { return lobes[Math.min(groups.indexOf(item.g || ""), count - 1)]; }
+      function place(minD, spread, at) {
         for (var tries = 0; tries < 60; tries++) {
-          var lobe = pick(lobes);
+          var lobe = at || pick(lobes);
           var x = lobe.x + gauss() * c.r * spread, y = lobe.y + gauss() * c.r * spread;
           if (Math.hypot(x - c.x, y - c.y) > c.r * 1.25) continue;
           var ok = own.every(function (n) { return Math.hypot(n.x - x, n.y - y) >= (n.hub ? Math.max(minD, 22) : minD); });
@@ -96,7 +113,12 @@
         node.hub = true;
         byTool[name] = node; own.push(node);
       });
-      for (var k = hubs.length; k < fam.size; k++) {
+      if (fam.items) fam.items.forEach(function (item) {
+        var q = place(15, fam.items.length > 40 ? 0.3 : 0.4, lobeOf(item)), n = makeNode(q, f, null, via, item.k, RGB.content);
+        n.item = item;
+        own.push(n);
+      });
+      else for (var k = hubs.length; k < fam.size; k++) {
         var q = place(15, 0.4);
         own.push(makeNode(q, f, null, via, pick(fam.kinds), RGB.content));
       }
@@ -135,7 +157,7 @@
         if (dist(A.center, B.center) > A.center.r + B.center.r + 170) continue;
         var best = null;
         A.nodes.forEach(function (p) { B.nodes.forEach(function (q) { if (!best || dist(p, q) < dist(best[0], best[1])) best = [p, q]; }); });
-        link(best[0], best[1]);
+        if (best) link(best[0], best[1]);
       }
     }
     // recall reaches into every family; overview watches the hubs that carry open work.
@@ -150,8 +172,11 @@
     if (byTool.people_tag_photo && family("fotos")) nearest(byTool.people_tag_photo, family("fotos").nodes, 2).forEach(function (m) { link(byTool.people_tag_photo, m); });
     // Each app signed memories of its own; overview lists every app with its last activity.
     var apps = family("apps"), memory = family("memoria");
+    // With real memories, an app reaches the last three it signed, and none it did not.
     if (apps && memory) apps.members.forEach(function (name) {
-      nearest(byTool[name], memory.nodes.filter(function (n) { return !n.hub; }), 1).forEach(function (m) { link(byTool[name], m); });
+      var content = memory.nodes.filter(function (n) { return !n.hub; });
+      var signed = content.filter(function (n) { return n.item && n.item.a === name; }).slice(0, 3);
+      (signed.length || memory.items ? signed : nearest(byTool[name], content, 1)).forEach(function (m) { link(byTool[name], m); });
       if (overview) link(overview, byTool[name]);
     });
     // Each device is reached through the tools that read what it saw.
@@ -326,6 +351,9 @@
     if (group.length > 1) {
       tipName.textContent = section.title;
       tipSub.textContent = section.items.map(function (item) { return item.name; }).join(" · ");
+    } else if (node.item) {
+      tipName.textContent = short(node.item.t, 72);
+      tipSub.textContent = node.item.s || "";
     } else if (node.member) {
       tipName.textContent = node.member;
       tipSub.textContent = section.label + " · " + memberInfo[node.member].item.detail;
@@ -336,6 +364,8 @@
     tip.hidden = false;
     tip.classList.add("on");
   }
+
+  function short(text, n) { text = String(text || "").replace(/\s+/g, " ").trim(); return text.length > n ? text.slice(0, n - 1) + "…" : text; }
 
   function placeTip(x, y) {
     var r = tip.getBoundingClientRect(), left = x + 16, top = y + 14;
@@ -411,7 +441,7 @@
     if (ev.type === "pointercancel") return;
     if (d.moved <= 4 && performance.now() - d.t0 < 600) {
       var node = hit(ev.clientX, ev.clientY);
-      if (node) openPanel(node.tool || node.via, node);
+      if (node) openPanel(node.item ? null : node.tool || node.via, node);
       if (ev.pointerType !== "mouse") setHover(null);
       return;
     }
@@ -445,33 +475,38 @@
     return e;
   }
 
+  // tool: a tool or a section by name; with none, the real item of fromNode (a memory, a task…).
   function openPanel(tool, fromNode) {
+    var item = !tool && fromNode ? fromNode.item : null;
     var info = DATA.tools[tool], section = SECTIONS[tool];
-    var node = byTool[tool] || fromNode || (section && byTool[section.items[0].name]);
-    if ((!info && !section) || !node) return;
+    var node = item ? fromNode : byTool[tool] || fromNode || (section && section.items[0] && byTool[section.items[0].name]);
+    if ((!item && !info && !section) || !node) return;
     tip.classList.remove("on");          // the panel takes over from the tooltip
     node.pulse = performance.now() / 1000;
-    var same = panels.find(function (p) { return p.tool === tool; });
+    var key = item ? "item:" + node.i : tool;
+    var same = panels.find(function (p) { return p.tool === key; });
     if (same) { focusPanel(same); return; }
     if (panels.length >= MAX_PANELS) closePanel(panels[0]);
 
-    var kind = section ? "section" : info.panel || "tool", title = section ? section.title : tool;
+    var kind = item ? "item" : section ? "section" : info.panel || "tool";
+    var title = item ? item.h || families[node.fam].name : section ? section.title : tool;
     var root = el("section", "panel " + kind + (section ? " " + tool : ""));
     root.setAttribute("role", "region");
     root.setAttribute("aria-label", title);
     var head = el("div", "panel-head");
     head.appendChild(el("h2", "panel-name", title));
-    var close = el("button", "panel-close", "cerrar");
+    var close = el("button", "panel-close", WORDS.close);
     close.type = "button";
-    close.setAttribute("aria-label", "Cerrar " + title);
+    close.setAttribute("aria-label", WORDS.closeLabel + title);
     head.appendChild(close);
     root.appendChild(head);
     var body = el("div", "panel-body");
-    var items = kind === "recall" ? recallBody(root, body) : kind === "status" ? statusBody(root, body)
-      : kind === "section" ? sectionBody(root, body, section) : toolBody(root, body, tool, info);
+    var items = kind === "item" ? itemBody(root, body, item) : kind === "recall" ? recallBody(root, body)
+      : kind === "status" ? statusBody(root, body) : kind === "section" ? sectionBody(root, body, section)
+      : toolBody(root, body, tool, info);
     root.appendChild(body);
 
-    var rec = { tool: tool, el: root, node: node, kind: kind };
+    var rec = { tool: key, el: root, node: node, kind: kind };
     close.addEventListener("click", function () { closePanel(rec); });
     root.addEventListener("pointerdown", function () { focusPanel(rec); });
     panels.push(rec);
@@ -518,6 +553,8 @@
       card.appendChild(el("p", "card-text", c.body));
       var more = el("div", "card-more"), wrap = el("div"), full = el("div", "card-full");
       c.full.forEach(function (line) { full.appendChild(el("p", null, line)); });
+      var go = c.href && anchor(c.href, c.go || WORDS.open);
+      if (go) { var row = el("p", "card-go"); row.appendChild(go); full.appendChild(row); }
       wrap.appendChild(full); more.appendChild(wrap); card.appendChild(more);
       card.appendChild(el("p", "card-when", c.when));
       function toggle() { card.setAttribute("aria-expanded", card.getAttribute("aria-expanded") === "true" ? "false" : "true"); }
@@ -528,7 +565,7 @@
     });
   }
 
-  function format(m, v) { return m.of ? v + " de " + m.of : v + (m.unit || "").replace(" ", "\u00a0"); }
+  function format(m, v) { return m.of ? v + WORDS.of + m.of : v + (m.unit || "").replace(" ", "\u00a0"); }
 
   function statusBody(root, body) {
     var cfg = DATA.status;
@@ -542,7 +579,7 @@
       row.appendChild(value);
       var track = el("div", "metric-bar"), fill = el("div", "metric-fill");
       track.appendChild(fill); li.appendChild(row); li.appendChild(track);
-      li._metric = { m: m, value: value, fill: fill, part: m.value / (m.of || 100) };
+      li._metric = { m: m, value: value, fill: fill, part: Math.min(1, m.value / (m.of || m.max || 100)) };
       list.appendChild(li);
       return li;
     });
@@ -578,7 +615,7 @@
       dot.style.animationDelay = (-i * 0.9).toFixed(1) + "s";
       main.appendChild(el("span", "link-name", item.name));
       main.appendChild(el("span", "link-detail", item.detail));
-      if (item.tools) main.appendChild(el("span", "link-tools", "vía " + item.tools.join(" · ")));
+      if (item.tools && item.tools.length) main.appendChild(el("span", "link-tools", WORDS.via + item.tools.join(" · ")));
       li.appendChild(dot); li.appendChild(main); li.appendChild(el("span", "link-when", item.when));
       list.appendChild(li);
       return li;
@@ -591,18 +628,41 @@
   function toolBody(root, body, tool, info) {
     var fam = families[byTool[tool].fam];
     root.appendChild(el("p", "panel-call", info.signature));
-    root.appendChild(el("p", "panel-note", "Lo que la IA lee de esta herramienta"));
+    root.appendChild(el("p", "panel-note", WORDS.toolNote));
     var text = el("p", "sheet-text in", info.text);
     body.appendChild(text);
-    var list = el("dl", "sheet"), items = [text];
-    [["Acceso", DATA.access[info.access] || info.access], ["Familia", fam.name],
-     ["Alcanza", byTool[tool].adj.length + " puntos de la red"]].forEach(function (pair) {
+    return [text].concat(sheet(body, [[WORDS.access, DATA.access[info.access] || info.access], [WORDS.family, fam.name],
+      [WORDS.reach, byTool[tool].adj.length + WORDS.points]]));
+  }
+
+  function sheet(body, pairs) {
+    var list = el("dl", "sheet"), items = [];
+    pairs.forEach(function (pair) {
       var row = el("div", "sheet-row in");
       row.appendChild(el("dt", null, pair[0])); row.appendChild(el("dd", null, pair[1]));
       list.appendChild(row); items.push(row);
     });
     body.appendChild(list);
     return items;
+  }
+
+  // A real item of the portal: its whole text, what it is, and a way to it in the portal. Text only, never HTML.
+  function itemBody(root, body, item) {
+    if (item.s) root.appendChild(el("p", "panel-note", item.s));
+    var text = el("p", "sheet-text item-text in", item.t), items = [text];
+    body.appendChild(text);
+    items = items.concat(sheet(body, item.rows || []));
+    var go = item.href && anchor(item.href, item.go || WORDS.open);
+    if (go) { var foot = el("p", "panel-foot in"); foot.appendChild(go); body.appendChild(foot); items.push(foot); }
+    return items;
+  }
+
+  // The only links the script makes: to the person's own portal, never elsewhere.
+  function anchor(href, text) {
+    if (!/^\/memory(\?|$)/.test(String(href))) return null;
+    var a = el("a", "panel-link", text);
+    a.href = href;
+    return a;
   }
 
   function closePanel(rec) {
@@ -673,7 +733,7 @@
 
   function hoverFromBar(tool) {
     var section = SECTIONS[tool];
-    var node = section ? byTool[section.items[0].name] : byTool[tool];
+    var node = section ? section.items[0] && byTool[section.items[0].name] : byTool[tool];
     if (!node) return;
     if (section) setHover(section.items.map(function (item) { return byTool[item.name]; }).filter(Boolean), "s:" + tool);
     else setHover(node);
