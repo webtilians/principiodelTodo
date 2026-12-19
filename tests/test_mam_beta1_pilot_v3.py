@@ -159,3 +159,36 @@ def test_status_sums_counts_and_applies_the_protocol_rules(tmp_path):
     assert report["runs"] == 2 and report["runs_with_valid_extraction"] == 1 and report["states_opened"] == 1
     assert report["insufficient_evidence"] and not report["stop_rule_extraction_under_5pct"]
     assert report["tap_p95_ms_max"] == 1.02 and list(report["model_calls"].values()) == [dict(calls=1, tokens=40)]
+
+
+def test_the_pilot_shadow_keeps_the_protocol_budgets_but_30_s_per_decision(tmp_path, monkeypatch):
+    monkeypatch.setattr(mam_beta1, "_SHADOW", None)
+    ledger = pilot.Ledger(tmp_path)
+    ledger.record(40)
+    provider = Replay()
+    shadow = pilot.install_shadow(mam_beta1, provider, ledger)
+    try:
+        assert mam_beta1.shadow() is shadow and shadow.provider is provider
+        assert shadow.budgets.seconds_per_decision == pilot.SECONDS_PER_DECISION == 30.0
+        assert shadow.budgets == mam_beta1.Budgets(seconds_per_decision=30.0)
+        assert shadow._day[1:] == (1, 40)
+        with pytest.raises(RuntimeError):
+            pilot.install_shadow(mam_beta1, provider, ledger)
+    finally:
+        shadow.stop()
+
+
+def test_a_decision_under_30_s_is_kept_and_a_slower_one_is_a_timeout(tmp_path, monkeypatch):
+    monkeypatch.setenv(mam_beta1.FLAG, "shadow")
+    monkeypatch.setattr(mam_beta1, "_SHADOW", None)
+    ticks, real = [0.0, 12.0, 100.0, 131.0], mam_beta1.time.monotonic
+    monkeypatch.setattr(mam_beta1.time, "monotonic", lambda: ticks.pop(0) if ticks else real())
+    shadow = pilot.install_shadow(mam_beta1, Replay(), pilot.Ledger(tmp_path))
+    try:
+        assert shadow._ask("x", reader.DECISION_CAP)["finish"] == "stop"  # 12 s: kept
+        with pytest.raises(mam_beta1.Abstain) as why:
+            shadow._ask("x", reader.DECISION_CAP)  # 31 s: abstains
+        assert why.value.reason == "timeout"
+    finally:
+        monkeypatch.undo()
+        shadow.stop()

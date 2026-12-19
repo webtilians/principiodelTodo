@@ -46,7 +46,11 @@ TOKENS_PER_DAY = 150_000
 # prose), a context window no prompt of D reaches, and the model kept loaded between the writes of a session.
 OPTIONS = dict(temperature=0, seed=2320, num_ctx=8192)
 KEEP_ALIVE = "30m"
-HTTP_SECONDS = 120.0  # a cold load takes ~10 s; the shadow still abstains (timeout) on any answer over its 2 s
+# The protocol's budget is 2 s per decision. Enrique raised it to 30 s for this pilot only on 2026-12-19, after 2 of
+# the first 7 extractions timed out while the model was loading (~10 s after it had been unloaded): those abstentions
+# measured the PC, not D. The shadow works in the background, so the limit never delays a write.
+SECONDS_PER_DECISION = 30.0
+HTTP_SECONDS = 120.0  # longer than any decision may take, so a cold load completes
 SAVE_EVERY = 15.0
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 CODE = ("src/infinito3/mam_beta1.py", "src/infinito3/mam_beta1_reader.py", "src/infinito3/mcp_server.py",
@@ -238,6 +242,19 @@ def prepare(data: Path, environ=os.environ, modules=sys.modules, path=sys.path) 
     return src
 
 
+def install_shadow(module, provider, ledger: Ledger):
+    """The process's shadow with the pilot's budgets: the protocol's, except SECONDS_PER_DECISION. Its day budget
+    starts from what earlier sessions spent today."""
+    with module._GUARD:
+        if module._SHADOW is not None:
+            raise RuntimeError("the shadow already exists in this process")
+        shadow = module.Shadow(budgets=module.Budgets(seconds_per_decision=SECONDS_PER_DECISION), provider=provider)
+        shadow._day = ledger.today()
+        module._SHADOW = shadow
+    atexit.register(shadow.stop)  # as mam_beta1.shadow() does
+    return shadow
+
+
 def serve(data: Path) -> None:
     src = prepare(data)
     import infinito3
@@ -248,9 +265,7 @@ def serve(data: Path) -> None:
 
     ledger = Ledger(data / "ledger")
     provider = OllamaProvider(ledger)
-    mam_beta1.set_provider(provider)
-    shadow = mam_beta1.shadow()
-    shadow._day = ledger.today()  # the shadow's day budget starts from what earlier sessions spent today
+    shadow = install_shadow(mam_beta1, provider, ledger)
     started = datetime.now()
     run = f"{started:%Y%m%dT%H%M%S}-{os.getpid()}"
     meta = dict(run=run, started=started.isoformat(timespec="seconds"), model=MODEL, digest=DIGEST,

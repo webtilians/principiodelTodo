@@ -67,8 +67,12 @@ Where it differs from the protocol, and why:
   call) makes 200 calls and 150,000 tokens a cap for the day across sessions.
 - **Adapter.** Ollama's chat API with `format: json` (without it llama3.1:8b wraps D's JSON in prose and every
   answer is invalid), temperature 0, seed 2320, `num_ctx` 8192; an answer that fills the window counts as cut. The
-  model is loaded when a session starts and kept 30 min. The 2 s per decision stays: a slower answer (a cold load
-  takes ~10 s) is an abstention with reason `timeout`, as on a server.
+  model is loaded when a session starts and kept 30 min.
+- **30 s per decision** instead of the protocol's 2 s, for this pilot only: Enrique's decision on 2026-12-19, after
+  2 of the first 7 extractions timed out, at least one while the model was loading again (~10 s) after nearly four
+  hours unused. Those abstentions measured the PC, not D, and the shadow works in the background, so the limit
+  never delays a write. Each run's saved aggregate records the limit it ran with: the first run (20261219T134054)
+  had 2 s, and the report keeps it apart.
 - The stop rule is counted per client session (a run with at least one valid extraction), the closest unit the
   aggregates have to the protocol's sessions.
 
