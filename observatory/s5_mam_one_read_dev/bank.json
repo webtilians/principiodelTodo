@@ -1,0 +1,12 @@
+[
+{"case":"repair_chain","day":8,"rank":["n","x","a"],"rows":[["a",1,"S","Monday",null,1],["b",2,"S","Tuesday","a",1],["n",4,"S","Wednesday","b",1],["x",6,"T","West",null,1],["c",3,"S","Wednesday",null,1]],"gold":["answer",["n"]]},
+{"case":"repair_chain_no_decoy","day":8,"rank":["n","x","a"],"rows":[["a",1,"S","Monday",null,1],["b",2,"S","Tuesday","a",1],["n",4,"S","Wednesday","b",1],["x",6,"T","West",null,1]],"gold":["answer",["n"]]},
+{"case":"conflict_lost_to_old_target","day":8,"rank":["n","x","y"],"rows":[["a",1,"S","Monday",null,1],["n",4,"S","Wednesday","a",1],["z",5,"S","Thursday",null,1],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"conflict_recency_misses","day":8,"rank":["n","x","a"],"rows":[["a",1,"S","Monday",null,1],["b",2,"S","Tuesday","a",1],["n",4,"S","Wednesday","b",1],["z",3,"S","Thursday",null,1],["x",6,"T","West",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"forbidden_predecessor","day":8,"rank":["n","x","y"],"rows":[["a",1,"S","Monday",null,0],["n",4,"S","Wednesday","a",1],["z",5,"S","Thursday",null,1],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"wrong_scope_predecessor","day":8,"rank":["n","x","y"],"rows":[["a",1,"T","Monday",null,1],["n",4,"S","Wednesday","a",1],["z",5,"S","Thursday",null,1],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"future_predecessor","day":8,"rank":["n","x","y"],"rows":[["a",9,"S","Monday",null,1],["n",4,"S","Wednesday","a",1],["z",5,"S","Thursday",null,1],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"no_pointer_conflict","day":8,"rank":["n","x","y"],"rows":[["n",4,"S","Wednesday",null,1],["z",5,"S","Thursday",null,1],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["conflict",["n","z"]]},
+{"case":"no_evidence","day":8,"rank":["x","y","a"],"rows":[["a",9,"S","Monday",null,1],["b",2,"S","Tuesday",null,0],["x",6,"T","West",null,1],["y",7,"T","East",null,1]],"gold":["missing",[]]},
+{"case":"visible_chain_and_conflict","day":8,"rank":["n","a","z"],"rows":[["a",1,"S","Monday",null,1],["n",4,"S","Wednesday","a",1],["z",5,"S","Thursday",null,1]],"gold":["conflict",["n","z"]]}
+]

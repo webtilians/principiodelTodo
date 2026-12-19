@@ -1,0 +1,14 @@
+[
+{"case":"no_write","ops":[],"commit":1,"changed":0,"after":[["x","blue","original"]]},
+{"case":"other_scope_insert","ops":[["insert","z","B","green","other"]],"commit":1,"changed":0,"after":[["x","blue","original"]]},
+{"case":"other_scope_revise","ops":[["update","y","B","yellow","changed elsewhere",1]],"commit":1,"changed":0,"after":[["x","blue","original"]]},
+{"case":"new_same_value_witness","ops":[["insert","z","A","blue","independent"]],"commit":1,"changed":1,"after":[["x","blue","original"],["z","blue","independent"]]},
+{"case":"new_opposing_witness","ops":[["insert","z","A","red","contrary"]],"commit":1,"changed":1,"after":[["x","blue","original"],["z","red","contrary"]]},
+{"case":"body_changes_same_value","ops":[["update","x","A","blue","corrected details",1]],"commit":1,"changed":1,"after":[["x","blue","corrected details"]]},
+{"case":"revocation_and_equal_value_replacement","ops":[["update","x","A","blue","original",0],["insert","z","A","blue","alternate"]],"commit":1,"changed":1,"after":[["z","blue","alternate"]]},
+{"case":"delete","ops":[["delete","x"]],"commit":1,"changed":1,"after":[]},
+{"case":"move_out","ops":[["update","x","B","blue","original",1]],"commit":1,"changed":1,"after":[]},
+{"case":"move_in","ops":[["update","y","A","green","other",1]],"commit":1,"changed":1,"after":[["x","blue","original"],["y","green","other"]]},
+{"case":"rollback_update","ops":[["update","x","A","red","uncommitted",1]],"commit":0,"changed":0,"after":[["x","blue","original"]]},
+{"case":"rollback_move_and_insert","ops":[["update","x","B","blue","original",1],["insert","z","A","green","uncommitted"]],"commit":0,"changed":0,"after":[["x","blue","original"]]}
+]
