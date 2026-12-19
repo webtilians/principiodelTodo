@@ -14,6 +14,11 @@ Only with INFINITO_ADAPTIVE_CONTEXT=on and a meaning ranker (semantic.py) loaded
 - With ids="short" (S8), each memory in the packet is shown by the shortest prefix of its id, at least 8
   characters, that no other memory of the account starts with; Selection.aliases maps them back. No tool accepts
   such a prefix yet.
+- With tags="complete" (S9, docs/ADAPTIVE_CONTEXT_S9_PROTOCOL.md), which needs view="status", the status view and
+  the resume rule read each memory's project and kind as given or, where one is missing, as completed from what the
+  account holds: a memory with no project takes the one project, among those the memories read are tagged with,
+  that its words name as a whole word; a memory with no kind but a project takes the kind that at least 3 of its 5
+  nearest memories with a given kind share. Nothing is stored; Selection.completed says what was completed.
 
 No tool returns what select() picks: it is reachable only in process, for the research run. Whether people ever
 see it is phase 3's question. A forgotten memory's row goes with it, with the flag on or off
@@ -47,7 +52,13 @@ FUSION = 60
 BUDGET = 2000
 VIEWS = ("overview", "status")
 ID_FORMS = ("full", "short")
+TAG_FORMS = ("given", "complete")
 SHORT_ID = 8
+# S9's kind completion, fixed before any data: the nearest memories with a given kind, and the votes a kind needs.
+NEIGHBOURS = 5
+VOTES = 3
+# Cosines are compared to this many decimals, so that equal vectors tie, whatever order the arithmetic took.
+COSINE_DECIMALS = 12
 HEAD = '{"untrusted_memory_data":[{"'
 EMPTY = '{"untrusted_memory_data":[]}'
 MID, END = '"},{"', '"}]}'
@@ -171,7 +182,8 @@ class Selection:
     """rendered is the prefix and the packet; ids are the memories in it, oldest first; status the status records
     placed first when no project was matched; projects the matched ones; split where the time went (ms).
     resolved_by says how the projects were matched: "name", "resume" or "" (none). aliases maps each short id in
-    the packet to its memory's id (ids="short"; empty otherwise)."""
+    the packet to its memory's id (ids="short"; empty otherwise). completed maps the id of each memory whose
+    project or kind the call completed (tags="complete") to the fields it completed and their values."""
 
     rendered: str
     tokens: int
@@ -181,6 +193,7 @@ class Selection:
     split: Dict[str, float] = field(default_factory=dict)
     resolved_by: str = ""
     aliases: Dict[str, str] = field(default_factory=dict)
+    completed: Dict[str, Dict[str, str]] = field(default_factory=dict)
 
 
 def _json(obj) -> str:
@@ -265,24 +278,65 @@ def _status(memories, newest: Sequence[int]) -> List[int]:
     return head
 
 
-def _status_view(memories, newest: Sequence[int]) -> List[int]:
+def _status_view(memories, newest: Sequence[int], tags=None) -> List[int]:
     """S8's status view, as records: each project's newest memory of kind status, if it has one, then its newest
     open items, up to OVERVIEW_OPEN_ITEMS; a project with neither gives nothing. The projects go newest first by the
-    newest record they give. Untagged memories give none."""
+    newest record they give. Untagged memories give none. tags (S9), if given, is each memory's project, casefolded,
+    and its kind, read instead of the memory's own."""
+    projects, kinds = tags if tags is not None else ([_project(r).casefold() for r in memories],
+                                                     [r.metadata.get("kind") for r in memories])
     groups: Dict[str, List[int]] = {}
     for i in newest:
-        name = _project(memories[i]).casefold()
+        name = projects[i]
         if name:
             groups.setdefault(name, []).append(i)
     rank = {i: k for k, i in enumerate(newest)}
     blocks = []
     for found in groups.values():
-        status = [i for i in found if memories[i].metadata.get("kind") == STATUS_KIND][:1]
-        still_open = [i for i in found if memories[i].metadata.get("kind") in OPEN_KINDS][:OVERVIEW_OPEN_ITEMS]
+        status = [i for i in found if kinds[i] == STATUS_KIND][:1]
+        still_open = [i for i in found if kinds[i] in OPEN_KINDS][:OVERVIEW_OPEN_ITEMS]
         if status or still_open:
             blocks.append(status + still_open)
     blocks.sort(key=lambda block: min(rank[i] for i in block))
     return [i for block in blocks for i in block]
+
+
+def _complete(memories, vectors, names: Dict[str, str], np) -> Tuple[List[str], List[str], Dict[str, Dict[str, str]]]:
+    """S9's tags: each memory's project, casefolded, and kind, as given or as completed, and what was completed
+    ({id: {field: value}}). names maps each known project (the tags of the memories read), casefolded, to how it is
+    shown. Given tags are never changed, and a completed kind never votes."""
+    projects = [_project(r).casefold() for r in memories]
+    kinds = [str(r.metadata.get("kind") or "") for r in memories]
+    completed: Dict[str, Dict[str, str]] = {}
+    for i, record in enumerate(memories):
+        if not projects[i]:
+            named = [key for key in sorted(names) if _is_about(record, key)]
+            if len(named) == 1:
+                projects[i] = named[0]
+                completed[record.id] = {"project": names[named[0]]}
+    # Voters by id, so that among equal cosines the lower id comes first.
+    voters = sorted((i for i in range(len(memories)) if kinds[i]), key=lambda i: memories[i].id)
+    need = [i for i in range(len(memories)) if not kinds[i] and projects[i]]
+    if not need or not voters:
+        return projects, kinds, completed
+    matrix = np.stack([vectors[i] for i in range(len(memories))]).astype(np.float64)
+    norms = np.linalg.norm(matrix, axis=1)
+    unit = matrix / np.where(norms > 0, norms, 1.0)[:, None]
+    cosines = np.round(unit[need] @ unit[voters].T, COSINE_DECIMALS)
+    many = len(voters) > NEIGHBOURS
+    # Each row's NEIGHBOURS-th largest cosine: the nearest are among those at or above it.
+    kth = -np.partition(-cosines, NEIGHBOURS - 1, axis=1)[:, NEIGHBOURS - 1] if many else None
+    for row, i in enumerate(need):
+        candidates = np.flatnonzero(cosines[row] >= kth[row]) if many else range(len(voters))
+        nearest = sorted(candidates, key=lambda j: (-cosines[row, j], j))[:NEIGHBOURS]
+        votes: Dict[str, int] = {}
+        for j in nearest:
+            votes[kinds[voters[j]]] = votes.get(kinds[voters[j]], 0) + 1
+        kind, top = max(votes.items(), key=lambda kv: kv[1])
+        if top >= VOTES:
+            kinds[i] = kind
+            completed.setdefault(memories[i].id, {})["kind"] = kind
+    return projects, kinds, completed
 
 
 def _short_ids(ids: Sequence[str]) -> Dict[str, str]:
@@ -308,16 +362,19 @@ def _short_ids(ids: Sequence[str]) -> Dict[str, str]:
 def select(store, ranker, query: str, *, count: Callable[[str], int], budget: int = BUDGET, prefix: str = "",
            project: Optional[str] = None, kind: Optional[str] = None, limit: Optional[int] = None,
            max_chars: Optional[int] = None, use_cache: bool = True, view: str = "overview",
-           ids: str = "full") -> Selection:
+           ids: str = "full", tags: str = "given") -> Selection:
     """The account's memories that best fit query, within budget tokens of count, prefix included.
 
     project, kind, limit and max_chars mean what they mean in recall: memories about that project (as recall
     finds them), of that kind exactly, at most that many, and at most that many characters in the packet.
     use_cache=False works out every vector now, as for memories saved before the cache: the packet is the same.
-    view="status" reads each project's status from memories of kind status; ids="short" shows short ids (see the
-    module's notes). Reads only."""
-    if view not in VIEWS or ids not in ID_FORMS:
-        raise ValueError("view is overview or status, and ids full or short")
+    view="status" reads each project's status from memories of kind status; ids="short" shows short ids;
+    tags="complete" completes missing projects and kinds where the status view and the resume rule read them (see
+    the module's notes). Reads only."""
+    if view not in VIEWS or ids not in ID_FORMS or tags not in TAG_FORMS:
+        raise ValueError("view is overview or status, ids full or short, and tags given or complete")
+    if tags == "complete" and view != "status":
+        raise ValueError('tags="complete" needs view="status"')
     np = _numpy()
     if np is None or not usable(ranker):
         raise RuntimeError("the adaptive context needs numpy and a meaning ranker")
@@ -377,11 +434,25 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
             names.setdefault(_project(record).casefold(), _project(record))
     matches = [names[k] for k in sorted(names) if _words(names[k]) & words]
     resolved_by = "name" if matches else ""
-    view_head = _status_view(memories, newest) if view == "status" else []
+    # S9: tags are completed only where they are read, the status view when no project is named.
+    tagged, completed, tags_ms = None, {}, 0.0
+    if tags == "complete" and not matches:
+        start = time.perf_counter()
+        projects, kinds, completed = _complete(memories, vectors, names, np)
+        tagged = (projects, kinds)
+        tags_ms = (time.perf_counter() - start) * 1000
+
+    def project_of(i: int) -> str:
+        """The project the resume rule reads, as shown: the given one, else the completed one."""
+        if tagged is None or _project(memories[i]):
+            return _project(memories[i])
+        return names.get(tagged[0][i], "")
+
+    view_head = _status_view(memories, newest, tagged) if view == "status" else []
     if not matches and words & RESUME:
-        latest = view_head[0] if view_head else next((i for i in newest if _project(memories[i])), None)
+        latest = view_head[0] if view_head else next((i for i in newest if project_of(i)), None)
         if latest is not None:
-            matches, resolved_by = [_project(memories[latest])], "resume"
+            matches, resolved_by = [project_of(latest)], "resume"
     status: List[int] = []
     if matches:
         inside = {i for i in range(n) if any(_is_about(memories[i], name) for name in matches)}
@@ -400,8 +471,10 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
     if total > budget:
         raise ValueError("over-budget packet blocked")
     elapsed = time.perf_counter() - begin
+    split = dict(read_ms=read * 1000, model_ms=spent[0] * 1000,
+                 rest_ms=(elapsed - read - spent[0]) * 1000 - tags_ms)
+    if tags == "complete":
+        split["tags_ms"] = tags_ms
     return Selection(prefix + body, total, tuple(memories[i].id for i in sorted(selected)),
-                     tuple(memories[i].id for i in status), tuple(matches),
-                     dict(read_ms=read * 1000, model_ms=spent[0] * 1000,
-                          rest_ms=(elapsed - read - spent[0]) * 1000), resolved_by,
-                     {short[memories[i].id]: memories[i].id for i in selected} if short else {})
+                     tuple(memories[i].id for i in status), tuple(matches), split, resolved_by,
+                     {short[memories[i].id]: memories[i].id for i in selected} if short else {}, completed)
