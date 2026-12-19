@@ -152,15 +152,17 @@ def test_the_ai_view_draws_250_nodes_and_every_tool_once():
 
 def test_the_ai_view_shows_only_tools_the_memory_server_has_with_their_real_parameters():
     """What the page says an AI sees must be what an AI connected to INFINITO is offered."""
-    source = "".join(path.read_text(encoding="utf-8") for path in (ROOT / "src/infinito3").glob("remote*.py"))
+    paths = sorted((ROOT / "src/infinito3").glob("remote*.py"))
+    source = "".join(path.read_text(encoding="utf-8") for path in paths)
     for name, tool in red_config()["tools"].items():
-        found = re.search(r"\bdef " + name + r"\((.*?)\)\s*->", source, re.S)
-        assert found, name
-        real = set(re.findall(r"(\w+)\s*:", found.group(1)))
+        # A helper elsewhere may share the tool's name: the tool is the definition that takes what the page shows.
+        defined = [set(re.findall(r"(\w+)\s*:", found.group(1)))
+                   for found in re.finditer(r"\bdef " + name + r"\(([^()]*)\)\s*->", source)]
+        assert defined, name
         shown = tool["signature"]
         assert shown.startswith(name + "(") and shown.endswith(")"), name
         params = {param.strip().rstrip("?") for param in shown[len(name) + 1:-1].split(",") if param.strip()}
-        assert params <= real, (name, params - real)
+        assert any(params <= real for real in defined), (name, params)
 
 
 def test_the_ai_view_has_a_section_for_connected_apps_and_one_for_devices():
