@@ -1,0 +1,56 @@
+name: MAM-S1.18 live
+on:
+  push:
+    branches: [experiment/mam-s118-canonical]
+    paths: ['.github/workflows/mam-s118-live.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [raw, dispute, fresh, scope, dialogue, probe, dual, restored, interruption, old, contrast, new, single, multi, overlap]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: e2e4b4b3487fcc21fb003f24f54ad81c89958972
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 22c23f9dc99cdb3c0270bc937542c48e14be90cf
+          path: overlay
+      - run: cp overlay/lab/mam_s117/*.py scripts/
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 5ae3479a5607573b336cc604be00d0d1500c4c2d
+          path: candidate
+      - run: cp candidate/lab/mam_s118/*.py scripts/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - run: python -m pip install 'openai>=2,<3'
+      - run: python -u -m scripts.mam_s118 ${{ matrix.panel }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial18-${{ matrix.panel }}
+          path: s118.json
+          if-no-files-found: error

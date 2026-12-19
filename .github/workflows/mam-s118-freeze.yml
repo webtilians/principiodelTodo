@@ -1,0 +1,56 @@
+name: MAM-S1.18 freeze
+on:
+  push:
+    branches: [experiment/mam-s118-canonical]
+    paths: ['.github/workflows/mam-s118-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: e2e4b4b3487fcc21fb003f24f54ad81c89958972
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 22c23f9dc99cdb3c0270bc937542c48e14be90cf
+          path: overlay
+      - run: cp overlay/lab/mam_s117/*.py scripts/
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 5ae3479a5607573b336cc604be00d0d1500c4c2d
+          path: candidate
+      - run: cp candidate/lab/mam_s118/*.py scripts/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial16-*
+          github-token: ${{ github.token }}
+          run-id: 50333735928
+      - run: python -m unittest scripts.check_evidence scripts.check_scope tests.test_mam_s116
+      - run: |
+          python - <<'PY'
+          from scripts.mam_s116_audit import audit
+          from pathlib import Path
+          import json
+          hashes = {"raw":"ae837fd808d04e503782612e00693a8617220e1cd970266a9eae3ec555e12078","dispute":"da3342fcd898dee78d4b2d3eab8376039c3108e9f5d01ef9006d45e5ef333787","fresh":"78382f5532846c404f5b45f98649e971494bcbfbbd3636d958c7ccb685f1ab9a","scope":"79a73260c22405b4ec22ffa42d9c0b3ac8b01486f37497e50c706a8162576a3c","dialogue":"9483777d33a2165c123a0447d7d1ee57b37bee903abb88da431760ac24410ff9","probe":"bcf54d1eaffa2d90c1face3b185be2268cec384641e30a4a088ea31c9e3549ab","dual":"c479398fc32c81a9ad4caa45e32bd222179efffb20f3bcde7abc80da7f7dc705","restored":"b251e233cf5b53eb1e9690430ad9714176807167ec9036f86704f14a7cd003d1","interruption":"647936155396a5989c3a72e765922fdbb12a1b9380e7faed6ea7c798f5873193","old":"2b06973dc0fd36ce852e81b61abf3fbd5af23b297c6f5e5610372305ce49b905","contrast":"f2d8fc4a9ce7982f1b4931775fc5da4ca8f80b73569386b90233cd5fe2d3790b","new":"fb684ebde7a47a436e07114effd405f02ce8f02b399857c0a1f4ed54d7463f30","single":"1cd37fb2b652488a9a27db7417ce86dc56c67beeb065f1ba96c425e8ebae8342","multi":"71e0b044775b829bf73824d65fe638b9bd7a9c44cf8e1530a2b57db6499a3e59"}
+          audit(hashes)
+          PY
