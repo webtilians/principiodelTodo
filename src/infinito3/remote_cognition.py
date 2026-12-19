@@ -20,6 +20,13 @@ engine applies an accepted guideline from its next call on, and drops a withdraw
 Forgetting reaches here too: when memories are forgotten, every part of a report that cites one of them goes (an audit
 note, a hypothesis, a follow-up item, the copy of a reflection), and their ids leave every list, so nothing forgotten
 can be rebuilt from what the engine said about it.
+
+Associations (docs/DOT_ASSOCIATIONS_PROTOCOL_2026-12-19.md): the engine joins memories that belong together with
+hypotheses whose id starts with ASSOCIATION, each citing 2 to 6 memories. Besides staying in their report, they are kept
+apart from the reports, which are cut to the last MAX_REVIEWS: one per set of memories, a later one on the same memories
+replacing it and a refuted one removing it. recall adds, after its own selection, the few memories joined to those it
+selected (mcp_server.AgentMemory.recall), unless INFINITO_ASSOCIATIONS is off; forgetting a memory removes every
+association that cites it.
 """
 import html
 import json
@@ -51,6 +58,9 @@ MAX_IDS = 60
 MAX_TRACKED = 200
 DONE_SHOWN = 20
 BRIEFING_SHOWN = 10
+ASSOCIATION = "asoc"  # how the id of a hypothesis that joins memories starts
+JOINED = (2, 6)  # how many memories one association joins
+MAX_ASSOCIATIONS = 5000
 
 TOOL_DESCRIPTIONS = {
     "cognition_report": "Only for the user's cognitive engine (INFINITO's engine on their PC, or the assistant they "
@@ -59,9 +69,12 @@ TOOL_DESCRIPTIONS = {
                         "send it again if unsure it arrived), kind (review, diary, weekly or cycle), period "
                         "(2026-12-13, or 2026-12-14/2026-12-20 for a week), summary, reflection (the id that "
                         "reflection_add gave you, text, advice, questions, sources), coverage (read, limits), audit, "
-                        "hypotheses, follow_up, costs and proposals (id, target_role engine, guideline, rationale, "
-                        "test). follow_up is what you track from one run to the next: items {id, text, status "
-                        "open|closed|dropped, ids, note, project}; read cognition_follow_ups first; close an item only "
+                        "hypotheses (id, statement, falsifier, verdict, why, ids), follow_up, costs and proposals (id, "
+                        "target_role engine, guideline, rationale, test). A hypothesis whose id starts with asoc joins "
+                        "2 to 6 memories that belong together (statement: what joins them), and recall brings them "
+                        "together from then on; the same ids with verdict refuted remove it. follow_up is what you "
+                        "track from one run to the next: items {id, text, status open|closed|dropped, ids, note, "
+                        "project}; read cognition_follow_ups first; close an item only "
                         "with the ids of the memories that show it done, drop it only with a note saying why. No tool "
                         "decides on a guideline: only the user, on their page.",
     "cognition_decisions": "Only for the user's cognitive engine: what the user decided, on their memory page, about each "
@@ -199,7 +212,7 @@ def _now() -> str:
 
 
 def _empty() -> dict:
-    return {"reviews": []}
+    return {"reviews": [], "associations": []}
 
 
 def _read(folder: Path, key: bytes, account: str) -> dict:
@@ -227,6 +240,7 @@ def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     data["reviews"] = data["reviews"][-MAX_REVIEWS:]
+    data["associations"] = data.get("associations", [])[-MAX_ASSOCIATIONS:]
     temporary = folder / (FILE + ".tmp")
     temporary.write_bytes(MAGIC + _seal(key, json.dumps(data, ensure_ascii=False).encode("utf-8"), f"cognition:{account}"))
     os.chmod(temporary, 0o600)
@@ -328,7 +342,38 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
                                   "test": _clean(proposal.get("test"), MAX_SHORT, "test"),
                                   "status": "pending", "decided_at": "", "note": ""})
     data["reviews"].append(kept)
+    _associate(data, kept)
     return kept
+
+
+def joins(hypothesis: dict) -> List[str]:
+    """The memories a hypothesis joins, if it is an association (its id starts with ASSOCIATION), else none."""
+    joined = sorted(set(hypothesis.get("ids") or []))
+    association = str(hypothesis.get("id", "")).casefold().startswith(ASSOCIATION)
+    return joined if association and JOINED[0] <= len(joined) <= JOINED[1] else []
+
+
+def _associate(data: dict, kept: dict) -> None:
+    """The run's associations, kept apart from its report: one per set of memories, the latest replacing the earlier,
+    a refuted one removing it. One without a statement is not kept: recall would not be able to say why."""
+    for hypothesis in kept["hypotheses"]:
+        joined = joins(hypothesis)
+        if not joined or (hypothesis["verdict"] != "refuted" and not hypothesis["statement"]):
+            continue
+        data["associations"] = [a for a in data["associations"] if a["ids"] != joined]
+        if hypothesis["verdict"] != "refuted":
+            data["associations"].append({"ids": joined, "statement": hypothesis["statement"], "at": kept["at"],
+                                         "run": kept["run"], "by": kept["by"]})
+
+
+def associations(data: dict) -> List[dict]:
+    """Every association kept, oldest first: the memories it joins (ids), why (statement), when, from which run."""
+    return list(data["associations"])
+
+
+def associations_on() -> bool:
+    """recall uses the associations unless the server sets INFINITO_ASSOCIATIONS to off."""
+    return os.environ.get("INFINITO_ASSOCIATIONS", "on").strip().casefold() not in ("off", "0", "false", "no")
 
 
 def _follow_up(data: dict, items) -> List[dict]:
@@ -377,7 +422,8 @@ def follow_ups(data: dict) -> str:
     for review in data["reviews"]:
         last[review["kind"]] = {"run": review["run"], "period": review["period"], "at": review["at"],
                                 "read_by_user": review["seen"]}
-    return json.dumps({"follow_up": items[:MAX_TRACKED], "last": last}, ensure_ascii=False)
+    return json.dumps({"follow_up": items[:MAX_TRACKED], "last": last, "associations": len(data["associations"])},
+                      ensure_ascii=False)
 
 
 def summary(data: dict, issuer: str, project: Optional[str] = None) -> str:
@@ -410,8 +456,12 @@ def decisions(data: dict) -> str:
 
 
 def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
-    """Forgetting reaches the reviews: every part citing a forgotten memory goes, and its id from every list."""
-    gone, changed = set(forgotten), 0
+    """Forgetting reaches the reviews: every part citing a forgotten memory goes, and its id from every list; and
+    every association joining one."""
+    gone = set(forgotten)
+    associated = [a for a in data["associations"] if not gone & set(a["ids"])]
+    changed = len(data["associations"]) - len(associated)
+    data["associations"] = associated
     for review in data["reviews"]:
         for part in ("audit", "hypotheses", "follow_up"):
             kept = [item for item in review[part] if not gone & set(item["ids"])]

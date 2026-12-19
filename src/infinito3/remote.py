@@ -477,6 +477,19 @@ def build_app(people: People, issuer: Optional[str] = None):
         chosen = remote_reflections.related(data, query, project)
         return f"{answer}\n\n{remote_reflections.views(data, chosen)}" if chosen else answer
 
+    def associations_of(ctx: Context) -> list:
+        """The cognitive engine's associations, for recall to bring what they join (remote_cognition.py): none without
+        an account, with INFINITO_ASSOCIATIONS off, or if the engine's file does not open with this key."""
+        state = ctx.request_context.request.scope["state"]
+        if state["infinito_memories"] != "accounts" or not remote_cognition.associations_on():
+            return []
+        person = state["infinito_person"]
+        try:
+            data = remote_cognition.read(accounts.memory_folder(person), state["infinito_key"], person)
+        except ValueError:
+            return []
+        return remote_cognition.associations(data)
+
     def with_guidelines(ctx: Context, answer: str) -> str:
         """The person's own guidelines first (remote_guidelines.py), above what a reading tool answers."""
         state = ctx.request_context.request.scope["state"]
@@ -534,7 +547,9 @@ def build_app(people: People, issuer: Optional[str] = None):
         the longest lines are cut first, so every memory stays in view."""
         from .remote_client import fit
 
-        answer = with_memory(ctx, "recall", lambda memory: memory.recall(query, limit, project, kind), writes=False)
+        links = associations_of(ctx)
+        answer = with_memory(ctx, "recall", lambda memory: memory.recall(query, limit, project, kind, links),
+                             writes=False)
         answer = with_guidelines(ctx, with_views(ctx, answer, query, project))
         return fit(answer, max(int(max_chars), 1000)) if max_chars else answer
 
@@ -934,8 +949,14 @@ def build_app(people: People, issuer: Optional[str] = None):
         def cognition_report(review: dict, ctx: Context) -> str:
             def act(data: dict) -> str:
                 kept = remote_cognition.report(data, app_of(ctx), review)
+                joins = [h for h in kept["hypotheses"] if remote_cognition.joins(h)]
+                refuted = sum(h["verdict"] == "refuted" for h in joins)
+                added = sum(h["verdict"] != "refuted" and bool(h["statement"]) for h in joins)
+                told = (f" Associations: {added} kept for recall, {refuted} removed, "
+                        f"{len(joins) - added - refuted} without a statement not kept; "
+                        f"{len(data['associations'])} in all.") if joins else ""
                 return (f"Kept as review {kept['id']}, with {len(kept['proposals'])} guideline(s) waiting for the user, "
-                        f"who reads it and decides at {issuer}/memory?view=cognition.")
+                        f"who reads it and decides at {issuer}/memory?view=cognition.{told}")
             return on_cognition(ctx, "cognition_report", act, writes=True)
 
         @cognition_tool("cognition_decisions")
