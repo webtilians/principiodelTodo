@@ -1,0 +1,2194 @@
+{
+  "totals": {
+    "220": {
+      "regression": {
+        "lexical": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 11,
+          "complete": 4,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 11,
+          "complete": 4,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 11,
+          "complete": 4,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "short": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 1,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 1,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 1,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "new_total": {
+        "lexical": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 7,
+          "complete": 3,
+          "absent": 8,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 7,
+          "complete": 3,
+          "absent": 8,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 7,
+          "complete": 3,
+          "absent": 8,
+          "lost_baseline": 0
+        }
+      },
+      "long": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 0,
+          "complete": 0,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 0,
+          "complete": 0,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 0,
+          "complete": 0,
+          "absent": 0,
+          "lost_baseline": 0
+        }
+      },
+      "two": {
+        "lexical": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 0,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 0,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 0,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "negative": {
+        "lexical": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 0,
+          "complete": 0,
+          "absent": 4,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 0,
+          "complete": 0,
+          "absent": 4,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 0,
+          "complete": 0,
+          "absent": 4,
+          "lost_baseline": 0
+        }
+      },
+      "no_flag": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        }
+      }
+    },
+    "360": {
+      "regression": {
+        "lexical": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 19,
+          "complete": 9,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 20,
+          "complete": 10,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 12,
+          "total_gold": 24,
+          "usable": 20,
+          "complete": 10,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "short": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 3,
+          "complete": 1,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 4,
+          "complete": 2,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 4,
+          "complete": 2,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "new_total": {
+        "lexical": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 21,
+          "complete": 6,
+          "absent": 8,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 25,
+          "complete": 9,
+          "absent": 8,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 16,
+          "total_gold": 38,
+          "usable": 27,
+          "complete": 10,
+          "absent": 8,
+          "lost_baseline": 0
+        }
+      },
+      "long": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 5,
+          "complete": 2,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        }
+      },
+      "two": {
+        "lexical": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 3,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 4,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 2,
+          "total_gold": 8,
+          "usable": 4,
+          "complete": 0,
+          "absent": 2,
+          "lost_baseline": 0
+        }
+      },
+      "negative": {
+        "lexical": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 4,
+          "complete": 0,
+          "absent": 4,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 5,
+          "complete": 1,
+          "absent": 4,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 5,
+          "total_gold": 12,
+          "usable": 7,
+          "complete": 2,
+          "absent": 4,
+          "lost_baseline": 0
+        }
+      },
+      "no_flag": {
+        "lexical": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "all_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        },
+        "scoped_flags": {
+          "n": 3,
+          "total_gold": 6,
+          "usable": 6,
+          "complete": 3,
+          "absent": 0,
+          "lost_baseline": 0
+        }
+      }
+    }
+  },
+  "passed_dev_gate": true,
+  "trace": [
+    {
+      "q": "¿Qué diferencia hay entre un prerrequisito normal y uno solo de orden al reconstruir?",
+      "group": "regression",
+      "gold": [
+        "p1.0",
+        "p1.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p1.1",
+              "p5.1"
+            ],
+            "bytes": 211
+          },
+          "all_flags": {
+            "ids": [
+              "p1.1",
+              "p5.1"
+            ],
+            "bytes": 211
+          },
+          "scoped_flags": {
+            "ids": [
+              "p1.1",
+              "p5.1"
+            ],
+            "bytes": 211
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p8.1"
+            ],
+            "bytes": 357
+          },
+          "all_flags": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p8.1"
+            ],
+            "bytes": 357
+          },
+          "scoped_flags": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p8.1"
+            ],
+            "bytes": 357
+          }
+        }
+      }
+    },
+    {
+      "q": "Si cambia la marca de tiempo de la carpeta de objetos, ¿cómo evito reconstruir el resto?",
+      "group": "regression",
+      "gold": [
+        "p2.0",
+        "p2.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "all_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          },
+          "all_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Qué hace la barra vertical y qué pasa si repito el archivo en ambos lados?",
+      "group": "regression",
+      "gold": [
+        "p3.0",
+        "p3.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          },
+          "all_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          },
+          "scoped_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p4.1",
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 308
+          },
+          "all_flags": {
+            "ids": [
+              "p4.1",
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 308
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.1",
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 308
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Qué ocurre si existe un archivo con ese nombre y el objetivo está declarado .PHONY?",
+      "group": "regression",
+      "gold": [
+        "p4.0"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.1"
+            ],
+            "bytes": 346
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.1"
+            ],
+            "bytes": 346
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.1"
+            ],
+            "bytes": 346
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Se interpreta un porcentaje como patrón en los objetivos .PHONY?",
+      "group": "regression",
+      "gold": [
+        "p4.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p9.1"
+            ],
+            "bytes": 339
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p9.1"
+            ],
+            "bytes": 339
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p9.1"
+            ],
+            "bytes": 339
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Cómo registra la última ejecución un objetivo marcador y cuándo se repite?",
+      "group": "regression",
+      "gold": [
+        "p5.0",
+        "p5.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 328
+          },
+          "all_flags": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 328
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 328
+          }
+        }
+      }
+    },
+    {
+      "q": "Si falla la receta, ¿siempre elimina el archivo .DELETE_ON_ERROR o tiene condiciones?",
+      "group": "regression",
+      "gold": [
+        "p6.0",
+        "p6.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 329
+          },
+          "all_flags": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 329
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 329
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Dry-run garantiza que no se ejecuta nada? ¿Hay excepciones con MAKE?",
+      "group": "regression",
+      "gold": [
+        "p7.0",
+        "p7.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          },
+          "all_flags": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          },
+          "scoped_flags": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p6.1"
+            ],
+            "bytes": 334
+          },
+          "all_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p6.1"
+            ],
+            "bytes": 334
+          },
+          "scoped_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p6.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "q": "Con make -q ¿cómo distingo que está al día, necesita trabajo o falló?",
+      "group": "regression",
+      "gold": [
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q"
+      ],
+      "scoped": [
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          },
+          "all_flags": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          },
+          "scoped_flags": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p10.1"
+            ],
+            "bytes": 360
+          },
+          "all_flags": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p10.1"
+            ],
+            "bytes": 360
+          },
+          "scoped_flags": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p10.1"
+            ],
+            "bytes": 360
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Qué cambia make -t en un archivo y cómo trata los objetivos ficticios?",
+      "group": "regression",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-t"
+      ],
+      "scoped": [
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p9.1",
+              "p3.1"
+            ],
+            "bytes": 210
+          },
+          "all_flags": {
+            "ids": [
+              "p9.1",
+              "p3.1"
+            ],
+            "bytes": 210
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.1",
+              "p3.1"
+            ],
+            "bytes": 210
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p9.1",
+              "p3.1",
+              "p7.1"
+            ],
+            "bytes": 341
+          },
+          "all_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p4.0"
+            ],
+            "bytes": 337
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p4.0"
+            ],
+            "bytes": 337
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Puedo usar en los prerrequisitos la variable automática con el nombre del objetivo?",
+      "group": "regression",
+      "gold": [
+        "p10.0",
+        "p10.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          },
+          "all_flags": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          },
+          "scoped_flags": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          }
+        }
+      }
+    },
+    {
+      "q": "¿En qué difieren dry-run y el modo de consulta al comprobar una compilación sin lanzarla?",
+      "group": "regression",
+      "gold": [
+        "p7.0",
+        "p7.1",
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [
+        "p7.0",
+        "p7.1"
+      ],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          },
+          "all_flags": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          },
+          "all_flags": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          },
+          "scoped_flags": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          }
+        }
+      }
+    },
+    {
+      "q": "Con make -t, ¿toca solo la fecha o llega a reconstruir un objetivo ficticio?",
+      "group": "short",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [
+        "p9.0",
+        "p9.1"
+      ],
+      "asked": [
+        "-t"
+      ],
+      "scoped": [
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p1.1",
+              "p3.1"
+            ],
+            "bytes": 190
+          },
+          "all_flags": {
+            "ids": [
+              "p1.1",
+              "p3.1"
+            ],
+            "bytes": 190
+          },
+          "scoped_flags": {
+            "ids": [
+              "p1.1",
+              "p3.1"
+            ],
+            "bytes": 190
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p7.1"
+            ],
+            "bytes": 356
+          },
+          "all_flags": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p7.1"
+            ],
+            "bytes": 356
+          },
+          "scoped_flags": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p7.1"
+            ],
+            "bytes": 356
+          }
+        }
+      }
+    },
+    {
+      "q": "make -q: ¿qué distingue un error de que haya trabajo pendiente?",
+      "group": "short",
+      "gold": [
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q"
+      ],
+      "scoped": [
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.1"
+            ],
+            "bytes": 346
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 340
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 340
+          }
+        }
+      }
+    },
+    {
+      "q": "Me interesa qué recetas puede llegar a ejecutar make -n aunque sea una simulación.",
+      "group": "short",
+      "gold": [
+        "p7.0",
+        "p7.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-n"
+      ],
+      "scoped": [
+        "-n"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          },
+          "all_flags": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          },
+          "scoped_flags": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p2.1"
+            ],
+            "bytes": 320
+          },
+          "all_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p2.1"
+            ],
+            "bytes": 320
+          },
+          "scoped_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p2.1"
+            ],
+            "bytes": 320
+          }
+        }
+      }
+    },
+    {
+      "q": "Con --touch, ¿cambia lo que contiene el target o solo su fecha? Incluye los ficticios.",
+      "group": "long",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-t"
+      ],
+      "scoped": [
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.1",
+              "p1.1"
+            ],
+            "bytes": 213
+          },
+          "all_flags": {
+            "ids": [
+              "p4.1",
+              "p1.1"
+            ],
+            "bytes": 213
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.1",
+              "p1.1"
+            ],
+            "bytes": 213
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p9.1",
+              "p4.1",
+              "p1.1"
+            ],
+            "bytes": 338
+          },
+          "all_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p1.1"
+            ],
+            "bytes": 336
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p1.1"
+            ],
+            "bytes": 336
+          }
+        }
+      }
+    },
+    {
+      "q": "Para una comprobación silenciosa con --question, ¿cuáles son los posibles estados de salida?",
+      "group": "long",
+      "gold": [
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q"
+      ],
+      "scoped": [
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p10.1",
+              "p3.1"
+            ],
+            "bytes": 211
+          },
+          "all_flags": {
+            "ids": [
+              "p10.1",
+              "p3.1"
+            ],
+            "bytes": 211
+          },
+          "scoped_flags": {
+            "ids": [
+              "p10.1",
+              "p3.1"
+            ],
+            "bytes": 211
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p10.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 360
+          },
+          "all_flags": {
+            "ids": [
+              "p10.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 360
+          },
+          "scoped_flags": {
+            "ids": [
+              "p10.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 360
+          }
+        }
+      }
+    },
+    {
+      "q": "¿Es --dry-run completamente inofensivo? Aclara las excepciones de receta.",
+      "group": "long",
+      "gold": [
+        "p7.0",
+        "p7.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-n"
+      ],
+      "scoped": [
+        "-n"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 211
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 211
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 211
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p5.1",
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 332
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 332
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 332
+          }
+        }
+      }
+    },
+    {
+      "q": "Compara -n y -q si quiero ver la receta frente a comprobar el estado, con excepciones.",
+      "group": "two",
+      "gold": [
+        "p7.0",
+        "p7.1",
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [
+        "p8.0",
+        "p8.1"
+      ],
+      "asked": [
+        "-n",
+        "-q"
+      ],
+      "scoped": [
+        "-n",
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 215
+          },
+          "all_flags": {
+            "ids": [
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 215
+          },
+          "scoped_flags": {
+            "ids": [
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 215
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p6.1",
+              "p5.1",
+              "p7.1"
+            ],
+            "bytes": 346
+          },
+          "all_flags": {
+            "ids": [
+              "p6.1",
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 334
+          },
+          "scoped_flags": {
+            "ids": [
+              "p6.1",
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "q": "Tengo -t y --question: distingue cambiar marcas de comprobar y qué implicaciones tiene cada uno.",
+      "group": "two",
+      "gold": [
+        "p9.0",
+        "p9.1",
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q",
+        "-t"
+      ],
+      "scoped": [
+        "-q",
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p10.1",
+              "p2.1"
+            ],
+            "bytes": 220
+          },
+          "all_flags": {
+            "ids": [
+              "p10.1",
+              "p2.1"
+            ],
+            "bytes": 220
+          },
+          "scoped_flags": {
+            "ids": [
+              "p10.1",
+              "p2.1"
+            ],
+            "bytes": 220
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 326
+          },
+          "all_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 326
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 326
+          }
+        }
+      }
+    },
+    {
+      "q": "No -n. Lo que quiero entender es qué marca -t y qué hace con un ficticio.",
+      "group": "negative",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-n",
+        "-t"
+      ],
+      "scoped": [
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p9.1"
+            ],
+            "bytes": 348
+          },
+          "all_flags": {
+            "ids": [
+              "p5.1",
+              "p9.0",
+              "p9.1"
+            ],
+            "bytes": 338
+          },
+          "scoped_flags": {
+            "ids": [
+              "p5.1",
+              "p9.0",
+              "p9.1"
+            ],
+            "bytes": 338
+          }
+        }
+      }
+    },
+    {
+      "q": "Quiero saber el código de -q, sin -t ni cambiar marcas de tiempo.",
+      "group": "negative",
+      "gold": [
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q",
+        "-t"
+      ],
+      "scoped": [
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          },
+          "all_flags": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 326
+          },
+          "all_flags": {
+            "ids": [
+              "p9.0",
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 326
+          },
+          "scoped_flags": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          }
+        }
+      }
+    },
+    {
+      "q": "Usaré -n en lugar de -q: ¿qué puede ejecutarse aun así?",
+      "group": "negative",
+      "gold": [
+        "p7.0",
+        "p7.1"
+      ],
+      "absent": [
+        "p7.0",
+        "p7.1"
+      ],
+      "asked": [
+        "-n",
+        "-q"
+      ],
+      "scoped": [
+        "-n"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "all_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          },
+          "all_flags": {
+            "ids": [
+              "p2.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 329
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "q": "Descarta el modo de comprobación -q; explícame --touch para ficticios.",
+      "group": "negative",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [],
+      "asked": [
+        "-q",
+        "-t"
+      ],
+      "scoped": [
+        "-q",
+        "-t"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "all_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "scoped_flags": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p9.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 359
+          },
+          "all_flags": {
+            "ids": [
+              "p9.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 359
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.1",
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 359
+          }
+        }
+      }
+    },
+    {
+      "q": "No solo -n, también necesito -q. ¿En qué se diferencian estos modos y sus excepciones?",
+      "group": "negative",
+      "gold": [
+        "p7.0",
+        "p7.1",
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [
+        "p8.0",
+        "p8.1"
+      ],
+      "asked": [
+        "-n",
+        "-q"
+      ],
+      "scoped": [
+        "-n",
+        "-q"
+      ],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 219
+          },
+          "all_flags": {
+            "ids": [
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 219
+          },
+          "scoped_flags": {
+            "ids": [
+              "p9.1",
+              "p2.1"
+            ],
+            "bytes": 219
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p10.1"
+            ],
+            "bytes": 351
+          },
+          "all_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p10.1"
+            ],
+            "bytes": 351
+          },
+          "scoped_flags": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p10.1"
+            ],
+            "bytes": 351
+          }
+        }
+      }
+    },
+    {
+      "q": "Si dos lados de la barra contienen la misma dependencia, ¿cuál se aplica?",
+      "group": "no_flag",
+      "gold": [
+        "p3.0",
+        "p3.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          },
+          "all_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          },
+          "scoped_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p3.0",
+              "p3.1",
+              "p10.1"
+            ],
+            "bytes": 325
+          },
+          "all_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1",
+              "p10.1"
+            ],
+            "bytes": 325
+          },
+          "scoped_flags": {
+            "ids": [
+              "p3.0",
+              "p3.1",
+              "p10.1"
+            ],
+            "bytes": 325
+          }
+        }
+      }
+    },
+    {
+      "q": "Los objetos viven en un directorio con fecha variable, ¿cómo lo uso sin recompilarlos por eso?",
+      "group": "no_flag",
+      "gold": [
+        "p2.0",
+        "p2.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "all_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p4.0"
+            ],
+            "bytes": 308
+          },
+          "all_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p4.0"
+            ],
+            "bytes": 308
+          },
+          "scoped_flags": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p4.0"
+            ],
+            "bytes": 308
+          }
+        }
+      }
+    },
+    {
+      "q": "Tras fallar mi receta, ¿borra siempre el objetivo con .DELETE_ON_ERROR?",
+      "group": "no_flag",
+      "gold": [
+        "p6.0",
+        "p6.1"
+      ],
+      "absent": [],
+      "asked": [],
+      "scoped": [],
+      "results": {
+        "220": {
+          "lexical": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          },
+          "all_flags": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          },
+          "scoped_flags": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          }
+        },
+        "360": {
+          "lexical": {
+            "ids": [
+              "p6.0",
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 315
+          },
+          "all_flags": {
+            "ids": [
+              "p6.0",
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 315
+          },
+          "scoped_flags": {
+            "ids": [
+              "p6.0",
+              "p6.1",
+              "p5.1"
+            ],
+            "bytes": 315
+          }
+        }
+      }
+    }
+  ]
+}

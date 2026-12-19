@@ -1,0 +1,230 @@
+{
+  "metrics": {
+    "shift": {
+      "60": {
+        "all": {
+          "bytes": 41760,
+          "cases": 24,
+          "done": 72,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 0,
+          "noise": 104,
+          "useful": 112
+        },
+        "bounded": {
+          "bytes": 23158,
+          "cases": 24,
+          "done": 17,
+          "lost_gate": 13,
+          "lost_recent": 8,
+          "missed": 53,
+          "noise": 61,
+          "useful": 59
+        },
+        "gate": {
+          "bytes": 23460,
+          "cases": 24,
+          "done": 30,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 39,
+          "noise": 47,
+          "useful": 73
+        },
+        "learned": {
+          "bytes": 22937,
+          "cases": 24,
+          "done": 0,
+          "lost_gate": 30,
+          "lost_recent": 24,
+          "missed": 78,
+          "noise": 86,
+          "useful": 34
+        },
+        "recent": {
+          "bytes": 23248,
+          "cases": 24,
+          "done": 24,
+          "lost_gate": 6,
+          "lost_recent": 0,
+          "missed": 47,
+          "noise": 55,
+          "useful": 65
+        }
+      },
+      "80": {
+        "all": {
+          "bytes": 41760,
+          "cases": 24,
+          "done": 72,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 0,
+          "noise": 104,
+          "useful": 112
+        },
+        "bounded": {
+          "bytes": 32472,
+          "cases": 24,
+          "done": 39,
+          "lost_gate": 20,
+          "lost_recent": 13,
+          "missed": 28,
+          "noise": 84,
+          "useful": 84
+        },
+        "gate": {
+          "bytes": 32796,
+          "cases": 24,
+          "done": 58,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 12,
+          "noise": 68,
+          "useful": 100
+        },
+        "learned": {
+          "bytes": 32192,
+          "cases": 24,
+          "done": 15,
+          "lost_gate": 43,
+          "lost_recent": 34,
+          "missed": 48,
+          "noise": 104,
+          "useful": 64
+        },
+        "recent": {
+          "bytes": 32526,
+          "cases": 24,
+          "done": 48,
+          "lost_gate": 10,
+          "lost_recent": 0,
+          "missed": 22,
+          "noise": 78,
+          "useful": 90
+        }
+      }
+    },
+    "stable": {
+      "60": {
+        "all": {
+          "bytes": 41976,
+          "cases": 24,
+          "done": 72,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 0,
+          "noise": 104,
+          "useful": 112
+        },
+        "bounded": {
+          "bytes": 23388,
+          "cases": 24,
+          "done": 28,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 44,
+          "noise": 52,
+          "useful": 68
+        },
+        "gate": {
+          "bytes": 23352,
+          "cases": 24,
+          "done": 23,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 53,
+          "noise": 61,
+          "useful": 59
+        },
+        "learned": {
+          "bytes": 23517,
+          "cases": 24,
+          "done": 50,
+          "lost_gate": 2,
+          "lost_recent": 2,
+          "missed": 22,
+          "noise": 30,
+          "useful": 90
+        },
+        "recent": {
+          "bytes": 23352,
+          "cases": 24,
+          "done": 23,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 53,
+          "noise": 61,
+          "useful": 59
+        }
+      },
+      "80": {
+        "all": {
+          "bytes": 41976,
+          "cases": 24,
+          "done": 72,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 0,
+          "noise": 104,
+          "useful": 112
+        },
+        "bounded": {
+          "bytes": 32767,
+          "cases": 24,
+          "done": 55,
+          "lost_gate": 3,
+          "lost_recent": 3,
+          "missed": 17,
+          "noise": 73,
+          "useful": 95
+        },
+        "gate": {
+          "bytes": 32731,
+          "cases": 24,
+          "done": 46,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 23,
+          "noise": 79,
+          "useful": 89
+        },
+        "learned": {
+          "bytes": 32674,
+          "cases": 24,
+          "done": 59,
+          "lost_gate": 3,
+          "lost_recent": 3,
+          "missed": 13,
+          "noise": 69,
+          "useful": 99
+        },
+        "recent": {
+          "bytes": 32731,
+          "cases": 24,
+          "done": 46,
+          "lost_gate": 0,
+          "lost_recent": 0,
+          "missed": 23,
+          "noise": 79,
+          "useful": 89
+        }
+      }
+    }
+  },
+  "training": {
+    "chat": [
+      16,
+      72
+    ],
+    "mirror": [
+      24,
+      72
+    ],
+    "panel": [
+      72,
+      72
+    ]
+  }
+}

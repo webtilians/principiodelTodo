@@ -1,0 +1,1 @@
+{"stdio":{"recall":["kind","limit","project","query"],"get_memory":["memory_id"],"exact_records":2,"missing_id_no_substitution":true},"hooks":[{"tool":"recall","keys":["limit","query"]},{"tool":"recall","keys":["limit","query"]}]}

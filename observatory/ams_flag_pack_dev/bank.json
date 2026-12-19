@@ -1,0 +1,18 @@
+[
+["short","Con make -t, ¿toca solo la fecha o llega a reconstruir un objetivo ficticio?",["p9.0","p9.1"]],
+["short","make -q: ¿qué distingue un error de que haya trabajo pendiente?",["p8.0","p8.1"]],
+["short","Me interesa qué recetas puede llegar a ejecutar make -n aunque sea una simulación.",["p7.0","p7.1"]],
+["long","Con --touch, ¿cambia lo que contiene el target o solo su fecha? Incluye los ficticios.",["p9.0","p9.1"]],
+["long","Para una comprobación silenciosa con --question, ¿cuáles son los posibles estados de salida?",["p8.0","p8.1"]],
+["long","¿Es --dry-run completamente inofensivo? Aclara las excepciones de receta.",["p7.0","p7.1"]],
+["two","Compara -n y -q si quiero ver la receta frente a comprobar el estado, con excepciones.",["p7.0","p7.1","p8.0","p8.1"]],
+["two","Tengo -t y --question: distingue cambiar marcas de comprobar y qué implicaciones tiene cada uno.",["p9.0","p9.1","p8.0","p8.1"]],
+["negative","No -n. Lo que quiero entender es qué marca -t y qué hace con un ficticio.",["p9.0","p9.1"]],
+["negative","Quiero saber el código de -q, sin -t ni cambiar marcas de tiempo.",["p8.0","p8.1"]],
+["negative","Usaré -n en lugar de -q: ¿qué puede ejecutarse aun así?",["p7.0","p7.1"]],
+["negative","Descarta el modo de comprobación -q; explícame --touch para ficticios.",["p9.0","p9.1"]],
+["negative","No solo -n, también necesito -q. ¿En qué se diferencian estos modos y sus excepciones?",["p7.0","p7.1","p8.0","p8.1"]],
+["no_flag","Si dos lados de la barra contienen la misma dependencia, ¿cuál se aplica?",["p3.0","p3.1"]],
+["no_flag","Los objetos viven en un directorio con fecha variable, ¿cómo lo uso sin recompilarlos por eso?",["p2.0","p2.1"]],
+["no_flag","Tras fallar mi receta, ¿borra siempre el objetivo con .DELETE_ON_ERROR?",["p6.0","p6.1"]]
+]

@@ -1,0 +1,452 @@
+{
+  "pg-355-mixed-append": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 24,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-mixed-coverage": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 24,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-mixed-gated": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 24,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-mixed-greedy": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 24,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-mixed-reserve": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 24,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-revision-append": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-revision-coverage": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-revision-gated": {
+    "cases": 24,
+    "changed": 16,
+    "complete": 8,
+    "evidence": 24,
+    "expected": 48,
+    "gained": 8,
+    "lost": 0
+  },
+  "pg-355-revision-greedy": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-revision-reserve": {
+    "cases": 24,
+    "changed": 16,
+    "complete": 8,
+    "evidence": 24,
+    "expected": 48,
+    "gained": 8,
+    "lost": 0
+  },
+  "pg-355-single-append": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-single-coverage": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-single-gated": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-single-greedy": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-355-single-reserve": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-mixed-append": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 8,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-mixed-coverage": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 8,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-mixed-gated": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 8,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-mixed-greedy": {
+    "cases": 32,
+    "changed": 8,
+    "complete": 8,
+    "evidence": 40,
+    "expected": 96,
+    "gained": 0,
+    "lost": 8
+  },
+  "pg-525-mixed-reserve": {
+    "cases": 32,
+    "changed": 0,
+    "complete": 8,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-revision-append": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-revision-coverage": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-revision-gated": {
+    "cases": 24,
+    "changed": 16,
+    "complete": 8,
+    "evidence": 24,
+    "expected": 48,
+    "gained": 8,
+    "lost": 0
+  },
+  "pg-525-revision-greedy": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 16,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-revision-reserve": {
+    "cases": 24,
+    "changed": 16,
+    "complete": 8,
+    "evidence": 24,
+    "expected": 48,
+    "gained": 8,
+    "lost": 0
+  },
+  "pg-525-single-append": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-single-coverage": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-single-gated": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-single-greedy": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "pg-525-single-reserve": {
+    "cases": 24,
+    "changed": 0,
+    "complete": 16,
+    "evidence": 16,
+    "expected": 24,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-joint-append": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-joint-coverage": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-joint-gated": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-joint-greedy": {
+    "cases": 48,
+    "changed": 8,
+    "complete": 0,
+    "evidence": 40,
+    "expected": 96,
+    "gained": 0,
+    "lost": 8
+  },
+  "rust-355-joint-reserve": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-simple-append": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-simple-coverage": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-simple-gated": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-355-simple-greedy": {
+    "cases": 48,
+    "changed": 16,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "gained": 8,
+    "lost": 8
+  },
+  "rust-355-simple-reserve": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-joint-append": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-joint-coverage": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-joint-gated": {
+    "cases": 48,
+    "changed": 48,
+    "complete": 48,
+    "evidence": 96,
+    "expected": 96,
+    "gained": 48,
+    "lost": 0
+  },
+  "rust-525-joint-greedy": {
+    "cases": 48,
+    "changed": 16,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-joint-reserve": {
+    "cases": 48,
+    "changed": 48,
+    "complete": 48,
+    "evidence": 96,
+    "expected": 96,
+    "gained": 48,
+    "lost": 0
+  },
+  "rust-525-simple-append": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-simple-coverage": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-simple-gated": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-simple-greedy": {
+    "cases": 48,
+    "changed": 0,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "rust-525-simple-reserve": {
+    "cases": 48,
+    "changed": 16,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "gained": 0,
+    "lost": 0
+  }
+}

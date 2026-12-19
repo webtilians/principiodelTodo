@@ -1,0 +1,140 @@
+{
+  "postgresql:1": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 196608,
+      "raw": 180224
+    },
+    "both": {
+      "fits60": 0,
+      "fits80": 4,
+      "n": 4,
+      "packed": 131072,
+      "raw": 180224
+    },
+    "vectors": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 147456,
+      "raw": 180224
+    }
+  },
+  "postgresql:16": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 1208320,
+      "raw": 1163264
+    },
+    "both": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 524288,
+      "raw": 1163264
+    },
+    "vectors": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 524288,
+      "raw": 1163264
+    }
+  },
+  "python-3.12:1": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 196608,
+      "raw": 180224
+    },
+    "both": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 163840,
+      "raw": 180224
+    },
+    "vectors": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 147456,
+      "raw": 180224
+    }
+  },
+  "python-3.12:16": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 1327104,
+      "raw": 1245184
+    },
+    "both": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 561152,
+      "raw": 1245184
+    },
+    "vectors": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 557056,
+      "raw": 1245184
+    }
+  },
+  "strava-apple:1": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 212992,
+      "raw": 196608
+    },
+    "both": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 163840,
+      "raw": 196608
+    },
+    "vectors": {
+      "fits60": 0,
+      "fits80": 4,
+      "n": 4,
+      "packed": 147456,
+      "raw": 196608
+    }
+  },
+  "strava-apple:16": {
+    "body": {
+      "fits60": 0,
+      "fits80": 0,
+      "n": 4,
+      "packed": 1392640,
+      "raw": 1343488
+    },
+    "both": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 577536,
+      "raw": 1343488
+    },
+    "vectors": {
+      "fits60": 4,
+      "fits80": 4,
+      "n": 4,
+      "packed": 589824,
+      "raw": 1343488
+    }
+  }
+}

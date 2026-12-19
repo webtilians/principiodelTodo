@@ -1,0 +1,400 @@
+{
+  "accepted": {
+    "confirmed-top1": false,
+    "exposed-top1": false
+  },
+  "results": {
+    "python-3.12:60": {
+      "confirmed-top1": {
+        "cold": {
+          "complete": 6,
+          "recovered": 26,
+          "recovered_gain": 0,
+          "recovered_loss": 4,
+          "retained": 29,
+          "retained_gain": 0,
+          "retained_loss": 4,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 8692,
+          "irrelevant_marks": 0,
+          "marks": 14
+        },
+        "repeat": {
+          "complete": 12,
+          "recovered": 29,
+          "recovered_gain": 5,
+          "recovered_loss": 2,
+          "retained": 30,
+          "retained_gain": 4,
+          "retained_loss": 1,
+          "total": 45
+        }
+      },
+      "exposed-top1": {
+        "cold": {
+          "complete": 6,
+          "recovered": 28,
+          "recovered_gain": 1,
+          "recovered_loss": 3,
+          "retained": 31,
+          "retained_gain": 1,
+          "retained_loss": 3,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 8709,
+          "irrelevant_marks": 10,
+          "marks": 24
+        },
+        "repeat": {
+          "complete": 11,
+          "recovered": 28,
+          "recovered_gain": 3,
+          "recovered_loss": 1,
+          "retained": 28,
+          "retained_gain": 2,
+          "retained_loss": 1,
+          "total": 45
+        }
+      },
+      "recent": {
+        "cold": {
+          "complete": 6,
+          "recovered": 30,
+          "retained": 33,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 8652
+        },
+        "repeat": {
+          "complete": 8,
+          "recovered": 26,
+          "retained": 27,
+          "total": 45
+        }
+      },
+      "save-all": {
+        "cold": {
+          "complete": 16,
+          "recovered": 43,
+          "recovered_gain": 18,
+          "recovered_loss": 5,
+          "retained": 59,
+          "retained_gain": 26,
+          "retained_loss": 0,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 14888
+        },
+        "repeat": {
+          "complete": 16,
+          "recovered": 37,
+          "recovered_gain": 15,
+          "recovered_loss": 4,
+          "retained": 45,
+          "retained_gain": 18,
+          "retained_loss": 0,
+          "total": 45
+        }
+      }
+    },
+    "python-3.12:80": {
+      "confirmed-top1": {
+        "cold": {
+          "complete": 9,
+          "recovered": 34,
+          "recovered_gain": 0,
+          "recovered_loss": 3,
+          "retained": 40,
+          "retained_gain": 0,
+          "retained_loss": 2,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 11209,
+          "irrelevant_marks": 0,
+          "marks": 14
+        },
+        "repeat": {
+          "complete": 12,
+          "recovered": 32,
+          "recovered_gain": 3,
+          "recovered_loss": 0,
+          "retained": 36,
+          "retained_gain": 2,
+          "retained_loss": 0,
+          "total": 45
+        }
+      },
+      "exposed-top1": {
+        "cold": {
+          "complete": 11,
+          "recovered": 36,
+          "recovered_gain": 0,
+          "recovered_loss": 1,
+          "retained": 42,
+          "retained_gain": 1,
+          "retained_loss": 1,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 11201,
+          "irrelevant_marks": 10,
+          "marks": 24
+        },
+        "repeat": {
+          "complete": 10,
+          "recovered": 30,
+          "recovered_gain": 1,
+          "recovered_loss": 0,
+          "retained": 35,
+          "retained_gain": 1,
+          "retained_loss": 0,
+          "total": 45
+        }
+      },
+      "recent": {
+        "cold": {
+          "complete": 12,
+          "recovered": 37,
+          "retained": 42,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 11189
+        },
+        "repeat": {
+          "complete": 9,
+          "recovered": 29,
+          "retained": 34,
+          "total": 45
+        }
+      },
+      "save-all": {
+        "cold": {
+          "complete": 16,
+          "recovered": 43,
+          "recovered_gain": 10,
+          "recovered_loss": 4,
+          "retained": 59,
+          "retained_gain": 17,
+          "retained_loss": 0,
+          "total": 59
+        },
+        "cost": {
+          "bytes": 14888
+        },
+        "repeat": {
+          "complete": 16,
+          "recovered": 37,
+          "recovered_gain": 8,
+          "recovered_loss": 0,
+          "retained": 45,
+          "retained_gain": 11,
+          "retained_loss": 0,
+          "total": 45
+        }
+      }
+    },
+    "strava-apple:60": {
+      "confirmed-top1": {
+        "cold": {
+          "complete": 6,
+          "recovered": 38,
+          "recovered_gain": 2,
+          "recovered_loss": 3,
+          "retained": 41,
+          "retained_gain": 3,
+          "retained_loss": 3,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 10106,
+          "irrelevant_marks": 0,
+          "marks": 20
+        },
+        "repeat": {
+          "complete": 7,
+          "recovered": 29,
+          "recovered_gain": 5,
+          "recovered_loss": 0,
+          "retained": 31,
+          "retained_gain": 5,
+          "retained_loss": 1,
+          "total": 53
+        }
+      },
+      "exposed-top1": {
+        "cold": {
+          "complete": 6,
+          "recovered": 38,
+          "recovered_gain": 2,
+          "recovered_loss": 3,
+          "retained": 41,
+          "retained_gain": 3,
+          "retained_loss": 3,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 10106,
+          "irrelevant_marks": 4,
+          "marks": 24
+        },
+        "repeat": {
+          "complete": 7,
+          "recovered": 29,
+          "recovered_gain": 5,
+          "recovered_loss": 0,
+          "retained": 31,
+          "retained_gain": 5,
+          "retained_loss": 1,
+          "total": 53
+        }
+      },
+      "recent": {
+        "cold": {
+          "complete": 6,
+          "recovered": 39,
+          "retained": 41,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 10152
+        },
+        "repeat": {
+          "complete": 5,
+          "recovered": 24,
+          "retained": 27,
+          "total": 53
+        }
+      },
+      "save-all": {
+        "cold": {
+          "complete": 27,
+          "recovered": 70,
+          "recovered_gain": 31,
+          "recovered_loss": 0,
+          "retained": 75,
+          "retained_gain": 34,
+          "retained_loss": 0,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 18208
+        },
+        "repeat": {
+          "complete": 21,
+          "recovered": 50,
+          "recovered_gain": 26,
+          "recovered_loss": 0,
+          "retained": 53,
+          "retained_gain": 26,
+          "retained_loss": 0,
+          "total": 53
+        }
+      }
+    },
+    "strava-apple:80": {
+      "confirmed-top1": {
+        "cold": {
+          "complete": 12,
+          "recovered": 50,
+          "recovered_gain": 1,
+          "recovered_loss": 1,
+          "retained": 54,
+          "retained_gain": 1,
+          "retained_loss": 1,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 13941,
+          "irrelevant_marks": 0,
+          "marks": 20
+        },
+        "repeat": {
+          "complete": 10,
+          "recovered": 37,
+          "recovered_gain": 1,
+          "recovered_loss": 0,
+          "retained": 40,
+          "retained_gain": 1,
+          "retained_loss": 0,
+          "total": 53
+        }
+      },
+      "exposed-top1": {
+        "cold": {
+          "complete": 12,
+          "recovered": 50,
+          "recovered_gain": 1,
+          "recovered_loss": 1,
+          "retained": 54,
+          "retained_gain": 1,
+          "retained_loss": 1,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 13941,
+          "irrelevant_marks": 4,
+          "marks": 24
+        },
+        "repeat": {
+          "complete": 10,
+          "recovered": 37,
+          "recovered_gain": 1,
+          "recovered_loss": 0,
+          "retained": 40,
+          "retained_gain": 1,
+          "retained_loss": 0,
+          "total": 53
+        }
+      },
+      "recent": {
+        "cold": {
+          "complete": 12,
+          "recovered": 50,
+          "retained": 54,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 13960
+        },
+        "repeat": {
+          "complete": 10,
+          "recovered": 36,
+          "retained": 39,
+          "total": 53
+        }
+      },
+      "save-all": {
+        "cold": {
+          "complete": 27,
+          "recovered": 70,
+          "recovered_gain": 20,
+          "recovered_loss": 0,
+          "retained": 75,
+          "retained_gain": 21,
+          "retained_loss": 0,
+          "total": 75
+        },
+        "cost": {
+          "bytes": 18208
+        },
+        "repeat": {
+          "complete": 21,
+          "recovered": 50,
+          "recovered_gain": 14,
+          "recovered_loss": 0,
+          "retained": 53,
+          "retained_gain": 14,
+          "retained_loss": 0,
+          "total": 53
+        }
+      }
+    }
+  }
+}

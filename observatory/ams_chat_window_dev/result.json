@@ -1,0 +1,71 @@
+[
+  {
+    "n": 600,
+    "sealed_bytes": 675856,
+    "seal_open_ms": 0.299,
+    "page1": {
+      "hydrated": 614,
+      "returned": 1,
+      "total": 13
+    },
+    "page50": {
+      "hydrated": 614,
+      "returned": 13,
+      "total": 13
+    },
+    "returned": 6,
+    "strict_missing": [],
+    "full_hydrated": 614,
+    "scoped_hydrated": 12,
+    "page1_ms": 3.73,
+    "page50_ms": 3.514,
+    "full_ms": 3.381,
+    "scoped_ms": 0.171
+  },
+  {
+    "n": 4500,
+    "sealed_bytes": 4780048,
+    "seal_open_ms": 2.541,
+    "page1": {
+      "hydrated": 4514,
+      "returned": 1,
+      "total": 13
+    },
+    "page50": {
+      "hydrated": 4514,
+      "returned": 13,
+      "total": 13
+    },
+    "returned": 6,
+    "strict_missing": [],
+    "full_hydrated": 4514,
+    "scoped_hydrated": 12,
+    "page1_ms": 30.357,
+    "page50_ms": 29.05,
+    "full_ms": 26.397,
+    "scoped_ms": 1.165
+  },
+  {
+    "n": 12000,
+    "sealed_bytes": 12660752,
+    "seal_open_ms": 7.029,
+    "page1": {
+      "hydrated": 12014,
+      "returned": 1,
+      "total": 13
+    },
+    "page50": {
+      "hydrated": 12014,
+      "returned": 13,
+      "total": 13
+    },
+    "returned": 6,
+    "strict_missing": [],
+    "full_hydrated": 12014,
+    "scoped_hydrated": 12,
+    "page1_ms": 93.313,
+    "page50_ms": 93.192,
+    "full_ms": 82.484,
+    "scoped_ms": 2.993
+  }
+]

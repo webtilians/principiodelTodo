@@ -1,0 +1,254 @@
+{
+    "postgresql-original-355-e5": {
+        "candidate": 136,
+        "complete": 48,
+        "evidence": 136,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-original-355-hash128": {
+        "candidate": 128,
+        "complete": 48,
+        "evidence": 128,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-original-355-hash384": {
+        "candidate": 136,
+        "complete": 40,
+        "evidence": 112,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-original-525-e5": {
+        "candidate": 168,
+        "complete": 72,
+        "evidence": 160,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-original-525-hash128": {
+        "candidate": 152,
+        "complete": 64,
+        "evidence": 144,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-original-525-hash384": {
+        "candidate": 152,
+        "complete": 56,
+        "evidence": 136,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-355-e5": {
+        "candidate": 80,
+        "complete": 16,
+        "evidence": 56,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-355-hash128": {
+        "candidate": 75,
+        "complete": 16,
+        "evidence": 48,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-355-hash384": {
+        "candidate": 84,
+        "complete": 16,
+        "evidence": 48,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-525-e5": {
+        "candidate": 88,
+        "complete": 24,
+        "evidence": 80,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-525-hash128": {
+        "candidate": 83,
+        "complete": 24,
+        "evidence": 64,
+        "questions": 80,
+        "total": 168
+    },
+    "postgresql-paraphrase-525-hash384": {
+        "candidate": 92,
+        "complete": 32,
+        "evidence": 84,
+        "questions": 80,
+        "total": 168
+    },
+    "python-original-355-e5": {
+        "candidate": 136,
+        "complete": 40,
+        "evidence": 120,
+        "questions": 88,
+        "total": 168
+    },
+    "python-original-355-hash128": {
+        "candidate": 128,
+        "complete": 40,
+        "evidence": 120,
+        "questions": 88,
+        "total": 168
+    },
+    "python-original-355-hash384": {
+        "candidate": 120,
+        "complete": 40,
+        "evidence": 120,
+        "questions": 88,
+        "total": 168
+    },
+    "python-original-525-e5": {
+        "candidate": 168,
+        "complete": 72,
+        "evidence": 152,
+        "questions": 88,
+        "total": 168
+    },
+    "python-original-525-hash128": {
+        "candidate": 144,
+        "complete": 48,
+        "evidence": 128,
+        "questions": 88,
+        "total": 168
+    },
+    "python-original-525-hash384": {
+        "candidate": 136,
+        "complete": 48,
+        "evidence": 128,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-355-e5": {
+        "candidate": 136,
+        "complete": 32,
+        "evidence": 80,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-355-hash128": {
+        "candidate": 104,
+        "complete": 24,
+        "evidence": 80,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-355-hash384": {
+        "candidate": 96,
+        "complete": 32,
+        "evidence": 80,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-525-e5": {
+        "candidate": 144,
+        "complete": 40,
+        "evidence": 112,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-525-hash128": {
+        "candidate": 112,
+        "complete": 32,
+        "evidence": 88,
+        "questions": 88,
+        "total": 168
+    },
+    "python-paraphrase-525-hash384": {
+        "candidate": 104,
+        "complete": 32,
+        "evidence": 80,
+        "questions": 88,
+        "total": 168
+    },
+    "ubuntu-original-355-e5": {
+        "candidate": 104,
+        "complete": 32,
+        "evidence": 80,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-original-355-hash128": {
+        "candidate": 104,
+        "complete": 24,
+        "evidence": 72,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-original-355-hash384": {
+        "candidate": 104,
+        "complete": 32,
+        "evidence": 80,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-original-525-e5": {
+        "candidate": 128,
+        "complete": 40,
+        "evidence": 104,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-original-525-hash128": {
+        "candidate": 128,
+        "complete": 40,
+        "evidence": 104,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-original-525-hash384": {
+        "candidate": 128,
+        "complete": 48,
+        "evidence": 112,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-355-e5": {
+        "candidate": 104,
+        "complete": 24,
+        "evidence": 64,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-355-hash128": {
+        "candidate": 88,
+        "complete": 24,
+        "evidence": 64,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-355-hash384": {
+        "candidate": 96,
+        "complete": 24,
+        "evidence": 72,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-525-e5": {
+        "candidate": 120,
+        "complete": 24,
+        "evidence": 72,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-525-hash128": {
+        "candidate": 96,
+        "complete": 24,
+        "evidence": 56,
+        "questions": 80,
+        "total": 152
+    },
+    "ubuntu-paraphrase-525-hash384": {
+        "candidate": 104,
+        "complete": 24,
+        "evidence": 56,
+        "questions": 80,
+        "total": 152
+    }
+}

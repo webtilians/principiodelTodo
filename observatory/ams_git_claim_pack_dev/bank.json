@@ -1,0 +1,29 @@
+{
+"sources":{"w":"https://git-scm.com/docs/git-worktree","g":"https://git-scm.com/docs/git-gc","m":"https://git-scm.com/docs/git-maintenance"},
+"docs":[
+["w1","w",["Git worktree lock evita que un árbol enlazado temporalmente inaccesible pierda automáticamente sus metadatos.", "Bloquear también impide mover o eliminar ese árbol hasta desbloquearlo, salvo anulación explícita."]],
+["w2","w",["Git worktree prune limpia el registro administrativo de árboles de trabajo que ya no están en su ubicación.", "El modo dry-run de worktree prune solo muestra lo que se limpiaría y no modifica nada."]],
+["w3","w",["Si el árbol principal se trasladó fuera de Git, worktree repair desde el principal puede restaurar el enlace.", "Si un árbol enlazado se movió a mano, se puede ejecutar repair desde ese árbol para volver a conectarlo."]],
+["w4","w",["Git worktree move no puede trasladar el árbol principal ni un árbol enlazado con submódulos.", "El comando worktree remove normal requiere un árbol limpio; tampoco elimina el árbol principal."]],
+["w5","w",["Un worktree recién creado queda asociado al mismo repositorio y mantiene su propio HEAD e índice.", "Un worktree con HEAD separado permite experimentar sin asociarlo a una rama."]],
+["g1","g",["Git gc puede limpiar objetos sueltos antiguos; el plazo por defecto es dos semanas y lo configura gc.pruneExpire.", "Eliminar objetos de cualquier antigüedad aumenta el riesgo de corrupción si otro proceso escribe al mismo tiempo."]],
+["g2","g",["La opción no-prune de git gc conserva los objetos sueltos en lugar de eliminarlos.", "Git gc puede ejecutar tareas de mantenimiento adicionales aparte de limpiar objetos sueltos."]],
+["m1","m",["Git maintenance register incorpora el repositorio a la lista para mantenimiento en segundo plano.", "Registrar cambia maintenance.auto a false para el trabajo en primer plano, y desregistrar no revierte ese ajuste."]],
+["m2","m",["Git maintenance unregister quita solo el repositorio actual de la lista; no detiene los procesos programados.", "Git maintenance stop detiene la programación; deja intacta la lista de repositorios."]],
+["m3","m",["Git maintenance start registra el repositorio y configura la ejecución programada en segundo plano.", "Git maintenance run ejecuta tareas; si se indican varias con task, sigue el orden solicitado."]],
+["m4","m",["Git maintenance is-needed comprueba si hay trabajo pendiente sin ejecutar las tareas.", "La comprobación devuelve cero si hace falta mantenimiento y uno si no."]]
+],
+"questions":[
+["Mi worktree vive en un disco externo. ¿Para qué sirve bloquearlo y qué operaciones impide?",["w1.0","w1.1"],"literal"],
+["¿Cómo miro qué worktrees limpiaría prune sin cambiar nada y qué clase de registro quita?",["w2.0","w2.1"],"literal"],
+["Cambié la carpeta principal a mano y luego un árbol auxiliar también: ¿desde dónde se repara cada uno?",["w3.0","w3.1"],"paráfrasis"],
+["¿Qué worktree no puedo mover, y necesita estar limpio para worktree remove?",["w4.0","w4.1"],"literal"],
+["Para experimentar en otro árbol, ¿se comparte el repositorio sin compartir índice y puedo no usar ninguna rama?",["w5.0","w5.1"],"paráfrasis"],
+["Con git gc, ¿cuál es el plazo para objetos sueltos y qué riesgo tiene podar mientras se escribe?",["g1.0","g1.1"],"literal"],
+["¿Cómo conservo los objetos sueltos al ejecutar gc y por qué limpiarlos de golpe puede ser mala idea?",["g2.0","g1.1"],"mixto"],
+["¿Qué diferencia hay entre maintenance stop y unregister, y qué ajuste no recupero al quitar el repo?",["m2.0","m2.1","m1.1"],"mixto"],
+["¿Qué hace maintenance start y qué pasa si indico varias tareas a run?",["m3.0","m3.1"],"literal"],
+["Antes de lanzar mantenimiento quisiera comprobar si hace falta sin ejecutar nada: ¿qué indica el código?",["m4.0","m4.1"],"paráfrasis"],
+["¿Desregistrar el repositorio para el mantenimiento y volver a activarlo en primer plano son la misma cosa?",["m2.0","m1.1"],"paráfrasis"],
+["Si desapareció un worktree, ¿en qué se distingue limpiar su registro de eliminar objetos sueltos con gc?",["w2.0","g1.0"],"mixto"]
+]}

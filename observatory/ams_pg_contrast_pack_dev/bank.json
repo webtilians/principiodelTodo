@@ -1,0 +1,16 @@
+[
+["comparison","¿Qué diferencia hay en el uso de comodines de -t entre pg_dump y pg_restore?","d3.0","r1.0"],
+["comparison","pg_dump y pg_restore: con -T, ¿qué objeto selecciono o excluyo en cada uno?","d4.0","r2.0"],
+["comparison","¿Sirve -s igual en pg_dump y pg_restore si quiero solo definiciones y no filas?","d5.0","r3.0"],
+["comparison","Respecto a -S, ¿cuándo importa el nombre de superusuario en ambos, pg_dump y pg_restore?","d6.0","d6.1","r4.0","r4.1"],
+["comparison","pg_dump frente a pg_restore: ¿tengo que respetar el esquema aparte para usar -t?","d3.0","d3.1","r1.0","r1.1"],
+["comparison","¿Es --exclude-table lo mismo en ambos programas, pg_dump y pg_restore, que -T?","d4.0","r2.0"],
+["comparison","No hablo de -S. ¿Qué hace -s en cada uno, pg_dump y pg_restore?","d5.0","r3.0"],
+["implicit_comparison","¿Puedo copiar tal cual el comodín de -t de pg_dump a pg_restore?","d3.0","r1.0"],
+["single","Ya terminé con pg_dump. En pg_restore, ¿-t admite comodines o no?","r1.0"],
+["single","Aún no voy a usar pg_restore; en pg_dump ¿qué excluye -T?","d4.0"],
+["single","Para pg_dump, no para pg_restore, con -s ¿salen los datos o solo las definiciones?","d5.0"],
+["single","Tengo pg_dump y pg_restore, pero solo pregunto por pg_restore: ¿puedo repetir -T?","r2.0","r2.1"],
+["single","Los dos programas están instalados, pg_dump y pg_restore. Solo me interesa pg_dump: ¿para qué sirve -T?","d4.0"],
+["single","Tras pg_dump, en la restauración, ¿qué nombre exige --function en pg_restore?","r5.0","r5.1"]
+]
