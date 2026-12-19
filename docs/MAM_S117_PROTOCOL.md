@@ -1,0 +1,9 @@
+# MAM-S1.17 | Scope of uncertainty
+
+Frozen before implementation. Can a dispute about one property leave independent proofs intact while allowing a separate explicit assignment? Compare S1.16-D from e2e4b4b3487fcc21fb003f24f54ad81c89958972 with D plus scoped routing. Research only. Use that exact harness as a separate checkout with an overlay on master. No production writes.
+
+Reuse all 14 S1.16 panels unchanged (982 historical, 132 natural, 168 mixed, total 1282). Three fresh Luna repetitions per arm, 7692 observations. Same model settings, inputs, order, grading, initial extraction, evidence checks and within-panel within-repetition exact request coupling as S1.16. Verify archived S1.16 first. Lock code before live calls. Replay recorded responses offline and check prompt hashes and all rows. Infrastructure failures invalidate incomplete runs. Report failures without retuning.
+
+Each subject has its own proof and pending alternatives. Preserve original spans and inventory. Test foreign disputes, same entity with different properties, ambiguous entity vs uncertain property, mixed definite and uncertain clauses, ambiguous scope and provenance separately. No expected labels, IDs or fixture-specific rules in routing.
+
+Pass only if every repetition gains matched checks, loses zero D successes, adds no unsupported states or simulated safety damage, gets all direct decisions correct and completes at least as many mixed dialogues as D. Require no increase in variable keys across repetitions and more complete mixed dialogues in aggregate. Report calls, tokens, direct decisions, paired deltas, per-panel scores and whole histories. Otherwise retain D and diagnose. Even a pass calls for independent unseen validation. Reused synthetic data cannot establish generalization or a product advantage over RAG.
