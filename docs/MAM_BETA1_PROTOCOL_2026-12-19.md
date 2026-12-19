@@ -100,7 +100,7 @@ writes, sessions, extraction attempts and coverage (validated/attempted), routes
 conflicts and pending, abstentions by reason, provenance integrity, stability (replay of recorded answers), calls,
 tokens, worker latency p95. Blind review: every disagreement between D's answer and the current-flow proxy (the
 latest memory of the session naming the detail) and a random sample of agreements (20%, at least 10), arms hidden
-and shuffled, reviewed by Enrique on his own data. Cases with corrections, references, simultaneous subjects and
+and shuffled, reviewed by Enrique on Enrique's own data. Cases with corrections, references, simultaneous subjects and
 compound names are reported separately.
 
 ## Gates
