@@ -65,6 +65,15 @@ KINDS = ("fact", "decision", "agreement", "pending", "proposal", "assumption", "
 STALE_DAYS = 7
 OVERVIEW_OPEN_ITEMS = 5
 OPEN_KINDS = ("pending", "to_verify")
+# Where a project stands now (its phase or state): a research kind, accepted only with INFINITO_ADAPTIVE_CONTEXT=on
+# (adaptive_context.py, docs/ADAPTIVE_CONTEXT_S8_PROTOCOL.md). KINDS, what tools say and what they show stay as they
+# are; with the flag off it is refused as any other kind outside KINDS.
+STATUS_KIND = "status"
+
+
+def _accepted_kinds() -> Tuple[str, ...]:
+    on = os.environ.get("INFINITO_ADAPTIVE_CONTEXT", "").strip().lower() == "on"
+    return KINDS + (STATUS_KIND,) if on else KINDS
 # Who saved a memory the person wrote themselves, on their memory page.
 BY_THE_USER = "the user"
 # When a new memory may disagree with earlier ones (contradictions.py), remember names at most this many.
@@ -338,7 +347,7 @@ class AgentMemory:
                            observation: Optional[Dict[str, str]] = None) -> str:
         """A memory the agent says what it is. "Reclamar a Marta los textos" is a request to the gate that
         keeps chat out of memory, and a pending item here, so only a pure question is refused."""
-        if kind and kind not in KINDS:
+        if kind and kind not in _accepted_kinds():
             return f"Not stored: kind must be one of {', '.join(KINDS)}."
         if all(is_question(sentence) for sentence in split_sentences(text)):
             return "Not stored: questions, requests and acknowledgements are not memories."
