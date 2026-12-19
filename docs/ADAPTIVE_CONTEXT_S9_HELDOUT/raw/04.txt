@@ -1,0 +1,89 @@
+{"statement":"Me llamo Marta Ibarra Solís, soy médica de familia en el centro de salud Villaverde Alto y coordino la campaña local de salud del barrio","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los resúmenes me lleguen en viñetas cortas y que me trates de tú","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Atiendo consulta de lunes a viernes de 8:00 a 15:00; las tardes las dedico a la campaña y a papeleo","kind":"fact","source":null,"project":"Consulta","date":"2026-03-02"}
+{"statement":"Mis proyectos ahora: Consulta, Campaña Tensión, Huerto Salud, Marcha Mayor, Congreso Semfyc y Casa Reforma","kind":"fact","source":null,"project":null,"date":"2026-03-02"}
+{"statement":"La campaña Campaña Tensión es un cribado de hipertensión en el barrio, con puestos de toma de tensión en mercado, biblioteca y centro de mayores","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-03-02"}
+{"statement":"Campaña Tensión está en fase de preparación; arranca el 20 de abril","kind":"status","source":null,"project":"Campaña Tensión","date":"2026-03-02"}
+{"statement":"El enfermero Raúl Pons es mi mano derecha en la Campaña Tensión y se encarga de los tensiómetros","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-03-02"}
+{"statement":"Pedir a Raúl el inventario de tensiómetros validados antes del 13 de marzo","kind":"pending","source":null,"project":"Campaña Tensión","date":"2026-03-02"}
+{"statement":"Casa Reforma: estamos cambiando la cocina de mi piso; el contratista es Álvaro Cuesta","kind":"fact","source":null,"project":"Casa Reforma","date":"2026-03-03"}
+{"statement":"Álvaro dice que la obra de la cocina dura tres semanas desde el 16 de marzo","kind":"assumption","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-03-03"}
+{"statement":"Presupuesto de la cocina acordado: 7.800 euros con IVA, sin electrodomésticos","kind":"agreement","source":"presupuesto de Álvaro Cuesta","project":"Casa Reforma","date":"2026-03-03"}
+{"statement":"Congreso Semfyc: voy a presentar una comunicación sobre cribado comunitario de hipertensión; el resumen se entrega el 31 de marzo","kind":"fact","source":"web del congreso","project":"Congreso Semfyc","date":"2026-03-04"}
+{"statement":"Escribir el borrador del resumen del congreso con 300 palabras como máximo","kind":"pending","source":"normas del congreso","project":"Congreso Semfyc","date":"2026-03-04"}
+{"statement":"Congreso Semfyc está en fase de redacción del resumen","kind":"status","source":null,"project":"Congreso Semfyc","date":"2026-03-04"}
+{"statement":"Huerto Salud es un huerto comunitario con el ayuntamiento para pacientes con diabetes y sobrepeso; lo lleva la concejala Inés Bravo","kind":"fact","source":null,"project":"Huerto Salud","date":"2026-03-05"}
+{"statement":"En Huerto Salud vamos a empezar con 12 parcelas y 20 pacientes derivados","kind":"decision","source":"reunión con Inés Bravo","project":"Huerto Salud","date":"2026-03-05"}
+{"statement":"El ayuntamiento pone el terreno y el agua; yo pongo la selección de pacientes y la valoración clínica","kind":"agreement","source":"reunión con Inés Bravo","project":"Huerto Salud","date":"2026-03-05"}
+{"statement":"Inés enviará el plano del terreno la semana próxima","kind":"pending","source":"reunión con Inés Bravo","project":"Huerto Salud","date":"2026-03-05"}
+{"statement":"Marcha Mayor: paseos guiados los martes y jueves a las 10:00 para mayores de 65; salimos del centro de salud","kind":"fact","source":null,"project":"Marcha Mayor","date":"2026-03-06"}
+{"statement":"Marcha Mayor tiene unos 25 participantes fijos y la fisioterapeuta Lucía Montoya acompaña los jueves","kind":"fact","source":null,"project":"Marcha Mayor","date":"2026-03-06"}
+{"statement":"Marcha Mayor está en marcha, funcionando de forma estable","kind":"status","source":null,"project":"Marcha Mayor","date":"2026-03-06"}
+{"statement":"Mi residente Jorge Arce rota conmigo hasta junio; quiero que lleve el análisis de datos de la campaña","kind":"decision","source":null,"project":"Campaña Tensión","date":"2026-03-09"}
+{"statement":"No me gustan las reuniones por la tarde después de las 18:00; reserva ese tramo para mi familia","kind":null,"source":null,"project":null,"date":"2026-03-09"}
+{"statement":"El inventario de Raúl: tenemos 6 tensiómetros validados y harían falta 10","kind":"fact","source":"correo de Raúl Pons","project":"Campaña Tensión","date":"2026-03-12"}
+{"statement":"Pedir a la gerencia del área 4 tensiómetros más; si no, pedir prestados al hospital","kind":"proposal","source":"correo de Raúl Pons","project":"Campaña Tensión","date":"2026-03-12"}
+{"statement":"Sospecho que la gerencia tardará más de un mes en aprobar los tensiómetros","kind":"assumption","source":null,"project":"Campaña Tensión","date":"2026-03-12"}
+{"statement":"Preguntar si los tensiómetros del hospital están calibrados este año","kind":"to_verify","source":null,"project":"Campaña Tensión","date":"2026-03-12"}
+{"statement":"El inventario de tensiómetros ya está hecho: 6 validados, faltan 4","kind":"fact","source":"correo de Raúl Pons","project":"Campaña Tensión","date":"2026-03-13"}
+{"statement":"Los voluntarios del cribado serán estudiantes de enfermería de la escuela del distrito; coordina la profesora Nuria Galindo","kind":"fact","source":"conversación con Nuria Galindo","project":"Campaña Tensión","date":"2026-03-16"}
+{"statement":"Nuria aporta 15 estudiantes, con turnos de tres horas","kind":"agreement","source":"conversación con Nuria Galindo","project":"Campaña Tensión","date":"2026-03-16"}
+{"statement":"Los estudiantes necesitan una sesión de formación de una hora antes de la campaña; fijarla en la primera semana de abril","kind":"pending","source":"conversación con Nuria Galindo","project":"Campaña Tensión","date":"2026-03-16"}
+{"statement":"Casa Reforma: hoy han empezado a quitar los muebles de la cocina","kind":"status","source":null,"project":"Casa Reforma","date":"2026-03-16"}
+{"statement":"Mientras dure la obra como en casa de mi hermana Pilar, que vive cerca","kind":"fact","source":null,"project":"Casa Reforma","date":"2026-03-16"}
+{"statement":"El plano del terreno de Huerto Salud no ha llegado todavía","kind":"to_verify","source":null,"project":"Huerto Salud","date":"2026-03-17"}
+{"statement":"Insistir a Inés Bravo por el plano del terreno","kind":"pending","source":null,"project":"Huerto Salud","date":"2026-03-17"}
+{"statement":"Jorge Arce propone usar una hoja de cálculo compartida para registrar cada toma de tensión con edad, sexo y cifras","kind":"proposal","source":"conversación con Jorge Arce","project":"Campaña Tensión","date":"2026-03-18"}
+{"statement":"Decidido: el registro de la campaña será anónimo, sin nombres, solo un código por persona","kind":"decision","source":null,"project":"Campaña Tensión","date":"2026-03-18"}
+{"statement":"Criterio de derivación de la campaña: si la media de dos tomas es 160/100 o más, se cita en consulta en menos de una semana","kind":"decision","source":"protocolo del centro","project":"Campaña Tensión","date":"2026-03-18"}
+{"statement":"El plano del terreno llegó: son 900 metros cuadrados, con una zona de sombra al norte","kind":"fact","source":"correo de Inés Bravo","project":"Huerto Salud","date":"2026-03-19"}
+{"statement":"En Huerto Salud pondremos las parcelas más accesibles cerca de la entrada, para pacientes con movilidad reducida","kind":"decision","source":null,"project":"Huerto Salud","date":"2026-03-19"}
+{"statement":"Huerto Salud está en fase de diseño del terreno","kind":"status","source":null,"project":"Huerto Salud","date":"2026-03-19"}
+{"statement":"Mi jefa de zona es la doctora Elena Prado; hay que avisarle de cualquier salida de la campaña fuera del horario","kind":"fact","source":null,"project":"Consulta","date":"2026-03-23"}
+{"statement":"Elena Prado autoriza que dedique dos tardes por semana a la campaña hasta mayo","kind":"agreement","source":"correo de Elena Prado","project":"Campaña Tensión","date":"2026-03-23"}
+{"statement":"La gerencia aprobó 2 tensiómetros más, no 4","kind":"fact","source":"correo de la gerencia","project":"Campaña Tensión","date":"2026-03-24"}
+{"statement":"Para los 2 tensiómetros que faltan, pedirlos prestados al hospital de referencia","kind":"decision","source":null,"project":"Campaña Tensión","date":"2026-03-24"}
+{"statement":"Contactar con la supervisora del hospital, Carmen Zaldívar, para el préstamo de 2 tensiómetros","kind":"pending","source":null,"project":"Campaña Tensión","date":"2026-03-24"}
+{"statement":"Resumen del congreso: borrador listo con datos de la prueba piloto de 2025: 412 personas cribadas, 23 % con cifras elevadas","kind":"fact","source":"mis notas","project":"Congreso Semfyc","date":"2026-03-26"}
+{"statement":"Falta que Jorge Arce revise la estadística del resumen antes del 31","kind":"pending","source":null,"project":"Congreso Semfyc","date":"2026-03-26"}
+{"statement":"Carmen Zaldívar confirma el préstamo de 2 tensiómetros calibrados, a recoger el 17 de abril","kind":"agreement","source":"correo de Carmen Zaldívar","project":"Campaña Tensión","date":"2026-03-27"}
+{"statement":"Jorge revisó la estadística: el 23 % es correcto, pero el intervalo de confianza es 19-27 %","kind":"fact","source":"conversación con Jorge Arce","project":"Congreso Semfyc","date":"2026-03-30"}
+{"statement":"Resumen del congreso enviado el 31 de marzo","kind":"fact","source":"correo de confirmación","project":"Congreso Semfyc","date":"2026-03-31"}
+{"statement":"Congreso Semfyc está a la espera de la respuesta del comité; contestan a mediados de mayo","kind":"status","source":"correo de confirmación","project":"Congreso Semfyc","date":"2026-03-31"}
+{"statement":"Casa Reforma: Álvaro avisa de que la tubería del fregadero está en mal estado y hay que cambiarla; cuesta 380 euros más","kind":"fact","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-04-01"}
+{"statement":"Acepto el cambio de tubería por 380 euros; el total sube a 8.180 euros","kind":"decision","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-04-01"}
+{"statement":"La obra de la cocina se retrasa una semana y terminaría hacia el 13 de abril","kind":"assumption","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-04-01"}
+{"statement":"Formación de los estudiantes fijada el jueves 9 de abril a las 16:00 en el salón de actos del centro","kind":"agreement","source":"correo de Nuria Galindo","project":"Campaña Tensión","date":"2026-04-02"}
+{"statement":"Preparar para la formación un guion de una hoja sobre cómo tomar bien la tensión y qué decir a quien sale alta","kind":"pending","source":null,"project":"Campaña Tensión","date":"2026-04-02"}
+{"statement":"Lucía Montoya propone añadir ejercicios de equilibrio de 10 minutos en Marcha Mayor los jueves","kind":"proposal","source":"conversación con Lucía Montoya","project":"Marcha Mayor","date":"2026-04-02"}
+{"statement":"Aprobado: ejercicios de equilibrio de 10 minutos los jueves en Marcha Mayor, a partir del 9 de abril","kind":"decision","source":null,"project":"Marcha Mayor","date":"2026-04-03"}
+{"statement":"Marcha Mayor: dos participantes, don Ernesto y doña Rosa, han dejado de venir por una caída reciente; llamarles","kind":"pending","source":"Lucía Montoya","project":"Marcha Mayor","date":"2026-04-03"}
+{"statement":"Los carteles de la campaña los diseña la asociación de vecinos; contacto: Teresa Roldán","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-04-06"}
+{"statement":"Teresa Roldán mandará los carteles el 10 de abril y se imprimirán 200 unidades","kind":"agreement","source":"correo de Teresa Roldán","project":"Campaña Tensión","date":"2026-04-06"}
+{"statement":"Llamé a don Ernesto y doña Rosa: ya están recuperados y vuelven el jueves","kind":"fact","source":null,"project":"Marcha Mayor","date":"2026-04-07"}
+{"statement":"Formación de estudiantes realizada el 9 de abril: asistieron 14 de 15; la que faltó es Daniela y se formará el 16","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-04-09"}
+{"statement":"Los carteles llegaron con una errata: ponen 'martes 21' y el 21 de abril es martes pero la campaña empieza el lunes 20","kind":"to_verify","source":"correo de Teresa Roldán","project":"Campaña Tensión","date":"2026-04-10"}
+{"statement":"Pedir a Teresa que corrija el cartel antes de imprimir","kind":"pending","source":null,"project":"Campaña Tensión","date":"2026-04-10"}
+{"statement":"Casa Reforma: la cocina quedó terminada el 14 de abril; falta solo el pintado del techo","kind":"status","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-04-14"}
+{"statement":"Teresa corrigió el cartel: la campaña empieza el lunes 20 de abril; se imprimieron las 200 unidades","kind":"fact","source":"correo de Teresa Roldán","project":"Campaña Tensión","date":"2026-04-14"}
+{"statement":"Huerto Salud: Inés Bravo confirma que las obras de las parcelas empiezan el 4 de mayo","kind":"agreement","source":"correo de Inés Bravo","project":"Huerto Salud","date":"2026-04-15"}
+{"statement":"Para Huerto Salud tengo que entregar la lista de 20 pacientes antes del 30 de abril","kind":"pending","source":"correo de Inés Bravo","project":"Huerto Salud","date":"2026-04-15"}
+{"statement":"Criterio para elegir pacientes del huerto: diabetes tipo 2 o IMC mayor de 30, con interés expreso y sin limitación grave de movilidad","kind":"decision","source":null,"project":"Huerto Salud","date":"2026-04-15"}
+{"statement":"Daniela hizo la formación el 16 de abril; ya están formados los 15 estudiantes","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-04-16"}
+{"statement":"Recogí los 2 tensiómetros prestados del hospital el 17 de abril; tenemos 8 en total, no los 10 deseados","kind":"fact","source":null,"project":"Campaña Tensión","date":"2026-04-17"}
+{"statement":"Con 8 tensiómetros haremos solo dos puestos a la vez: mercado por la mañana y centro de mayores por la tarde; la biblioteca queda para la segunda semana","kind":"decision","source":null,"project":"Campaña Tensión","date":"2026-04-17"}
+{"statement":"Campaña Tensión: preparación terminada, equipos y voluntarios listos","kind":"status","source":null,"project":"Campaña Tensión","date":"2026-04-17"}
+{"statement":"Primer día de campaña, 20 de abril: en el mercado se tomaron 61 tensiones, 14 con cifras altas","kind":"fact","source":"registro de Jorge Arce","project":"Campaña Tensión","date":"2026-04-20"}
+{"statement":"Campaña Tensión está en marcha desde el 20 de abril","kind":"status","source":null,"project":"Campaña Tensión","date":"2026-04-20"}
+{"statement":"Dos personas del primer día superaron 180/110 y las derivé a urgencias el mismo día","kind":"fact","source":"registro de Jorge Arce","project":"Campaña Tensión","date":"2026-04-20"}
+{"statement":"En el centro de mayores el puesto de la tarde tuvo cola; hace falta una tercera persona de apoyo","kind":"fact","source":"Raúl Pons","project":"Campaña Tensión","date":"2026-04-21"}
+{"statement":"Pedir a Nuria Galindo que añada un estudiante extra por las tardes en el centro de mayores","kind":"pending","source":null,"project":"Campaña Tensión","date":"2026-04-21"}
+{"statement":"Nuria acepta añadir un estudiante extra por las tardes desde el 23 de abril","kind":"agreement","source":"correo de Nuria Galindo","project":"Campaña Tensión","date":"2026-04-22"}
+{"statement":"Marcha Mayor: hoy fueron 27 participantes y los ejercicios de equilibrio les gustan mucho","kind":"fact","source":"Lucía Montoya","project":"Marcha Mayor","date":"2026-04-23"}
+{"statement":"Llevo 4 días de campaña: 238 tensiones tomadas y 51 con cifras altas, un 21 %","kind":"fact","source":"registro de Jorge Arce","project":"Campaña Tensión","date":"2026-04-23"}
+{"statement":"Jorge sugiere añadir los datos de esta campaña al resumen del congreso si lo aceptan, como resultados actualizados","kind":"proposal","source":"conversación con Jorge Arce","project":"Congreso Semfyc","date":"2026-04-23"}
+{"statement":"Lista provisional de pacientes para Huerto Salud: ya tengo 14 de los 20; faltan 6","kind":"status","source":null,"project":"Huerto Salud","date":"2026-04-24"}
+{"statement":"Pedir a la enfermera de diabetes, Pilar Sanz, que proponga 6 pacientes más para el huerto","kind":"pending","source":null,"project":"Huerto Salud","date":"2026-04-24"}
+{"statement":"Casa Reforma: el techo ya está pintado; solo queda pagar la última factura de 2.700 euros a Álvaro","kind":"pending","source":"llamada con Álvaro Cuesta","project":"Casa Reforma","date":"2026-04-25"}
+{"statement":"Pagué la última factura de la cocina a Álvaro; la reforma está cerrada","kind":"status","source":null,"project":"Casa Reforma","date":"2026-04-26"}
+{"statement":"El domingo dejo la campaña en pausa; el lunes empieza la segunda semana con la biblioteca como tercer puesto","kind":"decision","source":null,"project":"Campaña Tensión","date":"2026-04-26"}

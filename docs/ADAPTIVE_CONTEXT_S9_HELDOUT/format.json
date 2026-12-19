@@ -1,0 +1,82 @@
+{
+ "01": {
+  "valid": 87,
+  "dropped": {},
+  "blank": 0
+ },
+ "02": {
+  "valid": 105,
+  "dropped": {},
+  "blank": 0
+ },
+ "03": {
+  "valid": 99,
+  "dropped": {},
+  "blank": 0
+ },
+ "04": {
+  "valid": 89,
+  "dropped": {},
+  "blank": 0
+ },
+ "05": {
+  "valid": 95,
+  "dropped": {},
+  "blank": 0
+ },
+ "06": {
+  "valid": 91,
+  "dropped": {},
+  "blank": 0
+ },
+ "07": {
+  "valid": 100,
+  "dropped": {},
+  "blank": 0
+ },
+ "08": {
+  "valid": 87,
+  "dropped": {},
+  "blank": 0
+ },
+ "09": {
+  "valid": 102,
+  "dropped": {},
+  "blank": 0
+ },
+ "10": {
+  "valid": 88,
+  "dropped": {},
+  "blank": 0
+ },
+ "11": {
+  "valid": 92,
+  "dropped": {},
+  "blank": 0
+ },
+ "12": {
+  "valid": 96,
+  "dropped": {},
+  "blank": 0
+ },
+ "13": {
+  "valid": 99,
+  "dropped": {},
+  "blank": 0
+ },
+ "14": {
+  "valid": 89,
+  "dropped": {},
+  "blank": 0
+ },
+ "15": {
+  "valid": 105,
+  "dropped": {},
+  "blank": 0
+ },
+ "16": {
+  "valid": 95,
+  "dropped": {},
+  "blank": 0
+ }
+}

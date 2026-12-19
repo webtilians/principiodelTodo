@@ -1,0 +1,99 @@
+{"statement":"Me llamo Lucía Ferrer, soy periodista freelance y vivo en Valencia. Propongo y escribo reportajes largos.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Trabajo desde casa por las mañanas y reservo las tardes para entrevistas y llamadas.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Tengo seis proyectos en marcha: Albufera, Serie Agua, Libro Huerta, Cuaderno, Pesca y Taller.","kind":"fact","source":"conversación con Lucía","project":null,"date":"2026-03-02"}
+{"statement":"Albufera es un reportaje de 6.000 palabras sobre la degradación del lago para la revista Territorio, que me lo encargó su editora Marta Ibáñez.","kind":"fact","source":"encargo de Marta Ibáñez","project":"Albufera","date":"2026-03-02"}
+{"statement":"La entrega de Albufera a Territorio es el 20 de marzo.","kind":"agreement","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-03-02"}
+{"statement":"Albufera: fase de documentación, con la mitad de las entrevistas hechas.","kind":"status","source":"conversación con Lucía","project":"Albufera","date":"2026-03-02"}
+{"statement":"Serie Agua son cuatro piezas sobre sequía y regadíos para El Faro Digital, pagadas a 450 euros cada una.","kind":"agreement","source":"contrato con El Faro Digital","project":"Serie Agua","date":"2026-03-02"}
+{"statement":"Serie Agua: la primera pieza está en borrador y las otras tres están sin empezar.","kind":"status","source":"conversación con Lucía","project":"Serie Agua","date":"2026-03-02"}
+{"statement":"Libro Huerta es una propuesta de libro sobre la huerta valenciana que estoy preparando para la editorial Mediterránea; la agente Paula Sanz la llevará.","kind":"fact","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-03-02"}
+{"statement":"Cuaderno es mi newsletter personal, sale los viernes y tiene unos 1.200 suscriptores.","kind":"fact","source":"conversación con Lucía","project":"Cuaderno","date":"2026-03-02"}
+{"statement":"Pesca es un reportaje sobre la flota artesanal de Santa Pola para Gaceta Azul, aún sin fecha cerrada.","kind":"fact","source":"conversación con Lucía","project":"Pesca","date":"2026-03-02"}
+{"statement":"Taller es un taller de escritura de reportaje de cuatro sesiones que doy los sábados en la Escuela de Comunicación Levante.","kind":"fact","source":"conversación con Lucía","project":"Taller","date":"2026-03-02"}
+{"statement":"Prefiero que los recordatorios me lleguen por la mañana y que no me propongas llamadas antes de las 10.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Tengo una entrevista pendiente con Joaquín Merino, de la Comunidad de Regantes, para Albufera.","kind":"pending","source":"conversación con Lucía","project":"Albufera","date":"2026-03-03"}
+{"statement":"Joaquín Merino prefiere que le llame por teléfono, no por email; su móvil es 600 123 456.","kind":"fact","source":"conversación con Lucía","project":"Albufera","date":"2026-03-03"}
+{"statement":"Decido abrir Albufera con la escena de la pesca de la anguila en vez de con los datos de salinidad.","kind":"decision","source":"conversación con Lucía","project":"Albufera","date":"2026-03-04"}
+{"statement":"Hay que verificar la cifra de hectáreas de arrozal perdidas que me dio Merino; creo que son 1.400, pero no estoy segura.","kind":"to_verify","source":"entrevista con Joaquín Merino","project":"Albufera","date":"2026-03-05"}
+{"statement":"Supongo que la Confederación Hidrográfica publicará los datos de calidad del agua antes del 15 de marzo; no me lo han confirmado.","kind":"assumption","source":"conversación con Lucía","project":"Albufera","date":"2026-03-05"}
+{"statement":"Entrevista con Joaquín Merino hecha: confirma la caída de la pesca de anguila y me pasa un contacto en la cooperativa.","kind":"fact","source":"entrevista con Joaquín Merino","project":"Albufera","date":"2026-03-06"}
+{"statement":"Entregué el número de Cuaderno de esta semana, con un texto sobre el barro tras la lluvia.","kind":"fact","source":"conversación con Lucía","project":"Cuaderno","date":"2026-03-06"}
+{"statement":"Paula Sanz dice que la propuesta de Libro Huerta necesita un capítulo de muestra de 15 páginas antes de enviarla a la editorial.","kind":"agreement","source":"email de Paula Sanz","project":"Libro Huerta","date":"2026-03-09"}
+{"statement":"Escribir el capítulo de muestra de Libro Huerta, de 15 páginas, para Paula Sanz.","kind":"pending","source":"email de Paula Sanz","project":"Libro Huerta","date":"2026-03-09"}
+{"statement":"Libro Huerta: fase de propuesta, sin capítulo de muestra todavía.","kind":"status","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-03-09"}
+{"statement":"Mi tarifa habitual es de 0,25 euros por palabra para reportajes largos; no bajo de eso.","kind":"decision","source":"conversación con Lucía","project":null,"date":"2026-03-10"}
+{"statement":"Gaceta Azul me ofrece 0,18 euros por palabra por Pesca; voy a pedirles 0,22.","kind":"proposal","source":"email de Gaceta Azul","project":"Pesca","date":"2026-03-10"}
+{"statement":"Los datos de calidad del agua de la Confederación se publicaron el 12 de marzo, así que ya puedo usarlos.","kind":"fact","source":"web de la Confederación","project":"Albufera","date":"2026-03-12"}
+{"statement":"La cifra de hectáreas perdidas es de 1.150 según el informe oficial, no 1.400; corrijo el borrador.","kind":"fact","source":"informe de la Confederación Hidrográfica","project":"Albufera","date":"2026-03-12"}
+{"statement":"Albufera: borrador completo a falta de revisar cifras y el cierre.","kind":"status","source":"conversación con Lucía","project":"Albufera","date":"2026-03-13"}
+{"statement":"Marta Ibáñez me pide mover la entrega de Albufera al 27 de marzo porque el número se retrasa.","kind":"agreement","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-03-16"}
+{"statement":"Nueva fecha de entrega de Albufera: 27 de marzo, ya no el 20.","kind":"decision","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-03-16"}
+{"statement":"Gaceta Azul acepta 0,21 euros por palabra por Pesca, con un máximo de 4.500 palabras.","kind":"agreement","source":"email de Gaceta Azul","project":"Pesca","date":"2026-03-17"}
+{"statement":"Pesca: entrega fijada para el 17 de abril.","kind":"agreement","source":"email de Gaceta Azul","project":"Pesca","date":"2026-03-17"}
+{"statement":"Pesca: encargo aceptado, fase de preparación del viaje a Santa Pola.","kind":"status","source":"conversación con Lucía","project":"Pesca","date":"2026-03-17"}
+{"statement":"Reservar el viaje a Santa Pola para acompañar a un barco de pesca; la patrona Remedios Cano me espera la semana del 30 de marzo.","kind":"pending","source":"llamada con Remedios Cano","project":"Pesca","date":"2026-03-18"}
+{"statement":"La primera sesión del Taller es el sábado 21 de marzo, de 10 a 13 h.","kind":"agreement","source":"calendario de la Escuela Levante","project":"Taller","date":"2026-03-18"}
+{"statement":"Primera sesión del Taller dada: 11 alumnos, buen ambiente; les pedí un texto de 800 palabras para la segunda sesión.","kind":"fact","source":"conversación con Lucía","project":"Taller","date":"2026-03-21"}
+{"statement":"Taller: en curso, sesión 1 de 4 hecha.","kind":"status","source":"conversación con Lucía","project":"Taller","date":"2026-03-21"}
+{"statement":"Prefiero enviar a los editores el texto en Google Docs con comentarios activados, no en Word.","kind":null,"source":null,"project":null,"date":"2026-03-23"}
+{"statement":"La primera pieza de Serie Agua, sobre el canal Júcar-Turia, se entrega el 3 de abril.","kind":"agreement","source":"email de Álvaro Soler, de El Faro Digital","project":"Serie Agua","date":"2026-03-23"}
+{"statement":"Álvaro Soler es mi editor en El Faro Digital; su correo es asoler@elfarodigital.example.","kind":"fact","source":"email de Álvaro Soler","project":"Serie Agua","date":"2026-03-23"}
+{"statement":"Revisé las cifras de Albufera con la Confederación y el cierre del texto es definitivo.","kind":"fact","source":"conversación con Lucía","project":"Albufera","date":"2026-03-25"}
+{"statement":"Albufera entregado a Marta Ibáñez el 26 de marzo, un día antes de lo acordado.","kind":"fact","source":"email a Marta Ibáñez","project":"Albufera","date":"2026-03-26"}
+{"statement":"Albufera: entregado, a la espera de comentarios de edición.","kind":"status","source":"conversación con Lucía","project":"Albufera","date":"2026-03-26"}
+{"statement":"Esperar la edición de Albufera: Marta Ibáñez dijo que me responde en una semana.","kind":"pending","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-03-26"}
+{"statement":"Segunda sesión del Taller el sábado 28 de marzo; corrijo los textos de los alumnos antes.","kind":"pending","source":"conversación con Lucía","project":"Taller","date":"2026-03-27"}
+{"statement":"Segunda sesión del Taller dada. Dos alumnos no entregaron el texto.","kind":"fact","source":"conversación con Lucía","project":"Taller","date":"2026-03-28"}
+{"statement":"Viaje a Santa Pola reservado: salgo el martes 31 de marzo y vuelvo el jueves 2 de abril.","kind":"fact","source":"reserva de tren","project":"Pesca","date":"2026-03-29"}
+{"statement":"La tarde del 31 de marzo salgo al mar con Remedios Cano; me recomienda llevar ropa de agua y evitar el café antes de zarpar.","kind":"fact","source":"llamada con Remedios Cano","project":"Pesca","date":"2026-03-29"}
+{"statement":"Al volver de Santa Pola no podré escribir Serie Agua 1 hasta el 3 de abril, así que pido a Álvaro Soler una prórroga.","kind":"proposal","source":"conversación con Lucía","project":"Serie Agua","date":"2026-03-30"}
+{"statement":"Álvaro Soler acepta la prórroga: la primera pieza de Serie Agua se entrega el 8 de abril.","kind":"agreement","source":"email de Álvaro Soler","project":"Serie Agua","date":"2026-03-30"}
+{"statement":"Salida al mar con Remedios Cano hecha: seis horas, buena entrevista con la tripulación, mucho material grabado.","kind":"fact","source":"conversación con Lucía","project":"Pesca","date":"2026-03-31"}
+{"statement":"Hay que transcribir las grabaciones de Santa Pola, unas cuatro horas de audio.","kind":"pending","source":"conversación con Lucía","project":"Pesca","date":"2026-04-01"}
+{"statement":"Pesca: reporteo hecho, falta transcribir y escribir.","kind":"status","source":"conversación con Lucía","project":"Pesca","date":"2026-04-02"}
+{"statement":"Marta Ibáñez me devuelve Albufera con comentarios: quiere recortar 800 palabras y reforzar la parte de la cooperativa.","kind":"fact","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-04-03"}
+{"statement":"Recortar Albufera a 5.200 palabras y ampliar la parte de la cooperativa, antes del 10 de abril.","kind":"pending","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-04-03"}
+{"statement":"Albufera: en revisión por petición de la editora.","kind":"status","source":"conversación con Lucía","project":"Albufera","date":"2026-04-03"}
+{"statement":"La tercera sesión del Taller es el sábado 4 de abril; pospongo la cuarta al 18 por la Semana Santa.","kind":"decision","source":"conversación con Lucía","project":"Taller","date":"2026-04-03"}
+{"statement":"Sesión 3 del Taller dada: trabajamos la estructura de entrevistas largas.","kind":"fact","source":"conversación con Lucía","project":"Taller","date":"2026-04-04"}
+{"statement":"Paula Sanz me avisa de que Mediterránea cierra la recepción de propuestas el 30 de abril.","kind":"fact","source":"email de Paula Sanz","project":"Libro Huerta","date":"2026-04-06"}
+{"statement":"Si quiero entrar en la convocatoria de Mediterránea, el capítulo de muestra de Libro Huerta debe estar con Paula antes del 24 de abril.","kind":"decision","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-04-06"}
+{"statement":"Libro Huerta: capítulo de muestra empezado, 4 de 15 páginas.","kind":"status","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-04-06"}
+{"statement":"Entregué la primera pieza de Serie Agua, sobre el canal Júcar-Turia, a Álvaro Soler el 8 de abril.","kind":"fact","source":"email a Álvaro Soler","project":"Serie Agua","date":"2026-04-08"}
+{"statement":"Serie Agua: pieza 1 entregada; las piezas 2, 3 y 4 siguen pendientes.","kind":"status","source":"conversación con Lucía","project":"Serie Agua","date":"2026-04-08"}
+{"statement":"Álvaro Soler quiere la segunda pieza de Serie Agua, sobre los pozos ilegales, el 22 de abril.","kind":"agreement","source":"email de Álvaro Soler","project":"Serie Agua","date":"2026-04-08"}
+{"statement":"Albufera revisado y reenviado a Marta Ibáñez: 5.150 palabras y la cooperativa ampliada.","kind":"fact","source":"email a Marta Ibáñez","project":"Albufera","date":"2026-04-09"}
+{"statement":"Albufera: versión final entregada, la publicación prevista es en el número de mayo.","kind":"status","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-04-09"}
+{"statement":"Territorio pagará Albufera a 60 días de la publicación, 1.300 euros.","kind":"agreement","source":"email de Marta Ibáñez","project":"Albufera","date":"2026-04-09"}
+{"statement":"Para los pozos ilegales de Serie Agua necesito una fuente dentro de la Guardia Civil; una conocida, la cabo Irene Soto, puede ponerme en contacto.","kind":"pending","source":"conversación con Lucía","project":"Serie Agua","date":"2026-04-10"}
+{"statement":"Supongo que la cifra de 3.000 pozos sin registro en la cuenca del Júcar es de la Confederación, pero la leí en un tuit.","kind":"assumption","source":"conversación con Lucía","project":"Serie Agua","date":"2026-04-10"}
+{"statement":"Comprobar de dónde sale la cifra de 3.000 pozos sin registro antes de usarla.","kind":"to_verify","source":"conversación con Lucía","project":"Serie Agua","date":"2026-04-10"}
+{"statement":"Transcripción de las grabaciones de Santa Pola terminada; hay una cita muy buena del patrón Vicente Cano sobre las redes.","kind":"fact","source":"conversación con Lucía","project":"Pesca","date":"2026-04-12"}
+{"statement":"Pesca: borrador en marcha, 2.000 de 4.500 palabras escritas.","kind":"status","source":"conversación con Lucía","project":"Pesca","date":"2026-04-12"}
+{"statement":"Decido que Pesca se estructure en torno a un solo día de pesca, de la salida al amanecer a la lonja.","kind":"decision","source":"conversación con Lucía","project":"Pesca","date":"2026-04-12"}
+{"statement":"La cifra de 3.000 pozos sin registro viene de un informe de 2023 de WWF, no de la Confederación; la cito con esa fuente.","kind":"fact","source":"informe de WWF 2023","project":"Serie Agua","date":"2026-04-13"}
+{"statement":"Irene Soto me pone en contacto con el sargento Ramón Blasco, que acepta hablar en off the record.","kind":"fact","source":"llamada con Irene Soto","project":"Serie Agua","date":"2026-04-14"}
+{"statement":"Todo lo que diga Ramón Blasco es off the record: no puedo citarlo ni identificarlo.","kind":"agreement","source":"llamada con Ramón Blasco","project":"Serie Agua","date":"2026-04-14"}
+{"statement":"Cuaderno de este viernes: pausa por viaje. Retomo el 24 de abril.","kind":"decision","source":"conversación con Lucía","project":"Cuaderno","date":"2026-04-14"}
+{"statement":"Cuaderno: en pausa hasta el 24 de abril.","kind":"status","source":"conversación con Lucía","project":"Cuaderno","date":"2026-04-14"}
+{"statement":"Capítulo de muestra de Libro Huerta: 9 de 15 páginas escritas.","kind":"status","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-04-15"}
+{"statement":"Entregué Pesca a Gaceta Azul el 16 de abril, con un día de adelanto.","kind":"fact","source":"email a Gaceta Azul","project":"Pesca","date":"2026-04-16"}
+{"statement":"Pesca: entregado, a la espera de edición.","kind":"status","source":"conversación con Lucía","project":"Pesca","date":"2026-04-16"}
+{"statement":"Gaceta Azul pagará Pesca a 30 días de la entrega: 945 euros, 4.500 palabras a 0,21.","kind":"agreement","source":"email de Gaceta Azul","project":"Pesca","date":"2026-04-16"}
+{"statement":"Cuarta y última sesión del Taller, el 18 de abril: pedí a los alumnos un pitch de reportaje para presentar.","kind":"fact","source":"conversación con Lucía","project":"Taller","date":"2026-04-18"}
+{"statement":"Taller: terminado. Dos alumnos tienen pitches con buena pinta y me han pedido consejo para enviarlos.","kind":"status","source":"conversación con Lucía","project":"Taller","date":"2026-04-18"}
+{"statement":"Debo enviar a la Escuela Levante la factura del Taller: 4 sesiones a 180 euros.","kind":"pending","source":"conversación con Lucía","project":"Taller","date":"2026-04-18"}
+{"statement":"Factura del Taller enviada a la Escuela Levante, 720 euros.","kind":"fact","source":"email a la Escuela Levante","project":"Taller","date":"2026-04-20"}
+{"statement":"Mi cuenta de la vaulta no se usa para esto; no quiero guardar nada de banca en la memoria.","kind":null,"source":null,"project":null,"date":"2026-04-20"}
+{"statement":"Álvaro Soler me pide mover la segunda pieza de Serie Agua al 29 de abril porque cambia la portada.","kind":"agreement","source":"email de Álvaro Soler","project":"Serie Agua","date":"2026-04-21"}
+{"statement":"Nueva fecha de la pieza 2 de Serie Agua: 29 de abril, ya no el 22.","kind":"decision","source":"email de Álvaro Soler","project":"Serie Agua","date":"2026-04-21"}
+{"statement":"Serie Agua: pieza 2 en redacción, 1.500 de 3.000 palabras.","kind":"status","source":"conversación con Lucía","project":"Serie Agua","date":"2026-04-21"}
+{"statement":"Mandé el capítulo de muestra de Libro Huerta a Paula Sanz el 23 de abril, con 15 páginas.","kind":"fact","source":"email a Paula Sanz","project":"Libro Huerta","date":"2026-04-23"}
+{"statement":"Libro Huerta: capítulo de muestra entregado a la agente, a la espera de su opinión antes del 30 de abril.","kind":"status","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-04-23"}
+{"statement":"Esperar la respuesta de Paula Sanz sobre el capítulo de Libro Huerta.","kind":"pending","source":"conversación con Lucía","project":"Libro Huerta","date":"2026-04-23"}
+{"statement":"Retomo Cuaderno este viernes 24 de abril con un texto sobre la vuelta de Santa Pola.","kind":"fact","source":"conversación con Lucía","project":"Cuaderno","date":"2026-04-24"}
+{"statement":"Cuaderno: de nuevo activo, número semanal.","kind":"status","source":"conversación con Lucía","project":"Cuaderno","date":"2026-04-24"}
+{"statement":"Paula Sanz responde: le gusta el capítulo pero pide cambiar el arranque; lo enviará a Mediterránea el 29 si lo reescribo antes.","kind":"agreement","source":"email de Paula Sanz","project":"Libro Huerta","date":"2026-04-25"}
+{"statement":"Reescribir el arranque del capítulo de Libro Huerta antes del 28 de abril.","kind":"pending","source":"email de Paula Sanz","project":"Libro Huerta","date":"2026-04-25"}
+{"statement":"Prefiero trabajar los fines de semana solo si hay una entrega el lunes; si no, descanso.","kind":null,"source":null,"project":null,"date":"2026-04-26"}
+{"statement":"Para la semana que viene: terminar la pieza 2 de Serie Agua (29 de abril) y reescribir el arranque de Libro Huerta (28 de abril).","kind":"pending","source":"conversación con Lucía","project":null,"date":"2026-04-26"}
