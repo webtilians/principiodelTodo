@@ -14,6 +14,7 @@ A, B, C, D = ("a" * 8 + "-0000-0000-0000-" + "0" * 12, "b" * 8 + "-0000-0000-000
 
 @pytest.fixture
 def folder(tmp_path):
+    pytest.importorskip("cryptography")  # the engine's file is sealed; the recall tests below need nothing
     return tmp_path / "accounts" / "ana"
 
 
