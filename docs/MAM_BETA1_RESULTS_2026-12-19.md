@@ -2,9 +2,10 @@
 
 **S1.16-D now runs in shadow beside the memory, off by default, with zero visible effect in tests and a tap that
 costs 0.035 ms (p95).** The transcription takes the same decisions as #388 on every synthetic case built from #388's
-own sources (P1). The archive parity (P2), the offline comparison and the pilot are not run yet: P2 and the
-comparison need the #388 Actions artifacts, and the pilot needs Enrique's yes and, for any decision, an authorized
-provider. No result here is an improvement claim. Nothing was switched on or deployed.
+own sources (P1), and with it the unchanged #388 audit rebuilds all 14 archived panels exactly, three passes,
+every arm, including D's published 3,647/3,846 and 78/78 direct (P2). The offline comparison and the pilot are not
+run yet: the pilot needs Enrique's yes and, for any decision, an authorized provider. No result here is an
+improvement claim. Nothing was switched on or deployed.
 
 [Protocol](MAM_BETA1_PROTOCOL_2026-12-19.md) (frozen in its own commit before any code) ·
 [Manifest](MAM_BETA1_MANIFEST_2026-12-19.json) · [Activation, reversion and pilot](MAM_BETA1_PILOT_2026-12-19.md)
@@ -49,10 +50,24 @@ probes, BLOCK mutations went unnoticed: on the panels, RELATION's full match alr
 bound clause. The remaining mutations of the planned set were stopped to leave the CPU to another session's timing
 run (S8).
 
-**P2, archive: not run.** It needs the 28 artifacts listed in the manifest (about 0.64 MB zipped, synthetic) from
-Actions runs 50333735928, 50170543323 and 50170902371. `python -m observatory.mam_beta1_parity p2 --artifacts DIR`
-runs the unchanged #388 audit with D replaced by the transcription; it asserts that all 14 archives, 3 passes each
-(1,282 keys per pass, 3,647/3,846 for D, 78/78 direct), are rebuilt exactly.
+**P2, archive: identical.** The 28 artifacts of the manifest (synthetic, 641,401 bytes zipped, 110 JSON files and
+nothing else once extracted) were downloaded from Actions runs 50170543323 (`s113-verified-inputs`), 50170902371
+(`s113-*`) and 50333735928 (`trial16-*`) on 2026-12-19, into the layout of #388's own audit workflow; the 14
+`s116.json` matched the manifest's SHA-256. `python -I observatory/mam_beta1_parity.py p2 --artifacts DIR` then ran
+the unchanged #388 audit (`scripts/mam_s116_audit.audit`, read from git objects at `e2e4b4b`) with arm D's router
+replaced by the transcription. The audit replays every logged model answer, checks each prompt's digest, and asserts
+that each rebuilt run equals the archive for all five arms and that the metrics match. It passed (exit 0, 42 s,
+stderr empty; a second run gave byte-identical output). D's figures rebuilt by the transcription:
+
+| Pass | Score | of | Direct correct | Mixed histories whole | Gains / losses vs C | Calls | Tokens |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1,217 | 1,282 | 26/26 | 6/12 | 2 / 0 | 1,090 | 370,466 |
+| 2 | 1,215 | 1,282 | 26/26 | 6/12 | 1 / 0 | 1,089 | 370,009 |
+| 3 | 1,215 | 1,282 | 26/26 | 6/12 | 2 / 0 | 1,089 | 370,006 |
+| All | 3,647 | 3,846 | 78/78 | | 5 / 0 | 3,268 | 1,110,481 |
+
+These are the S1.16 results, reproduced, not new evidence: same synthetic cases, same archived model answers.
+The control arm's calls for comparison: 1,169, 1,169 and 1,168.
 
 ## Safety gates (tests on Windows 11, Python 3.11)
 
@@ -88,11 +103,12 @@ this branch alike, on `.github/ISSUE_TEMPLATE/bug_report.md`, a file this change
 `observatory/mam_beta1_compare.py` writes every message of each synthetic conversation through the current memory
 and scores W and R per turn against D's archived decisions, plus a latest-wins proxy for an answer-level view and a
 blind review packet. It was exercised end to end on a stub archive to check the mechanics; those numbers mean
-nothing and are not reported. The real run needs the trial16 archives (same artifacts as P2).
+nothing and are not reported. The trial16 archives it reads are the ones downloaded for P2; the run on them is
+the next step.
 
 ## Blocked, and what unblocks it
 
-1. P2 and the offline comparison: download of the artifacts above (synthetic, from this repository's Actions).
+1. The offline comparison: not blocked any more (artifacts downloaded and verified); not run yet.
 2. Any decision on real data: an authorized provider. Without one, the shadow records abstentions only; that is a
    valid pilot result for volumes, sessions and overhead.
 3. The pilot itself and the blind review: Enrique's yes, then at least a week of use (procedure in the pilot doc).
