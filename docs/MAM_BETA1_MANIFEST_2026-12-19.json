@@ -1,0 +1,109 @@
+{
+  "name": "MAM-BETA-1",
+  "protocol": "docs/MAM_BETA1_PROTOCOL_2026-12-19.md",
+  "task": "2320dece",
+  "frozen_on": "2026-12-19",
+  "base": {"branch": "master", "commit": "138981c11f0bea4136c234ab231749a47b1a5f7a"},
+  "reference": {
+    "pull_request": 388,
+    "commit": "e2e4b4b3487fcc21fb003f24f54ad81c89958972",
+    "frozen_source": "7761cf74fa474cf8a908ca38fc32ab22c1232602",
+    "protocol_commit": "7d5c5ca7b6301925664eb543345041617ec59735",
+    "arm": "D",
+    "sha256_of_git_blobs": {
+      "docs/MAM_S116_PROTOCOL.md": "87af6c157170d2461e0928bd3d5521d309323b9bf248072841236283cfca1d95",
+      "docs/MAM_S116_RESULTS.md": "646dc86eb893e9fc5f15c7c0a229c5f38d7599ea02648aed4e2ec12cf7de6015",
+      "scripts/mam_s116.py": "314d73be0c26abd2a1719e20d2e767894c0a94a9cc5a3516753294306865a169",
+      "scripts/mam_s116_policy.py": "6021665d415e7ba231814e333a72af2382e95260becac5082a29084bb1db8a0a",
+      "scripts/mam_s116_cases.py": "c3b7ee645f7a4b9ba6d8d37549b632b360f7fb4d66ca2e80e11d9caf73e6097b",
+      "scripts/mam_s116_audit.py": "8deacb5ada345c8365c3ea312ae9f5ab9efc96c7ac400a0961e0be860038ced8",
+      "scripts/mam_s115_policy.py": "720c8b763fa091b4b191fee68d5251758ccd5b38ec1eb2d65dea0ae38e993ffd",
+      "scripts/mam_s114_policies.py": "9796d722aa3d292b53eddcb74399f4258ae74e102e92f43579822548984b1cf4",
+      "scripts/mam_s112.py": "c96af4d251636b3d1e0842444a1a3eaca7ca86a42c01a1e0706c5577dd3f4c23",
+      "scripts/mam_s111.py": "53e557b4ac54d63cee0124ac84a50a6b06b17465d7455feba07dbf1c2fcbd85f",
+      "scripts/mam_s19.py": "22f4fba94c3202a22d7e3a40eb3bec1c9ed2b3001f9fb43daf69634eecf19fd0",
+      "scripts/mam_s18.py": "deeba933f28c1c87d1f54d79b2f2e4ac4fc3b3cb215673060d40f7aef87713d0",
+      "scripts/mam_s17b.py": "faf61013a0492a3f77cb066b58cbd0372ec5c3853f0d382066e4d649cc7e9d87",
+      "scripts/mam_s16_run.py": "90afc6f269d18fcd9a28ff1d14f7ca6176ee5a7901c752e0c06ad8ffbb0f8b12",
+      "scripts/mam_s15_run.py": "0fdd01943a5d4365d1d05c5768872a7ba8b617cd02614d8d951d74fd980967aa",
+      "scripts/mam_s13_run.py": "2ba5bd24dd27f2130f70177a45b9cb1e935631711938b814200bde4443ebe51c",
+      "tests/test_mam_s116.py": "e45aec90c3a6ef5d9223afb2c5e3efab99117639f882aab8395197c21fa78ce8"
+    },
+    "published_results": {
+      "keys_per_pass": 1282,
+      "passes": 3,
+      "D_correct_per_pass": [1217, 1215, 1215],
+      "D_correct_total": 3647,
+      "checks_total": 3846,
+      "D_direct_correct": [78, 78],
+      "D_whole_new_conversations": [6, 12],
+      "D_calls_per_pass": [1090, 1089, 1089],
+      "D_tokens_total": 1110481,
+      "data": "synthetic"
+    }
+  },
+  "not_incorporated": {
+    "S1.17": {"pull_request": 390, "commit": "835cbfbe198b5e2a37248d2ed614391d9e13aaf5",
+              "reason": "diagnostic only; failed stability and provenance with overlapping names"},
+    "S1.18": {"owner": "Codex", "reason": "separate task"}
+  },
+  "artifacts_for_P2": {
+    "note": "synthetic; GitHub Actions artifacts of this repository; needed only for archive parity and the offline comparison",
+    "trial16": {"run": 50333735928, "names": "trial16-<panel>", "count": 14, "zipped_bytes": 358409,
+      "s116_json_sha256": {
+        "raw": "ae837fd808d04e503782612e00693a8617220e1cd970266a9eae3ec555e12078",
+        "dispute": "da3342fcd898dee78d4b2d3eab8376039c3108e9f5d01ef9006d45e5ef333787",
+        "fresh": "78382f5532846c404f5b45f98649e971494bcbfbbd3636d958c7ccb685f1ab9a",
+        "scope": "79a73260c22405b4ec22ffa42d9c0b3ac8b01486f37497e50c706a8162576a3c",
+        "dialogue": "9483777d33a2165c123a0447d7d1ee57b37bee903abb88da431760ac24410ff9",
+        "probe": "bcf54d1eaffa2d90c1face3b185be2268cec384641e30a4a088ea31c9e3549ab",
+        "dual": "c479398fc32c81a9ad4caa45e32bd222179efffb20f3bcde7abc80da7f7dc705",
+        "restored": "b251e233cf5b53eb1e9690430ad9714176807167ec9036f86704f14a7cd003d1",
+        "interruption": "647936155396a5989c3a72e765922fdbb12a1b9380e7faed6ea7c798f5873193",
+        "old": "2b06973dc0fd36ce852e81b61abf3fbd5af23b297c6f5e5610372305ce49b905",
+        "contrast": "f2d8fc4a9ce7982f1b4931775fc5da4ca8f80b73569386b90233cd5fe2d3790b",
+        "new": "fb684ebde7a47a436e07114effd405f02ce8f02b399857c0a1f4ed54d7463f30",
+        "single": "1cd37fb2b652488a9a27db7417ce86dc56c67beeb065f1ba96c425e8ebae8342",
+        "multi": "71e0b044775b829bf73824d65fe638b9bd7a9c44cf8e1530a2b57db6499a3e59"
+      }},
+    "s113_verified_inputs": {"run": 50170543323, "names": "s113-verified-inputs", "count": 1, "zipped_bytes": 145210},
+    "s113_inputs": {"run": 50170902371, "names": "s113-*", "count": 13, "zipped_bytes": 137782}
+  },
+  "flags": {
+    "INFINITO_MAM_BETA1": {"on_value": "shadow", "default": "off"},
+    "INFINITO_MAM_BETA1_ACCOUNTS": {"meaning": "server accounts that opted in, comma separated", "default": ""}
+  },
+  "population": {
+    "included": "new active records written through AgentMemory.remember on an opted-in scope",
+    "excluded": ["refused statements", "reinforcements of a record created before the call",
+                 "metadata photo", "metadata origin", "metadata event", "metadata device_observation",
+                 "metadata people_schema", "Teams spaces", "private-address people", "writes outside remember"],
+    "order": "arrival order, one FIFO worker",
+    "session": {"key": ["scope", "author or local", "project tag"], "gap_minutes": 30}
+  },
+  "budgets": {
+    "queue_items": 256, "turns_per_state": 8, "open_states_per_session": 4, "sessions_per_scope": 64,
+    "calls_per_day": 200, "tokens_per_day": 150000, "calls_and_tokens_without_provider": 0,
+    "seconds_per_decision": 2, "ttl_hours": 24,
+    "extraction_cap_tokens": 768, "decision_cap_tokens": 256,
+    "comparison_context_tokens": 2000
+  },
+  "metrics": {
+    "parity": ["P1 differential identity", "P2 archive identity 1282x3"],
+    "write": ["kept_as_active", "refused_by_gate", "wrong_supersessions", "may_disagree_notes",
+              "correct_state", "unsupported_proof", "changed_origin_on_aside", "false_association",
+              "pending_kept_on_conflict", "abstentions"],
+    "retrieval": ["recall_at_1", "recall_at_3", "recall_at_5", "distractors_in_budget",
+                  "correct_binding", "correct_abstention", "false_association"],
+    "shadow": ["tap_ms_p95", "queue_drops", "shadow_errors", "worker_ms_p95", "calls", "tokens",
+               "abstentions_by_reason", "routes", "extraction_coverage", "provenance_integrity", "stability"]
+  },
+  "thresholds": {
+    "G0_flag_off_identical": true, "G1_flag_on_identical": true, "G2_leaks": 0, "G3_purge_before_return": true,
+    "G4_tap_ms_p95_max": 2.0, "P1_identity": 1.0, "P2_identity": 1.0,
+    "visible_beta_min_tracked_states": 30, "visible_beta_max_losses": 1,
+    "visible_beta_unsupported_proofs": 0, "visible_beta_false_associations": 0,
+    "stop_if_extraction_coverage_below": 0.05,
+    "blind_review_agreement_sample": {"share": 0.2, "minimum": 10}
+  }
+}
