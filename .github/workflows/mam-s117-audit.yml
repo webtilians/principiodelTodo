@@ -1,0 +1,42 @@
+name: MAM-S1.17 audit
+on:
+  push:
+    branches: [experiment/mam-s117-scope]
+    paths: ['.github/workflows/mam-s117-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: e2e4b4b3487fcc21fb003f24f54ad81c89958972
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 22c23f9dc99cdb3c0270bc937542c48e14be90cf
+          path: overlay
+      - run: cp overlay/lab/mam_s117/*.py scripts/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s113-verified-inputs
+          github-token: ${{ github.token }}
+          run-id: 50170543323
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s113-*
+          github-token: ${{ github.token }}
+          run-id: 50170902371
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trial17-*
+          github-token: ${{ github.token }}
+          run-id: 50425569264
+      - run: python -m scripts.mam_s117 audit
