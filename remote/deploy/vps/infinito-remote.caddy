@@ -39,6 +39,8 @@ __HOST__ {
 	# Interactive landing for investors: the static page in landing/ of this repository, and nothing else of it.
 	# It loads nothing from other sites, so its policy allows only its own files.
 	redir /landing /landing/ 308
+	# The network as an AI sees it lives in landing/red/; its address always ends in a slash.
+	redir /landing/red /landing/red/ 308
 	handle_path /landing/* {
 		root * /opt/infinito-remote/landing
 		header {
