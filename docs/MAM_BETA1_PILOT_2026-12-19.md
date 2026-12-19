@@ -48,6 +48,9 @@ an account (`Accounts.remove`) drops its scope immediately. No data migration ex
 
 ## The local pilot as started (2026-12-19)
 
+**Stopped on 2026-12-19 at 18:45 by the protocol's extraction rule: no valid extraction in 21 real writes.
+Results: [MAM_BETA1_RESULTS_2026-12-19.md](MAM_BETA1_RESULTS_2026-12-19.md).**
+
 Enrique's decisions in the chat, 2026-12-19: the provider is **llama3.1:8b through Ollama on this PC** (digest
 `46e0c10c039e…`, loopback only), at most **200 calls and 150,000 tokens a day**; the test memory is used only from
 its own folder. Nothing leaves the PC. llama3.1:8b is not the model D was measured with (gpt-5.6-luna): every result

@@ -1,14 +1,15 @@
 # MAM-BETA-1 | First delivery: isolated D, shadow off by default, parity and safety
 
 **S1.16-D now runs in shadow beside the memory, off by default, with zero visible effect in tests and a tap that
-costs 0.035 ms (p95).** The transcription takes the same decisions as #388 on every synthetic case built from #388's
-own sources (P1), and with it the unchanged #388 audit rebuilds all 14 archived panels exactly, three passes,
-every arm, including D's published 3,647/3,846 and 78/78 direct (P2). On the 300 synthetic turns of `multi`,
-`single` and `dual`, D gets the tracked state right on 244 and never binds a wrong venue (its misses are all
-abstentions or pending alternatives), while the current memory keeps 297 messages and returns all of them, gold
+costs 0.035 ms (p95).** The transcription takes the same decisions as #388 on every synthetic case built from
+#388's own sources (P1), and with it the unchanged #388 audit rebuilds all 14 archived panels exactly, three
+passes, every arm, including D's published 3,647/3,846 and 78/78 direct (P2). On the 300 synthetic turns of
+`multi`, `single` and `dual`, D gets the tracked state right on 244 and never binds a wrong venue (its misses are
+all abstentions or pending alternatives), while the current memory keeps 297 messages and returns all of them, gold
 included, in packets of about 600 tokens at most; an answer-level comparison of the current memory needs a model,
-and these are the cases D was developed on, so no result here is an improvement claim. The pilot needs Enrique's
-yes and, for any decision, an authorized provider. Nothing was switched on or deployed.
+and these are the cases D was developed on, so no result here is an improvement claim. The local pilot on Enrique's
+PC (llama3.1:8b, 21 real writes) was stopped the same day by the protocol's extraction rule: no write gave a valid
+extraction, which points to ordinary memories not having S1.16's shape. Nothing was switched on or deployed.
 
 [Protocol](MAM_BETA1_PROTOCOL_2026-12-19.md) (frozen in its own commit before any code) ·
 [Manifest](MAM_BETA1_MANIFEST_2026-12-19.json) · [Activation, reversion and pilot](MAM_BETA1_PILOT_2026-12-19.md)
@@ -154,12 +155,56 @@ either: 15 losses where it allows at most one, although with no unsupported proo
 score every case, so the packet is kept for a human reviewer and is not scored here; the agent that wrote this
 report has seen the labels and cannot review it blind.
 
+## Local pilot on Enrique's PC: stopped by the extraction rule (2026-12-19)
+
+Run as the pilot doc describes ("The local pilot as started"): Enrique's own messages, written through `remember`
+into a new test memory on the PC, from 13:40 to 17:50 (Madrid) in two Claude Code sessions of the pilot folder. The
+provider was the one Enrique authorized, llama3.1:8b through Ollama on loopback (digest `46e0c10c039e…`); it is not
+the model D was measured with. Only counts are reported; no message is quoted.
+
+| Run | Limit per decision | Code | Writes | D sessions | Valid extractions | Rejected or abstained, by reason |
+|---|---|---|---|---|---|---|
+| 20261219T134054 | 2 s | 9f1d165 | 8 | 4 | 0 | timeout 2, schema 2, unsupported inventory triple 2, nonliteral 1, unsupported event 1 |
+| 20261219T173802 | 30 s | 3e06c66 | 0 | 0 | 0 | none (no write) |
+| 20261219T174142 | 30 s | 3e06c66 | 13 | 2 | 0 | unsupported inventory triple 5, schema 3, unsupported event 3, nonliteral 1, unsafe extension 1 |
+| **Total** | | | **21** | **6** | **0** | |
+
+- **Result: no valid extraction in 21 writes and 6 sessions, so no tracked state, no case for the blind review and
+  nothing to compare.** The protocol's stop rule (extraction valid in under 5% of real sessions) is met, and on
+  Enrique's instruction the pilot was stopped at 18:45.
+- **Why.** 14 of the 21 are D's grounding checks: the model's answer held venues, days and times, or events, that
+  the message does not contain (unsupported inventory triple 7, unsupported event 4), or did not copy the words
+  (nonliteral 2, unsafe extension 1). D's state is one inventory of events (venue, day, time) and one detail about
+  one of them; ordinary personal memories rarely have that shape, and asked for it the model fills it in. 5 more
+  are the model's own format errors (schema). The last 2 are timeouts, both in the first run with the protocol's
+  2-second limit, while the model was loading; none since the limit went to 30 s.
+- **How sure.** With no success in n tries the 95% upper bound is about 3/n: 14% per write and 50% per session
+  here, so one afternoon does not establish the 5% threshold statistically. The stop rests on the reasons above,
+  which point to the shape of the state rather than to chance. A stronger model would likely remove most format
+  errors; that it would pass the grounding checks on messages without the shape is not expected, but it was not
+  tested (inference, not measured). With the same adapter, llama3.1:8b gave a valid extraction for 3 of 6 synthetic
+  messages that have the S1.16 shape (smoke test in the pilot doc).
+- **Safety in the pilot.** Tap p95 at most 0.194 ms (G4: at most 2 ms). The saved aggregates hold counts and
+  timings only and the ledger holds time and tokens per call; no case was saved; every model call went to loopback.
+  Answers and stored rows were not compared live; the first delivery's tests G0–G3 cover them.
+- **Cost.** 21 local calls, 5,054 tokens, no money. The shadow's work per write took 1.6 s (p50) and 4.9 to 5.6 s
+  (p95), in the background.
+- **What it changes.** As the protocol says: stop this line and report. The next step would be an extraction that
+  discovers what a message is about instead of expecting S1.16's shape; that is outside this task and needs its own
+  protocol, the current memory as baseline and data not used to tune it. No visible beta is recommended (0 tracked
+  states of the 30 required); the flag stays off.
+- **Stopped, and what is left.** The pilot folder's `.mcp.json` was renamed `.mcp.json.parado` and the last pilot
+  server stopped. On Enrique's PC remain the test memory, the aggregates and the ledger in
+  `~/.infinito/mam_beta1_pilot/data`, and the pinned checkout in `~/.infinito/mam_beta1_pilot/code`, until Enrique
+  decides to delete them.
+
 ## Blocked, and what unblocks it
 
 1. An answer-level comparison of the current memory (a model reading its packet) and any improvement claim: an
    authorized provider, and held-out data D was not developed on.
 2. Any decision on real data: an authorized provider. Without one, the shadow records abstentions only; that is a
    valid pilot result for volumes, sessions and overhead.
-3. The pilot itself and the blind review: Enrique's yes, then at least a week of use (procedure in the pilot doc).
+3. The pilot: run and stopped on 2026-12-19 by the extraction rule (section above). Another pilot of S1.16-D on
+   real writes would meet the same shape; a new extraction is a new line with its own protocol.
 4. Known limits inherited from D, not changed here: one inventory and one detail per tracked state, a narrow
    bilingual grammar, overlapping names (S1.17), synthetic-only evidence.
