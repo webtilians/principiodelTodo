@@ -1,7 +1,8 @@
 # MAM-BETA-1 | Activation, reversion and the opt-in pilot
 
-Protocol: [MAM_BETA1_PROTOCOL_2026-12-19.md](MAM_BETA1_PROTOCOL_2026-12-19.md). Nothing here has been switched on:
-no server, desktop or account has the flag, and nothing was deployed. Every step below needs Enrique's yes.
+Protocol: [MAM_BETA1_PROTOCOL_2026-12-19.md](MAM_BETA1_PROTOCOL_2026-12-19.md). No server or account has the flag
+and nothing was deployed. Every step below needs Enrique's yes, given for the local pilot on 2026-12-19, which runs
+as described in "The local pilot as started".
 
 ## What switching it on does
 
@@ -24,7 +25,7 @@ whatever the shadow held, and a restart drops it in any case: nothing was ever o
 `INFINITO_MAM_BETA1_ACCOUNTS` stops new copies for it; its states expire within 24 h, or at once on restart. Deleting
 an account (`Accounts.remove`) drops its scope immediately. No data migration exists to undo.
 
-## Local pilot, step by step (needs Enrique's yes; prepared, not run)
+## Local pilot, step by step (Enrique's yes on 2026-12-19)
 
 1. Use a worktree of this branch and a test memory, not the server's: `INFINITO_MEMORY_DB=<path to a copy or a new
    file>`. Real memories on the server never leave it for this pilot.
@@ -44,6 +45,43 @@ an account (`Accounts.remove`) drops its scope immediately. No data migration ex
    it holds private words. Score each case correct, wrong or unsure before opening the key.
 7. Report against the gates of the protocol, including "insufficient evidence" (fewer than 30 tracked states) and
    the stop rule (extraction valid in under 5% of sessions).
+
+## The local pilot as started (2026-12-19)
+
+Enrique's decisions in the chat, 2026-12-19: the provider is **llama3.1:8b through Ollama on this PC** (digest
+`46e0c10c039e…`, loopback only), at most **200 calls and 150,000 tokens a day**; the test memory is used only from
+its own folder. Nothing leaves the PC. llama3.1:8b is not the model D was measured with (gpt-5.6-luna): every result
+of this pilot says so.
+
+`observatory/mam_beta1_pilot.py serve --data DIR` is the server a client starts (stdio). It runs this checkout's
+`src/infinito3` on a new test memory `DIR/memory.db`, with the flag on, no vault and no OpenClaw, and sets the
+provider. `status --data DIR` sums what the sessions saved: counts only, with the two rules of the protocol
+("insufficient evidence" under 30 tracked states; the stop rule on extraction).
+
+Where it differs from the protocol, and why:
+- **Saved on the PC.** The shadow keeps its states in RAM and each client session is its own process, so the pilot
+  saves at most every 15 s and at exit `DIR/aggregates/<run>.json` (counts and timings) and `DIR/cases/<run>.json`
+  (tracked states with their messages, for step 6). Forgetting reaches those files: the cases built from a deleted
+  memory are removed before the delete returns, and each save drops cases whose memories are gone.
+- **Daily cap over sessions.** The protocol's budgets are per process; `DIR/ledger/<day>.jsonl` (time and tokens per
+  call) makes 200 calls and 150,000 tokens a cap for the day across sessions.
+- **Adapter.** Ollama's chat API with `format: json` (without it llama3.1:8b wraps D's JSON in prose and every
+  answer is invalid), temperature 0, seed 2320, `num_ctx` 8192; an answer that fills the window counts as cut. The
+  model is loaded when a session starts and kept 30 min. The 2 s per decision stays: a slower answer (a cold load
+  takes ~10 s) is an abstention with reason `timeout`, as on a server.
+- The stop rule is counted per client session (a run with at least one valid extraction), the closest unit the
+  aggregates have to the protocol's sessions.
+
+Setup on Enrique's PC: the code is a detached worktree at `~/.infinito/mam_beta1_pilot/code`, at the commit that
+added the launcher; the data are in `~/.infinito/mam_beta1_pilot/data`; the folder `%USERPROFILE%\infinito-piloto`
+has a `.mcp.json` with the server `infinito-piloto` (run with `~/.infinito/venv`'s Python) and a `CLAUDE.md` that
+tells agents to use only that memory there. Stopping: delete that `.mcp.json`; deleting
+`~/.infinito/mam_beta1_pilot/data` removes everything the pilot saved.
+
+Smoke test before starting (2026-12-19, throwaway memory): the server lists the memory tools and no vault tools;
+`remember` answers in 4–98 ms; the shadow asked the model 3 times (774 tokens, all in the ledger, no words);
+`forget` deleted the memory. On six synthetic messages llama3.1:8b gave an extraction D accepts for 3 (one in
+Spanish) and D refused the other 3 (compound names, a clause it cannot ground, a single appointment).
 
 ## Server pilot (needs Enrique's yes, a deploy decision and, for any model, an authorization)
 
