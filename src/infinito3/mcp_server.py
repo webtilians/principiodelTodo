@@ -56,6 +56,12 @@ DEFAULT_PATH = Path.home() / ".infinito" / "memory.db"
 # a few pages for the agent. Past it, the most related ones.
 SHOW_ALL_UP_TO = 150
 RECALL_TOP_K = 20
+# Past the selection, at most this many memories that the cognitive engine joined to a selected one
+# (remote_cognition.py, docs/DOT_ASSOCIATIONS_PROTOCOL_2026-12-19.md), each with why, cut to LINK_CUT characters.
+LINKS_IN_RECALL = 3
+LINK_CUT = 300
+LINKED_HEADER = ("Joined to memories above by the user's cognitive engine, though not selected for this question. The "
+                 "joins are the engine's hypotheses, not facts: use one only if it helps, and say it is the engine's.")
 LIST_LIMIT = 200
 MAX_STATEMENT = 2000
 MANY_LIMIT = 100
@@ -254,6 +260,30 @@ def _line(record: MemoryRecord, cut: Optional[int] = None) -> str:
         about.append("has a photo")
     words = record.content if not cut or len(record.content) <= cut else record.content[:cut].rstrip() + "…"
     return f'[{record.id}] ({", ".join(about)}) "{words}"'
+
+
+def _joined(selected: Sequence[MemoryRecord], scope: Sequence[MemoryRecord], links: Sequence[dict],
+            most: int = LINKS_IN_RECALL) -> List[Tuple[MemoryRecord, str, str]]:
+    """The memories an association joins to a selected one: each in the call's scope (active, its project and kind)
+    and not selected already, the most recent associations first, at most most. With every memory in scope selected
+    there is none to add. Each comes with the selected memory it is joined to and the engine's reason."""
+    chosen = {r.id for r in selected}
+    allowed = {r.id: r for r in scope}
+    found: List[Tuple[MemoryRecord, str, str]] = []
+    taken = set()
+    for link in reversed(list(links or [])):
+        ids = [str(i) for i in link.get("ids") or []]
+        anchors = [i for i in ids if i in chosen]
+        if not anchors:
+            continue
+        for other in ids:
+            if other in chosen or other in taken or other not in allowed:
+                continue
+            taken.add(other)
+            found.append((allowed[other], anchors[0], str(link.get("statement") or "")))
+            if len(found) >= most:
+                return found
+    return found
 
 
 def _many(count: int, one: str, more: str = "") -> str:
@@ -476,9 +506,12 @@ class AgentMemory:
         return [r for r in memories if r.id in best]
 
     def recall(self, query: str, limit: Optional[int] = None, project: Optional[str] = None,
-               kind: Optional[str] = None) -> str:
-        """Every memory up to SHOW_ALL_UP_TO; past it, or past limit, the most related ones, oldest first."""
-        memories = self._active(project, kind)
+               kind: Optional[str] = None, links: Sequence[dict] = ()) -> str:
+        """Every memory up to SHOW_ALL_UP_TO; past it, or past limit, the most related ones, oldest first.
+
+        links are the cognitive engine's associations ({ids, statement}, oldest first): after a selection, the few
+        memories they join to a selected one come in a section of their own (_joined)."""
+        memories = scope = self._active(project, kind)
         if not memories:
             return "No memories about that." if project or kind else "No memories yet."
         scope_total = len(memories)
@@ -492,7 +525,14 @@ class AgentMemory:
         coverage = f" Selected {len(memories)} of {scope_total} active memories in scope."
         if len(memories) != scope_total:
             coverage += " Selection is not exhaustive."
-        return "\n".join([header + coverage] + [_line(r) for r in memories])
+        lines = [header + coverage] + [_line(r) for r in memories]
+        joined = _joined(memories, scope, links)
+        if joined:
+            lines.append(LINKED_HEADER)
+            for record, anchor, why in joined:
+                why = why if len(why) <= LINK_CUT else why[:LINK_CUT].rstrip() + "…"
+                lines += [_line(record), f"  Joined to [{anchor}]: {why}"]
+        return "\n".join(lines)
 
     def device_timeline(self, day: str, tz: str = "UTC", cursor: Optional[str] = None,
                         page_size: int = 20, max_chars: int = 16_000) -> str:
