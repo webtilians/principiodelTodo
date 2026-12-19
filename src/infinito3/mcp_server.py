@@ -288,6 +288,9 @@ class AgentMemory:
             from . import adaptive_context
 
             adaptive_context.attach(self.store, ranker)
+        # INFINITO_MAM_BETA1=shadow (mam_beta1.py, research for task 2320dece, off by default): mam_beta1.attach sets
+        # a tap here that gets a copy of each memory remember writes. Nothing any tool answers changes.
+        self.shadow = None
 
     def close(self) -> None:
         self.store.close()
@@ -303,6 +306,7 @@ class AgentMemory:
         event is the device event this memory comes from (remote_device_api.py), kept in the same write as the memory,
         so an event sent again finds it whatever else was lost. observation is a server-only geographic interval;
         it is not exposed as an MCP remember argument."""
+        started = datetime.now(timezone.utc).replace(tzinfo=None)
         text = (statement or "").strip()
         if not text:
             return "Nothing to remember."
@@ -323,21 +327,24 @@ class AgentMemory:
             return ("Not stored: this asks to forget something. Call list_memories or recall to find every "
                     "memory it names, then forget them by id.")
         if kind or source or project or date or photo or origin or event:
-            return self._remember_for_work(text, kind, source, project, date, author, photo, origin, event, observation)
+            return self._remember_for_work(text, kind, source, project, date, author, photo, origin, event, observation,
+                                           started=started)
         decision = self.engine.process(text, build_context=False, said_at=datetime.now(timezone.utc),
                                        keep_contact_details=True, metadata={"author": author} if author else None)
         if not decision.stored_memory_ids:
             return "Not stored: questions, requests and acknowledgements are not memories."
         record = self.store.get(decision.stored_memory_ids[0])
+        self._to_shadow(record, started)
         note = " It replaces an earlier value of the same fact." if record and record.supersedes_id else ""
         return f"Remembered as {decision.stored_memory_ids[0]}.{note}{self._disagreement_note(record)}"
 
     def _remember_for_work(self, text: str, kind: Optional[str], source: Optional[str], project: Optional[str],
                            date: Optional[str], author: Optional[str] = None, photo: Optional[str] = None,
                            origin: Optional[str] = None, event: Optional[str] = None,
-                           observation: Optional[Dict[str, str]] = None) -> str:
+                           observation: Optional[Dict[str, str]] = None, started: Optional[datetime] = None) -> str:
         """A memory the agent says what it is. "Reclamar a Marta los textos" is a request to the gate that
-        keeps chat out of memory, and a pending item here, so only a pure question is refused."""
+        keeps chat out of memory, and a pending item here, so only a pure question is refused. started is when the
+        remember call began, for the shadow (_to_shadow)."""
         if kind and kind not in KINDS:
             return f"Not stored: kind must be one of {', '.join(KINDS)}."
         if all(is_question(sentence) for sentence in split_sentences(text)):
@@ -362,8 +369,15 @@ class AgentMemory:
                               metadata={name: value for name, value in metadata.items() if value})
         # Observations are separate episodes, not replaceable facts about the person or another device.
         stored = self.store.add(record, alone=bool(photo or metadata.get("device_observation")))
+        self._to_shadow(stored, started)
         note = " It replaces an earlier value of the same fact." if stored.supersedes_id else ""
         return f"Remembered as {stored.id}.{note}{self._disagreement_note(stored)}"
+
+    def _to_shadow(self, record: Optional[MemoryRecord], started: Optional[datetime]) -> None:
+        """MAM-BETA-1: a copy of a memory just written, for the shadow, when it is on for this memory (mam_beta1.py).
+        The tap only queues it and never raises."""
+        if self.shadow is not None and record is not None and started is not None:
+            self.shadow.observe([record], started)
 
     def _comparable(self, record: MemoryRecord, others: Sequence[MemoryRecord]
                     ) -> Iterator[Tuple[MemoryRecord, List[str]]]:
@@ -694,6 +708,11 @@ def main() -> None:
 
     if local_memory:
         memory = AgentMemory(vault=vault is not None)
+        # MAM-BETA-1 (mam_beta1.py): only with INFINITO_MAM_BETA1=shadow; otherwise not even imported.
+        if os.environ.get("INFINITO_MAM_BETA1", "").strip().lower() == "shadow":
+            from . import mam_beta1
+
+            mam_beta1.attach(memory, mam_beta1.LOCAL)
 
         def memory_tool(name: str):
             return server.tool(description=TOOL_DESCRIPTIONS[name], annotations=ToolAnnotations(**TOOL_HINTS[name]))

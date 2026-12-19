@@ -149,6 +149,9 @@ class SQLiteCognitiveMemoryStore:
         # Called as on_insert(connection, record) inside the transaction that inserts a new memory, so that what it
         # writes is kept only with the memory. None unless INFINITO_ADAPTIVE_CONTEXT=on (adaptive_context.py).
         self.on_insert = None
+        # Called as on_purge(memory_ids) once purge has deleted them, before it returns, so that what was built from
+        # them elsewhere goes too. None unless INFINITO_MAM_BETA1=shadow (mam_beta1.py); a failure there is ignored.
+        self.on_purge = None
         self._init_schema()
         latest = self._conn.execute("SELECT MAX(updated_at) AS t FROM memories").fetchone()["t"]
         self._last_write = datetime.fromisoformat(latest) if latest else datetime.min
@@ -528,6 +531,11 @@ class SQLiteCognitiveMemoryStore:
             for memory_id in doomed:
                 self._vector_cache.pop(memory_id, None)
                 self._token_cache.pop(memory_id, None)
+        if self.on_purge is not None:
+            try:
+                self.on_purge(sorted(doomed))
+            except Exception:  # the memories are deleted whatever a listener does
+                pass
         return len(doomed)
 
     def history_for_fact(self, subject: str, predicate: str) -> List[MemoryRecord]:

@@ -159,10 +159,13 @@ class SealedMemories:
 
     owners keeps the folders: People for private addresses, Accounts (remote_accounts.py) for sign-in."""
 
-    def __init__(self, owners, ranker=None, after_write=None):
+    def __init__(self, owners, ranker=None, after_write=None, shadow=False):
         self.owners = owners
         self.ranker = ranker  # orders memories by meaning in recall (semantic.py), when the server has a model
         self.after_write = after_write  # (name, key, memory), once what changed is safely on disk
+        # MAM-BETA-1 (mam_beta1.py): only the signed-in accounts' memories may have a shadow, and only with
+        # INFINITO_MAM_BETA1=shadow and the account in INFINITO_MAM_BETA1_ACCOUNTS. Never Teams or private addresses.
+        self.shadow = shadow
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
 
@@ -211,6 +214,10 @@ class SealedMemories:
             image = self.read(name, key)
             memory = AgentMemory(store=SQLiteCognitiveMemoryStore.from_bytes(image, HashEmbeddingProvider(256)),
                                  ranker=self.ranker)
+            if self.shadow and os.environ.get("INFINITO_MAM_BETA1", "").strip().lower() == "shadow":
+                from . import mam_beta1
+
+                mam_beta1.attach(memory, name)
             try:
                 result = action(memory)
                 plain_left = (self.owners.memory_folder(name) / "memory.db").exists()
@@ -430,7 +437,8 @@ def build_app(people: People, issuer: Optional[str] = None):
         accounts = Accounts(people.folder)
         # A memory that was shared by hand and has since changed or gone takes its copies along (remote_shares.py).
         sealed["accounts"] = SealedMemories(
-            accounts, ranker, after_write=lambda name, key, memory: remote_shares.Shelf(accounts, name, key).follow(memory))
+            accounts, ranker, after_write=lambda name, key, memory: remote_shares.Shelf(accounts, name, key).follow(memory),
+            shadow=True)
 
         def adopt(name: str, key: bytes, address: str) -> bool:
             """Someone who used a private address signs up with it: the memory moves and the address ends."""

@@ -26,6 +26,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -310,6 +311,10 @@ class Accounts:
             del accounts[name]
             self._write(accounts)
         shutil.rmtree(self.memory_folder(name), ignore_errors=True)
+        # The account's MAM-BETA-1 shadow goes with its memory, if that research module was ever loaded.
+        shadow = sys.modules.get(f"{__package__}.mam_beta1")
+        if shadow is not None:
+            shadow.purge_scope(name)
         return True
 
 
