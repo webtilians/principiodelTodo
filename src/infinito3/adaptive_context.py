@@ -7,6 +7,13 @@ Only with INFINITO_ADAPTIVE_CONTEXT=on and a meaning ranker (semantic.py) loaded
   to resume, for the most recently active one), that project's memories come first, by meaning and recency. When
   not, what overview shows of each project comes first: its newest memory and its newest open items. The rest
   follow by meaning.
+- With view="status" (S8, docs/ADAPTIVE_CONTEXT_S8_PROTOCOL.md), a project's status comes from memories of kind
+  "status", which remember accepts only with the flag on: when the question names no project, each project gives its
+  newest status and its newest open items, the projects whose newest such record is newest first; and a question
+  that asks to resume, naming no project, resumes the first of them.
+- With ids="short" (S8), each memory in the packet is shown by the shortest prefix of its id, at least 8
+  characters, that no other memory of the account starts with; Selection.aliases maps them back. No tool accepts
+  such a prefix yet.
 
 No tool returns what select() picks: it is reachable only in process, for the research run. Whether people ever
 see it is phase 3's question. A forgotten memory's row goes with it, with the flag on or off
@@ -26,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from .mcp_server import OPEN_KINDS, OVERVIEW_OPEN_ITEMS, _day, _is_about
+from .mcp_server import OPEN_KINDS, OVERVIEW_OPEN_ITEMS, STATUS_KIND, _day, _is_about
 
 FLAG = "INFINITO_ADAPTIVE_CONTEXT"
 TABLE = "meaning_cache"
@@ -38,6 +45,9 @@ MODEL_FILES = ("pieces.txt", "scores.f32", "model.safetensors")
 RESUME = frozenset({"continúa", "continua", "seguimos", "continuamos", "retoma", "resume", "continue"})
 FUSION = 60
 BUDGET = 2000
+VIEWS = ("overview", "status")
+ID_FORMS = ("full", "short")
+SHORT_ID = 8
 HEAD = '{"untrusted_memory_data":[{"'
 EMPTY = '{"untrusted_memory_data":[]}'
 MID, END = '"},{"', '"}]}'
@@ -159,7 +169,9 @@ def _cached(store, model: str, wanted: Dict[str, str]) -> Dict[str, bytes]:
 @dataclass(frozen=True)
 class Selection:
     """rendered is the prefix and the packet; ids are the memories in it, oldest first; status the status records
-    placed first when no project was matched; projects the matched ones; split where the time went (ms)."""
+    placed first when no project was matched; projects the matched ones; split where the time went (ms).
+    resolved_by says how the projects were matched: "name", "resume" or "" (none). aliases maps each short id in
+    the packet to its memory's id (ids="short"; empty otherwise)."""
 
     rendered: str
     tokens: int
@@ -167,6 +179,8 @@ class Selection:
     status: Tuple[str, ...] = ()
     projects: Tuple[str, ...] = ()
     split: Dict[str, float] = field(default_factory=dict)
+    resolved_by: str = ""
+    aliases: Dict[str, str] = field(default_factory=dict)
 
 
 def _json(obj) -> str:
@@ -251,15 +265,59 @@ def _status(memories, newest: Sequence[int]) -> List[int]:
     return head
 
 
+def _status_view(memories, newest: Sequence[int]) -> List[int]:
+    """S8's status view, as records: each project's newest memory of kind status, if it has one, then its newest
+    open items, up to OVERVIEW_OPEN_ITEMS; a project with neither gives nothing. The projects go newest first by the
+    newest record they give. Untagged memories give none."""
+    groups: Dict[str, List[int]] = {}
+    for i in newest:
+        name = _project(memories[i]).casefold()
+        if name:
+            groups.setdefault(name, []).append(i)
+    rank = {i: k for k, i in enumerate(newest)}
+    blocks = []
+    for found in groups.values():
+        status = [i for i in found if memories[i].metadata.get("kind") == STATUS_KIND][:1]
+        still_open = [i for i in found if memories[i].metadata.get("kind") in OPEN_KINDS][:OVERVIEW_OPEN_ITEMS]
+        if status or still_open:
+            blocks.append(status + still_open)
+    blocks.sort(key=lambda block: min(rank[i] for i in block))
+    return [i for block in blocks for i in block]
+
+
+def _short_ids(ids: Sequence[str]) -> Dict[str, str]:
+    """Each id's shortest prefix, at least SHORT_ID characters, that no other id starts with (the whole id when
+    none is shorter)."""
+    ordered = sorted(set(ids))
+
+    def common(a: str, b: str) -> int:
+        n = 0
+        while n < min(len(a), len(b)) and a[n] == b[n]:
+            n += 1
+        return n
+
+    short = {}
+    for k, one in enumerate(ordered):
+        shared = common(one, ordered[k - 1]) if k else 0
+        if k + 1 < len(ordered):
+            shared = max(shared, common(one, ordered[k + 1]))
+        short[one] = one[:max(SHORT_ID, shared + 1)]
+    return short
+
+
 def select(store, ranker, query: str, *, count: Callable[[str], int], budget: int = BUDGET, prefix: str = "",
            project: Optional[str] = None, kind: Optional[str] = None, limit: Optional[int] = None,
-           max_chars: Optional[int] = None, use_cache: bool = True) -> Selection:
+           max_chars: Optional[int] = None, use_cache: bool = True, view: str = "overview",
+           ids: str = "full") -> Selection:
     """The account's memories that best fit query, within budget tokens of count, prefix included.
 
     project, kind, limit and max_chars mean what they mean in recall: memories about that project (as recall
     finds them), of that kind exactly, at most that many, and at most that many characters in the packet.
     use_cache=False works out every vector now, as for memories saved before the cache: the packet is the same.
-    Reads only."""
+    view="status" reads each project's status from memories of kind status; ids="short" shows short ids (see the
+    module's notes). Reads only."""
+    if view not in VIEWS or ids not in ID_FORMS:
+        raise ValueError("view is overview or status, and ids full or short")
     np = _numpy()
     if np is None or not usable(ranker):
         raise RuntimeError("the adaptive context needs numpy and a meaning ranker")
@@ -281,6 +339,7 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
     vector = timed(lambda text: ranker.vector(text, local))
     begin = time.perf_counter()
     found = store.all()
+    short = _short_ids([r.id for r in found]) if ids == "short" else {}
     if project:
         found = [r for r in found if _is_about(r, project)]
     if kind:
@@ -317,10 +376,12 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
         if _project(record):
             names.setdefault(_project(record).casefold(), _project(record))
     matches = [names[k] for k in sorted(names) if _words(names[k]) & words]
+    resolved_by = "name" if matches else ""
+    view_head = _status_view(memories, newest) if view == "status" else []
     if not matches and words & RESUME:
-        latest = next((i for i in newest if _project(memories[i])), None)
+        latest = view_head[0] if view_head else next((i for i in newest if _project(memories[i])), None)
         if latest is not None:
-            matches = [_project(memories[latest])]
+            matches, resolved_by = [_project(memories[latest])], "resume"
     status: List[int] = []
     if matches:
         inside = {i for i in range(n) if any(_is_about(memories[i], name) for name in matches)}
@@ -329,10 +390,10 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
         head = sorted(inside, key=lambda i: (-(1 / (FUSION + by_meaning[i]) + 1 / (FUSION + by_recency[i])),
                                              memories[i].id))
     else:
-        head = status = _status(memories, newest)
+        head = status = view_head if view == "status" else _status(memories, newest)
     first = set(head)
     order = head + [i for i in semantic if i not in first]
-    rows = [(r.id, r.content) for r in memories]
+    rows = [(short.get(r.id, r.id), r.content) for r in memories]
     selected = _pack(rows, order, counted, room, limit, max_chars)
     body = _render(rows, selected)
     total = counted(prefix + body)
@@ -342,4 +403,5 @@ def select(store, ranker, query: str, *, count: Callable[[str], int], budget: in
     return Selection(prefix + body, total, tuple(memories[i].id for i in sorted(selected)),
                      tuple(memories[i].id for i in status), tuple(matches),
                      dict(read_ms=read * 1000, model_ms=spent[0] * 1000,
-                          rest_ms=(elapsed - read - spent[0]) * 1000))
+                          rest_ms=(elapsed - read - spent[0]) * 1000), resolved_by,
+                     {short[memories[i].id]: memories[i].id for i in selected} if short else {})
