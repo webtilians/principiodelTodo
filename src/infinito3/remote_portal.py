@@ -86,6 +86,9 @@ _ICONS = {
     "database": '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     "pulse": '<path d="M2 12h4l2.5-7 4.5 15 3-8h6"/>',
     "spark": '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M5.3 18.7l2.8-2.8M15.9 8.1l2.8-2.8"/>',
+    "graph": ('<circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="5.5" r="2"/><circle cx="12" cy="13" r="2.4"/>'
+              '<circle cx="5" cy="18.5" r="1.8"/><circle cx="19" cy="17.5" r="2"/>'
+              '<path d="m7.5 8.6 3 2.9M16.4 7.2l-3.3 4M10.2 14.6l-3.7 2.8M14.2 14l3.1 2.3"/>'),
     "network": '<circle cx="12" cy="12" r="2.6"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="4.5" cy="18" r="2"/><circle cx="19.5" cy="18" r="2"/><path d="m6.2 7.2 3.8 3M17.8 7.2l-3.8 3M6.2 16.8l3.8-3M17.8 16.8l-3.8-3"/>',
     "eye": '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
     "arrow": '<path d="M4 12h15"/><path d="m13.5 6.5 5.5 5.5-5.5 5.5"/>',
@@ -317,6 +320,7 @@ def shell(t: dict, active: str, account: str, csrf: str, body: str, hidden_field
     e = html.escape
     items = (("home", "/", "nav_home", "home"), ("vault", "/memory", "nav_vault", "lock"),
              ("memories", "/memory?view=memories", "nav_memories", "layers"),
+             ("red", "/memory?view=red", "nav_red", "graph"),
              ("calendar", "/memory?view=calendar", "nav_calendar", "calendar"),
              ("projects", "/memory?view=projects", "nav_projects", "folder"),
              ("shares", "/memory?view=shares", "nav_shares", "people"),

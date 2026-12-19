@@ -105,3 +105,31 @@ Decisiones tomadas al construirla:
   lo que provoca un clic se anima. Solo desaparece el desplazamiento vertical de la cascada.
 - Los paneles llevan un desenfoque del fondo detrás del negro al 90 %, para que el texto de uno no se lea a través de
   otro. La red sigue viéndose alrededor y nunca se bloquea el arrastre.
+
+### En el portal, con la memoria de cada persona (`/memory?view=red`, 19/12/2026)
+
+La misma red, detrás del inicio de sesión del portal («Red» en el menú lateral), dibujada con lo que guarda esa
+memoria y nada inventado (`src/infinito3/remote_red.py`):
+
+| Familia | Puntos |
+|---|---|
+| Memoria | Los 300 recuerdos más recientes, agrupados por cliente. Su panel enseña el texto entero, tipo, cliente, la app que lo firmó y la fecha, y enlaza a «Corregir o borrar». |
+| Fotos | Los recuerdos con foto (hasta 40), con enlace a la foto. |
+| Estado | Los clientes, con su última actividad y lo que sigue abierto; los parados más de 7 días, aparte. |
+| Tareas | Las tareas de la cola, con su estado. |
+| Bóveda | Solo los nombres de las entradas, nunca su valor ni su nota. |
+| Apps / Dispositivos | Las apps y los dispositivos con sesión abierta, cada nombre una vez. Una app enlaza con los tres últimos recuerdos que firmó. |
+
+Las familias sin datos propios (personas, salud, archivos, motor cognitivo, reflexiones) muestran solo sus
+herramientas. Empresa solo aparece con INFINITO Teams activado. El panel de `recall` enseña los seis últimos
+recuerdos y el de `overview` las cifras reales de esa memoria.
+
+- **Un solo motor.** El portal carga `assets/red.js`, copia de `landing/red/red.js`, y usa también su estilo y su
+  catálogo de herramientas; `tests/test_remote_red_v3.py` comprueba que las copias son idénticas. Si se cambia el
+  motor, se copian los tres ficheros.
+- **Segunda página del portal con script.** El motor es un fichero del paquete (`/memory/red.js`, el mismo para todos)
+  y solo se ejecuta con el nonce de esa respuesta. Los datos de la persona van como JSON en un
+  `<script type="application/json">`, que nunca se ejecuta, con `<`, `>` y `&` escapados para que ningún texto pueda
+  cerrarlo. El motor solo escribe ese texto como texto (`textContent`) y solo crea enlaces a `/memory`.
+- En inglés, la interfaz y los datos salen en inglés, pero la descripción de cada herramienta sigue en español,
+  como en la landing.

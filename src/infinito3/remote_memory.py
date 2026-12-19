@@ -8,7 +8,8 @@ A link opens nothing by itself, because chat apps may fetch one first: it only n
 holds no key. The page always asks for the password, which is what unseals the memory. That key is then kept for a
 quarter of an hour the same way an app's sign-in keeps it: wrapped under a token of which the server stores only a
 hash, in a cookie that scripts cannot read and other sites cannot send. There are no scripts on the page, but for
-the devices view, whose own script reads the phone's motion sensors (remote_devices.py).
+the devices view, whose own script reads the phone's motion sensors (remote_devices.py), and the network view, which
+draws the memory as an AI sees it with the landing's engine and only ever writes it as text (remote_red.py).
 
 Whatever a person types to correct a memory goes through the same checks as what an agent sends (remember), so a
 secret cannot reach the memory this way either, and what was typed is not sent back. The same goes for the words of a
@@ -26,7 +27,7 @@ from typing import Dict, List, Optional, Sequence
 from urllib.parse import urlencode
 
 from . import (remote_apps, remote_cognition, remote_cognition_profile, remote_device_api, remote_devices, remote_guidelines, remote_photos,
-               remote_portal, remote_reflections, remote_shares, remote_tasks, remote_vault)
+               remote_portal, remote_red, remote_reflections, remote_shares, remote_tasks, remote_vault)
 from .mcp_server import BY_THE_USER, KINDS, OPEN_KINDS, OVERVIEW_OPEN_ITEMS, STALE_DAYS, AgentMemory, _day
 from .remote_accounts import (_HEADERS, MIN_PASSWORD, NAME, _STYLE as _BASE_STYLE, _page, _texts, client_address,
                               signup_guard_fields)
@@ -741,7 +742,7 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
                 **remote_tasks.TEXT[base["lang"]], **remote_guidelines.TEXT[base["lang"]],
                 **remote_reflections.TEXT[base["lang"]], **remote_shares.TEXT[base["lang"]],
                 **remote_cognition.TEXT[base["lang"]], **remote_cognition_profile.TEXT[base["lang"]],
-                **remote_devices.TEXT[base["lang"]]}
+                **remote_devices.TEXT[base["lang"]], **remote_red.TEXT[base["lang"]]}
 
     def view(t: dict, title: str, body: str, status: int = 200):
         response = _page(t, title, body, status, style=_STYLE)
@@ -777,6 +778,11 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         if not remote_portal.BRAIN_FILE.exists():
             return Response(status_code=404)
         return Response(remote_portal.BRAIN_FILE.read_bytes(), media_type="image/webp",
+                        headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+    async def red_script(request):
+        """The network's engine: the same file for everyone, nothing of anyone's in it, so the browser may keep it."""
+        return Response(remote_red.script(), media_type="text/javascript; charset=utf-8",
                         headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
 
     async def photo_file(request):
@@ -1236,6 +1242,24 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
         body = remote_portal.dashboard(t, data, session["data"]["csrf"], _hidden)
         return await shown(t, session, t["nav_vault"], body, active="vault", whole=True)
 
+    async def red_page(t: dict, session: dict):
+        """The memory as an AI sees it, with this person's own things; its script by a nonce (remote_red.py)."""
+        from .remote_teams import enabled as enterprise
+
+        def gathered(memory: AgentMemory) -> List[dict]:
+            return [{"id": record.id, "text": record.content, "kind": _kind_of(record),
+                     "project": str(record.metadata.get("project") or ""), "author": str(record.metadata.get("author") or ""),
+                     "when": _when(record), "photo": bool(record.metadata.get("photo"))} for record in memory._active()]
+
+        memories = await use(session, gathered, writes=False)
+        devices = await anyio.to_thread.run_sync(lambda: remote_device_api.read(*device_registry(session)))
+        data = remote_red.config(t, memories, grants.apps_of(session["account"]), devices["devices"],
+                                 await queue(session), vault_items(session), enterprise=enterprise())
+        nonce = secrets.token_urlsafe(16)
+        response = HTMLResponse(remote_red.page(t, data, nonce), headers=_HEADERS)
+        response.headers["Content-Security-Policy"] = remote_red.policy(policy, nonce)
+        return response
+
     async def devices_page(t: dict, session: dict):
         """The one page with a script: its own, allowed by a nonce for this answer only (remote_devices.py)."""
         saved = await use(session, remote_devices.recent, writes=False)
@@ -1393,6 +1417,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await cognition_profile_page(t, session)
         if wanted == "devices":
             return await devices_page(t, session)
+        if wanted == "red":
+            return await red_page(t, session)
         if wanted == "settings":
             return await shown(t, session, t["settings_title"], remote_portal.settings_body(t, session["account"]),
                                active="settings")
@@ -1566,4 +1592,5 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
 
     return [Route("/memory", page, methods=["GET"]), Route("/memory", answer, methods=["POST"]),
             Route(remote_portal.BRAIN_PATH, brain_image, methods=["GET"]),
+            Route(remote_red.SCRIPT_PATH, red_script, methods=["GET"]),
             Route(remote_portal.PHOTO_PATH, photo_file, methods=["GET"])]
