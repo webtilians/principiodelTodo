@@ -6,9 +6,9 @@ own sources (P1), and with it the unchanged #388 audit rebuilds all 14 archived 
 every arm, including D's published 3,647/3,846 and 78/78 direct (P2). On the 300 synthetic turns of `multi`,
 `single` and `dual`, D gets the tracked state right on 244 and never binds a wrong venue (its misses are all
 abstentions or pending alternatives), while the current memory keeps 297 messages and returns all of them, gold
-included, in packets under 600 tokens; an answer-level comparison of the current memory needs a model, and these
-are the cases D was developed on, so no result here is an improvement claim. The pilot needs Enrique's yes and,
-for any decision, an authorized provider. Nothing was switched on or deployed.
+included, in packets of about 600 tokens at most; an answer-level comparison of the current memory needs a model,
+and these are the cases D was developed on, so no result here is an improvement claim. The pilot needs Enrique's
+yes and, for any decision, an authorized provider. Nothing was switched on or deployed.
 
 [Protocol](MAM_BETA1_PROTOCOL_2026-12-19.md) (frozen in its own commit before any code) ·
 [Manifest](MAM_BETA1_MANIFEST_2026-12-19.json) · [Activation, reversion and pilot](MAM_BETA1_PILOT_2026-12-19.md)
@@ -128,10 +128,10 @@ misses, it said nothing on 22, kept alternatives pending on 28 and had no state 
 
 **Retrieval (R), question = the tracked detail, budget 2,000 tokens (`PRETOKEN` count).**
 - Current flow: every conversation is far below recall's show-everything limit (150 memories), so the packet holds
-  every message kept: the message that set the current gold is in it on 166/166 turns, the largest packet is about
-  590 tokens and none exceeds the budget. The same packets carry 780 lines that name another candidate venue.
-  Recall@1/3/5 of that message by the store's search order: 23, 139 and 153 of 166; that order only decides what is
-  shown once a scope passes 150 memories (then the top 20).
+  every message kept: the message that set the current gold is in it on 166/166 turns, the largest packet measured
+  588 to 607 tokens over 12 runs and none exceeds the budget. The same packets carry 780 lines that name another
+  candidate venue. Recall@1/3/5 of that message by the store's search order: 23, 139 and 153 of 166; that order
+  only decides what is shown once a scope passes 150 memories (then the top 20).
 - D: one proof line or the pending alternatives; 158 lines name another candidate (the pending alternatives).
 
 **Answer level, against the latest-wins proxy.** D is right on 244 turns and the proxy on 151: 108 wins and 15
