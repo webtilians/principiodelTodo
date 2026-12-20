@@ -46,7 +46,8 @@ def test_the_command_prints_the_address_once(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == "ana"
 
 
-def test_each_person_talks_to_their_own_memory_over_http(tmp_path):
+def test_each_person_talks_to_their_own_memory_over_http(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("INFINITO_TOOL_TIMING", "on")
     pytest.importorskip("mcp.server.mcpserver")
     anyio = pytest.importorskip("anyio")
     httpx2 = pytest.importorskip("httpx2")
@@ -97,6 +98,16 @@ def test_each_person_talks_to_their_own_memory_over_http(tmp_path):
 
     assert tools == ["briefing", "device_timeline", "forget", "get_memory", "list_memories", "list_memories_page",
                      "overview", "recall", "remember", "remember_many"]  # no vault from a server
+    from src.infinito3.tool_latency import KNOWN_TOOLS, PREFIX
+
+    assert set(tools) <= KNOWN_TOOLS
+    timing_lines = [line for line in capsys.readouterr().err.splitlines() if line.startswith(PREFIX)]
+    events = [json.loads(line[len(PREFIX):]) for line in timing_lines]
+    assert len(events) == 11
+    assert {event["tool"] for event in events} == {"remember", "recall", "forget", "list_memories",
+                                                   "list_memories_page", "get_memory"}
+    assert all(event["surface"] == "remote" and event["duration_ms"] >= 0 for event in events)
+    assert not any("Leeds" in line or ana in line or luis in line for line in timing_lines)
     assert json.loads(page)["total"] == 2 and json.loads(page)["returned"] == 1
     assert json.loads(exact)["memory"]["content"] == "I live in Leeds."
     assert json.loads(foreign_page)["total"] == 0
