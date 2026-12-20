@@ -18,8 +18,9 @@ from src.infinito3.types import MemoryKind, MemoryRecord, MemoryStatus
 NOW = datetime(2026, 12, 20, 15, tzinfo=timezone.utc)
 SEEDS = (20261220, 20261221)
 TIMING_SEED = 20261222
-WINDOWS = (("default", None), ("midnight", "2026-12-20T00:00:00Z"),
-           ("empty", "2026-12-21T00:00:00Z"))
+# Explicit UTC offsets keep datetime.fromisoformat compatible with Python 3.10.
+WINDOWS = (("default", None), ("midnight", "2026-12-20T00:00:00+00:00"),
+           ("empty", "2026-12-21T00:00:00+00:00"))
 SCOPES = (("global", None), ("atlas", "Atlas"), ("missing", "NoSuchProject"))
 SUBJECTS = ("entrega material campaña", "reunión logística presentación", "presupuesto ilustración impresión",
             "revisión diseño aplicación", "contrato montaje exposición", "sesión fotografía catálogo",
