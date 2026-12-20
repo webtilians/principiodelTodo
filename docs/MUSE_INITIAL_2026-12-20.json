@@ -1,0 +1,259 @@
+{
+  "qwen.jsonl": [
+    {
+      "base": "192dbcd5d0e2bb778dabc6e28ad9f530748d5402",
+      "model": "qwen3.8:27b",
+      "code": "cf78b997ad45fced0f2f79280905ba959647f750800d87e1550863dfa6d4d659",
+      "options": {
+        "temperature": 0,
+        "num_ctx": 40960,
+        "num_predict": 128
+      },
+      "seeds": [
+        404,
+        405,
+        406
+      ],
+      "timeout": 180,
+      "mode": "ollama",
+      "digest": "aaee06c39dcf2437cde036998d960e1fc1494b8191be7cc9657d01e509097813",
+      "runtime": "0.40.21"
+    },
+    {
+      "seed": 404,
+      "raw": "{\n  \"links\": [\n    1,\n    6,\n    8,\n    9,\n    10,\n    11\n  ]\n}",
+      "load_ns": 35760987200,
+      "tokens": 44,
+      "input_tokens": 408,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 46.406
+    },
+    {
+      "seed": 405,
+      "raw": "{\n  \"links\": [\n    2,\n    3,\n    5,\n    6,\n    8,\n    12\n  ]\n}",
+      "load_ns": 32614000,
+      "tokens": 43,
+      "input_tokens": 408,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 11.219
+    },
+    {
+      "seed": 406,
+      "raw": "{\n  \"links\": [\n    2,\n    3,\n    6,\n    9,\n    11,\n    12\n  ]\n}",
+      "load_ns": 19630600,
+      "tokens": 44,
+      "input_tokens": 408,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 11.062
+    },
+    {
+      "failures": 0,
+      "p50": 11.219,
+      "p95_nearest_rank": 46.406
+    }
+  ],
+  "muse.all.log": [
+    {
+      "startup_s": 24.625,
+      "options": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "21644",
+        "--alias",
+        "muse",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "--reasoning",
+        "off",
+        "--fit",
+        "on"
+      ]
+    },
+    {
+      "base": "192dbcd5d0e2bb778dabc6e28ad9f530748d5402",
+      "model": "muse",
+      "code": "cf78b997ad45fced0f2f79280905ba959647f750800d87e1550863dfa6d4d659",
+      "options": {
+        "temperature": 0,
+        "num_ctx": 4096,
+        "num_predict": 128
+      },
+      "seeds": [
+        404,
+        405,
+        406
+      ],
+      "timeout": 180,
+      "mode": "llama",
+      "digest": "46f1b94507d91fe7ffe943504e99e6c82dd763ba7cb380de85d9f6cbca16719a",
+      "runtime": "version: 1.1.0-dev (build 1, commit 59b716523)\nbuilt with Clang 18.1.8 for Windows AMD64"
+    },
+    {
+      "seed": 404,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 54.453
+    },
+    {
+      "seed": 405,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 145
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 62.11
+    },
+    {
+      "seed": 406,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 145
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 69.781
+    },
+    {
+      "failures": 3,
+      "p50": 62.11,
+      "p95_nearest_rank": 69.781
+    }
+  ],
+  "qwen.all.log": [
+    {
+      "startup_s": 30.687,
+      "options": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "21644",
+        "--alias",
+        "qwen",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "--reasoning",
+        "off",
+        "--fit",
+        "on"
+      ]
+    },
+    {
+      "base": "192dbcd5d0e2bb778dabc6e28ad9f530748d5402",
+      "model": "qwen",
+      "code": "cf78b997ad45fced0f2f79280905ba959647f750800d87e1550863dfa6d4d659",
+      "options": {
+        "temperature": 0,
+        "num_ctx": 4096,
+        "num_predict": 128
+      },
+      "seeds": [
+        404,
+        405,
+        406
+      ],
+      "timeout": 180,
+      "mode": "llama",
+      "digest": "f5f1dd8920d417aac2718b0bda3403da274301efdd6760b4f0f4b864ff2ad57d",
+      "runtime": "version: 1.1.0-dev (build 1, commit 59b716523)\nbuilt with Clang 18.1.8 for Windows AMD64"
+    },
+    {
+      "seed": 404,
+      "raw": "{\n  \"links\": [\n    1,\n    6,\n    8,\n    9,\n    10,\n    11\n  ]\n}",
+      "usage": {
+        "completion_tokens": 44,
+        "prompt_tokens": 408,
+        "total_tokens": 452,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 18.375
+    },
+    {
+      "seed": 405,
+      "raw": "{\n  \"links\": [\n    2,\n    3,\n    5,\n    6,\n    8,\n    12\n  ]\n}",
+      "usage": {
+        "completion_tokens": 43,
+        "prompt_tokens": 408,
+        "total_tokens": 451,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 19.859
+    },
+    {
+      "seed": 406,
+      "raw": "{\n  \"links\": [\n    2,\n    3,\n    6,\n    9,\n    11,\n    12\n  ]\n}",
+      "usage": {
+        "completion_tokens": 44,
+        "prompt_tokens": 408,
+        "total_tokens": 452,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 23.563
+    },
+    {
+      "failures": 0,
+      "p50": 19.859,
+      "p95_nearest_rank": 23.563
+    }
+  ]
+}
