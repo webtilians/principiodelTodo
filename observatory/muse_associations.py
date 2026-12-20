@@ -95,6 +95,19 @@ def run(args):
                            tokens=out.get("eval_count"), input_tokens=out.get("prompt_eval_count"))
                 if not out.get("done") or out.get("done_reason") == "length":
                     raise ValueError("incomplete")
+            elif args.api == "muse-final":
+                template = api(args.port, "/apply-template", dict(messages=messages, add_generation_prompt=True))
+                prefix = template["prompt"]
+                if not prefix.endswith("<|start|>assistant"):
+                    raise ValueError("Unexpected Muse generation prompt")
+                schema = {"type": "object", "required": ["links"], "additionalProperties": False,
+                          "properties": {"links": {"type": "array", "items": {"type": "integer"}}}}
+                out = api(args.port, "/completion", dict(prompt=prefix + " to=user<|message|>",
+                          n_predict=128, temperature=0, seed=seed, json_schema=schema, stream=False,
+                          stop=["<|eot|>", "<|eom|>"]))
+                row.update(raw=out["content"], tokens=out["tokens_predicted"], input_tokens=out["tokens_evaluated"])
+                if out.get("truncated") or out.get("stop_type") not in ("eos", "word"):
+                    raise ValueError("incomplete")
             else:
                 out = api(args.port, "/v1/chat/completions", dict(model=args.model, messages=messages,
                           temperature=0, seed=seed, max_tokens=128, response_format={"type": "json_object"}))
@@ -116,13 +129,13 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--api", choices=["ollama", "llama"], default="ollama")
+    parser.add_argument("--api", choices=["ollama", "llama", "muse-final"], default="ollama")
     parser.add_argument("--model", default="qwen3.8:27b")
     parser.add_argument("--port", type=int, default=11434)
     parser.add_argument("--context", type=int, default=40960)
     parser.add_argument("--digest")
     parser.add_argument("--runtime")
     args = parser.parse_args()
-    if args.api == "llama" and not (args.digest and args.runtime):
+    if args.api != "ollama" and not (args.digest and args.runtime):
         parser.error("Provide GGUF digest and server version; set context on llama-server")
     raise SystemExit(run(args))
