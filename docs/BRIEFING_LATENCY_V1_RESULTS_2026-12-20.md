@@ -21,7 +21,7 @@ Actual large synthetic store: 4,799 active records, scoped Atlas 2,833. The 512-
 - `dict.setdefault(key, words_of(...))` computed the value even on cache hits. Replaced with explicit lookup. Same normalized tokens are used for equality and contradiction features, and ignored project-name words are cached within the call.
 - Check project compatibility before normalizing two texts when they cannot compare. Preserve project matching rules, duplicate exclusion, ordering, contradiction reasons, open-item matching and all limits.
 - Read one active snapshot and use it in both chronological views; preserve the saved order and the said-date order. No persistent cache, no change to stored memories or remote addenda. A new call recomputes from its own snapshot, including after forget.
-- Regression fixture covers all four briefing modes, three scopes, three windows, invalid arguments and mixed data. New tests also check cache freshness after forget and one active snapshot. Existing briefing and timezone-corrected device timeline tests pass. Full-server CI remains the gate for MCP integration; local environment lacks MCP SDK. Initial broad local run had 10 device timeline failures due to absent IANA timezone data (not modified code); rerunning these with installed timezone data passed. A complete corrected run is in progress.
+- Regression fixture covers all four briefing modes, three scopes, three windows, invalid arguments and mixed data. New tests also check cache freshness after forget and one active snapshot. Existing briefing and timezone-corrected device timeline tests pass. Full-server CI remains the gate for MCP integration; local environment lacks MCP SDK. Initial broad local run had 10 device timeline failures due to absent IANA timezone data (not modified code); rerunning these with installed timezone data passed. The corrected full run completed: 1,400 passed, 85 skipped, 0 failed. The UTC suffix in the benchmark harness was then expressed as +00:00 for Python 3.10 compatibility (identical window and digests); 42 briefing/regression tests passed again.
 
 ## Raw records
 
@@ -30,3 +30,5 @@ Actual large synthetic store: 4,799 active records, scoped Atlas 2,833. The 512-
 - `observatory/briefing_latency_v1_candidate.json`
 
 Next: merge only after CI, then verify deployment and repeat the three live briefing windows from PR #407; use its timing instrumentation to distinguish core/remote and client latency. No production improvement has been measured yet.
+
+Supplementary tracemalloc run (4800 fixture, scoped recent): peak traced Python allocations 23,891,317 → 20,394,356 bytes (14.6% lower), identical hash. Excludes fixture creation; not process RSS or production memory.
