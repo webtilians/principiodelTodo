@@ -36,7 +36,7 @@ import re
 from datetime import date as Date, datetime, timedelta, timezone
 from functools import cache
 from pathlib import Path
-from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 try:  # what the MCP SDK reads a list of items from; pydantic asks for this one before Python 3.12
     from typing_extensions import TypedDict
@@ -48,7 +48,7 @@ from .contradictions import (Words, disagreement, ignored_words, same_subject, s
 from .engine import CognitiveEngine
 from .memory import is_question, split_sentences
 from . import device_timeline, memory_access
-from .persistent_memory import HashEmbeddingProvider, SQLiteCognitiveMemoryStore
+from .persistent_memory import HashEmbeddingProvider, RecallRow, SQLiteCognitiveMemoryStore
 from .types import MemoryKind, MemoryRecord, SafetyLevel
 
 DEFAULT_PATH = Path.home() / ".infinito" / "memory.db"
@@ -246,12 +246,15 @@ class MemoryItem(_Statement, total=False):
     date: str
 
 
-def _day(record: MemoryRecord) -> str:
+_Row = TypeVar("_Row", MemoryRecord, RecallRow)
+
+
+def _day(record: MemoryRecord | RecallRow) -> str:
     said = record.metadata.get("said_at")
     return str(said)[:10] if said else record.created_at.date().isoformat()
 
 
-def _line(record: MemoryRecord, cut: Optional[int] = None) -> str:
+def _line(record: MemoryRecord | RecallRow, cut: Optional[int] = None) -> str:
     """One memory as the tools show it. cut shortens the words (a briefing), ending them with an ellipsis."""
     about = [_day(record)] + [record.metadata[name] for name in ("kind", "project") if record.metadata.get(name)]
     if record.metadata.get("source"):
@@ -264,14 +267,16 @@ def _line(record: MemoryRecord, cut: Optional[int] = None) -> str:
     return f'[{record.id}] ({", ".join(about)}) "{words}"'
 
 
-def _joined(selected: Sequence[MemoryRecord], scope: Sequence[MemoryRecord], links: Sequence[dict],
-            most: int = LINKS_IN_RECALL) -> List[Tuple[MemoryRecord, str, str]]:
+def _joined(selected: Sequence[_Row], scope: Sequence[_Row], links: Sequence[dict],
+            most: int = LINKS_IN_RECALL) -> List[Tuple[_Row, str, str]]:
     """The memories an association joins to a selected one: each in the call's scope (active, its project and kind)
     and not selected already, the most recent associations first, at most most. With every memory in scope selected
     there is none to add. Each comes with the selected memory it is joined to and the engine's reason."""
+    if not links or len(selected) == len(scope):
+        return []
     chosen = {r.id for r in selected}
     allowed = {r.id: r for r in scope}
-    found: List[Tuple[MemoryRecord, str, str]] = []
+    found: List[Tuple[_Row, str, str]] = []
     taken = set()
     for link in reversed(list(links or [])):
         ids = [str(i) for i in link.get("ids") or []]
@@ -292,7 +297,7 @@ def _many(count: int, one: str, more: str = "") -> str:
     return f"{count} {one if count == 1 else more or one + 's'}"
 
 
-def _is_about(record: MemoryRecord, project: str) -> bool:
+def _is_about(record: MemoryRecord | RecallRow, project: str) -> bool:
     """A memory tagged with a project belongs to that project alone, whatever its text names.
 
     A memory with no tag (most of a person's memory: "I have worked with Acme since 2024") is found by the
@@ -505,13 +510,17 @@ class AgentMemory:
                 *, snapshot: Optional[Sequence[MemoryRecord]] = None) -> List[MemoryRecord]:
         """Oldest first by when each was said: an imported email keeps its place among the rest."""
         memories = self.store.all() if snapshot is None else snapshot
+        return self._scope(memories, project, kind)
+
+    @staticmethod
+    def _scope(memories: Sequence[_Row], project: Optional[str], kind: Optional[str]) -> List[_Row]:
         if project:
             memories = [r for r in memories if _is_about(r, project)]
         if kind:
             memories = [r for r in memories if r.metadata.get("kind") == kind]
         return sorted(memories, key=_day)
 
-    def _related(self, query: str, memories: List[MemoryRecord], count: int) -> List[MemoryRecord]:
+    def _related(self, query: str, memories: List[_Row], count: int) -> List[_Row]:
         if self.ranker is not None:
             chosen = set(self.ranker.rank(query or "", [r.content for r in memories])[:count])
             return [r for i, r in enumerate(memories) if i in chosen]
@@ -527,7 +536,11 @@ class AgentMemory:
 
         links are the cognitive engine's associations ({ids, statement}, oldest first): after a selection, the few
         memories they join to a selected one come in a section of their own (_joined)."""
-        memories = scope = self._active(project, kind)
+        # Custom stores can impose additional restrictions in all(). Keep their original path.
+        if type(self.store) is SQLiteCognitiveMemoryStore:
+            memories = scope = self._scope(self.store.recall_rows(), project, kind)
+        else:
+            memories = scope = self._active(project, kind)
         if not memories:
             return "No memories about that." if project or kind else "No memories yet."
         scope_total = len(memories)
