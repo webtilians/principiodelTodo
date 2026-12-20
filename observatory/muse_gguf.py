@@ -21,6 +21,7 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--server", default="llama-server")
     parser.add_argument("--port", type=int, default=21644)
+    parser.add_argument("--direct", action="store_true", help="Separate diagnostic with zero thinking budget")
     args = parser.parse_args()
     sha = hashlib.sha256()
     with args.file.open("rb") as f:
@@ -32,6 +33,8 @@ def main():
                                       text=True).strip()
     options = ["--host", "127.0.0.1", "--port", str(args.port), "--alias", args.name,
                "-c", "4096", "-np", "1", "--reasoning", "off", "--fit", "on"]
+    if args.direct:
+        options.extend(["--reasoning-effort", "low", "--reasoning-budget", "0"])
     start = time.monotonic()
     proc = subprocess.Popen([args.server, "-m", str(args.file), *options], stdout=sys.stderr)
     try:
