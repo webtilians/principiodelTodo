@@ -159,13 +159,16 @@ class SealedMemories:
 
     owners keeps the folders: People for private addresses, Accounts (remote_accounts.py) for sign-in."""
 
-    def __init__(self, owners, ranker=None, after_write=None, shadow=False):
+    def __init__(self, owners, ranker=None, after_write=None, shadow=False, adaptive=False):
         self.owners = owners
         self.ranker = ranker  # orders memories by meaning in recall (semantic.py), when the server has a model
         self.after_write = after_write  # (name, key, memory), once what changed is safely on disk
         # MAM-BETA-1 (mam_beta1.py): only the signed-in accounts' memories may have a shadow, and only with
         # INFINITO_MAM_BETA1=shadow and the account in INFINITO_MAM_BETA1_ACCOUNTS. Never Teams or private addresses.
         self.shadow = shadow
+        # S10 (adaptive_shadow.py): likewise, only the signed-in accounts' memories may join its trial, and only with
+        # INFINITO_ADAPTIVE_SHADOW=on and the account in INFINITO_ADAPTIVE_SHADOW_ACCOUNTS.
+        self.adaptive = adaptive
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
 
@@ -212,12 +215,19 @@ class SealedMemories:
     def use(self, name: str, key: bytes, action: Callable[[AgentMemory], str], *, writes: bool) -> str:
         with self._lock_of(name):
             image = self.read(name, key)
+            trial = None
+            if self.adaptive and os.environ.get("INFINITO_ADAPTIVE_SHADOW", "").strip().lower() == "on":
+                from . import adaptive_shadow
+
+                trial = adaptive_shadow.open_for(self.owners.memory_folder(name), key, name, self.ranker)
             memory = AgentMemory(store=SQLiteCognitiveMemoryStore.from_bytes(image, HashEmbeddingProvider(256)),
-                                 ranker=self.ranker)
+                                 ranker=self.ranker, accepted_kinds=trial.kinds if trial is not None else None)
             if self.shadow and os.environ.get("INFINITO_MAM_BETA1", "").strip().lower() == "shadow":
                 from . import mam_beta1
 
                 mam_beta1.attach(memory, name)
+            if trial is not None:
+                trial.attach(memory)
             try:
                 result = action(memory)
                 plain_left = (self.owners.memory_folder(name) / "memory.db").exists()
@@ -226,6 +236,8 @@ class SealedMemories:
                     self._sweep(name, memory)
                     if self.after_write:
                         self.after_write(name, key, memory)
+                if trial is not None:
+                    trial.after()
                 return result
             finally:
                 memory.close()
@@ -438,7 +450,7 @@ def build_app(people: People, issuer: Optional[str] = None):
         # A memory that was shared by hand and has since changed or gone takes its copies along (remote_shares.py).
         sealed["accounts"] = SealedMemories(
             accounts, ranker, after_write=lambda name, key, memory: remote_shares.Shelf(accounts, name, key).follow(memory),
-            shadow=True)
+            shadow=True, adaptive=True)
 
         def adopt(name: str, key: bytes, address: str) -> bool:
             """Someone who used a private address signs up with it: the memory moves and the address ends."""
@@ -513,6 +525,11 @@ def build_app(people: People, issuer: Optional[str] = None):
     # With sign-in, the same words the memory page shows the person as what their AIs receive.
     server = MCPServer("infinito-memory", instructions=remote_memory.server_instructions() if issuer else INSTRUCTIONS)
     tool_latency.install(server, "remote")
+    if issuer and os.environ.get("INFINITO_ADAPTIVE_SHADOW", "").strip().lower() == "on":
+        # S10's period 2 (adaptive_shadow.py): an opted-in account's apps get its texts; everyone else, master's.
+        from . import adaptive_shadow
+
+        server.middleware.append(adaptive_shadow.TextsFor())
     from . import remote_workers
     if remote_workers.enabled(issuer):
         # Only the accounts in INFINITO_WORKERS_ACCOUNTS see the worker tools (P3).
@@ -549,10 +566,40 @@ def build_app(people: People, issuer: Optional[str] = None):
         from .remote_client import fit
 
         links = associations_of(ctx)
-        answer = with_memory(ctx, "recall", lambda memory: memory.recall(query, limit, project, kind, links),
-                             writes=False)
+        hook = hook_call(ctx, query, limit, project, kind, max_chars)
+
+        def action(memory: AgentMemory) -> str:
+            trial = getattr(memory, "adaptive", None)
+            if hook is None or trial is None:
+                return memory.recall(query, limit, project, kind, links)
+            return trial.observe(memory, hook, lambda: memory.recall(query, limit, project, kind, links))
+
+        answer = with_memory(ctx, "recall", action, writes=False)
         answer = with_guidelines(ctx, with_views(ctx, answer, query, project))
         return fit(answer, max(int(max_chars), 1000)) if max_chars else answer
+
+    def hook_call(ctx: Context, query: str, limit, project, kind, max_chars):
+        """S10 (adaptive_shadow.py): one of the hook's recall calls for an opted-in account, with the room the hook
+        leaves for memories; None for every other call. Without INFINITO_ADAPTIVE_SHADOW=on the module is not loaded."""
+        if not issuer or os.environ.get("INFINITO_ADAPTIVE_SHADOW", "").strip().lower() != "on":
+            return None
+        state = ctx.request_context.request.scope["state"]
+        if state["infinito_memories"] != "accounts":
+            return None
+        from . import adaptive_shadow
+
+        person = state["infinito_person"]
+        which = adaptive_shadow.hook_call(state.get("infinito_app"), query, limit, project, kind, max_chars)
+        if which is None or not adaptive_shadow.opted_in(person):
+            return None
+        block = ""
+        if which == "message":
+            try:
+                block = remote_guidelines.block(
+                    remote_guidelines.read(accounts.memory_folder(person), state["infinito_key"], person), issuer)
+            except ValueError:
+                block = ""
+        return adaptive_shadow.Call(which, query, state.get("infinito_client") or "", adaptive_shadow.room(block))
 
     @memory_tool("list_memories")
     def list_memories(ctx: Context, project: Optional[str] = None, kind: Optional[str] = None) -> str:

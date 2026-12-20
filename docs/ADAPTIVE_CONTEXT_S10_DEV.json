@@ -1,0 +1,465 @@
+{
+ "protocol": "docs/ADAPTIVE_CONTEXT_S10_PROTOCOL.md",
+ "seed": 20261220,
+ "model": "potion-multilingual-int8",
+ "checks": {
+  "G0: with the flag unset, no trial file and no cache table": {
+   "pass": true
+  },
+  "sombra page for the opted-in account": {
+   "pass": true
+  },
+  "backfill recorded with the memory count": {
+   "pass": true,
+   "detail": {
+    "memories": 254,
+    "rows": 254,
+    "ms": 205.2
+   }
+  },
+  "every hook message call shadowed": {
+   "pass": true,
+   "detail": 30
+  },
+  "every first message's pending call joined": {
+   "pass": true,
+   "detail": {
+    "pending": 5,
+    "joined": 5
+   }
+  },
+  "no shadow errors": {
+   "pass": true,
+   "detail": {}
+  },
+  "a query the filter refuses is never kept": {
+   "pass": true,
+   "detail": {
+    "refused_queries": 1
+   }
+  },
+  "G1: hook output byte-identical to master's server": {
+   "pass": true,
+   "detail": "12/12"
+  },
+  "G1: memory rows byte-identical; only the cache table added": {
+   "pass": true,
+   "detail": [
+    "meaning_cache"
+   ]
+  },
+  "C8 and R within the room the guidelines leave": {
+   "pass": true,
+   "detail": {
+    "room": 8866,
+    "HOOK_CHARS": 9000,
+    "guidelines_block": 132
+   }
+  },
+  "the hook's own text starts with the guidelines": {
+   "pass": true
+  },
+  "arms equal select, R and the recall answer": {
+   "pass": true,
+   "detail": {
+    "entries": 29,
+    "different": 0
+   }
+  },
+  "INFINITO Desktop and other apps are not shadowed": {
+   "pass": true,
+   "detail": {
+    "before": 30,
+    "after": 30
+   }
+  },
+  "the app-name rule matches only the hook among the account's apps": {
+   "pass": true,
+   "detail": {
+    "INFINITO on <computer>": true,
+    "Prueba DEV": false,
+    "INFINITO Desktop en <computer>": false
+   }
+  },
+  "forget drops every entry that lists the memory": {
+   "pass": true,
+   "detail": {
+    "entries_listing_it": 9
+   }
+  },
+  "entries older than 30 days are dropped": {
+   "pass": true
+  },
+  "the trial file is sealed: no query or memory words in its bytes": {
+   "pass": true
+  },
+  "backups do not copy the trial file": {
+   "pass": true
+  },
+  "period 2: the account's apps get the protocol's texts": {
+   "pass": true
+  },
+  "period 2: remember accepts status for the account": {
+   "pass": true,
+   "detail": "Remembered as 925bd444-0b00-468a-bfa2-22"
+  },
+  "period 2: another account keeps master's texts and kinds": {
+   "pass": true
+  },
+  "period 2 collects on its own": {
+   "pass": true,
+   "detail": {
+    "message": 12,
+    "joined": 2
+   }
+  },
+  "G4: the shadow's p95 at most 150 ms per message call": {
+   "pass": true,
+   "detail": {
+    "shadow_p95_ms": 26.959,
+    "with_file_read_and_write_p95_ms": 43.192
+   }
+  },
+  "G4: the cache's part of a write at most 10 ms at p95": {
+   "pass": true,
+   "detail": [
+    {
+     "n": 4,
+     "p50": 0.809,
+     "p95": 1.297
+    },
+    {
+     "n": 4,
+     "p50": 0.684,
+     "p95": 0.764
+    }
+   ]
+  },
+  "measurement A counts the apps' new memories per period": {
+   "pass": true,
+   "detail": {
+    "1": {
+     "included": 4,
+     "with_project": 0.75,
+     "with_kind": 0.5,
+     "with_both": 0.5,
+     "kinds": {
+      "fact": 1,
+      "none": 2,
+      "pending": 1
+     }
+    },
+    "2": {
+     "included": 4,
+     "with_project": 0.75,
+     "with_kind": 0.75,
+     "with_both": 0.75,
+     "kinds": {
+      "fact": 1,
+      "none": 1,
+      "pending": 1,
+      "status": 1
+     }
+    }
+   }
+  },
+  "the blind review works end to end on the page": {
+   "pass": true,
+   "detail": {
+    "rated": 31,
+    "gates_computed": [
+     "N",
+     "T1",
+     "V1",
+     "V2",
+     "V3",
+     "V4",
+     "enough",
+     "enough_tags"
+    ]
+   }
+  },
+  "the end deletes the trial file and drops the cache": {
+   "pass": true
+  }
+ },
+ "numbers": {
+  "notes_written": 262,
+  "hook_sign_in_ms": 186,
+  "hook_process_ms_master": {
+   "n": 12,
+   "p50": 489.46,
+   "p95": 602.02,
+   "max": 602.02
+  },
+  "memories_active": 254,
+  "backfill_page_ms": 258,
+  "backfill": {
+   "t": "2026-12-20T16:59:53",
+   "memories": 254,
+   "rows": 254,
+   "ms": 205.2,
+   "row": {
+    "n": 254,
+    "p50": 0.774,
+    "p95": 1.247
+   }
+  },
+  "hook_process_ms_period_1": {
+   "n": 30,
+   "p50": 547.6,
+   "p95": 667.89,
+   "max": 769.69
+  },
+  "hook_process_ms_period_2": {
+   "n": 12,
+   "p50": 545.74,
+   "p95": 627.02,
+   "max": 627.02
+  },
+  "summary_before_review": {
+   "protocol": "docs/ADAPTIVE_CONTEXT_S10_PROTOCOL.md",
+   "period_now": "2",
+   "memories": 261,
+   "backfill": {
+    "t": "2026-12-20T16:59:53",
+    "memories": 254,
+    "rows": 254,
+    "ms": 205.2,
+    "row": {
+     "n": 254,
+     "p50": 0.774,
+     "p95": 1.247
+    }
+   },
+   "periods": {
+    "1": {
+     "start": "2026-12-20T16:59:53",
+     "end": "2026-12-20T17:00:12",
+     "reopened": [],
+     "counts": {
+      "message": 30,
+      "pending": 5,
+      "joined": 5,
+      "eligible": 29,
+      "refused_queries": 1,
+      "dropped_forget": 9,
+      "dropped_expiry": 1,
+      "unavailable": 0,
+      "errors": {}
+     },
+     "rows_kept": 30,
+     "seen": 29,
+     "sample": 19,
+     "resolved": {
+      "name": 18,
+      "none": 12
+     },
+     "first_messages": 5,
+     "equal_share": 0.0,
+     "mean": {
+      "m": 22.4,
+      "c8": 106.53,
+      "r": 105.53,
+      "m_chars": 3466.43,
+      "c8_chars": 8849.0,
+      "r_chars": 8845.33,
+      "c8m": 21.3,
+      "c8r": 98.13,
+      "mr": 20.93,
+      "memories": 254.0
+     },
+     "cache_hit_share": 1.0,
+     "ms": {
+      "answer": {
+       "n": 30,
+       "p50": 5.044,
+       "p95": 6.393
+      },
+      "c8": {
+       "n": 30,
+       "p50": 10.024,
+       "p95": 11.422
+      },
+      "r": {
+       "n": 30,
+       "p50": 8.576,
+       "p95": 10.03
+      },
+      "shadow": {
+       "n": 30,
+       "p50": 23.372,
+       "p95": 26.294
+      },
+      "load": {
+       "n": 30,
+       "p50": 7.852,
+       "p95": 9.077
+      },
+      "write": {
+       "n": 39,
+       "p50": 4.861,
+       "p95": 6.92
+      },
+      "cache_write": {
+       "n": 4,
+       "p50": 0.809,
+       "p95": 1.297
+      },
+      "shadow_bound_p95": 42.291
+     },
+     "tags": {
+      "included": 4,
+      "with_project": 0.75,
+      "with_kind": 0.5,
+      "with_both": 0.5,
+      "kinds": {
+       "fact": 1,
+       "none": 2,
+       "pending": 1
+      },
+      "active_project_weeks": 0,
+      "with_status": null,
+      "deleted_in_period": 0
+     },
+     "review": {
+      "answered": 0,
+      "of": 19
+     }
+    },
+    "2": {
+     "start": "2026-12-20T17:00:12",
+     "end": null,
+     "reopened": [],
+     "counts": {
+      "message": 12,
+      "pending": 2,
+      "joined": 2,
+      "eligible": 12,
+      "refused_queries": 0,
+      "dropped_forget": 0,
+      "dropped_expiry": 0,
+      "unavailable": 0,
+      "errors": {}
+     },
+     "rows_kept": 12,
+     "seen": 12,
+     "sample": 12,
+     "resolved": {
+      "name": 8,
+      "none": 4
+     },
+     "first_messages": 2,
+     "equal_share": 0.0,
+     "mean": {
+      "m": 22.33,
+      "c8": 108.25,
+      "r": 107.42,
+      "m_chars": 3428.67,
+      "c8_chars": 8851.42,
+      "r_chars": 8848.5,
+      "c8m": 21.25,
+      "c8r": 100.67,
+      "mr": 20.92,
+      "memories": 261.0
+     },
+     "cache_hit_share": 1.0,
+     "ms": {
+      "answer": {
+       "n": 12,
+       "p50": 4.448,
+       "p95": 7.124
+      },
+      "c8": {
+       "n": 12,
+       "p50": 10.197,
+       "p95": 11.369
+      },
+      "r": {
+       "n": 12,
+       "p50": 8.946,
+       "p95": 9.735
+      },
+      "shadow": {
+       "n": 12,
+       "p50": 23.855,
+       "p95": 26.959
+      },
+      "load": {
+       "n": 12,
+       "p50": 7.787,
+       "p95": 8.903
+      },
+      "write": {
+       "n": 15,
+       "p50": 6.564,
+       "p95": 7.33
+      },
+      "cache_write": {
+       "n": 4,
+       "p50": 0.684,
+       "p95": 0.764
+      },
+      "shadow_bound_p95": 43.192
+     },
+     "tags": {
+      "included": 4,
+      "with_project": 0.75,
+      "with_kind": 0.75,
+      "with_both": 0.75,
+      "kinds": {
+       "fact": 1,
+       "none": 1,
+       "pending": 1,
+       "status": 1
+      },
+      "active_project_weeks": 0,
+      "with_status": null,
+      "deleted_in_period": 1
+     },
+     "review": {
+      "answered": 0,
+      "of": 12
+     }
+    }
+   },
+   "gates": {
+    "enough_tags": {
+     "1": false,
+     "2": false
+    },
+    "T1": {
+     "rise": 0.25,
+     "period_2": 0.75,
+     "pass": true
+    }
+   }
+  },
+  "review_shape": {
+   "1": [
+    "C8_vs_M",
+    "C8_vs_M_by_resolution",
+    "C8_vs_R",
+    "M_vs_R",
+    "first_messages",
+    "misleading",
+    "needs_memory",
+    "not_needed",
+    "regressions"
+   ],
+   "2": [
+    "C8_vs_M",
+    "C8_vs_M_by_resolution",
+    "C8_vs_R",
+    "M_vs_R",
+    "first_messages",
+    "misleading",
+    "needs_memory",
+    "not_needed",
+    "regressions"
+   ]
+  }
+ },
+ "passed": 27,
+ "of": 27
+}
