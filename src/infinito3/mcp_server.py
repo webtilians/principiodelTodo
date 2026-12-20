@@ -754,6 +754,9 @@ def main() -> None:
                     "their memory is on their INFINITO server.") + (VAULT_INSTRUCTIONS if vault else "") + \
         (openclaw_dispatch.INSTRUCTIONS if openclaw else "")
     server = MCPServer("infinito-memory" if local_memory else "infinito-vault", instructions=instructions)
+    from . import tool_latency
+
+    tool_latency.install(server, "local")
 
     if local_memory:
         memory = AgentMemory(vault=vault is not None)
