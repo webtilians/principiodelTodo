@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INFINITO · Así ve una IA tu memoria</title>
+<meta name="description" content="La memoria de INFINITO como la ve una IA: una red de recuerdos y las herramientas con las que los alcanza.">
+<meta name="theme-color" content="#02050b">
+<link rel="icon" href="../assets/infinito.svg" type="image/svg+xml">
+<link rel="stylesheet" href="red.css">
+<script src="herramientas.js" defer></script>
+<script src="red.js" defer></script>
+</head>
+<body>
+<canvas class="net" aria-hidden="true"></canvas>
+
+<header class="caption">
+  <a class="caption-brand" href="../">INFINITO</a>
+  <h1 class="caption-title">Así ve una IA tu memoria</h1>
+  <p class="caption-hint"><span class="hint-desk">Arrastra para moverte · rueda para acercarte · pulsa una herramienta</span><span class="hint-touch">Arrastra · pellizca · toca una herramienta</span></p>
+</header>
+
+<p class="sr-only">Cada punto de la red es algo que recuerda INFINITO; los puntos marcados son las herramientas con las que una IA lo alcanza. Elige una herramienta abajo para ver lo que devuelve.</p>
+
+<div class="panels" aria-live="polite"></div>
+<div class="tip" role="tooltip" hidden><span class="tip-name"></span><span class="tip-sub"></span></div>
+
+<nav class="bar" aria-label="Herramientas">
+  <button class="bar-toggle" type="button" aria-expanded="false" aria-controls="tools"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span>herramientas</span></button>
+  <ul class="bar-tools" id="tools"></ul>
+</nav>
+</body>
+</html>

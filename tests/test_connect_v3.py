@@ -2,14 +2,16 @@
 import base64
 import json
 import re
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import pytest
 
 from src.infinito3 import remote_client
-from src.infinito3.remote_home import APPS, HOOK, TEXT, connect_links, home_page
+from src.infinito3.remote_home import APPS, HOOK, RED_PATH, TEXT, connect_links, home_page
 
 ADDRESS = "https://memoria.example/mcp"
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_claude_opens_its_add_connector_dialog_with_infinito_already_filled_in():
@@ -62,6 +64,18 @@ def test_the_front_page_is_the_one_guide_with_every_app_and_a_copy_button_for_ea
     assert t["claude_code_ask"] in page and '&quot;type&quot;: &quot;mcp_tool&quot;' in page
     assert "recall" in t["chatgpt_text"] and "<code>" not in t["chatgpt_text"]
     assert "pautas" in t["chatgpt_text"] or "guidelines" in t["chatgpt_text"]
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_the_front_page_leads_to_the_memory_as_an_ai_sees_it(lang):
+    """Among what just arrived, and in the footer: the network page of the landing, which Caddy serves."""
+    page = home_page(lang, ADDRESS, "", {}).body.decode()
+    t = TEXT[lang]
+    assert RED_PATH == "/landing/red/" and page.count(f'href="{RED_PATH}"') == 3
+    assert page.index(t["fresh_title"]) < page.index(t["red_title"]) < page.index(t["yours_title"])
+    assert t["red_go"] in page and f'<a href="{RED_PATH}">{t["red_link"]}</a>' in page.split("<footer>")[1]
+    site = (ROOT / "remote/deploy/vps/infinito-remote.caddy").read_text(encoding="utf-8")
+    assert "handle_path /landing/*" in site and (ROOT / "landing/red/index.html").is_file()
 
 
 @pytest.mark.parametrize("lang", ["es", "en"])

@@ -402,7 +402,9 @@ h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -a
   .how, .future-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .nav nav { display: none; }
+  /* On a phone the section links go; the page that shows the memory as an AI sees it stays. */
+  .nav nav a:not(.nav-red) { display: none; }
+  .nav nav a.nav-red { white-space: nowrap; padding: 6px 8px; }
   .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 0 16px; }
   .col, .col-core { display: contents; }
   .apps { grid-column: 1 / -1; order: 0; }
@@ -416,6 +418,10 @@ h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -a
   .trust, .teams-caps, .roadmap { grid-template-columns: minmax(0, 1fr); }
   .road-horizon { grid-column: auto; }
   .footer { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 520px) {
+  .brand > span { display: none; }   /* the ∞ alone, so the link to the AI's view and the demo button fit */
+  .nav .btn-small { white-space: nowrap; }
 }
 @media (max-width: 420px) {
   .card-label { letter-spacing: .06em; }
