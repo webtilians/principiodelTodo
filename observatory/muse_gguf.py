@@ -22,7 +22,10 @@ def main():
     parser.add_argument("--server", default="llama-server")
     parser.add_argument("--port", type=int, default=21644)
     parser.add_argument("--direct", action="store_true", help="Separate diagnostic with zero thinking budget")
+    parser.add_argument("--final", action="store_true", help="Muse final-channel diagnostic")
     args = parser.parse_args()
+    if args.final and (args.name != "muse" or args.direct):
+        parser.error("--final requires muse and must run separately")
     sha = hashlib.sha256()
     with args.file.open("rb") as f:
         for chunk in iter(lambda: f.read(8388608), b""):
@@ -49,7 +52,8 @@ def main():
             raise SystemExit("Local server failed to load")
         print(json.dumps(dict(startup_s=round(time.monotonic() - start, 3), options=options)), flush=True)
         return subprocess.call([sys.executable, str(Path(__file__).with_name("muse_associations.py")),
-                                "--api", "llama", "--model", args.name, "--port", str(args.port),
+                                "--api", "muse-final" if args.final else "llama",
+                                "--model", args.name, "--port", str(args.port),
                                 "--context", "4096", "--digest", sha.hexdigest(), "--runtime", version])
     finally:
         if proc.poll() is None:
