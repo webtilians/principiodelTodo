@@ -48,6 +48,7 @@ def _matrix(path: Path):
 
 # The most vectors the cache grows to hold (about 1 KB each): above it, ranking works some of them out again.
 MAX_CACHE = 50_000
+MAX_WORDS = 200_000  # distinct words whose pieces are kept (about 100 bytes each)
 
 
 class MeaningRanker:
@@ -59,6 +60,8 @@ class MeaningRanker:
         self._ids: Optional[Dict[str, int]] = None
         self._cache: "OrderedDict[str, object]" = OrderedDict()  # a memory's vector, computed once
         self._cache_size = cache_size
+        self._words: Dict[str, List[int]] = {}  # a word's pieces, worked out once
+        self._by_word = True
 
     def _load(self) -> None:
         import numpy as np
@@ -71,6 +74,8 @@ class MeaningRanker:
             self._ids = {piece: i for i, piece in enumerate(pieces)}
             self._longest = max(len(p) for p in pieces)
             self._unknown = self._ids.get("[UNK]", 1)
+            # Word by word is only the same as the whole text while no piece holds a space after its first character.
+            self._by_word = not any(SPACE in piece[1:] for piece in pieces)
             self._unknown_score = float(self._scores.min()) - 10.0
             self._vectors = _matrix(self.folder / "model.safetensors")
 
@@ -79,9 +84,28 @@ class MeaningRanker:
         self._load()
 
     def pieces(self, text: str) -> List[int]:
-        """The ids of the word pieces of text, by Unigram's most likely segmentation."""
+        """The ids of the word pieces of text, by Unigram's most likely segmentation.
+
+        No piece of the vocabulary holds a space after its first character, so every segmentation breaks before each
+        space and each word can be segmented alone, with the same result as the whole text. A word is worked out once
+        (20/12/2026: the first recall after a restart took 23-124 s on the server, walking every memory's characters)."""
         self._load()
-        text = SPACE + SPACE.join(unicodedata.normalize("NFKC", text).split())
+        words = unicodedata.normalize("NFKC", text).split()
+        if not self._by_word or not words:
+            return self._segment(SPACE + SPACE.join(words))
+        found: List[int] = []
+        for word in words:
+            ids = self._words.get(word)
+            if ids is None:
+                ids = self._segment(SPACE + word)
+                if len(self._words) >= MAX_WORDS:
+                    self._words.clear()
+                self._words[word] = ids
+            found.extend(ids)
+        return found
+
+    def _segment(self, text: str) -> List[int]:
+        """Unigram's most likely segmentation of text, which starts with a space and holds no other."""
         n = len(text)
         best = [0.0] + [float("-inf")] * n
         back = [0] * (n + 1)
