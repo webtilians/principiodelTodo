@@ -19,6 +19,7 @@ import calendar as _calendar
 import functools
 import hmac
 import html
+import os
 import re
 import secrets
 import unicodedata
@@ -57,6 +58,15 @@ INSTRUCTIONS = """
 - If your app blocks or refuses forget, do not give up and do not say it is deleted: call memory_page with those ids and
   give the user the link, so they confirm it themselves. It is also the page to offer when they want to see what is kept."""
 NEEDS_ACCOUNT = "The memory page needs an INFINITO account with sign-in; this memory uses a private address."
+
+
+def _adaptive():
+    """S10's module (adaptive_shadow.py), only with INFINITO_ADAPTIVE_SHADOW=on: otherwise it is not even imported."""
+    if os.environ.get("INFINITO_ADAPTIVE_SHADOW", "").strip().lower() != "on":
+        return None
+    from . import adaptive_shadow
+
+    return adaptive_shadow
 
 
 def server_instructions() -> str:
@@ -831,9 +841,31 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
     async def guidelines_page(t: dict, session: dict, *, message: str = "", error: str = "", status: int = 200):
         data = await guidelines_of(session)
         suggested = await use(session, lambda memory: remote_guidelines.suggestions(memory._active(), data), writes=False)
+        rules = server_instructions()
+        adaptive = _adaptive()
+        if adaptive is not None:  # S10's period 2: the words this account's apps receive
+            rules = adaptive.instructions_for(session["account"], rules)
         body = remote_guidelines.guidelines_body(t, data, suggested, session["data"]["csrf"], _hidden, message=message,
-                                                 error=error, rules=server_instructions(), issuer=issuer)
+                                                 error=error, rules=rules, issuer=issuer)
         return await shown(t, session, t["guidelines_title"], body, status, active="guidelines")
+
+    async def sombra_page(t: dict, session: dict, params):
+        """S10's review (adaptive_shadow.py), only for an account in its trial: to anyone else, no such page."""
+        csrf = session["data"]["csrf"]
+        found = await use(session, lambda memory: memory.adaptive.page(memory, params, csrf, _hidden)
+                          if getattr(memory, "adaptive", None) is not None else None, writes=False)
+        if found is None:
+            return await shown(t, session, t["missing_title"], f'<p><a href="/memory">{t["back"]}</a></p>', status=404)
+        title, body = found
+        return await shown(t, session, title, body, active="settings")
+
+    async def on_sombra(t: dict, session: dict, form, action: str):
+        going = await use(session, lambda memory: memory.adaptive.on_form(memory, form)
+                          if getattr(memory, "adaptive", None) is not None else None,
+                          writes=action in ("s10_backfill", "s10_end"))
+        if going is None:
+            return await shown(t, session, t["missing_title"], f'<p><a href="/memory">{t["back"]}</a></p>', status=404)
+        return RedirectResponse(going, status_code=303, headers=_HEADERS)
 
     async def on_guidelines(t: dict, session: dict, form, action: str):
         """Only here, signed in with their password, does a person change what all their AIs follow."""
@@ -1419,6 +1451,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await devices_page(t, session)
         if wanted == "red":
             return await red_page(t, session)
+        if wanted == "sombra" and _adaptive() is not None:
+            return await sombra_page(t, session, params)
         if wanted == "settings":
             return await shown(t, session, t["settings_title"], remote_portal.settings_body(t, session["account"]),
                                active="settings")
@@ -1564,6 +1598,8 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return await on_device(t, session, form)
         if action == "shortcuts_key":
             return await on_shortcuts_key(t, session, form)
+        if action in ("s10_needs", "s10_rate", "s10_reveal", "s10_backfill", "s10_end") and _adaptive() is not None:
+            return await on_sombra(t, session, form, action)
         if action == "app_level":
             client_id, level = str(form.get("client", "")), str(form.get("level", ""))
             if client_id not in {app["client_id"] for app in grants.apps_of(session["account"])}:

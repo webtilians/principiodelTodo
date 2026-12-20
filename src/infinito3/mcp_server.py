@@ -321,7 +321,8 @@ class AgentMemory:
     """INFINITO's memory as an agent uses it; the MCP tools are thin wrappers around it."""
 
     def __init__(self, path: Optional[str] = None, *, vault: bool = False,
-                 store: Optional[SQLiteCognitiveMemoryStore] = None, ranker=None):
+                 store: Optional[SQLiteCognitiveMemoryStore] = None, ranker=None,
+                 accepted_kinds: Optional[Sequence[str]] = None):
         path = path or os.environ.get("INFINITO_MEMORY_DB") or str(DEFAULT_PATH)
         # A caller that keeps the database elsewhere (the remote server, encrypted) passes the store.
         self.store = store or SQLiteCognitiveMemoryStore(path=path, embedding_provider=HashEmbeddingProvider(256))
@@ -340,6 +341,9 @@ class AgentMemory:
         # INFINITO_MAM_BETA1=shadow (mam_beta1.py, research for task 2320dece, off by default): mam_beta1.attach sets
         # a tap here that gets a copy of each memory remember writes. Nothing any tool answers changes.
         self.shadow = None
+        # S10's period 2 (adaptive_shadow.py, off by default): the kinds remember accepts for an opted-in account.
+        # None is everyone else's, as always (_accepted_kinds).
+        self.accepted_kinds = tuple(accepted_kinds) if accepted_kinds else None
 
     def close(self) -> None:
         self.store.close()
@@ -394,8 +398,8 @@ class AgentMemory:
         """A memory the agent says what it is. "Reclamar a Marta los textos" is a request to the gate that
         keeps chat out of memory, and a pending item here, so only a pure question is refused. started is when the
         remember call began, for the shadow (_to_shadow)."""
-        if kind and kind not in _accepted_kinds():
-            return f"Not stored: kind must be one of {', '.join(KINDS)}."
+        if kind and kind not in (self.accepted_kinds or _accepted_kinds()):
+            return f"Not stored: kind must be one of {', '.join(self.accepted_kinds or KINDS)}."
         if all(is_question(sentence) for sentence in split_sentences(text)):
             return "Not stored: questions, requests and acknowledgements are not memories."
         said_at = datetime.now(timezone.utc)
