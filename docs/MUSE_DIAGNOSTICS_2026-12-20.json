@@ -1,0 +1,177 @@
+{
+  "muse.direct.log": [
+    {
+      "startup_s": 21.625,
+      "options": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "21644",
+        "--alias",
+        "muse",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "--reasoning",
+        "off",
+        "--fit",
+        "on",
+        "--reasoning-effort",
+        "low",
+        "--reasoning-budget",
+        "0"
+      ]
+    },
+    {
+      "base": "192dbcd5d0e2bb778dabc6e28ad9f530748d5402",
+      "model": "muse",
+      "code": "cf78b997ad45fced0f2f79280905ba959647f750800d87e1550863dfa6d4d659",
+      "options": {
+        "temperature": 0,
+        "num_ctx": 4096,
+        "num_predict": 128
+      },
+      "seeds": [
+        404,
+        405,
+        406
+      ],
+      "timeout": 180,
+      "mode": "llama",
+      "digest": "46f1b94507d91fe7ffe943504e99e6c82dd763ba7cb380de85d9f6cbca16719a",
+      "runtime": "version: 1.1.0-dev (build 1, commit 59b716523)\nbuilt with Clang 18.1.8 for Windows AMD64"
+    },
+    {
+      "seed": 404,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 68.234
+    },
+    {
+      "seed": 405,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 145
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 71.641
+    },
+    {
+      "seed": 406,
+      "raw": "",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 512,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 145
+        }
+      },
+      "failed": "incomplete",
+      "seconds": 78.485
+    },
+    {
+      "failures": 3,
+      "p50": 71.641,
+      "p95_nearest_rank": 78.485
+    }
+  ],
+  "muse.final.log": [
+    {
+      "startup_s": 20.609,
+      "options": [
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "21644",
+        "--alias",
+        "muse",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "--reasoning",
+        "off",
+        "--fit",
+        "on"
+      ]
+    },
+    {
+      "base": "192dbcd5d0e2bb778dabc6e28ad9f530748d5402",
+      "model": "muse",
+      "code": "ea25a4f118831d90c0c26e2bf01027c885c04c10c26e1f6f6cc748366468efa7",
+      "options": {
+        "temperature": 0,
+        "num_ctx": 4096,
+        "num_predict": 128
+      },
+      "seeds": [
+        404,
+        405,
+        406
+      ],
+      "timeout": 180,
+      "mode": "muse-final",
+      "digest": "46f1b94507d91fe7ffe943504e99e6c82dd763ba7cb380de85d9f6cbca16719a",
+      "runtime": "version: 1.1.0-dev (build 1, commit 59b716523)\nbuilt with Clang 18.1.8 for Windows AMD64"
+    },
+    {
+      "seed": 404,
+      "raw": "{\"links\": [1, 6, 8, 9, 11]}",
+      "tokens": 19,
+      "input_tokens": 515,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0.8333333333333334,
+      "seconds": 15.75
+    },
+    {
+      "seed": 405,
+      "raw": "{\"links\": [2, 3, 5, 6, 8, 12]}",
+      "tokens": 22,
+      "input_tokens": 515,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 6,
+      "precision": 1,
+      "recall": 1,
+      "seconds": 14.297
+    },
+    {
+      "seed": 406,
+      "raw": "{\"links\": [2, 3, 9, 11, 12]}",
+      "tokens": 19,
+      "input_tokens": 515,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "tn": 6,
+      "precision": 1,
+      "recall": 0.8333333333333334,
+      "seconds": 14.625
+    },
+    {
+      "failures": 0,
+      "p50": 14.625,
+      "p95_nearest_rank": 15.75
+    }
+  ]
+}
