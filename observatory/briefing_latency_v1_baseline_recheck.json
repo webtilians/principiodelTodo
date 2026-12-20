@@ -1,0 +1,268 @@
+{
+  "equivalence": {
+    "20261220/morning/global/default": "fbc5ebb5758b27f1c4c8f6de76148fa493d039e4cd76fa0a83728f6baa191d64",
+    "20261220/morning/global/midnight": "c836a6d2d16f87bf3df2c765d8db17deea5bc34daab89ffc124c12b9aba6db22",
+    "20261220/morning/global/empty": "079fddb3a9fada6fc62137eda92dcec1ad82ac25aa7c904a14c262611a872938",
+    "20261220/morning/atlas/default": "b9ced1308f3aa9a885fd9e391ac8acb6a2422b3d79ae750233ad1bc89c60459b",
+    "20261220/morning/atlas/midnight": "0731d83b2cde93bb07e2341ea840519bdef25cd4e2c23ce068aab010e3cc06f0",
+    "20261220/morning/atlas/empty": "473ca8bfd5ad9d5ee7ba72e895a4b8b32328d5ccca5a42e2a27024ddf9602a0c",
+    "20261220/morning/missing/default": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261220/morning/missing/midnight": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261220/morning/missing/empty": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261220/end_of_day/global/default": "8d57c96f528d12ce22b8d5755c93bd60de07df6f118cd6f7b881f8f298bd6c2f",
+    "20261220/end_of_day/global/midnight": "e499db3d592c3fa1063f734aa24278fc52b20eef4fb55c7ff23e18301ffe2e3d",
+    "20261220/end_of_day/global/empty": "752ffb7de16adad92ce38f0f5151c3b28458684cb4636ed7758fcbc188e2b17c",
+    "20261220/end_of_day/atlas/default": "dc1140f70d0601b57caacdc56812542ffc96d70619d2cacb59880fa9ab68ace3",
+    "20261220/end_of_day/atlas/midnight": "73b7119ae16f9e2dfac24a9153775e2e681c7adba9e17015f4ca20436d0ee32f",
+    "20261220/end_of_day/atlas/empty": "f6cbc110702c31851d167a7ce1d8463cc1920b63227225a6053f910fa0985d00",
+    "20261220/end_of_day/missing/default": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261220/end_of_day/missing/midnight": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261220/end_of_day/missing/empty": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261220/week_plan/global/default": "7dfd7bc01ebefd24f8e7d72d07f5943287c8194162878918587b2be6f2f3e81d",
+    "20261220/week_plan/global/midnight": "d5baa0806c0545fb26f2715eabf7bf01bd0fd2a762a0087ce3767d80090c3faa",
+    "20261220/week_plan/global/empty": "298a3f55299d93cc4215d360d839feed7927940938d01b031727dd315afa3a93",
+    "20261220/week_plan/atlas/default": "f3436ed585f91cad41499c844b6df76cf6ba30979ffa81439cdbd475b5cd3734",
+    "20261220/week_plan/atlas/midnight": "c75561e3f23dc84fde3b6581b154dcdde40088595fa7deb873fe1aa84fd6d687",
+    "20261220/week_plan/atlas/empty": "0435e6337fd30d0133fbd92a2b5916c26396694a5c401461fe2c6b96cd83cf8c",
+    "20261220/week_plan/missing/default": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261220/week_plan/missing/midnight": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261220/week_plan/missing/empty": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261220/week_review/global/default": "70b4fa07f43d04f5a393469e3e5a16b52847443fb69a13f2b2df04bc6e8a994c",
+    "20261220/week_review/global/midnight": "c5b1d41ba6a304ebe12f54b52446ffb47ba4bb5f4eeccd950f580f0f8aed42fd",
+    "20261220/week_review/global/empty": "14a590dfca917e41b59e1c501f98779750f61a098fb34e79165e990cf28ae9ca",
+    "20261220/week_review/atlas/default": "6c354721644f5ab2aed02024f6f0a5c726d3d4b1c8b013f55fbcfd414c1e50ed",
+    "20261220/week_review/atlas/midnight": "7c48864dc23eca21e54f09d01b7ec052f527afd69ea33a300890dba07a3b1ae0",
+    "20261220/week_review/atlas/empty": "c4b94f3bfd70558f9e9f43e68625e4eff928951d808e16bd4c23ea18cdb4edbc",
+    "20261220/week_review/missing/default": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261220/week_review/missing/midnight": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261220/week_review/missing/empty": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261220/invalid_moment": "bdeb337d19228e2b4dfe39f8497c9ee068510a79849ba043ed4e1c61461db119",
+    "20261220/invalid_since": "d01939984e02c16e55112ace7b92e76a04b2d54bd6e1a511e7d27d980293eabe",
+    "20261221/morning/global/default": "19093a0d32bbbbfb372fccc6b8248dd57a7b0672bca34958b259085780b1a1b0",
+    "20261221/morning/global/midnight": "15aa2127f53da4e52d2b6693fb9d6deef574e6ac010974c3428bafd2c405a5c2",
+    "20261221/morning/global/empty": "b1f67adb2fe53d9786708ad6cc1dd5b3fc34499517491b96b9cf9a33032363a6",
+    "20261221/morning/atlas/default": "cb15a3ab32c34eaf96a95ee87ede7e63d21c40dcc24f6c13b57a4333949cadbf",
+    "20261221/morning/atlas/midnight": "188ff5322fce81e6fc8e2abeddbdd1e33abf16d8864c6b0cfa74b2acf8379619",
+    "20261221/morning/atlas/empty": "e0fb9b58c65c406c9026e006ac2f370592c633cf0ab4da735f0c08db451832b1",
+    "20261221/morning/missing/default": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261221/morning/missing/midnight": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261221/morning/missing/empty": "9fd7488f117fe21bd7519f4cb00e194849e6927bb5e625757004af45f2615098",
+    "20261221/end_of_day/global/default": "503a761b94f635a7c8c6cb31a4dcfbb6cbe6b692ba3b57757dc1503a71de7005",
+    "20261221/end_of_day/global/midnight": "79875a61cb3d47fc2f411f2aa4ba6385583740ca72d5d0e6d234b1a86131ed1e",
+    "20261221/end_of_day/global/empty": "2fd59f5e2cf5c484c03edc20d3915884cbc3062ed9ec7fb5108f508b1100e47a",
+    "20261221/end_of_day/atlas/default": "b68f32c7314165b9ccec96c7a4cfe72ea9aaacae766e3bf5cb28785658be22fe",
+    "20261221/end_of_day/atlas/midnight": "4f41b14acdcc0cda93d72243d9f9cb1d474441776c80d5a66efbe77a555031b3",
+    "20261221/end_of_day/atlas/empty": "95c699dbeda763ae35c68fe81dbef86f6dd34f423a1ddfb476815503d300affc",
+    "20261221/end_of_day/missing/default": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261221/end_of_day/missing/midnight": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261221/end_of_day/missing/empty": "808d4aaf4bc418814dc384a1a8ce035ae61484b28844aa1fa80730090cd677c0",
+    "20261221/week_plan/global/default": "d81c67ca69c2b9a32b63795ac27999a10dd6ebc37c6deb10b7f2bf2f06671647",
+    "20261221/week_plan/global/midnight": "a3cdda03bface69ff806e3f5070c49817f58a1c67b02147ecd029573ab9f542e",
+    "20261221/week_plan/global/empty": "84f224f85649fac0ccc48cad44d8c0de5117c715110eeebc236c07f8bf00363b",
+    "20261221/week_plan/atlas/default": "0d0872858ad918fb22f255e6e6d0fffd95e28f376bf4f0f350d78fe5e26ffe7a",
+    "20261221/week_plan/atlas/midnight": "4b4061c42cac0d0c09866cbf1403858feb85ec8923ccebefaef599b1317c6451",
+    "20261221/week_plan/atlas/empty": "0e083beb5fbaf7c82204bd8b682c3a2631b5dbda06f40611c3a517882ec34a98",
+    "20261221/week_plan/missing/default": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261221/week_plan/missing/midnight": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261221/week_plan/missing/empty": "4e29356d1be2f2922704252ebd52ba6c4d4767d4a21889aaba7c7d96f382af8f",
+    "20261221/week_review/global/default": "5d38e235ae59287b9f2b655960dc11f9b27216718797b0e248c8af9eeda361ef",
+    "20261221/week_review/global/midnight": "dd7a64689df403246996462b693b53e2304599c5bea3f6bcf44aa8aafa89a5cc",
+    "20261221/week_review/global/empty": "297969c032995ee31d0a62fb4d1d01c4e48fdc2a390ec4c45e5a4636a247e6ac",
+    "20261221/week_review/atlas/default": "d27a3dd1203f1f4c544096d66bdf3bd77c220c857294db17406a435e7761e835",
+    "20261221/week_review/atlas/midnight": "0435d37fb5da8abe186ecb72929e6712764f579c21766c883762fc72e699df23",
+    "20261221/week_review/atlas/empty": "265706c8d7f6f7b0c4a150b2248c0532642513f07a3256e340f7cdfeb042a4fe",
+    "20261221/week_review/missing/default": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261221/week_review/missing/midnight": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261221/week_review/missing/empty": "1b8bdf509cf9f3af4b30b0dd8744c19d24c41be794bbec09403dda9fb87d2ec9",
+    "20261221/invalid_moment": "bdeb337d19228e2b4dfe39f8497c9ee068510a79849ba043ed4e1c61461db119",
+    "20261221/invalid_since": "d01939984e02c16e55112ace7b92e76a04b2d54bd6e1a511e7d27d980293eabe"
+  },
+  "timings": {
+    "512/global_recent": {
+      "ms": [
+        1050.384,
+        1029.535,
+        1025.375
+      ],
+      "median_ms": 1029.535,
+      "sha256": "ba7df5b5ad0739796ce836f66a1c2c51c344f6693eb2197670c862b3406d398f",
+      "characters": 21976,
+      "active_scope": 511
+    },
+    "4800/scoped_empty": {
+      "ms": [
+        1164.904,
+        1162.977,
+        1182.328
+      ],
+      "median_ms": 1164.904,
+      "sha256": "aa8a8b823abd77dbf1b763b56c9d40710c6ba5a8ae2e6830ca86496c28ccb25b",
+      "characters": 19349,
+      "active_scope": 2833
+    },
+    "4800/scoped_recent": {
+      "ms": [
+        1462.824,
+        1428.803,
+        1441.205
+      ],
+      "median_ms": 1441.205,
+      "sha256": "fa3253548eb6ce34b0d55ba8c0081020fd67b9f2c4d0c834393872a49aaa6547",
+      "characters": 29904,
+      "active_scope": 2833
+    },
+    "4800/global_recent": {
+      "ms": [
+        1321.638,
+        1360.268,
+        1335.374
+      ],
+      "median_ms": 1335.374,
+      "sha256": "80869cf706e8e1ac4ff9c1a7530e42d6d198e383e892781a10c68fca6a5d9794",
+      "characters": 31620,
+      "active_scope": 4799
+    }
+  },
+  "profile": [
+    {
+      "fn": "briefing",
+      "file": "mcp_server.py",
+      "calls": 1,
+      "self_s": 0.004956,
+      "cum_s": 5.107137
+    },
+    {
+      "fn": "<built-in method builtins.next>",
+      "file": "~",
+      "calls": 25,
+      "self_s": 0.000027,
+      "cum_s": 3.829261
+    },
+    {
+      "fn": "<genexpr>",
+      "file": "mcp_server.py",
+      "calls": 48,
+      "self_s": 0.02428,
+      "cum_s": 3.829239
+    },
+    {
+      "fn": "_plain",
+      "file": "contradictions.py",
+      "calls": 46202,
+      "self_s": 0.10792,
+      "cum_s": 2.7745
+    },
+    {
+      "fn": "words_of",
+      "file": "contradictions.py",
+      "calls": 11592,
+      "self_s": 0.454392,
+      "cum_s": 2.730812
+    },
+    {
+      "fn": "<method 'join' of 'str' objects>",
+      "file": "~",
+      "calls": 46379,
+      "self_s": 0.571765,
+      "cum_s": 2.202257
+    },
+    {
+      "fn": "_comparable",
+      "file": "mcp_server.py",
+      "calls": 11552,
+      "self_s": 0.035671,
+      "cum_s": 1.942015
+    },
+    {
+      "fn": "same_text",
+      "file": "contradictions.py",
+      "calls": 11509,
+      "self_s": 0.021558,
+      "cum_s": 1.865828
+    },
+    {
+      "fn": "<genexpr>",
+      "file": "contradictions.py",
+      "calls": 4733711,
+      "self_s": 1.237599,
+      "cum_s": 1.630488
+    },
+    {
+      "fn": "_may_disagree",
+      "file": "mcp_server.py",
+      "calls": 18,
+      "self_s": 0.007503,
+      "cum_s": 0.931239
+    },
+    {
+      "fn": "<built-in method builtins.any>",
+      "file": "~",
+      "calls": 193031,
+      "self_s": 0.193549,
+      "cum_s": 0.65754
+    },
+    {
+      "fn": "<genexpr>",
+      "file": "contradictions.py",
+      "calls": 1453012,
+      "self_s": 0.364031,
+      "cum_s": 0.469377
+    },
+    {
+      "fn": "<built-in method unicodedata.combining>",
+      "file": "~",
+      "calls": 4776997,
+      "self_s": 0.392889,
+      "cum_s": 0.392889
+    },
+    {
+      "fn": "sub",
+      "file": "__init__.py",
+      "calls": 92404,
+      "self_s": 0.056127,
+      "cum_s": 0.346697
+    },
+    {
+      "fn": "fullmatch",
+      "file": "__init__.py",
+      "calls": 193031,
+      "self_s": 0.107379,
+      "cum_s": 0.329277
+    },
+    {
+      "fn": "all",
+      "file": "persistent_memory.py",
+      "calls": 2,
+      "self_s": 0.000084,
+      "cum_s": 0.290296
+    },
+    {
+      "fn": "_compile",
+      "file": "__init__.py",
+      "calls": 333550,
+      "self_s": 0.171348,
+      "cum_s": 0.25977
+    },
+    {
+      "fn": "<method 'sub' of 're.Pattern' objects>",
+      "file": "~",
+      "calls": 92404,
+      "self_s": 0.177461,
+      "cum_s": 0.213743
+    },
+    {
+      "fn": "findall",
+      "file": "__init__.py",
+      "calls": 46202,
+      "self_s": 0.027713,
+      "cum_s": 0.208754
+    },
+    {
+      "fn": "<setcomp>",
+      "file": "contradictions.py",
+      "calls": 11592,
+      "self_s": 0.013951,
+      "cum_s": 0.180741
+    }
+  ]
+}

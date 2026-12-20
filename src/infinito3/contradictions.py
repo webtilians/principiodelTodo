@@ -73,9 +73,17 @@ def words_of(text: str, ignore: Iterable[str] = ()) -> Words:
 
     A number, a month or a weekday is a value. A word with letters and digits (F12, 11db6cf, n81 from #81) is a
     name for something, so two memories about PR #81 and PR #82 are about different things, not two values."""
-    skipped = {_plain(word) for name in ignore for word in re.findall(r"\w+", name)}
+    return words_from_key(text_key(text), ignored_words(ignore))
+
+
+def ignored_words(ignore: Iterable[str]) -> FrozenSet[str]:
+    return frozenset(_plain(word) for name in ignore for word in re.findall(r"\w+", name))
+
+
+def words_from_key(key: tuple[str, ...], skipped: FrozenSet[str]) -> Words:
+    """Extract contradiction features from the same canonical words used for text equality."""
     subject, values, says, negated = set(), set(), set(), False
-    for word in re.findall(r"\w+", _plain(text)):
+    for word in key:
         if word in skipped:
             continue
         if word in _NEGATIONS:
@@ -118,6 +126,11 @@ def disagreement(older: Words, newer: Words) -> Optional[str]:
     return None
 
 
+def text_key(text: str) -> tuple[str, ...]:
+    """Canonical words used for exact-text comparison, reusable within a snapshot."""
+    return tuple(re.findall(r"\w+", _plain(text)))
+
+
 def same_text(one: str, other: str) -> bool:
     """The same words, whatever the accents, case and punctuation: one memory, not two that disagree."""
-    return re.findall(r"\w+", _plain(one)) == re.findall(r"\w+", _plain(other))
+    return text_key(one) == text_key(other)
