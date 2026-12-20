@@ -46,6 +46,10 @@ def _matrix(path: Path):
     return np.memmap(path, dtype=dtype, mode="r", offset=8 + size + start, shape=tuple(entry["shape"]))
 
 
+# The most vectors the cache grows to hold (about 1 KB each): above it, ranking works some of them out again.
+MAX_CACHE = 50_000
+
+
 class MeaningRanker:
     """Orders texts by how close their meaning is to a query. Loads its model on first use."""
 
@@ -125,6 +129,10 @@ class MeaningRanker:
 
         if not texts:
             return []
+        # Ranking walks every text in the same order each time: a cache smaller than that walk loses each vector just
+        # before it is needed again and works them all out on every call (20/12/2026: 4,794 memories against 4,096
+        # places took minutes on one CPU). So it always holds at least what it is asked to rank.
+        self._cache_size = max(self._cache_size, min(len(texts) + 8, MAX_CACHE))
         matrix = np.stack([self.vector(t, cache) for t in texts])
         return [int(i) for i in np.argsort(-(matrix @ self.vector(query, cache)), kind="stable")]
 

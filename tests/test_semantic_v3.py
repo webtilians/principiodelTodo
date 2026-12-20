@@ -64,3 +64,35 @@ def test_a_cache_of_its_own_keeps_texts_out_of_the_rankers_shared_one():
     assert set(own) == {"ab", "abc"} and len(ranker._cache) == 0
     ranker.rank("abc", ["ab"])
     assert set(ranker._cache) == {"ab", "abc"}
+
+
+def test_ranking_more_texts_than_the_cache_holds_works_each_vector_out_once_not_on_every_call():
+    """The cache is a queue that drops its oldest: walking more texts than it holds, in the same order, lost every
+    vector just before it was needed again, and recall with thousands of memories took minutes (20/12/2026)."""
+    np = pytest.importorskip("numpy")
+    from src.infinito3 import semantic
+
+    ranker = semantic.MeaningRanker("unused", cache_size=10)
+    ranker._ids = {}
+    ranker._vectors = np.eye(3, dtype=np.float32)
+    worked = []
+    ranker.pieces = lambda text: worked.append(text) or [len(text) % 3]
+    texts = ["x" * n for n in range(1, 41)]
+    ranker.rank("query one", texts)
+    assert sorted(worked) == sorted(texts + ["query one"])  # each text once, and the query
+    worked.clear()
+    ranker.rank("query two", texts)
+    assert worked == ["query two"]  # the second call worked out only its query: every text was kept
+
+
+def test_the_cache_stops_growing_at_its_limit(monkeypatch):
+    np = pytest.importorskip("numpy")
+    from src.infinito3 import semantic
+
+    monkeypatch.setattr(semantic, "MAX_CACHE", 20)
+    ranker = semantic.MeaningRanker("unused", cache_size=10)
+    ranker._ids = {}
+    ranker._vectors = np.eye(3, dtype=np.float32)
+    ranker.pieces = lambda text: [len(text) % 3]
+    ranker.rank("a", ["x" * n for n in range(1, 101)])
+    assert len(ranker._cache) == 20
