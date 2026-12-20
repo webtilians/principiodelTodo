@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 from .interfaces import EmbeddingProvider
 from .types import MaintenanceReport, MemoryKind, MemoryRecord, MemoryStatus
@@ -115,6 +115,14 @@ class SimpleFactExtractor:
                 if value:
                     return ExtractedFact("user", predicate, value, exclusive)
         return None
+
+
+class RecallRow(NamedTuple):
+    """Read-only projection for recall. Never used for scoring or writes to the store."""
+    id: str
+    content: str
+    metadata: dict
+    created_at: datetime
 
 
 class SQLiteCognitiveMemoryStore:
@@ -362,6 +370,16 @@ class SQLiteCognitiveMemoryStore:
         with self._lock:
             row = self._conn.execute("SELECT * FROM memories WHERE id = ?", (memory_id,)).fetchone()
         return self._row_to_record(row) if row else None
+
+    def recall_rows(self) -> List[RecallRow]:
+        """Same active snapshot and tie order as all(), without copying stored vectors or fact fields."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, content, metadata_json, created_at FROM memories WHERE status = ? ORDER BY created_at, rowid",
+                (MemoryStatus.ACTIVE.value,),
+            ).fetchall()
+        return [RecallRow(mid, text, json.loads(meta or "{}"), datetime.fromisoformat(created))
+                for mid, text, meta, created in rows]
 
     def all(self, include_inactive: bool = False) -> List[MemoryRecord]:
         with self._lock:
