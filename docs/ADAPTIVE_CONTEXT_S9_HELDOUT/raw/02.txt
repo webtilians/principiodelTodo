@@ -1,0 +1,105 @@
+{"statement":"Me llamo Marta Quintero, soy maestra de 3º de primaria en el CEIP Los Almendros y los fines de semana llevo un puesto de pan en el mercadillo del barrio","kind":"fact","source":"Marta, conversación","project":null,"date":"2026-03-02"}
+{"statement":"Mi puesto se llama Pan de Marta y abre sábados y domingos de 9 a 14","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-03-02"}
+{"statement":"Tengo 3ºB con 24 alumnos; mi tutora de apoyo es Lucía Ferrer","kind":"fact","source":"Marta, conversación","project":"Aula3B","date":"2026-03-02"}
+{"statement":"Prefiero que me hables de tú y que las listas sean cortas, máximo cinco puntos","kind":null,"source":"Marta, conversación","project":null,"date":"2026-03-02"}
+{"statement":"Proyectos en marcha: Aula3B, Puesto, Excursion (granja-escuela), Obrador (obrador compartido), Boda Salgado (tarta de boda) y Huerto escolar","kind":"fact","source":"Marta, conversación","project":null,"date":"2026-03-02"}
+{"statement":"Aula3B está en el segundo trimestre, hay que cerrar la unidad de fracciones antes de Semana Santa","kind":"status","source":"Marta, conversación","project":"Aula3B","date":"2026-03-02"}
+{"statement":"Examen de fracciones de 3ºB el viernes 13 de marzo","kind":"decision","source":"Marta, conversación","project":"Aula3B","date":"2026-03-02"}
+{"statement":"Entregar las notas de la evaluación a Lucía Ferrer antes del 20 de marzo","kind":"pending","source":"Marta, conversación","project":"Aula3B","date":"2026-03-02"}
+{"statement":"El Puesto vende hogaza de masa madre a 4,50 €, focaccia a 3 € y galletas de avena a 2 € la bolsa","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-03-03"}
+{"statement":"Hornear hoy en casa tiene límite: mi horno doméstico solo admite dos bandejas, unas 12 hogazas por tanda","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-03-03"}
+{"statement":"El Puesto está en fase de saturación: vendo todo antes de las 12 los domingos y no puedo producir más en casa","kind":"status","source":"Marta, conversación","project":"Puesto","date":"2026-03-03"}
+{"statement":"Estoy mirando el Obrador compartido de Carmen Ibáñez en el polígono, 180 € al mes por 10 horas semanales de horno","kind":"proposal","source":"email de Carmen Ibáñez","project":"Obrador","date":"2026-03-04"}
+{"statement":"El email de Carmen Ibáñez es carmen@obradorcompartido.example","kind":"fact","source":"email de Carmen Ibáñez","project":"Obrador","date":"2026-03-04"}
+{"statement":"Verificar si el Obrador exige registro sanitario propio o vale con el de Carmen","kind":"to_verify","source":"Marta, conversación","project":"Obrador","date":"2026-03-04"}
+{"statement":"Excursión de 3ºB a la granja-escuela El Vallejo el jueves 16 de abril","kind":"agreement","source":"reunión de ciclo","project":"Excursion","date":"2026-03-05"}
+{"statement":"La granja-escuela cobra 22 € por alumno con comida incluida","kind":"fact","source":"presupuesto de la granja El Vallejo","project":"Excursion","date":"2026-03-05"}
+{"statement":"Pedir autorizaciones firmadas a las familias antes del 3 de abril","kind":"pending","source":"Marta, conversación","project":"Excursion","date":"2026-03-05"}
+{"statement":"Excursion está en fase de organización: falta autobús y autorizaciones","kind":"status","source":"Marta, conversación","project":"Excursion","date":"2026-03-05"}
+{"statement":"Los Salgado, Andrea y Tomás, quieren una tarta de boda de tres pisos para 60 personas el sábado 9 de mayo","kind":"fact","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-06"}
+{"statement":"El teléfono de Andrea Salgado es 600 123 456","kind":"fact","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-06"}
+{"statement":"Presupuesto inicial de la tarta Salgado: 280 € con relleno de limón y mascarpone","kind":"proposal","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-06"}
+{"statement":"Boda Salgado está en fase de presupuesto, esperando respuesta de Andrea","kind":"status","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-06"}
+{"statement":"El Huerto escolar lo llevo con Íñigo, el conserje, y los alumnos de 3ºB plantan los miércoles a última hora","kind":"fact","source":"Marta, conversación","project":"Huerto","date":"2026-03-09"}
+{"statement":"Plantar lechugas y rabanitos en el Huerto el miércoles 11 de marzo","kind":"decision","source":"Marta, conversación","project":"Huerto","date":"2026-03-09"}
+{"statement":"Comprar semillas y tierra para el Huerto con 40 € de la caja del cole","kind":"pending","source":"Marta, conversación","project":"Huerto","date":"2026-03-09"}
+{"statement":"Asumo que la dirección me da permiso para usar el patio sur para el Huerto, aún no lo he confirmado","kind":"assumption","source":"Marta, conversación","project":"Huerto","date":"2026-03-09"}
+{"statement":"No me gusta trabajar en domingo por la tarde: es mi tiempo para corregir cuadernos","kind":null,"source":"Marta, conversación","project":null,"date":"2026-03-09"}
+{"statement":"Andrea Salgado aceptó el presupuesto de 280 € y pide además 12 galletas de recuerdo para los invitados mayores","kind":"agreement","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-10"}
+{"statement":"Pagar 100 € de señal para reservar la fecha de la boda se acordó con Andrea para antes del 25 de marzo","kind":"agreement","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-10"}
+{"statement":"Boda Salgado pasa a fase de reserva confirmada, pendiente de señal","kind":"status","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-10"}
+{"statement":"Plantadas lechugas y rabanitos en el Huerto; a los niños les encantó regar","kind":"fact","source":"Marta, conversación","project":"Huerto","date":"2026-03-11"}
+{"statement":"Huerto está en fase de siembra inicial","kind":"status","source":"Marta, conversación","project":"Huerto","date":"2026-03-11"}
+{"statement":"Directora Pilar Soto confirmó que el patio sur sirve para el Huerto","kind":"fact","source":"Pilar Soto en el claustro","project":"Huerto","date":"2026-03-11"}
+{"statement":"Examen de fracciones de 3ºB: media de la clase 7,1; cuatro alumnos necesitan refuerzo","kind":"fact","source":"Marta, conversación","project":"Aula3B","date":"2026-03-13"}
+{"statement":"Hacer sesión de refuerzo de fracciones con los cuatro alumnos los martes a mediodía","kind":"decision","source":"Marta, conversación","project":"Aula3B","date":"2026-03-13"}
+{"statement":"Visitar el Obrador de Carmen el sábado 14 de marzo a las 16:00","kind":"pending","source":"Marta, conversación","project":"Obrador","date":"2026-03-12"}
+{"statement":"El Obrador tiene horno de convección de 10 bandejas y amasadora de 20 litros","kind":"fact","source":"visita al Obrador","project":"Obrador","date":"2026-03-14"}
+{"statement":"Carmen confirma que su registro sanitario cubre a quien alquila el obrador, no hace falta uno propio","kind":"agreement","source":"visita al Obrador","project":"Obrador","date":"2026-03-14"}
+{"statement":"Decidido probar el Obrador un mes, desde el 4 de abril, con turno de viernes tarde","kind":"decision","source":"Marta, conversación","project":"Obrador","date":"2026-03-14"}
+{"statement":"Obrador está en fase de prueba pactada, empieza el 4 de abril","kind":"status","source":"Marta, conversación","project":"Obrador","date":"2026-03-14"}
+{"statement":"Comprar semillas del Huerto: compradas por 34 € en el vivero","kind":"fact","source":"Marta, conversación","project":"Huerto","date":"2026-03-16"}
+{"statement":"Contratar el autobús para la excursión: presupuesto de Autocares Roma de 310 € ida y vuelta","kind":"proposal","source":"presupuesto de Autocares Roma","project":"Excursion","date":"2026-03-17"}
+{"statement":"Aprobado el autobús de Autocares Roma por 310 € para el 16 de abril","kind":"decision","source":"reunión de ciclo","project":"Excursion","date":"2026-03-18"}
+{"statement":"Notas de la evaluación entregadas a Lucía Ferrer","kind":"fact","source":"Marta, conversación","project":"Aula3B","date":"2026-03-19"}
+{"statement":"Reunión de familias de 3ºB el martes 24 de marzo a las 17:30","kind":"agreement","source":"Marta, conversación","project":"Aula3B","date":"2026-03-19"}
+{"statement":"En la reunión de familias hablar de la excursión, el Huerto y el refuerzo de fracciones","kind":"pending","source":"Marta, conversación","project":"Aula3B","date":"2026-03-19"}
+{"statement":"Mi hermano Raúl me ayuda en el Puesto los domingos y le pago 40 € por jornada","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-03-21"}
+{"statement":"Probar una receta de pan de centeno con semillas para el Puesto, de momento solo como idea","kind":"proposal","source":"Marta, conversación","project":"Puesto","date":"2026-03-21"}
+{"statement":"Pagada la señal de 100 € de la boda Salgado por transferencia de Andrea","kind":"fact","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-23"}
+{"statement":"Boda Salgado: reserva pagada, falta cerrar diseño y sabores","kind":"status","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-23"}
+{"statement":"Reunión de familias: 20 de 24 familias asistieron y todas apoyan la excursión","kind":"fact","source":"Marta, conversación","project":"Aula3B","date":"2026-03-24"}
+{"statement":"Dos familias, la de Hugo y la de Noa, piden pagar la excursión en dos plazos","kind":"agreement","source":"reunión de familias","project":"Excursion","date":"2026-03-24"}
+{"statement":"Una madre ofreció ser acompañante extra en la excursión: Beatriz, madre de Hugo","kind":"fact","source":"reunión de familias","project":"Excursion","date":"2026-03-24"}
+{"statement":"Hugo tiene alergia a los frutos secos: avisar a la granja-escuela del menú","kind":"pending","source":"reunión de familias","project":"Excursion","date":"2026-03-24"}
+{"statement":"Andrea quiere el diseño de la tarta con flores de azúcar blancas y una de color lila","kind":"decision","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-03-26"}
+{"statement":"Asumo que Andrea quiere 60 raciones; verificar si la cifra final de invitados cambia","kind":"to_verify","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-26"}
+{"statement":"Cuidado: la tarta Salgado lleva mascarpone y debe ir refrigerada, hay que ver cómo transportarla","kind":"pending","source":"Marta, conversación","project":"Boda Salgado","date":"2026-03-26"}
+{"statement":"Primeros rabanitos del Huerto listos para recoger a mediados de abril","kind":"assumption","source":"Marta, conversación","project":"Huerto","date":"2026-03-28"}
+{"statement":"El mercadillo sube la tasa del puesto de 15 a 18 € por día desde abril","kind":"fact","source":"aviso del ayuntamiento","project":"Puesto","date":"2026-03-28"}
+{"statement":"Subir la hogaza a 4,80 € por la tasa nueva y el coste de la harina","kind":"decision","source":"Marta, conversación","project":"Puesto","date":"2026-03-29"}
+{"statement":"El presupuesto de la excursión sube: la granja ahora cobra 24 € por alumno desde el 1 de abril","kind":"fact","source":"email de la granja El Vallejo","project":"Excursion","date":"2026-03-30"}
+{"statement":"Avisar a las familias de que la excursión cuesta 24 € más 13 € de autobús por alumno","kind":"pending","source":"Marta, conversación","project":"Excursion","date":"2026-03-30"}
+{"statement":"Autorizaciones de excursión: 19 de 24 entregadas","kind":"fact","source":"Marta, conversación","project":"Excursion","date":"2026-04-01"}
+{"statement":"Las cinco autorizaciones que faltan, reclamar a las familias por la agenda antes del 3 de abril","kind":"pending","source":"Marta, conversación","project":"Excursion","date":"2026-04-01"}
+{"statement":"Granja avisada de la alergia de Hugo a los frutos secos; el menú queda sin frutos secos","kind":"agreement","source":"email de la granja El Vallejo","project":"Excursion","date":"2026-04-01"}
+{"statement":"Todas las autorizaciones de excursión entregadas, 24 de 24","kind":"fact","source":"Marta, conversación","project":"Excursion","date":"2026-04-03"}
+{"statement":"Excursion pasa a fase de cierre logístico: solo falta pagar la granja","kind":"status","source":"Marta, conversación","project":"Excursion","date":"2026-04-03"}
+{"statement":"Primer turno en el Obrador el viernes 4 de abril: salieron 30 hogazas en una tarde","kind":"fact","source":"Marta, conversación","project":"Obrador","date":"2026-04-04"}
+{"statement":"Con el Obrador producí 30 hogazas frente a las 12 de casa; el cuello de botella ya no es el horno","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-04-04"}
+{"statement":"Puesto pasa de saturación a fase de crecimiento, con producción desde el Obrador","kind":"status","source":"Marta, conversación","project":"Puesto","date":"2026-04-05"}
+{"statement":"Vendido todo el sábado: 28 hogazas a 4,80 € y 20 focaccias","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-04-05"}
+{"statement":"Contratar a Raúl también los sábados, 40 € por jornada, mientras dure el crecimiento","kind":"decision","source":"Marta, conversación","project":"Puesto","date":"2026-04-05"}
+{"statement":"Vacaciones de Semana Santa del cole del 6 al 12 de abril","kind":"fact","source":"calendario escolar","project":"Aula3B","date":"2026-04-05"}
+{"statement":"Durante las vacaciones, el Huerto lo riega Íñigo, el conserje","kind":"agreement","source":"Íñigo, conserje","project":"Huerto","date":"2026-04-06"}
+{"statement":"Probar el pan de centeno con semillas en el Obrador el viernes 10 de abril","kind":"decision","source":"Marta, conversación","project":"Puesto","date":"2026-04-07"}
+{"statement":"El pan de centeno salió bien; lo pondré a 5,50 € la pieza el próximo fin de semana","kind":"decision","source":"Marta, conversación","project":"Puesto","date":"2026-04-10"}
+{"statement":"Pago al Obrador: Carmen pasa factura de 180 € el día 1 de cada mes","kind":"agreement","source":"email de Carmen Ibáñez","project":"Obrador","date":"2026-04-10"}
+{"statement":"Carmen ofrece ampliar a 15 horas semanales por 250 € al mes si sigo después de la prueba","kind":"proposal","source":"email de Carmen Ibáñez","project":"Obrador","date":"2026-04-11"}
+{"statement":"Vuelta al cole el lunes 13 de abril; hay que repasar la excursión con los niños","kind":"pending","source":"Marta, conversación","project":"Aula3B","date":"2026-04-12"}
+{"statement":"Pagar a la granja El Vallejo el depósito de 5 € por alumno antes del 14 de abril","kind":"pending","source":"email de la granja El Vallejo","project":"Excursion","date":"2026-04-13"}
+{"statement":"Depósito de la granja pagado con la caja del cole: 120 €","kind":"fact","source":"Marta, conversación","project":"Excursion","date":"2026-04-14"}
+{"statement":"Recogidos los primeros rabanitos del Huerto; la clase los probó con pan","kind":"fact","source":"Marta, conversación","project":"Huerto","date":"2026-04-14"}
+{"statement":"Huerto pasa a fase de primera cosecha; siguiente paso, plantar tomates en mayo","kind":"status","source":"Marta, conversación","project":"Huerto","date":"2026-04-14"}
+{"statement":"Excursión a El Vallejo realizada el 16 de abril; todo fue bien, sin incidencias","kind":"fact","source":"Marta, conversación","project":"Excursion","date":"2026-04-16"}
+{"statement":"Excursion terminada; queda solo devolver a la caja del cole el sobrante de 18 €","kind":"status","source":"Marta, conversación","project":"Excursion","date":"2026-04-16"}
+{"statement":"Andrea cambia la fecha: la boda pasa del 9 de mayo al sábado 16 de mayo","kind":"decision","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-04-17"}
+{"statement":"Con la fecha nueva, el sábado 16 de mayo no puedo estar en el Puesto; Raúl lo llevará solo","kind":"decision","source":"Marta, conversación","project":"Puesto","date":"2026-04-17"}
+{"statement":"Andrea confirma 70 invitados en lugar de 60; la tarta debe subir a cuatro pisos o raciones más pequeñas","kind":"fact","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-04-17"}
+{"statement":"Nuevo presupuesto de la tarta Salgado: 320 € por 70 raciones","kind":"proposal","source":"Marta, conversación","project":"Boda Salgado","date":"2026-04-18"}
+{"statement":"Andrea aceptó los 320 €; quedan 220 € por pagar el día de la entrega","kind":"agreement","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-04-19"}
+{"statement":"Boda Salgado en fase de preparación: falta probar el relleno de limón y comprar las cajas isotérmicas","kind":"status","source":"Marta, conversación","project":"Boda Salgado","date":"2026-04-19"}
+{"statement":"Comprar dos cajas isotérmicas para transportar la tarta, unos 45 € cada una","kind":"pending","source":"Marta, conversación","project":"Boda Salgado","date":"2026-04-19"}
+{"statement":"Decidido quedarme en el Obrador con las 15 horas semanales a 250 € al mes desde mayo","kind":"decision","source":"Marta, conversación","project":"Obrador","date":"2026-04-20"}
+{"statement":"Obrador sale de la prueba y pasa a fase de contrato estable desde el 1 de mayo","kind":"status","source":"Marta, conversación","project":"Obrador","date":"2026-04-20"}
+{"statement":"Verificar con Carmen si las 15 horas incluyen la amasadora y el uso de cámara de frío","kind":"to_verify","source":"Marta, conversación","project":"Obrador","date":"2026-04-20"}
+{"statement":"Examen de la unidad de fracciones recuperado: los cuatro alumnos de refuerzo aprobaron","kind":"fact","source":"Marta, conversación","project":"Aula3B","date":"2026-04-21"}
+{"statement":"Aula3B pasa a fase de tercer trimestre, empieza la unidad de medidas y el proyecto de lectura","kind":"status","source":"Marta, conversación","project":"Aula3B","date":"2026-04-21"}
+{"statement":"Carmen confirma que la cámara de frío está incluida en las 15 horas, la amasadora también","kind":"agreement","source":"email de Carmen Ibáñez","project":"Obrador","date":"2026-04-22"}
+{"statement":"Prueba de relleno de limón con mascarpone hecha en el Obrador; Andrea la aprobó por foto","kind":"fact","source":"email de Andrea Salgado","project":"Boda Salgado","date":"2026-04-23"}
+{"statement":"Compradas dos cajas isotérmicas por 86 € en total","kind":"fact","source":"Marta, conversación","project":"Boda Salgado","date":"2026-04-23"}
+{"statement":"Devuelto a la caja del cole el sobrante de 18 € de la excursión","kind":"fact","source":"Marta, conversación","project":"Excursion","date":"2026-04-24"}
+{"statement":"Plantar tomates y calabacines en el Huerto el miércoles 6 de mayo","kind":"decision","source":"Marta, conversación","project":"Huerto","date":"2026-04-24"}
+{"statement":"Preguntar a Íñigo si hay cañas para entutorar los tomates","kind":"pending","source":"Marta, conversación","project":"Huerto","date":"2026-04-24"}
+{"statement":"Este fin de semana el Puesto vendió 45 hogazas y 8 piezas de centeno, mejor sábado hasta ahora","kind":"fact","source":"Marta, conversación","project":"Puesto","date":"2026-04-26"}
+{"statement":"Me agota llevar todo a la vez; quiero dejar libres los domingos por la tarde y no aceptar más encargos grandes hasta junio","kind":null,"source":"Marta, conversación","project":null,"date":"2026-04-26"}

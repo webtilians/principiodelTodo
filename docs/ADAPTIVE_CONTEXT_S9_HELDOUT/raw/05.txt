@@ -1,0 +1,95 @@
+{"statement":"Soy Marta Quiroga, arquitecta; el estudio es Quiroga Lasa Arquitectos, somos tres: yo, Iñaki Lasa (socio) y Paula Neri (arquitecta junior)","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los resúmenes me lleguen cortos y con las fechas límite primero","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Proyectos activos: Casa Olmo (reforma de vivienda), Biblioteca Vallés (concurso), Local Ferrán (acondicionamiento de local), Calle Sol (rehabilitación de edificio) y Estudio (gestión interna)","kind":"fact","source":"conversación con Marta","project":"Estudio","date":"2026-03-02"}
+{"statement":"Casa Olmo está en fase de proyecto de ejecución","kind":"status","source":"Marta","project":"Casa Olmo","date":"2026-03-02"}
+{"statement":"Los clientes de Casa Olmo son Luis y Carmen Olmo; el presupuesto de obra objetivo es de 180.000 euros","kind":"fact","source":"reunión con los Olmo","project":"Casa Olmo","date":"2026-03-02"}
+{"statement":"Biblioteca Vallés está en fase de preparación de la propuesta para el concurso","kind":"status","source":"Marta","project":"Biblioteca Vallés","date":"2026-03-02"}
+{"statement":"El concurso de Biblioteca Vallés se entrega el 20 de marzo a las 14:00","kind":"fact","source":"pliego del concurso","project":"Biblioteca Vallés","date":"2026-03-02"}
+{"statement":"Local Ferrán está esperando la licencia de obra menor del ayuntamiento","kind":"status","source":"Marta","project":"Local Ferrán","date":"2026-03-02"}
+{"statement":"Calle Sol está en fase de estudio previo y levantamiento del edificio","kind":"status","source":"Marta","project":"Calle Sol","date":"2026-03-02"}
+{"statement":"Pedir a Paula que termine los planos de planta de Biblioteca Vallés antes del viernes","kind":"pending","source":"Marta","project":"Biblioteca Vallés","date":"2026-03-03"}
+{"statement":"Llamar al aparejador Ramón Beltrán para revisar las mediciones de Casa Olmo","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-03-03"}
+{"statement":"Ramón Beltrán es el aparejador de Casa Olmo y Calle Sol; su correo es ramon@beltranaparejadores.example","kind":"fact","source":"Marta","project":"Casa Olmo","date":"2026-03-03"}
+{"statement":"Decidimos que la estructura de Biblioteca Vallés será de madera laminada para la cubierta","kind":"decision","source":"reunión del estudio","project":"Biblioteca Vallés","date":"2026-03-04"}
+{"statement":"Iñaki lleva la parte de estructuras de la Biblioteca y yo el diseño y la memoria","kind":"agreement","source":"reunión del estudio","project":"Biblioteca Vallés","date":"2026-03-04"}
+{"statement":"Los Olmo quieren cambiar la cocina a la zona sur de la casa","kind":"proposal","source":"email de Carmen Olmo","project":"Casa Olmo","date":"2026-03-05"}
+{"statement":"Verificar si mover la cocina de Casa Olmo afecta a la bajante comunitaria","kind":"to_verify","source":"Marta","project":"Casa Olmo","date":"2026-03-05"}
+{"statement":"Supongo que el ayuntamiento resolverá la licencia de Local Ferrán en unas tres semanas","kind":"assumption","source":"Marta","project":"Local Ferrán","date":"2026-03-06"}
+{"statement":"El dueño del local, Joan Ferrán, quiere abrir antes del 1 de junio","kind":"fact","source":"llamada con Joan Ferrán","project":"Local Ferrán","date":"2026-03-06"}
+{"statement":"Los fines de semana no trabajo en el estudio salvo semana de entrega","kind":null,"source":null,"project":null,"date":"2026-03-07"}
+{"statement":"Ramón confirmó que las mediciones de Casa Olmo tienen un error de unos 6.000 euros en carpintería","kind":"fact","source":"llamada con Ramón Beltrán","project":"Casa Olmo","date":"2026-03-09"}
+{"statement":"Corregir las mediciones de carpintería de Casa Olmo y reenviar el presupuesto a los Olmo","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-03-09"}
+{"statement":"La bajante de Casa Olmo no afecta al cambio de cocina, según el fontanero Teo Marín","kind":"fact","source":"visita de Teo Marín","project":"Casa Olmo","date":"2026-03-10"}
+{"statement":"Aceptamos mover la cocina de Casa Olmo a la zona sur","kind":"decision","source":"Marta y los Olmo","project":"Casa Olmo","date":"2026-03-10"}
+{"statement":"El estudio contrata el seguro de responsabilidad civil con la renovación en abril; hay que pedir tres presupuestos","kind":"pending","source":"Iñaki","project":"Estudio","date":"2026-03-11"}
+{"statement":"Para Biblioteca Vallés presentamos una sola propuesta, sin variantes","kind":"decision","source":"reunión del estudio","project":"Biblioteca Vallés","date":"2026-03-12"}
+{"statement":"Paula entregó los planos de planta de la Biblioteca; faltan las secciones","kind":"status","source":"Paula","project":"Biblioteca Vallés","date":"2026-03-13"}
+{"statement":"Pedir a Paula las secciones y alzados de la Biblioteca para el miércoles 18","kind":"pending","source":"Marta","project":"Biblioteca Vallés","date":"2026-03-13"}
+{"statement":"El presupuesto corregido de Casa Olmo sube a 186.000 euros por el cambio de cocina","kind":"fact","source":"presupuesto revisado","project":"Casa Olmo","date":"2026-03-16"}
+{"statement":"Los Olmo aceptaron el presupuesto de 186.000 euros","kind":"agreement","source":"email de Luis Olmo","project":"Casa Olmo","date":"2026-03-17"}
+{"statement":"Casa Olmo pasa a fase de licitación entre constructores","kind":"status","source":"Marta","project":"Casa Olmo","date":"2026-03-17"}
+{"statement":"Para licitar Casa Olmo invitaremos a tres constructoras: Hermanos Pardo, Obras Levante y Construcciones Sáez","kind":"decision","source":"Marta","project":"Casa Olmo","date":"2026-03-17"}
+{"statement":"Entregada la propuesta de Biblioteca Vallés el 19 de marzo, un día antes del plazo","kind":"fact","source":"Marta","project":"Biblioteca Vallés","date":"2026-03-19"}
+{"statement":"Biblioteca Vallés está a la espera de fallo del jurado, previsto para mediados de abril","kind":"status","source":"pliego del concurso","project":"Biblioteca Vallés","date":"2026-03-19"}
+{"statement":"Enviar las invitaciones a licitar de Casa Olmo a las tres constructoras antes del 23 de marzo","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-03-19"}
+{"statement":"Invitaciones a licitar de Casa Olmo enviadas a las tres constructoras; plazo de ofertas hasta el 3 de abril","kind":"fact","source":"Marta","project":"Casa Olmo","date":"2026-03-23"}
+{"statement":"El ayuntamiento pidió documentación adicional para la licencia de Local Ferrán: ficha de accesibilidad","kind":"fact","source":"requerimiento del ayuntamiento","project":"Local Ferrán","date":"2026-03-24"}
+{"statement":"Preparar la ficha de accesibilidad de Local Ferrán y entregarla antes del 31 de marzo","kind":"pending","source":"Marta","project":"Local Ferrán","date":"2026-03-24"}
+{"statement":"Mi suposición de tres semanas para la licencia de Local Ferrán ya no vale; el requerimiento añade al menos dos semanas","kind":"assumption","source":"Marta","project":"Local Ferrán","date":"2026-03-24"}
+{"statement":"Calle Sol: el levantamiento está hecho; la comunidad de vecinos tiene 14 propietarios","kind":"fact","source":"Paula","project":"Calle Sol","date":"2026-03-25"}
+{"statement":"Calle Sol: la presidenta de la comunidad es Rosa Aguirre","kind":"fact","source":"reunión con la comunidad","project":"Calle Sol","date":"2026-03-25"}
+{"statement":"Proponer a la comunidad de Calle Sol un anteproyecto con dos alternativas de fachada","kind":"proposal","source":"Marta","project":"Calle Sol","date":"2026-03-25"}
+{"statement":"Rosa Aguirre pidió que el anteproyecto de Calle Sol incluya el coste del ascensor","kind":"agreement","source":"reunión con la comunidad","project":"Calle Sol","date":"2026-03-25"}
+{"statement":"Hay que pedir presupuesto de ascensor para Calle Sol a dos empresas","kind":"pending","source":"Marta","project":"Calle Sol","date":"2026-03-26"}
+{"statement":"Calle Sol pasa a fase de anteproyecto","kind":"status","source":"Marta","project":"Calle Sol","date":"2026-03-26"}
+{"statement":"Estoy cansada de los plazos juntos de marzo; quiero no aceptar encargos nuevos hasta mayo","kind":"decision","source":"Marta","project":"Estudio","date":"2026-03-27"}
+{"statement":"Ficha de accesibilidad de Local Ferrán entregada en el ayuntamiento el 30 de marzo","kind":"fact","source":"Marta","project":"Local Ferrán","date":"2026-03-30"}
+{"statement":"Local Ferrán sigue esperando la licencia, ahora con documentación completa","kind":"status","source":"Marta","project":"Local Ferrán","date":"2026-03-30"}
+{"statement":"Obras Levante pidió una prórroga de una semana para la oferta de Casa Olmo","kind":"fact","source":"email de Obras Levante","project":"Casa Olmo","date":"2026-03-31"}
+{"statement":"Concedemos la prórroga a las tres constructoras de Casa Olmo; nuevo plazo el 10 de abril","kind":"decision","source":"Marta","project":"Casa Olmo","date":"2026-03-31"}
+{"statement":"Seguro de responsabilidad civil: tenemos dos presupuestos, falta el tercero","kind":"status","source":"Iñaki","project":"Estudio","date":"2026-04-01"}
+{"statement":"El presupuesto de ascensor para Calle Sol de la empresa Elevalia es de 38.000 euros","kind":"fact","source":"email de Elevalia","project":"Calle Sol","date":"2026-04-02"}
+{"statement":"Falta el segundo presupuesto de ascensor para Calle Sol","kind":"pending","source":"Marta","project":"Calle Sol","date":"2026-04-02"}
+{"statement":"Joan Ferrán quiere cambiar el pavimento del local a microcemento","kind":"proposal","source":"llamada con Joan Ferrán","project":"Local Ferrán","date":"2026-04-03"}
+{"statement":"Verificar con el fabricante si el microcemento sirve para la zona de cocina del local de Ferrán","kind":"to_verify","source":"Marta","project":"Local Ferrán","date":"2026-04-03"}
+{"statement":"El fabricante confirma que el microcemento vale para cocina con sellado especial","kind":"fact","source":"email del fabricante","project":"Local Ferrán","date":"2026-04-06"}
+{"statement":"Aceptamos microcemento en el local de Ferrán, con el sellado especial para la cocina","kind":"decision","source":"Marta y Joan Ferrán","project":"Local Ferrán","date":"2026-04-06"}
+{"statement":"Paula cogerá vacaciones del 13 al 17 de abril","kind":"fact","source":"Paula","project":"Estudio","date":"2026-04-07"}
+{"statement":"Mientras Paula esté de vacaciones, Iñaki revisa las ofertas de Casa Olmo conmigo","kind":"agreement","source":"Marta","project":"Casa Olmo","date":"2026-04-07"}
+{"statement":"Contratamos el seguro de responsabilidad civil con la aseguradora más barata de las tres, 1.450 euros al año","kind":"decision","source":"Iñaki","project":"Estudio","date":"2026-04-08"}
+{"statement":"Recibidas las ofertas de Casa Olmo: Hermanos Pardo 192.000, Obras Levante 181.500, Construcciones Sáez 189.000 euros","kind":"fact","source":"emails de las constructoras","project":"Casa Olmo","date":"2026-04-10"}
+{"statement":"Obras Levante es la oferta más baja de Casa Olmo; verificar sus referencias antes de recomendarla","kind":"to_verify","source":"Marta","project":"Casa Olmo","date":"2026-04-10"}
+{"statement":"Casa Olmo está en fase de evaluación de ofertas","kind":"status","source":"Marta","project":"Casa Olmo","date":"2026-04-10"}
+{"statement":"Segundo presupuesto de ascensor para Calle Sol de Vertical Norte: 41.500 euros","kind":"fact","source":"email de Vertical Norte","project":"Calle Sol","date":"2026-04-13"}
+{"statement":"Para Calle Sol recomendaremos Elevalia por precio, 38.000 euros","kind":"decision","source":"Marta","project":"Calle Sol","date":"2026-04-13"}
+{"statement":"Las referencias de Obras Levante son buenas; hicieron dos obras similares en 2024","kind":"fact","source":"llamada con clientes anteriores","project":"Casa Olmo","date":"2026-04-14"}
+{"statement":"Recomendaremos a los Olmo adjudicar a Obras Levante por 181.500 euros","kind":"decision","source":"Marta e Iñaki","project":"Casa Olmo","date":"2026-04-14"}
+{"statement":"Enviar a los Olmo el informe comparativo de ofertas con la recomendación","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-04-14"}
+{"statement":"Informe comparativo enviado a los Olmo el 15 de abril","kind":"fact","source":"Marta","project":"Casa Olmo","date":"2026-04-15"}
+{"statement":"El jurado de Biblioteca Vallés retrasa el fallo al 30 de abril","kind":"fact","source":"email del ayuntamiento de Vallés","project":"Biblioteca Vallés","date":"2026-04-15"}
+{"statement":"Biblioteca Vallés sigue a la espera de fallo, ahora previsto el 30 de abril","kind":"status","source":"Marta","project":"Biblioteca Vallés","date":"2026-04-15"}
+{"statement":"Licencia de Local Ferrán concedida el 16 de abril","kind":"fact","source":"notificación del ayuntamiento","project":"Local Ferrán","date":"2026-04-16"}
+{"statement":"Local Ferrán pasa a fase de obra; hay que buscar contratista","kind":"status","source":"Marta","project":"Local Ferrán","date":"2026-04-16"}
+{"statement":"Pedir a Joan Ferrán el nombre de su contratista de confianza; si no tiene, pedir tres ofertas","kind":"pending","source":"Marta","project":"Local Ferrán","date":"2026-04-16"}
+{"statement":"Los Olmo aceptan adjudicar a Obras Levante, con una condición: terminar antes de diciembre","kind":"agreement","source":"email de Luis Olmo","project":"Casa Olmo","date":"2026-04-17"}
+{"statement":"Pedir a Obras Levante que confirme por escrito que acaba antes de diciembre","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-04-17"}
+{"statement":"Casa Olmo pasa a fase de contrato con constructora","kind":"status","source":"Marta","project":"Casa Olmo","date":"2026-04-17"}
+{"statement":"Obras Levante confirma por escrito la finalización antes del 30 de noviembre","kind":"agreement","source":"email de Obras Levante","project":"Casa Olmo","date":"2026-04-20"}
+{"statement":"Joan Ferrán tiene contratista propio, Reformas Ibáñez; presupuesto previsto la próxima semana","kind":"fact","source":"llamada con Joan Ferrán","project":"Local Ferrán","date":"2026-04-20"}
+{"statement":"Presentamos el anteproyecto de Calle Sol a la comunidad el 21 de abril","kind":"fact","source":"Marta","project":"Calle Sol","date":"2026-04-21"}
+{"statement":"La comunidad de Calle Sol prefiere la alternativa B de fachada, la de ladrillo visto","kind":"decision","source":"junta de vecinos","project":"Calle Sol","date":"2026-04-21"}
+{"statement":"Convocar votación de la junta de Calle Sol para aprobar el ascensor; necesita mayoría cualificada","kind":"pending","source":"Rosa Aguirre","project":"Calle Sol","date":"2026-04-21"}
+{"statement":"Supongo que la votación del ascensor de Calle Sol saldrá adelante, pero hay dos vecinos en contra","kind":"assumption","source":"Marta","project":"Calle Sol","date":"2026-04-21"}
+{"statement":"Iñaki propone una reunión de estudio mensual para repartir carga de trabajo","kind":"proposal","source":"Iñaki","project":"Estudio","date":"2026-04-22"}
+{"statement":"Aceptado: reunión de estudio el primer lunes de cada mes","kind":"agreement","source":"reunión del estudio","project":"Estudio","date":"2026-04-22"}
+{"statement":"Mantengo mi decisión de no aceptar encargos nuevos hasta mayo, aunque llegue uno de la fundación Arroyo","kind":"decision","source":"Marta","project":"Estudio","date":"2026-04-23"}
+{"statement":"Casa Olmo: contrato con Obras Levante firmado el 24 de abril","kind":"fact","source":"Marta","project":"Casa Olmo","date":"2026-04-24"}
+{"statement":"Casa Olmo está en fase de obra; inicio previsto el 11 de mayo","kind":"status","source":"Marta","project":"Casa Olmo","date":"2026-04-24"}
+{"statement":"Revisar con Obras Levante el calendario de obra y el plan de seguridad antes del 8 de mayo","kind":"pending","source":"Marta","project":"Casa Olmo","date":"2026-04-24"}
+{"statement":"Reformas Ibáñez presentó presupuesto para Local Ferrán: 74.000 euros","kind":"fact","source":"email de Reformas Ibáñez","project":"Local Ferrán","date":"2026-04-25"}
+{"statement":"Verificar que el presupuesto de Reformas Ibáñez incluye el microcemento con sellado especial","kind":"to_verify","source":"Marta","project":"Local Ferrán","date":"2026-04-25"}
+{"statement":"Votación de la junta de Calle Sol fijada para el 6 de mayo","kind":"fact","source":"Rosa Aguirre","project":"Calle Sol","date":"2026-04-26"}
+{"statement":"Calle Sol sigue en anteproyecto, a la espera de la votación del ascensor","kind":"status","source":"Marta","project":"Calle Sol","date":"2026-04-26"}
+{"statement":"Biblioteca Vallés: si ganamos, Iñaki y yo repartimos el equipo con Paula a media jornada en el proyecto","kind":"proposal","source":"Marta","project":"Biblioteca Vallés","date":"2026-04-26"}
+{"statement":"Seguro de responsabilidad civil contratado y póliza recibida; asunto cerrado","kind":"status","source":"Iñaki","project":"Estudio","date":"2026-04-26"}
+{"statement":"Prefiero revisar las certificaciones de obra en papel, no en pantalla","kind":null,"source":null,"project":null,"date":"2026-04-26"}

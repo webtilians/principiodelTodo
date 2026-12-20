@@ -1,0 +1,87 @@
+{"statement":"Me llamo Marta Beltrán, soy ingeniera de sonido y grabo bandas y podcasts en mi estudio, La Nave, en Valencia","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Trabajo con Pro Tools en el estudio y con Reaper para los podcasts","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los resúmenes y recordatorios me los des cortos y en viñetas","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Proyecto Faroles: grabación del disco de la banda Los Faroles, diez canciones, cantante Álvaro Ruiz","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-03-02"}
+{"statement":"Faroles está en fase de grabación de baterías y bases","kind":"status","source":"conversación con Marta","project":"Faroles","date":"2026-03-02"}
+{"statement":"Proyecto Cuerda Floja: podcast semanal de humor de Nuria Tello, lo grabo y edito yo, sale los jueves","kind":"fact","source":"conversación con Marta","project":"Cuerda Floja","date":"2026-03-02"}
+{"statement":"Proyecto Orilla: podcast documental de Sergio Palau, seis episodios, edición y mezcla a mi cargo","kind":"fact","source":"conversación con Marta","project":"Orilla","date":"2026-03-02"}
+{"statement":"Proyecto Tramuntana: hago el sonido en directo de la Sala Tramuntana los viernes y sábados por la noche","kind":"fact","source":"conversación con Marta","project":"Tramuntana","date":"2026-03-02"}
+{"statement":"Proyecto Aurora: mezcla del EP de la cantautora Aurora Vidal, cuatro temas ya grabados por otro estudio","kind":"fact","source":"conversación con Marta","project":"Aurora","date":"2026-03-02"}
+{"statement":"Proyecto Reforma: tratamiento acústico de la sala de control de La Nave, con el arquitecto Hugo Sanz","kind":"fact","source":"conversación con Marta","project":"Reforma","date":"2026-03-02"}
+{"statement":"Entregar la mezcla del primer tema de Aurora el viernes 13 de marzo","kind":"pending","source":"conversación con Marta","project":"Aurora","date":"2026-03-03"}
+{"statement":"Las baterías de Faroles se graban en la sala grande con 12 micros, sesión de tres días","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-03-03"}
+{"statement":"Los Faroles quieren el sonido de la batería seco, sin mucha reverb de sala","kind":"decision","source":"conversación con Marta","project":"Faroles","date":"2026-03-04"}
+{"statement":"Pedir presupuesto de paneles absorbentes a dos proveedores para la reforma","kind":"pending","source":"conversación con Marta","project":"Reforma","date":"2026-03-04"}
+{"statement":"Hugo calcula que la reforma costará unos 4.800 euros con materiales","kind":"assumption","source":"email de Hugo Sanz","project":"Reforma","date":"2026-03-05"}
+{"statement":"Nuria quiere cambiar la sintonía de Cuerda Floja; me pasa tres opciones esta semana","kind":"pending","source":"mensaje de Nuria Tello","project":"Cuerda Floja","date":"2026-03-05"}
+{"statement":"El episodio de Cuerda Floja se entrega los miércoles por la noche para que salga el jueves","kind":"agreement","source":"conversación con Marta","project":"Cuerda Floja","date":"2026-03-05"}
+{"statement":"Tramuntana me paga 90 euros por noche, se factura a final de mes","kind":"agreement","source":"conversación con Marta","project":"Tramuntana","date":"2026-03-06"}
+{"statement":"Comprobar si la mesa de la Sala Tramuntana tiene el canal 14 estropeado","kind":"to_verify","source":"conversación con Marta","project":"Tramuntana","date":"2026-03-06"}
+{"statement":"Faroles terminó las baterías; falta grabar bajos y guitarras","kind":"status","source":"conversación con Marta","project":"Faroles","date":"2026-03-09"}
+{"statement":"Álvaro de Faroles prefiere grabar las guitarras con ampli real, nada de simulaciones","kind":"decision","source":"email de Álvaro Ruiz","project":"Faroles","date":"2026-03-09"}
+{"statement":"Sergio quiere que Orilla lleve música original de un amigo suyo, Pablo Iñesta","kind":"proposal","source":"email de Sergio Palau","project":"Orilla","date":"2026-03-10"}
+{"statement":"Sergio de Orilla me entrega los audios en bruto de los episodios 1 y 2 el lunes 16","kind":"agreement","source":"email de Sergio Palau","project":"Orilla","date":"2026-03-10"}
+{"statement":"El canal 14 de la Tramuntana tiene ruido, el técnico de la sala dice que lo arreglan en abril","kind":"fact","source":"conversación con el técnico de la sala","project":"Tramuntana","date":"2026-03-13"}
+{"statement":"Mandé a Aurora la mezcla del primer tema; le gusta pero pide más voz","kind":"fact","source":"email de Aurora Vidal","project":"Aurora","date":"2026-03-13"}
+{"statement":"Subir la voz de Aurora 1,5 dB en el primer tema y reenviar","kind":"pending","source":"email de Aurora Vidal","project":"Aurora","date":"2026-03-13"}
+{"statement":"Aurora está en fase de mezcla, primer tema en revisión","kind":"status","source":"conversación con Marta","project":"Aurora","date":"2026-03-13"}
+{"statement":"Recibí los audios de Orilla episodios 1 y 2, vienen con mucho ruido de viento","kind":"fact","source":"email de Sergio Palau","project":"Orilla","date":"2026-03-16"}
+{"statement":"Orilla está en fase de edición de los dos primeros episodios","kind":"status","source":"conversación con Marta","project":"Orilla","date":"2026-03-16"}
+{"statement":"Probar el plugin de reducción de ruido de banda ancha en los audios de Orilla antes de pedir regrabar","kind":"to_verify","source":"conversación con Marta","project":"Orilla","date":"2026-03-16"}
+{"statement":"Nuria eligió la segunda sintonía para Cuerda Floja, la de ukelele","kind":"decision","source":"mensaje de Nuria Tello","project":"Cuerda Floja","date":"2026-03-17"}
+{"statement":"Integrar la nueva sintonía en la plantilla de Reaper de Cuerda Floja antes del miércoles","kind":"pending","source":"conversación con Marta","project":"Cuerda Floja","date":"2026-03-17"}
+{"statement":"Los proveedores de paneles dieron 4.200 y 5.100 euros; Hugo recomienda el de 4.200","kind":"fact","source":"email de Hugo Sanz","project":"Reforma","date":"2026-03-18"}
+{"statement":"Elijo el proveedor de 4.200 euros para los paneles de la reforma","kind":"decision","source":"conversación con Marta","project":"Reforma","date":"2026-03-19"}
+{"statement":"Reenviada la mezcla de Aurora con la voz subida 1,5 dB; Aurora la aprueba","kind":"fact","source":"email de Aurora Vidal","project":"Aurora","date":"2026-03-20"}
+{"statement":"Aurora aprobó el primer tema; empiezo con el segundo, entrega el 3 de abril","kind":"agreement","source":"email de Aurora Vidal","project":"Aurora","date":"2026-03-20"}
+{"statement":"Los bajos de Faroles los graba Iván Cortés el 23 y 24 de marzo","kind":"agreement","source":"conversación con Marta","project":"Faroles","date":"2026-03-20"}
+{"statement":"Iván Cortés, bajista de Faroles, no puede el 24; grabamos los bajos en un solo día, el 23","kind":"decision","source":"mensaje de Iván Cortés","project":"Faroles","date":"2026-03-22"}
+{"statement":"El reductor de ruido funciona bien con el viento de Orilla; no hace falta regrabar los episodios 1 y 2","kind":"decision","source":"conversación con Marta","project":"Orilla","date":"2026-03-23"}
+{"statement":"Bajos de Faroles grabados en un día, salieron bien","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-03-23"}
+{"statement":"Faroles está en fase de guitarras","kind":"status","source":"conversación con Marta","project":"Faroles","date":"2026-03-24"}
+{"statement":"Tengo que renovar el seguro del equipo de estudio antes del 31 de marzo","kind":"pending","source":"conversación con Marta","project":null,"date":"2026-03-24"}
+{"statement":"Pablo Iñesta enviará una maqueta de la música de Orilla esta semana","kind":"pending","source":"email de Sergio Palau","project":"Orilla","date":"2026-03-25"}
+{"statement":"Los paneles de la reforma llegan el 8 de abril; el montaje será el 11 y 12","kind":"agreement","source":"email de Hugo Sanz","project":"Reforma","date":"2026-03-26"}
+{"statement":"Durante el montaje de la reforma el estudio queda cerrado el 11 y 12 de abril, hay que avisar a las bandas","kind":"pending","source":"conversación con Marta","project":"Reforma","date":"2026-03-26"}
+{"statement":"Suponemos que la sala de control seguirá usable el 13 de abril; Hugo lo confirma al terminar","kind":"assumption","source":"conversación con Marta","project":"Reforma","date":"2026-03-26"}
+{"statement":"Renové el seguro del equipo, 310 euros al año","kind":"fact","source":"conversación con Marta","project":null,"date":"2026-03-30"}
+{"statement":"Mensajes de Álvaro: quiere añadir una canción más al disco de Faroles, serían once","kind":"proposal","source":"mensaje de Álvaro Ruiz","project":"Faroles","date":"2026-03-30"}
+{"statement":"Decido no añadir la onceava canción a Faroles hasta que el presupuesto del disco lo permita; se lo diré a Álvaro","kind":"decision","source":"conversación con Marta","project":"Faroles","date":"2026-03-31"}
+{"statement":"Mezcla del segundo tema de Aurora entregada el 3 de abril","kind":"fact","source":"email de Aurora Vidal","project":"Aurora","date":"2026-04-03"}
+{"statement":"Aurora pide quitar la reverb de plato del segundo tema porque suena a años ochenta","kind":"pending","source":"email de Aurora Vidal","project":"Aurora","date":"2026-04-03"}
+{"statement":"Nuria no puede grabar Cuerda Floja el 8 de abril; grabamos el martes 7","kind":"agreement","source":"mensaje de Nuria Tello","project":"Cuerda Floja","date":"2026-04-04"}
+{"statement":"Maqueta de Pablo Iñesta recibida; a Sergio le gusta la de piano, la de guitarra se descarta","kind":"decision","source":"email de Sergio Palau","project":"Orilla","date":"2026-04-06"}
+{"statement":"Orilla: episodios 1 y 2 editados, empiezo con el 3","kind":"status","source":"conversación con Marta","project":"Orilla","date":"2026-04-06"}
+{"statement":"Grabado Cuerda Floja el martes 7; la invitada fue una humorista de Alicante","kind":"fact","source":"conversación con Marta","project":"Cuerda Floja","date":"2026-04-07"}
+{"statement":"Los paneles llegaron un día antes, el 7 de abril","kind":"fact","source":"email del proveedor","project":"Reforma","date":"2026-04-07"}
+{"statement":"Avisar a Los Faroles de que el estudio cierra el 11 y 12 de abril","kind":"pending","source":"conversación con Marta","project":"Reforma","date":"2026-04-08"}
+{"statement":"Avisé a Álvaro y a Iván de Faroles del cierre del 11 y 12","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-04-09"}
+{"statement":"Las guitarras de Faroles se pasan al 14 y 15 de abril por la reforma","kind":"decision","source":"mensaje de Álvaro Ruiz","project":"Faroles","date":"2026-04-09"}
+{"statement":"Quité la reverb de plato del segundo tema de Aurora y reenvié","kind":"fact","source":"conversación con Marta","project":"Aurora","date":"2026-04-09"}
+{"statement":"Reforma: montaje de paneles en curso, estudio cerrado","kind":"status","source":"conversación con Marta","project":"Reforma","date":"2026-04-11"}
+{"statement":"El montaje terminó el 12 de abril un día antes de lo previsto","kind":"fact","source":"email de Hugo Sanz","project":"Reforma","date":"2026-04-12"}
+{"statement":"Reforma terminada; falta medir la respuesta de la sala con micrófono de medición","kind":"status","source":"email de Hugo Sanz","project":"Reforma","date":"2026-04-12"}
+{"statement":"Medir la respuesta de la sala de control con el micro de medición y mandar la gráfica a Hugo","kind":"pending","source":"email de Hugo Sanz","project":"Reforma","date":"2026-04-13"}
+{"statement":"La medición muestra un exceso de graves hacia los 80 Hz; Hugo propone añadir dos trampas de esquina","kind":"proposal","source":"email de Hugo Sanz","project":"Reforma","date":"2026-04-13"}
+{"statement":"Las trampas de esquina serían unos 380 euros más; lo decido después de las guitarras","kind":"assumption","source":"conversación con Marta","project":"Reforma","date":"2026-04-13"}
+{"statement":"Guitarras de Faroles grabadas el 14 y 15, con ampli real como pidió Álvaro","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-04-15"}
+{"statement":"Faroles está en fase de voces; Álvaro graba las voces el 21 y 22 de abril","kind":"status","source":"conversación con Marta","project":"Faroles","date":"2026-04-15"}
+{"statement":"Aurora aprueba el segundo tema sin reverb de plato; sigo con el tercero, entrega el 17 de abril","kind":"agreement","source":"email de Aurora Vidal","project":"Aurora","date":"2026-04-15"}
+{"statement":"Compro las dos trampas de esquina por 380 euros","kind":"decision","source":"conversación con Marta","project":"Reforma","date":"2026-04-16"}
+{"statement":"Entregué el tercer tema de Aurora el 17 de abril","kind":"fact","source":"email de Aurora Vidal","project":"Aurora","date":"2026-04-17"}
+{"statement":"El técnico de Tramuntana arregló el canal 14 de la mesa","kind":"fact","source":"conversación con el técnico de la sala","project":"Tramuntana","date":"2026-04-17"}
+{"statement":"Tramuntana pasa a pagarme 100 euros por noche desde mayo","kind":"agreement","source":"email de la sala Tramuntana","project":"Tramuntana","date":"2026-04-18"}
+{"statement":"Sergio de Orilla pide retrasar el episodio 3 a la semana del 27 de abril porque aún revisa el guion","kind":"agreement","source":"email de Sergio Palau","project":"Orilla","date":"2026-04-18"}
+{"statement":"Orilla está en pausa a la espera del guion revisado del episodio 3","kind":"status","source":"conversación con Marta","project":"Orilla","date":"2026-04-18"}
+{"statement":"Las trampas de esquina llegarán el 22 de abril","kind":"fact","source":"email del proveedor","project":"Reforma","date":"2026-04-19"}
+{"statement":"Faroles: voces de Álvaro empezadas el 21; salió la primera mitad del disco","kind":"fact","source":"conversación con Marta","project":"Faroles","date":"2026-04-21"}
+{"statement":"Álvaro dice que podría necesitar un tercer día de voces el 25 de abril","kind":"to_verify","source":"mensaje de Álvaro Ruiz","project":"Faroles","date":"2026-04-22"}
+{"statement":"Instaladas las trampas de esquina; volver a medir la sala el lunes","kind":"fact","source":"conversación con Marta","project":"Reforma","date":"2026-04-22"}
+{"statement":"Nuria propone pasar Cuerda Floja a dos episodios por semana desde mayo","kind":"proposal","source":"mensaje de Nuria Tello","project":"Cuerda Floja","date":"2026-04-23"}
+{"statement":"Si Cuerda Floja pasa a dos episodios por semana, cobraría 60 euros más por episodio; se lo propongo a Nuria","kind":"proposal","source":"conversación con Marta","project":"Cuerda Floja","date":"2026-04-23"}
+{"statement":"Aurora está en fase de mezcla, tercer tema entregado y cuarto pendiente","kind":"status","source":"conversación con Marta","project":"Aurora","date":"2026-04-24"}
+{"statement":"Faroles terminó las voces el 25 de abril con el tercer día; sigue la mezcla","kind":"fact","source":"mensaje de Álvaro Ruiz","project":"Faroles","date":"2026-04-25"}
+{"statement":"Faroles está en fase de mezcla; objetivo de tener la primera mezcla a finales de mayo","kind":"status","source":"conversación con Marta","project":"Faroles","date":"2026-04-25"}
+{"statement":"Entregar a Aurora el cuarto tema del EP antes del 8 de mayo","kind":"pending","source":"email de Aurora Vidal","project":"Aurora","date":"2026-04-26"}
+{"statement":"Reforma: segunda medición hecha, los graves a 80 Hz bajaron claramente; sala de control dada por buena","kind":"status","source":"conversación con Marta","project":"Reforma","date":"2026-04-26"}
+{"statement":"Prefiero grabar siempre los domingos libres para descansar; solo hago excepciones si el cliente paga recargo","kind":null,"source":null,"project":null,"date":"2026-04-26"}

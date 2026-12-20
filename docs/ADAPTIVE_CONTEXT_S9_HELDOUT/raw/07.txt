@@ -1,0 +1,100 @@
+{"statement":"Me llamo Lucía Ferrer Mora, soy traductora literaria del inglés y del francés al español y trabajo para dos editoriales: Ediciones Cántaro y Editorial Brújula.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Trabajo desde casa, en Valencia, y prefiero que los recordatorios me lleguen por la mañana, antes de las 10.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Traduzco 'Salinas', la novela de Ruth Calloway, para Ediciones Cántaro; son 340 páginas en el original.","kind":"fact","source":"contrato con Cántaro","project":"Salinas","date":"2026-03-02"}
+{"statement":"La entrega final de 'Salinas' está pactada para el 15 de mayo de 2026.","kind":"agreement","source":"contrato con Cántaro","project":"Salinas","date":"2026-03-02"}
+{"statement":"Mi editora en Cántaro es Pilar Ocaña, su correo es pilar.ocana@cantaro-ediciones.example.","kind":"fact","source":"correo de Pilar","project":"Salinas","date":"2026-03-02"}
+{"statement":"Voy por la página 120 de 'Salinas'; traduzco unas 8 páginas al día.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-03-02"}
+{"statement":"Para Brújula traduzco 'Cuadernos', ensayos de Étienne Vidal, del francés; mi editor es Tomás Varela.","kind":"fact","source":"Lucía","project":"Vidal","date":"2026-03-02"}
+{"statement":"'Cuadernos' de Vidal está en fase de primera lectura y glosario; todavía no he empezado a traducir.","kind":"status","source":"Lucía","project":"Vidal","date":"2026-03-02"}
+{"statement":"Tengo que pasar a Tomás Varela la propuesta de glosario de términos filosóficos de Vidal.","kind":"pending","source":"Lucía","project":"Vidal","date":"2026-03-02"}
+{"statement":"Doy un taller de traducción los jueves de 17:00 a 19:00 en la Universidad de Valencia, con 12 alumnos.","kind":"fact","source":"Lucía","project":"Taller","date":"2026-03-03"}
+{"statement":"Estamos reformando el piso: la obra de la cocina empieza el 16 de marzo con el contratista Gaspar Linares.","kind":"fact","source":"Lucía","project":"Piso","date":"2026-03-03"}
+{"statement":"Durante la obra del piso trabajaré en la biblioteca del barrio por las mañanas.","kind":"decision","source":"Lucía","project":"Piso","date":"2026-03-03"}
+{"statement":"En 'Salinas' la protagonista es Inés Marlow y decidí traducir 'the flats' como 'las salinas' y no 'los bajíos'.","kind":"decision","source":"Lucía","project":"Salinas","date":"2026-03-05"}
+{"statement":"Para el registro de 'Salinas' uso el tuteo en los diálogos entre hermanos y el usted con el padre.","kind":"decision","source":"Lucía","project":"Salinas","date":"2026-03-05"}
+{"statement":"Pilar quiere recibir 'Salinas' en tandas de cien páginas para ir revisando.","kind":"agreement","source":"correo de Pilar","project":"Salinas","date":"2026-03-06"}
+{"statement":"Primera tanda de 'Salinas' (páginas 1 a 100) pactada para entregar el 20 de marzo.","kind":"agreement","source":"correo de Pilar","project":"Salinas","date":"2026-03-06"}
+{"statement":"Brújula me ofrece además una antología de poemas de Chidi Okafor, del inglés, con unos 60 poemas.","kind":"proposal","source":"correo de Tomás Varela","project":"Okafor","date":"2026-03-09"}
+{"statement":"Me preocupa aceptar la antología de Okafor porque coincide con la entrega de 'Salinas' en mayo.","kind":"assumption","source":"Lucía","project":"Okafor","date":"2026-03-09"}
+{"statement":"Pregunté a Tomás por la fecha de entrega de Okafor y por la tarifa; falta confirmar si los derechos de algunos poemas están cerrados.","kind":"to_verify","source":"Lucía","project":"Okafor","date":"2026-03-09"}
+{"statement":"Mi tarifa para Brújula es de 14 euros por página de 1.800 caracteres con espacios.","kind":"fact","source":"Lucía","project":"Vidal","date":"2026-03-10"}
+{"statement":"Mi tarifa con Cántaro es de 16 euros por página, y se paga la mitad a la entrega de la mitad del libro.","kind":"agreement","source":"contrato con Cántaro","project":"Salinas","date":"2026-03-10"}
+{"statement":"Tomás confirmó que la antología de Okafor se entrega el 30 de junio y que los derechos están cerrados.","kind":"fact","source":"correo de Tomás Varela","project":"Okafor","date":"2026-03-11"}
+{"statement":"Acepto la antología de Okafor, siempre que empiece después de entregar 'Salinas'.","kind":"decision","source":"Lucía","project":"Okafor","date":"2026-03-11"}
+{"statement":"Okafor: aceptado, empiezo a traducir en mayo, entrega el 30 de junio.","kind":"status","source":"Lucía","project":"Okafor","date":"2026-03-11"}
+{"statement":"Los alumnos del taller entregan esta semana un fragmento de Ursula K. Le Guin traducido; yo les devuelvo comentarios el jueves 19.","kind":"agreement","source":"Lucía","project":"Taller","date":"2026-03-12"}
+{"statement":"Tengo que enviar a la universidad el programa del taller para el segundo cuatrimestre antes del 30 de marzo.","kind":"pending","source":"correo de la coordinación","project":"Taller","date":"2026-03-12"}
+{"statement":"Empezó la obra del piso; Gaspar dice que la cocina estará lista a principios de abril.","kind":"status","source":"Gaspar Linares","project":"Piso","date":"2026-03-16"}
+{"statement":"El presupuesto de la cocina es de 9.800 euros, sin la encimera.","kind":"fact","source":"presupuesto de Gaspar","project":"Piso","date":"2026-03-16"}
+{"statement":"Tengo que elegir la encimera antes del 25 de marzo para que no se retrase la obra.","kind":"pending","source":"Gaspar Linares","project":"Piso","date":"2026-03-16"}
+{"statement":"Entregué la primera tanda de 'Salinas' (páginas 1 a 100) a Pilar.","kind":"fact","source":"Lucía","project":"Salinas","date":"2026-03-20"}
+{"statement":"'Salinas' va por la página 190 de 340.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-03-20"}
+{"statement":"Pilar respondió que le gusta el tono pero que 'las salinas' le suena demasiado literal en el título; propone 'Salinas' a secas.","kind":"proposal","source":"correo de Pilar","project":"Salinas","date":"2026-03-21"}
+{"statement":"Acepté el título 'Salinas' sin artículo, como propone Pilar.","kind":"decision","source":"Lucía","project":"Salinas","date":"2026-03-21"}
+{"statement":"Pilar me pidió cambiar 'brisa' por 'viento' en casi todo el libro; lo dejo para la revisión final, no lo hago ahora.","kind":"decision","source":"correo de Pilar","project":"Salinas","date":"2026-03-21"}
+{"statement":"Comenté los fragmentos de Le Guin con los alumnos; la mayoría tradujo 'the dispossessed' como 'los desposeídos'.","kind":"fact","source":"Lucía","project":"Taller","date":"2026-03-19"}
+{"statement":"Envié el programa del taller a la coordinación.","kind":"fact","source":"Lucía","project":"Taller","date":"2026-03-26"}
+{"statement":"Elegí una encimera de cuarzo gris; cuesta 1.450 euros y la instalan el 6 de abril.","kind":"decision","source":"Lucía","project":"Piso","date":"2026-03-24"}
+{"statement":"Mandé a Tomás el glosario de Vidal con 85 términos.","kind":"fact","source":"Lucía","project":"Vidal","date":"2026-03-27"}
+{"statement":"Tomás aprobó el glosario de Vidal salvo 'dispositif', que prefiere 'dispositivo' y no 'mecanismo'.","kind":"agreement","source":"correo de Tomás Varela","project":"Vidal","date":"2026-03-30"}
+{"statement":"Vidal: glosario aprobado, empiezo a traducir los ensayos en abril.","kind":"status","source":"Lucía","project":"Vidal","date":"2026-03-30"}
+{"statement":"Fecha de entrega de 'Cuadernos' de Vidal: 15 de septiembre de 2026.","kind":"agreement","source":"correo de Tomás Varela","project":"Vidal","date":"2026-03-30"}
+{"statement":"Me cuesta concentrarme por las tardes con el ruido de la obra; prefiero traducir de 8 a 14.","kind":null,"source":null,"project":null,"date":"2026-03-31"}
+{"statement":"Pilar me pidió una nota de traductora de una página para el comienzo de 'Salinas'.","kind":"pending","source":"correo de Pilar","project":"Salinas","date":"2026-04-01"}
+{"statement":"La nota de la traductora de 'Salinas' puede entregarse con la última tanda, no antes.","kind":"agreement","source":"correo de Pilar","project":"Salinas","date":"2026-04-01"}
+{"statement":"Segunda tanda de 'Salinas' (páginas 101 a 200) pactada para el 10 de abril.","kind":"agreement","source":"correo de Pilar","project":"Salinas","date":"2026-04-01"}
+{"statement":"Gaspar dice que la humedad de la pared del baño obliga a abrir y puede costar unos 600 euros más; no está confirmado.","kind":"to_verify","source":"Gaspar Linares","project":"Piso","date":"2026-04-02"}
+{"statement":"Pedí a Gaspar un presupuesto escrito del arreglo de la humedad antes de decidir.","kind":"pending","source":"Lucía","project":"Piso","date":"2026-04-02"}
+{"statement":"En 'Salinas' hay un capítulo con una canción popular; asumo que está en dominio público y la traduzco en verso libre.","kind":"assumption","source":"Lucía","project":"Salinas","date":"2026-04-03"}
+{"statement":"Tengo que preguntar a Pilar si la canción del capítulo 14 de 'Salinas' tiene derechos o puedo traducirla.","kind":"to_verify","source":"Lucía","project":"Salinas","date":"2026-04-03"}
+{"statement":"Instalaron la encimera de cuarzo gris el 6 de abril; quedó bien.","kind":"fact","source":"Lucía","project":"Piso","date":"2026-04-06"}
+{"statement":"Piso: la cocina está terminada salvo el rodapié y la pintura; queda el arreglo del baño.","kind":"status","source":"Lucía","project":"Piso","date":"2026-04-06"}
+{"statement":"Gaspar mandó el presupuesto de la humedad: 640 euros y dos días de trabajo.","kind":"fact","source":"presupuesto de Gaspar","project":"Piso","date":"2026-04-07"}
+{"statement":"Acepto el arreglo de la humedad del baño por 640 euros; se hará la semana del 13 de abril.","kind":"decision","source":"Lucía","project":"Piso","date":"2026-04-07"}
+{"statement":"Pilar contestó que la canción del capítulo 14 es de 1934 y sí está en dominio público; puedo traducirla.","kind":"fact","source":"correo de Pilar","project":"Salinas","date":"2026-04-08"}
+{"statement":"Entregué la segunda tanda de 'Salinas' (páginas 101 a 200) un día antes, el 9 de abril.","kind":"fact","source":"Lucía","project":"Salinas","date":"2026-04-09"}
+{"statement":"Salinas: dos tandas entregadas, voy por la página 250, quedan 90 páginas.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-04-09"}
+{"statement":"Pilar quiere la tercera tanda (páginas 201 a 300) el 24 de abril.","kind":"agreement","source":"correo de Pilar","project":"Salinas","date":"2026-04-09"}
+{"statement":"Los alumnos del taller han pedido que el último día invitemos a una editora; propongo invitar a Pilar Ocaña.","kind":"proposal","source":"Lucía","project":"Taller","date":"2026-04-09"}
+{"statement":"Tengo que escribir a Pilar para invitarla a la última sesión del taller, el 4 de junio.","kind":"pending","source":"Lucía","project":"Taller","date":"2026-04-09"}
+{"statement":"Escribí a Pilar para invitarla al taller; dijo que sí, que irá el 4 de junio.","kind":"fact","source":"correo de Pilar","project":"Taller","date":"2026-04-10"}
+{"statement":"Taller: sesión con la editora invitada fijada para el 4 de junio.","kind":"status","source":"Lucía","project":"Taller","date":"2026-04-10"}
+{"statement":"Empecé a traducir los dos primeros ensayos de Vidal; el primero se titula 'Le seuil' y lo traduzco como 'El umbral'.","kind":"decision","source":"Lucía","project":"Vidal","date":"2026-04-10"}
+{"statement":"Vidal: primer ensayo en marcha, 12 páginas hechas de unas 210 en total.","kind":"status","source":"Lucía","project":"Vidal","date":"2026-04-10"}
+{"statement":"Vidal usa muchas citas de Montaigne; asumo que existe una edición española de referencia, pero no la he comprobado.","kind":"assumption","source":"Lucía","project":"Vidal","date":"2026-04-10"}
+{"statement":"Tengo que averiguar con Tomás qué edición de Montaigne en español usamos para las citas de Vidal.","kind":"to_verify","source":"Lucía","project":"Vidal","date":"2026-04-10"}
+{"statement":"Tomás me respondió que Brújula tiene licencia para citar la edición de Acantilado de Montaigne, la de Jordi Bayod.","kind":"fact","source":"correo de Tomás Varela","project":"Vidal","date":"2026-04-13"}
+{"statement":"Para las citas de Montaigne en Vidal uso la edición de Acantilado, de Jordi Bayod.","kind":"decision","source":"Lucía","project":"Vidal","date":"2026-04-13"}
+{"statement":"Empezó el arreglo de la humedad del baño; durará dos días.","kind":"status","source":"Gaspar Linares","project":"Piso","date":"2026-04-13"}
+{"statement":"Mi hermano Álvaro viene a Valencia el fin de semana del 18 de abril; no quiero trabajar ese sábado.","kind":null,"source":null,"project":null,"date":"2026-04-14"}
+{"statement":"Terminaron el arreglo del baño el 14 de abril, dentro del presupuesto de 640 euros.","kind":"fact","source":"Gaspar Linares","project":"Piso","date":"2026-04-14"}
+{"statement":"Piso: solo falta pintar y poner el rodapié; Gaspar vuelve el 21 de abril.","kind":"status","source":"Gaspar Linares","project":"Piso","date":"2026-04-14"}
+{"statement":"Tomás pregunta si puedo traducir además el prólogo de Vidal, de 30 páginas, por una tarifa de 16 euros la página.","kind":"proposal","source":"correo de Tomás Varela","project":"Vidal","date":"2026-04-15"}
+{"statement":"Acepté traducir el prólogo de Vidal a 16 euros por página, con entrega el 15 de septiembre junto al resto.","kind":"decision","source":"Lucía","project":"Vidal","date":"2026-04-15"}
+{"statement":"El prólogo de Vidal se paga a 16 euros por página, distinto de los 14 euros del resto del libro.","kind":"agreement","source":"correo de Tomás Varela","project":"Vidal","date":"2026-04-15"}
+{"statement":"Empecé la antología de Okafor antes de lo previsto: leí los 60 poemas y marqué 12 con juegos de palabras difíciles.","kind":"fact","source":"Lucía","project":"Okafor","date":"2026-04-16"}
+{"statement":"Okafor: lectura terminada, sin traducir aún; la traducción propiamente dicha sigue prevista para mayo.","kind":"status","source":"Lucía","project":"Okafor","date":"2026-04-16"}
+{"statement":"Okafor escribe con palabras en igbo sin traducir; propongo dejarlas en cursiva con un glosario al final.","kind":"proposal","source":"Lucía","project":"Okafor","date":"2026-04-16"}
+{"statement":"Tengo que preguntar a Tomás si el autor puede ayudarnos con el sentido de las palabras en igbo.","kind":"pending","source":"Lucía","project":"Okafor","date":"2026-04-16"}
+{"statement":"Tomás pasó el correo de Chidi Okafor: chidi.okafor@okafor-poems.example; está dispuesto a resolver dudas.","kind":"fact","source":"correo de Tomás Varela","project":"Okafor","date":"2026-04-17"}
+{"statement":"Escribí a Chidi Okafor con mi lista de 14 palabras en igbo; espero respuesta.","kind":"fact","source":"Lucía","project":"Okafor","date":"2026-04-17"}
+{"statement":"Mi hermano Álvaro llegó; nos vemos el sábado 18 y el domingo 19 y no abriré el ordenador.","kind":null,"source":null,"project":null,"date":"2026-04-18"}
+{"statement":"Salinas: voy por la página 300; me faltan 40 páginas del final.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-04-20"}
+{"statement":"Chidi Okafor respondió: 11 de las 14 palabras en igbo se dejan sin traducir, y 3 sí admiten traducción con nota.","kind":"fact","source":"correo de Chidi Okafor","project":"Okafor","date":"2026-04-20"}
+{"statement":"Para Okafor decido dejar en cursiva las palabras en igbo sin traducir y poner notas al pie solo en las 3 que lo permiten.","kind":"decision","source":"Lucía","project":"Okafor","date":"2026-04-20"}
+{"statement":"Gaspar pintó y puso el rodapié el 21 de abril; la obra del piso ha terminado.","kind":"fact","source":"Gaspar Linares","project":"Piso","date":"2026-04-21"}
+{"statement":"Piso: obra terminada; falta pagarle a Gaspar el último plazo, 3.200 euros, antes de fin de mes.","kind":"status","source":"Gaspar Linares","project":"Piso","date":"2026-04-21"}
+{"statement":"Tengo que pagar a Gaspar el último plazo de 3.200 euros antes del 30 de abril.","kind":"pending","source":"Gaspar Linares","project":"Piso","date":"2026-04-21"}
+{"statement":"Vuelvo a trabajar en casa por las mañanas ahora que se ha acabado la obra; dejo la biblioteca.","kind":"decision","source":"Lucía","project":"Piso","date":"2026-04-22"}
+{"statement":"En la tercera tanda de 'Salinas' el capítulo 22 tiene un pasaje con un dialecto del sur de Inglaterra; lo traduzco sin marcas regionales para no caer en un acento español concreto.","kind":"decision","source":"Lucía","project":"Salinas","date":"2026-04-22"}
+{"statement":"Entregué a Pilar la tercera tanda de 'Salinas' (páginas 201 a 300), el 24 de abril, en la fecha pactada.","kind":"fact","source":"Lucía","project":"Salinas","date":"2026-04-24"}
+{"statement":"Salinas: tres tandas entregadas, queda la última de 40 páginas, la nota de la traductora y la revisión final con el cambio de 'brisa' por 'viento'.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-04-24"}
+{"statement":"Pilar quiere la última tanda y la nota de la traductora el 8 de mayo, una semana antes de la fecha del contrato.","kind":"proposal","source":"correo de Pilar","project":"Salinas","date":"2026-04-24"}
+{"statement":"Acepto adelantar la entrega final de 'Salinas' al 8 de mayo.","kind":"decision","source":"Lucía","project":"Salinas","date":"2026-04-25"}
+{"statement":"Pagué a Gaspar el último plazo de 3.200 euros; ya no debo nada de la obra.","kind":"fact","source":"Lucía","project":"Piso","date":"2026-04-25"}
+{"statement":"Piso: obra cerrada y pagada.","kind":"status","source":"Lucía","project":"Piso","date":"2026-04-25"}
+{"statement":"Los alumnos del taller entregan el 30 de abril el trabajo final, una traducción de unas 5 páginas; yo corrijo la semana siguiente.","kind":"agreement","source":"Lucía","project":"Taller","date":"2026-04-26"}
+{"statement":"Planeo esta semana: terminar las 40 páginas finales de 'Salinas', escribir la nota de la traductora y no tocar a Vidal hasta el 11 de mayo.","kind":"decision","source":"Lucía","project":null,"date":"2026-04-26"}
+{"statement":"Vidal: primer ensayo hecho al 40 %, pausado hasta el 11 de mayo para priorizar 'Salinas'.","kind":"status","source":"Lucía","project":"Vidal","date":"2026-04-26"}
+{"statement":"Salinas: faltan 40 páginas y la nota de la traductora para entregar el 8 de mayo.","kind":"status","source":"Lucía","project":"Salinas","date":"2026-04-26"}
+{"statement":"Taller: trabajos finales previstos para el 30 de abril; la editora invitada viene el 4 de junio.","kind":"status","source":"Lucía","project":"Taller","date":"2026-04-26"}

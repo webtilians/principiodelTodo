@@ -1,0 +1,91 @@
+{"statement":"Me llamo Marisol Ferrer, tengo 47 años y llevo una finca de olivos de 38 hectáreas cerca de Úbeda, Jaén, con una tienda online de aceite.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Mis proyectos ahora: Cosecha (la finca), Tienda (la tienda online), Etiquetas (rediseño de etiquetas), Ecológico (certificación), Brasa (cliente restaurante) y Almazara Sur (venta a granel).","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Mi pareja se llama Andrés y es quien conduce el tractor y la maquinaria en la finca.","kind":"fact","source":null,"project":"Cosecha","date":"2026-03-02"}
+{"statement":"Prefiero que me respondas corto y con cifras; no me gustan los rodeos.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"La finca tiene unos 9.500 olivos, sobre todo picual y algo de arbequina.","kind":"fact","source":null,"project":"Cosecha","date":"2026-03-02"}
+{"statement":"La poda de invierno está terminada en las parcelas 1 a 4; faltan la 5 y la 6.","kind":"status","source":null,"project":"Cosecha","date":"2026-03-02"}
+{"statement":"La tienda online usa Shopify y vende unas 140 botellas al mes de media.","kind":"fact","source":null,"project":"Tienda","date":"2026-03-02"}
+{"statement":"Quiero bajar el coste de envío de la tienda; ahora pago 6,90 € por paquete con Correos.","kind":"to_verify","source":null,"project":"Tienda","date":"2026-03-02"}
+{"statement":"Pedir presupuesto de envío a MRW y SEUR para comparar con Correos.","kind":"pending","source":null,"project":"Tienda","date":"2026-03-02"}
+{"statement":"El diseñador de las etiquetas es Pau Navarro, autónomo de Granada.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-03-03"}
+{"statement":"Pau enviará tres propuestas de etiqueta el viernes 13 de marzo.","kind":"agreement","source":"llamada con Pau Navarro","project":"Etiquetas","date":"2026-03-03"}
+{"statement":"Etiquetas está en fase de bocetos; todavía no hay propuesta elegida.","kind":"status","source":null,"project":"Etiquetas","date":"2026-03-03"}
+{"statement":"Brasa es un restaurante de Madrid que me compra 60 botellas de 500 ml al trimestre; mi contacto es Lucía Prats.","kind":"fact","source":null,"project":"Brasa","date":"2026-03-04"}
+{"statement":"Lucía de Brasa dice que quiere subir el pedido a 100 botellas si le mantengo el precio de 9,50 € por botella.","kind":"proposal","source":"email de Lucía Prats","project":"Brasa","date":"2026-03-04"}
+{"statement":"Tengo que responder a Lucía sobre las 100 botellas antes del 15 de marzo.","kind":"pending","source":"email de Lucía Prats","project":"Brasa","date":"2026-03-04"}
+{"statement":"Almazara Sur es la cooperativa que compra mi aceite a granel; mi contacto es Gregorio Lara.","kind":"fact","source":null,"project":"Almazara Sur","date":"2026-03-05"}
+{"statement":"El año pasado vendí a Almazara Sur 11.000 kg a 3,80 € el kilo.","kind":"fact","source":"conversación de hoy","project":"Almazara Sur","date":"2026-03-05"}
+{"statement":"Gregorio ofrece 4,10 € el kilo para la próxima campaña si me comprometo a 12.000 kg.","kind":"proposal","source":"llamada con Gregorio Lara","project":"Almazara Sur","date":"2026-03-05"}
+{"statement":"No he decidido todavía lo de Almazara Sur; quiero esperar a ver cómo sale la floración.","kind":"decision","source":null,"project":"Almazara Sur","date":"2026-03-05"}
+{"statement":"La certificación ecológica la lleva el Consejo de Agricultura Ecológica y mi técnica es Raquel Durán.","kind":"fact","source":null,"project":"Ecológico","date":"2026-03-06"}
+{"statement":"La inspección de renovación del sello ecológico es el 21 de abril.","kind":"agreement","source":"email de Raquel Durán","project":"Ecológico","date":"2026-03-06"}
+{"statement":"Para la inspección me faltan el cuaderno de tratamientos actualizado y las facturas de abono.","kind":"pending","source":"email de Raquel Durán","project":"Ecológico","date":"2026-03-06"}
+{"statement":"Ecológico está en preparación de documentos para la inspección.","kind":"status","source":null,"project":"Ecológico","date":"2026-03-06"}
+{"statement":"Mi correo del trabajo es marisol@finca-valdeolivo.example.","kind":"fact","source":null,"project":null,"date":"2026-03-06"}
+{"statement":"Los lunes por la mañana los dedico a la tienda: pedidos, envíos y atención al cliente.","kind":null,"source":null,"project":"Tienda","date":"2026-03-09"}
+{"statement":"Recibí presupuestos: MRW 5,40 € y SEUR 5,95 € por paquete de dos botellas.","kind":"fact","source":"emails de MRW y SEUR","project":"Tienda","date":"2026-03-09"}
+{"statement":"Voy a pasar los envíos a MRW desde abril, salvo que Correos iguale el precio.","kind":"decision","source":null,"project":"Tienda","date":"2026-03-09"}
+{"statement":"Contraté a dos peones, Hamid y Joaquín, para terminar la poda de las parcelas 5 y 6 esta semana.","kind":"decision","source":null,"project":"Cosecha","date":"2026-03-09"}
+{"statement":"Pago a los peones 12 € la hora.","kind":"fact","source":null,"project":"Cosecha","date":"2026-03-09"}
+{"statement":"Pau mandó las tres propuestas de etiqueta: A (clásica), B (minimalista) y C (con dibujo de olivo).","kind":"fact","source":"email de Pau Navarro","project":"Etiquetas","date":"2026-03-13"}
+{"statement":"Me gusta la B, pero Andrés prefiere la C.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-03-13"}
+{"statement":"Etiquetas está en fase de elección entre B y C.","kind":"status","source":null,"project":"Etiquetas","date":"2026-03-13"}
+{"statement":"Elegimos la etiqueta B con un pequeño dibujo de olivo en la contraetiqueta; se lo digo a Pau el lunes.","kind":"decision","source":null,"project":"Etiquetas","date":"2026-03-14"}
+{"statement":"Respondí a Lucía: acepto las 100 botellas a 9,50 € solo para este trimestre y revisamos el precio en junio.","kind":"decision","source":"email a Lucía Prats","project":"Brasa","date":"2026-03-14"}
+{"statement":"Las 100 botellas de Brasa se entregan el 6 de abril.","kind":"agreement","source":"email de Lucía Prats","project":"Brasa","date":"2026-03-16"}
+{"statement":"Pau cobra 900 € por el diseño final de las etiquetas, la mitad al empezar y la mitad al entregar.","kind":"agreement","source":"presupuesto de Pau Navarro","project":"Etiquetas","date":"2026-03-16"}
+{"statement":"Ya le pagué a Pau la primera mitad, 450 €.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-03-16"}
+{"statement":"La poda quedó terminada en todas las parcelas.","kind":"status","source":null,"project":"Cosecha","date":"2026-03-18"}
+{"statement":"Ahora toca abonar y controlar la mosca; Andrés va a revisar las trampas cada diez días.","kind":"pending","source":null,"project":"Cosecha","date":"2026-03-18"}
+{"statement":"Soy alérgica al polen de olivo y en abril lo paso mal; tomo antihistamínico por las mañanas.","kind":null,"source":null,"project":null,"date":"2026-03-18"}
+{"statement":"Mi hija Clara tiene 16 años y estudia Bachillerato en Úbeda; a veces me ayuda con las fotos de la tienda.","kind":null,"source":null,"project":null,"date":"2026-03-19"}
+{"statement":"Clara hará las fotos nuevas de producto para la tienda el fin de semana del 28 de marzo.","kind":"agreement","source":null,"project":"Tienda","date":"2026-03-19"}
+{"statement":"Entregué a Raquel el cuaderno de tratamientos; faltan solo las facturas de abono.","kind":"fact","source":"email a Raquel Durán","project":"Ecológico","date":"2026-03-20"}
+{"statement":"Las facturas de abono las tiene mi gestor, Ramón Ibáñez, y me las manda el miércoles.","kind":"pending","source":"llamada con Ramón Ibáñez","project":"Ecológico","date":"2026-03-20"}
+{"statement":"Mi gestor es Ramón Ibáñez; hace mi IVA trimestral y me lo presenta antes del 20 de abril.","kind":"fact","source":null,"project":null,"date":"2026-03-20"}
+{"statement":"Gregorio de Almazara Sur me escribió: el precio de 4,10 € vale hasta el 30 de abril.","kind":"fact","source":"email de Gregorio Lara","project":"Almazara Sur","date":"2026-03-23"}
+{"statement":"Si no firmo antes del 30 de abril, Almazara Sur vuelve al precio de mercado, que ahora está en 3,90 €.","kind":"to_verify","source":"email de Gregorio Lara","project":"Almazara Sur","date":"2026-03-23"}
+{"statement":"Ramón mandó las facturas de abono; las reenvié a Raquel.","kind":"fact","source":"email de Ramón Ibáñez","project":"Ecológico","date":"2026-03-25"}
+{"statement":"Ecológico tiene toda la documentación entregada; solo falta la inspección del 21 de abril.","kind":"status","source":null,"project":"Ecológico","date":"2026-03-25"}
+{"statement":"Pau entregó la etiqueta B final en PDF; la imprenta será Gráficas Cazorla.","kind":"fact","source":"email de Pau Navarro","project":"Etiquetas","date":"2026-03-26"}
+{"statement":"Pagué a Pau la segunda mitad, 450 €.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-03-26"}
+{"statement":"Etiquetas ha pasado a imprenta: falta pedir el presupuesto a Gráficas Cazorla.","kind":"status","source":null,"project":"Etiquetas","date":"2026-03-26"}
+{"statement":"Pedir a Gráficas Cazorla presupuesto para 5.000 etiquetas autoadhesivas.","kind":"pending","source":null,"project":"Etiquetas","date":"2026-03-26"}
+{"statement":"Clara hizo las fotos nuevas; son 14 y las subiré a la tienda esta semana.","kind":"fact","source":null,"project":"Tienda","date":"2026-03-29"}
+{"statement":"Empecé a enviar con MRW el 1 de abril; Correos no igualó el precio.","kind":"decision","source":null,"project":"Tienda","date":"2026-03-30"}
+{"statement":"El presupuesto de Gráficas Cazorla: 5.000 etiquetas por 640 €, entrega en diez días laborables.","kind":"fact","source":"email de Gráficas Cazorla","project":"Etiquetas","date":"2026-03-31"}
+{"statement":"Acepto el presupuesto de 640 € de Gráficas Cazorla.","kind":"decision","source":null,"project":"Etiquetas","date":"2026-03-31"}
+{"statement":"Las etiquetas llegarán hacia el 15 de abril.","kind":"agreement","source":"email de Gráficas Cazorla","project":"Etiquetas","date":"2026-03-31"}
+{"statement":"Las 14 fotos de Clara ya están subidas a la tienda.","kind":"fact","source":null,"project":"Tienda","date":"2026-04-01"}
+{"statement":"Tienda: con MRW, el primer envío de la semana salió bien y el coste medio bajó a 5,40 €.","kind":"status","source":null,"project":"Tienda","date":"2026-04-01"}
+{"statement":"Entregué las 100 botellas a Brasa en Madrid; Lucía las recibió y está contenta.","kind":"fact","source":"email de Lucía Prats","project":"Brasa","date":"2026-04-06"}
+{"statement":"Lucía pide que la próxima vez las botellas lleven la etiqueta nueva.","kind":"pending","source":"email de Lucía Prats","project":"Brasa","date":"2026-04-06"}
+{"statement":"Brasa: la entrega del trimestre está hecha; la siguiente es en julio y el precio se revisa en junio.","kind":"status","source":null,"project":"Brasa","date":"2026-04-06"}
+{"statement":"La floración empieza antes de lo normal este año; Andrés dice que será hacia el 20 de abril.","kind":"assumption","source":null,"project":"Cosecha","date":"2026-04-08"}
+{"statement":"Detectamos mosca en la parcela 3; Andrés va a aplicar trampas con atrayente, sin tratamiento químico por el sello ecológico.","kind":"decision","source":null,"project":"Cosecha","date":"2026-04-08"}
+{"statement":"Me dijo Gregorio por teléfono que quizá suban también la cantidad mínima a 13.000 kg.","kind":"to_verify","source":"llamada con Gregorio Lara","project":"Almazara Sur","date":"2026-04-09"}
+{"statement":"Preguntar a Gregorio por escrito si la cantidad mínima es 12.000 o 13.000 kg antes de firmar.","kind":"pending","source":null,"project":"Almazara Sur","date":"2026-04-09"}
+{"statement":"Gregorio confirmó por email: la cantidad mínima sigue en 12.000 kg.","kind":"fact","source":"email de Gregorio Lara","project":"Almazara Sur","date":"2026-04-10"}
+{"statement":"Por mis cuentas, con la cosecha prevista puedo llegar a 12.000 kg sin problema.","kind":"assumption","source":null,"project":"Almazara Sur","date":"2026-04-10"}
+{"statement":"Voy a firmar con Almazara Sur: 12.000 kg a 4,10 € el kilo.","kind":"decision","source":null,"project":"Almazara Sur","date":"2026-04-10"}
+{"statement":"Falta que firme el contrato Gregorio y me lo devuelva escaneado.","kind":"pending","source":null,"project":"Almazara Sur","date":"2026-04-10"}
+{"statement":"Llegaron las 5.000 etiquetas de Gráficas Cazorla; están bien impresas.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-04-15"}
+{"statement":"Etiquetas completado: diseño pagado, impresas y recibidas; solo queda ponerlas en las botellas.","kind":"status","source":null,"project":"Etiquetas","date":"2026-04-15"}
+{"statement":"Etiquetar las botellas con la nueva etiqueta lo haremos Andrés y yo el sábado 18 de abril.","kind":"agreement","source":null,"project":"Etiquetas","date":"2026-04-15"}
+{"statement":"Almazara Sur: Gregorio devolvió el contrato firmado; queda archivado.","kind":"fact","source":"email de Gregorio Lara","project":"Almazara Sur","date":"2026-04-16"}
+{"statement":"Almazara Sur está cerrado para esta campaña: 12.000 kg a 4,10 €, entrega en noviembre.","kind":"status","source":null,"project":"Almazara Sur","date":"2026-04-16"}
+{"statement":"Ramón presentó mi IVA del primer trimestre el 17 de abril, antes del plazo.","kind":"fact","source":"email de Ramón Ibáñez","project":"Cosecha","date":"2026-04-17"}
+{"statement":"Etiquetamos 320 botellas con la etiqueta nueva; con eso la tienda y Brasa quedan cubiertas para un mes.","kind":"fact","source":null,"project":"Etiquetas","date":"2026-04-18"}
+{"statement":"En la tienda voy a lanzar una oferta de primavera: 10 % de descuento en el pack de tres botellas hasta el 10 de mayo.","kind":"decision","source":null,"project":"Tienda","date":"2026-04-19"}
+{"statement":"Clara preparará el banner de la oferta de primavera para la web.","kind":"pending","source":null,"project":"Tienda","date":"2026-04-19"}
+{"statement":"La inspección ecológica fue el 21 de abril; la inspectora fue Raquel Durán y revisó parcelas, cuaderno y almacén.","kind":"fact","source":null,"project":"Ecológico","date":"2026-04-21"}
+{"statement":"Raquel anotó una observación menor: el almacén necesita una etiqueta de lote visible en los depósitos.","kind":"fact","source":"informe de la inspección","project":"Ecológico","date":"2026-04-21"}
+{"statement":"Tengo que etiquetar los depósitos con el número de lote antes del 5 de mayo y avisar a Raquel con foto.","kind":"pending","source":"informe de la inspección","project":"Ecológico","date":"2026-04-21"}
+{"statement":"Ecológico: inspección pasada con una observación menor; se espera la resolución del Consejo en unas semanas.","kind":"status","source":null,"project":"Ecológico","date":"2026-04-21"}
+{"statement":"La floración ha empezado en las parcelas 1 y 2.","kind":"status","source":null,"project":"Cosecha","date":"2026-04-22"}
+{"statement":"Por la alergia, esta semana Andrés se encarga de las trampas y yo me quedo con la tienda y el papeleo.","kind":"decision","source":null,"project":"Cosecha","date":"2026-04-22"}
+{"statement":"Clara entregó el banner; ya está activa la oferta de primavera en la tienda.","kind":"fact","source":null,"project":"Tienda","date":"2026-04-23"}
+{"statement":"En tres días la oferta de primavera ha vendido 11 packs.","kind":"fact","source":null,"project":"Tienda","date":"2026-04-26"}
+{"statement":"Los depósitos ya tienen la etiqueta de lote; mandé la foto a Raquel.","kind":"fact","source":"email a Raquel Durán","project":"Ecológico","date":"2026-04-26"}
+{"statement":"Lucía de Brasa quiere hablar de una carta con nuestro aceite en el menú; quedamos en una llamada la semana del 4 de mayo.","kind":"agreement","source":"email de Lucía Prats","project":"Brasa","date":"2026-04-26"}
+{"statement":"Tienda sigue con la oferta de primavera y MRW como transportista; el siguiente paso es medir las ventas el 10 de mayo.","kind":"status","source":null,"project":"Tienda","date":"2026-04-26"}

@@ -1,0 +1,96 @@
+{"statement":"Me llamo Carla Montero, soy fundadora de Tejedor, una startup de software de cuatro personas en Valencia","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"El equipo somos Carla (yo, producto y ventas), Iván (backend), Lucía (frontend y diseño) y Omar (soporte y QA)","kind":"fact","source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Llevamos cinco proyectos: Agenda (producto propio para fisioterapeutas), Clínica Vidal (cliente), Norte Logística (cliente), Seed (ronda de inversión) y Contratación","kind":"fact","source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los resúmenes sean cortos y con viñetas, sin rodeos","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Agenda está en beta privada con 12 clínicas","kind":"status","source":null,"project":"Agenda","date":"2026-03-02"}
+{"statement":"Clínica Vidal: desarrollo del portal de citas en curso, primera entrega acordada para mediados de abril","kind":"status","source":null,"project":"Clínica Vidal","date":"2026-03-02"}
+{"statement":"Seed: estamos preparando el deck para hablar con inversores; buscamos 600.000 euros","kind":"status","source":null,"project":"Seed","date":"2026-03-02"}
+{"statement":"Revisar el deck de inversión antes del viernes","kind":"pending","source":null,"project":"Seed","date":"2026-03-02"}
+{"statement":"Norte Logística pide un módulo de rutas; presupuesto enviado de 18.000 euros","kind":"fact","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-03-03"}
+{"statement":"Esperar respuesta de Héctor Barrios sobre el presupuesto de rutas","kind":"pending","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-03-03"}
+{"statement":"Necesitamos un segundo desarrollador backend; el perfil ideal sabe Python y PostgreSQL","kind":"decision","source":null,"project":"Contratación","date":"2026-03-04"}
+{"statement":"Presupuesto máximo para el nuevo desarrollador: 48.000 euros brutos al año","kind":"decision","source":null,"project":"Contratación","date":"2026-03-04"}
+{"statement":"Contratación: publicar la oferta en dos portales esta semana","kind":"pending","source":null,"project":"Contratación","date":"2026-03-04"}
+{"statement":"Los lunes a las 9:30 hacemos la reunión semanal de equipo","kind":null,"source":null,"project":null,"date":"2026-03-05"}
+{"statement":"Iván dice que la sincronización de calendario de Agenda falla con Google cuando hay citas recurrentes","kind":"fact","source":"conversación con Iván","project":"Agenda","date":"2026-03-05"}
+{"statement":"Iván arreglará el fallo de citas recurrentes antes del 13 de marzo","kind":"agreement","source":"conversación con Iván","project":"Agenda","date":"2026-03-05"}
+{"statement":"Hay que subir el deck a la carpeta compartida de Seed y enviarlo a Beatriz, de Ágora Capital","kind":"pending","source":null,"project":"Seed","date":"2026-03-06"}
+{"statement":"Deck de Seed revisado y enviado a Beatriz Soler, de Ágora Capital","kind":"fact","source":null,"project":"Seed","date":"2026-03-06"}
+{"statement":"Estoy entrenando para el medio maratón de Valencia del 19 de abril; objetivo de 1h50","kind":"fact","source":null,"project":"Maratón","date":"2026-03-06"}
+{"statement":"Entreno martes, jueves y domingo por la mañana","kind":"fact","source":null,"project":"Maratón","date":"2026-03-06"}
+{"statement":"Clínica Vidal quiere recordatorios por WhatsApp además de por email","kind":"proposal","source":"reunión con la doctora Vidal","project":"Clínica Vidal","date":"2026-03-09"}
+{"statement":"Recordatorios por WhatsApp: se cobrarían aparte, unos 2.500 euros de desarrollo","kind":"proposal","source":"reunión con la doctora Vidal","project":"Clínica Vidal","date":"2026-03-09"}
+{"statement":"La doctora Vidal aprueba el diseño del portal de citas con dos cambios de color","kind":"decision","source":"reunión con la doctora Vidal","project":"Clínica Vidal","date":"2026-03-09"}
+{"statement":"Lucía aplicará los cambios de color del portal de Vidal esta semana","kind":"pending","source":"reunión con la doctora Vidal","project":"Clínica Vidal","date":"2026-03-09"}
+{"statement":"Beatriz de Ágora Capital quiere una llamada el 17 de marzo a las 16:00","kind":"agreement","source":"email de Beatriz Soler","project":"Seed","date":"2026-03-10"}
+{"statement":"Me preguntará por la retención de las clínicas; tengo que preparar el dato real","kind":"pending","source":"email de Beatriz Soler","project":"Seed","date":"2026-03-10"}
+{"statement":"Retención de clínicas en Agenda: 11 de 12 siguen activas tras dos meses","kind":"fact","source":"panel de métricas","project":"Agenda","date":"2026-03-11"}
+{"statement":"Asumo que el portal de Norte Logística usará su servidor propio, aún sin confirmar","kind":"assumption","source":null,"project":"Norte Logística","date":"2026-03-11"}
+{"statement":"Preguntar a Héctor dónde se alojará el módulo de rutas","kind":"to_verify","source":null,"project":"Norte Logística","date":"2026-03-11"}
+{"statement":"Iván ha corregido el fallo de citas recurrentes y está desplegado en la beta","kind":"fact","source":"conversación con Iván","project":"Agenda","date":"2026-03-13"}
+{"statement":"Ya han llegado 14 candidaturas para el puesto de backend","kind":"status","source":null,"project":"Contratación","date":"2026-03-13"}
+{"statement":"Contratación: preseleccionadas cuatro personas; entrevistas la semana del 23 de marzo","kind":"decision","source":null,"project":"Contratación","date":"2026-03-13"}
+{"statement":"Héctor Barrios acepta el presupuesto de rutas pero pide dividirlo en dos pagos","kind":"agreement","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-03-16"}
+{"statement":"Norte Logística: 50% al empezar y 50% a la entrega, que será a finales de mayo","kind":"agreement","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-03-16"}
+{"statement":"Norte Logística: proyecto aprobado, empieza el 6 de abril","kind":"status","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-03-16"}
+{"statement":"Llamada con Beatriz: le interesa pero quiere ver más clínicas de pago antes de decidir","kind":"fact","source":"llamada con Beatriz Soler","project":"Seed","date":"2026-03-17"}
+{"statement":"Beatriz pide el dato de ingresos mensuales recurrentes a final de marzo","kind":"pending","source":"llamada con Beatriz Soler","project":"Seed","date":"2026-03-17"}
+{"statement":"Decidimos pasar a cobro cinco clínicas de la beta de Agenda a partir de abril, a 49 euros al mes","kind":"decision","source":null,"project":"Agenda","date":"2026-03-18"}
+{"statement":"Avisar a las cinco clínicas del cobro con dos semanas de antelación","kind":"pending","source":null,"project":"Agenda","date":"2026-03-18"}
+{"statement":"No me gusta trabajar los viernes por la tarde; evita proponerme reuniones a esa hora","kind":null,"source":null,"project":null,"date":"2026-03-19"}
+{"statement":"Omar propone un chat de soporte dentro de Agenda en vez de solo email","kind":"proposal","source":"conversación con Omar","project":"Agenda","date":"2026-03-19"}
+{"statement":"Dejo el chat de soporte para después de la beta; no entra en este trimestre","kind":"decision","source":null,"project":"Agenda","date":"2026-03-19"}
+{"statement":"Enviados los avisos de cobro a las cinco clínicas de Agenda","kind":"fact","source":null,"project":"Agenda","date":"2026-03-20"}
+{"statement":"Dos clínicas responden que les parece caro el cobro de 49 euros","kind":"fact","source":"emails de clínicas","project":"Agenda","date":"2026-03-23"}
+{"statement":"Primera entrevista de backend: Raquel Pardo, buen nivel en Python, pide 52.000 euros","kind":"fact","source":"entrevista","project":"Contratación","date":"2026-03-23"}
+{"statement":"Segunda entrevista: Álvaro Ruiz, más junior, pide 40.000 euros; le falta experiencia con PostgreSQL","kind":"fact","source":"entrevista","project":"Contratación","date":"2026-03-24"}
+{"statement":"Raquel Pardo supera el presupuesto en 4.000 euros; hay que decidir si estiramos","kind":"to_verify","source":null,"project":"Contratación","date":"2026-03-24"}
+{"statement":"Decido ofrecer a Raquel Pardo 49.500 euros brutos, con revisión salarial a los seis meses","kind":"decision","source":null,"project":"Contratación","date":"2026-03-25"}
+{"statement":"Preparar la oferta escrita para Raquel Pardo y enviarla mañana","kind":"pending","source":null,"project":"Contratación","date":"2026-03-25"}
+{"statement":"Oferta enviada a Raquel Pardo","kind":"fact","source":null,"project":"Contratación","date":"2026-03-26"}
+{"statement":"Contratación: esperando respuesta de Raquel Pardo, que pidió hasta el lunes","kind":"status","source":null,"project":"Contratación","date":"2026-03-26"}
+{"statement":"Clínica Vidal: Lucía terminó los cambios de color y el portal está en pruebas","kind":"status","source":"conversación con Lucía","project":"Clínica Vidal","date":"2026-03-27"}
+{"statement":"Mi tiempo en el 10K de entrenamiento fue 52 minutos; voy bien para el objetivo","kind":"fact","source":null,"project":"Maratón","date":"2026-03-28"}
+{"statement":"Raquel Pardo acepta la oferta y empieza el 4 de mayo","kind":"agreement","source":"email de Raquel Pardo","project":"Contratación","date":"2026-03-30"}
+{"statement":"Contratación: puesto cubierto con Raquel Pardo; cerrar la oferta en los portales","kind":"status","source":null,"project":"Contratación","date":"2026-03-30"}
+{"statement":"Avisar a Álvaro Ruiz de que no seguimos adelante, con un mensaje amable","kind":"pending","source":null,"project":"Contratación","date":"2026-03-30"}
+{"statement":"Ingresos mensuales recurrentes de Agenda a final de marzo: 2.940 euros","kind":"fact","source":"panel de métricas","project":"Agenda","date":"2026-03-31"}
+{"statement":"Enviar a Beatriz el dato de ingresos recurrentes y el calendario de cobro","kind":"pending","source":null,"project":"Seed","date":"2026-03-31"}
+{"statement":"Mensaje enviado a Álvaro Ruiz; lo recordaremos para futuras vacantes junior","kind":"fact","source":null,"project":"Contratación","date":"2026-03-31"}
+{"statement":"Datos de ingresos enviados a Beatriz Soler","kind":"fact","source":null,"project":"Seed","date":"2026-04-01"}
+{"statement":"Dos de las cinco clínicas piden descuento; acepto 39 euros al mes durante el primer año para ambas","kind":"decision","source":"emails de clínicas","project":"Agenda","date":"2026-04-01"}
+{"statement":"Norte Logística: Héctor confirma que el módulo irá en su servidor, con acceso por VPN","kind":"fact","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-04-02"}
+{"statement":"Pedir a Héctor las credenciales de la VPN por el canal seguro del cliente","kind":"pending","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-04-02"}
+{"statement":"Empieza el proyecto de rutas de Norte Logística; Iván lo lidera durante abril","kind":"status","source":null,"project":"Norte Logística","date":"2026-04-06"}
+{"statement":"Cobrado el primer 50% de Norte Logística: 9.000 euros","kind":"fact","source":"banco","project":"Norte Logística","date":"2026-04-07"}
+{"statement":"Beatriz responde que el comité mira Seed el 22 de abril","kind":"fact","source":"email de Beatriz Soler","project":"Seed","date":"2026-04-08"}
+{"statement":"Preparar una demo de 15 minutos de Agenda para el comité del 22 de abril","kind":"pending","source":"email de Beatriz Soler","project":"Seed","date":"2026-04-08"}
+{"statement":"Lucía hará la demo de Agenda con datos ficticios, no con datos de clínicas reales","kind":"decision","source":null,"project":"Seed","date":"2026-04-09"}
+{"statement":"Clínica Vidal pidió adelantar la entrega al 13 de abril; la fecha acordada era el 15","kind":"fact","source":"email de la doctora Vidal","project":"Clínica Vidal","date":"2026-04-10"}
+{"statement":"Acepto adelantar la entrega del portal de Vidal al 13 de abril si no añaden nada nuevo","kind":"agreement","source":"email de la doctora Vidal","project":"Clínica Vidal","date":"2026-04-10"}
+{"statement":"Omar hace las pruebas finales del portal de Vidal el fin de semana","kind":"pending","source":"conversación con Omar","project":"Clínica Vidal","date":"2026-04-10"}
+{"statement":"Omar encontró tres fallos menores en el portal de Vidal; Lucía los corrigió el domingo","kind":"fact","source":"conversación con Omar","project":"Clínica Vidal","date":"2026-04-12"}
+{"statement":"Portal de Vidal entregado el 13 de abril","kind":"status","source":null,"project":"Clínica Vidal","date":"2026-04-13"}
+{"statement":"La doctora Vidal está contenta y quiere hablar de los recordatorios por WhatsApp","kind":"fact","source":"email de la doctora Vidal","project":"Clínica Vidal","date":"2026-04-14"}
+{"statement":"Enviar presupuesto de recordatorios por WhatsApp a la doctora Vidal: 2.500 euros","kind":"pending","source":"email de la doctora Vidal","project":"Clínica Vidal","date":"2026-04-14"}
+{"statement":"Presupuesto de WhatsApp enviado a la doctora Vidal","kind":"fact","source":null,"project":"Clínica Vidal","date":"2026-04-15"}
+{"statement":"Iván avisa de que el módulo de rutas de Norte lleva un retraso de tres días por la API de mapas","kind":"fact","source":"conversación con Iván","project":"Norte Logística","date":"2026-04-16"}
+{"statement":"Asumo que el retraso de tres días no cambia la entrega de finales de mayo","kind":"assumption","source":null,"project":"Norte Logística","date":"2026-04-16"}
+{"statement":"Informar a Héctor del retraso de tres días cuando tenga el plan de Iván","kind":"pending","source":null,"project":"Norte Logística","date":"2026-04-16"}
+{"statement":"Medio maratón de Valencia: terminé en 1h52m; no llegué al objetivo de 1h50 pero fue mi mejor marca","kind":"fact","source":null,"project":"Maratón","date":"2026-04-19"}
+{"statement":"Maratón: descanso una semana y luego decido si me apunto a otra carrera en otoño","kind":"decision","source":null,"project":"Maratón","date":"2026-04-19"}
+{"statement":"Lucía tiene la demo de Agenda lista; ensayo el 21 de abril por la tarde","kind":"status","source":"conversación con Lucía","project":"Seed","date":"2026-04-20"}
+{"statement":"Informé a Héctor del retraso; lo acepta sin problema","kind":"fact","source":"email de Héctor Barrios","project":"Norte Logística","date":"2026-04-20"}
+{"statement":"Clínica Vidal acepta el presupuesto de WhatsApp pero pide pagar la mitad al entregar","kind":"agreement","source":"email de la doctora Vidal","project":"Clínica Vidal","date":"2026-04-21"}
+{"statement":"Iniciar el desarrollo de WhatsApp para Vidal en mayo, cuando entre Raquel","kind":"decision","source":null,"project":"Clínica Vidal","date":"2026-04-21"}
+{"statement":"Comité de Ágora Capital: demo presentada el 22 de abril, buenas preguntas sobre retención y precio","kind":"fact","source":"reunión con Ágora Capital","project":"Seed","date":"2026-04-22"}
+{"statement":"Ágora responderá en diez días hábiles; hasta entonces hablar con otros dos fondos","kind":"decision","source":"reunión con Ágora Capital","project":"Seed","date":"2026-04-22"}
+{"statement":"Contactar con los fondos Brisa Ventures y Faro Seed esta semana","kind":"pending","source":null,"project":"Seed","date":"2026-04-22"}
+{"statement":"Seed: ronda en conversaciones con un fondo, a la espera de su decisión","kind":"status","source":null,"project":"Seed","date":"2026-04-22"}
+{"statement":"Preparar el puesto de Raquel: portátil, accesos y repositorio listos antes del 4 de mayo","kind":"pending","source":null,"project":"Contratación","date":"2026-04-23"}
+{"statement":"Iván preparará el documento de incorporación para Raquel","kind":"agreement","source":"conversación con Iván","project":"Contratación","date":"2026-04-23"}
+{"statement":"Escribí a Brisa Ventures y Faro Seed con el deck","kind":"fact","source":null,"project":"Seed","date":"2026-04-24"}
+{"statement":"Faro Seed ofrece una llamada el 30 de abril a las 11:00","kind":"agreement","source":"email de Faro Seed","project":"Seed","date":"2026-04-24"}
+{"statement":"Agenda: tres de las cinco clínicas ya pagan; las dos con descuento pagan 39 euros","kind":"status","source":"panel de métricas","project":"Agenda","date":"2026-04-26"}
+{"statement":"Agenda: reclamar el pago a las dos clínicas que aún no han pagado","kind":"pending","source":null,"project":"Agenda","date":"2026-04-26"}
+{"statement":"Prefiero revisar pendientes los domingos por la tarde, con un resumen por proyecto","kind":null,"source":null,"project":null,"date":"2026-04-26"}

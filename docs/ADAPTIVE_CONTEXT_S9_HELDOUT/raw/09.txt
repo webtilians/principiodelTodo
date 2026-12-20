@@ -1,0 +1,102 @@
+{"statement":"Me llamo Marta Quintero, soy responsable de Recursos Humanos en Transportes Levante, una empresa de logística con unas 420 personas","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los resúmenes me lleguen en viñetas cortas y sin adornos","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Mi jefe es Ignacio Barbero, director general; me reúno con él los lunes a las 9:30","kind":"fact","source":"conversación con Marta","project":null,"date":"2026-03-02"}
+{"statement":"Proyectos que llevo ahora: Convenio (negociación del convenio de empresa), Onboarding (programa de acogida de conductores), Evaluación (evaluación del desempeño 2026), Nave Zaragoza (contratación del nuevo centro), Mudanza (mi cambio de piso) y Máster (mi máster en dirección de personas)","kind":"fact","source":"conversación con Marta","project":null,"date":"2026-03-02"}
+{"statement":"La negociación del convenio de empresa arranca este mes; la mesa la preside Lucía Ferrer por parte sindical","kind":"status","source":"conversación con Marta","project":"Convenio","date":"2026-03-02"}
+{"statement":"Primera reunión de la mesa del convenio el jueves 5 de marzo a las 11:00 en la sala Atlántico","kind":"agreement","source":"email de Lucía Ferrer","project":"Convenio","date":"2026-03-02"}
+{"statement":"Hay que preparar el cuadro comparativo de salarios por categoría antes de la primera reunión","kind":"pending","source":"conversación con Marta","project":"Convenio","date":"2026-03-02"}
+{"statement":"El programa de acogida de conductores está en fase de diseño; lo lleva con Daniel Soto, jefe de tráfico","kind":"status","source":"conversación con Marta","project":"Onboarding","date":"2026-03-03"}
+{"statement":"El primer grupo de conductores nuevos entra el 6 de abril","kind":"fact","source":"conversación con Marta","project":"Onboarding","date":"2026-03-03"}
+{"statement":"Daniel Soto propone una jornada práctica en muelle de dos días en lugar de una teórica","kind":"proposal","source":"reunión con Daniel Soto","project":"Onboarding","date":"2026-03-03"}
+{"statement":"La evaluación del desempeño 2026 está en fase de preparación; la plantilla actual tiene 18 preguntas","kind":"status","source":"conversación con Marta","project":"Evaluación","date":"2026-03-04"}
+{"statement":"Quiero reducir el formulario de evaluación a 10 preguntas","kind":"decision","source":"conversación con Marta","project":"Evaluación","date":"2026-03-04"}
+{"statement":"El nuevo centro de Zaragoza abre el 1 de junio y necesita 35 personas: 22 mozos de almacén, 8 conductores y 5 administrativos","kind":"fact","source":"documento de plan de apertura","project":"Nave Zaragoza","date":"2026-03-04"}
+{"statement":"Presupuesto de selección para Zaragoza: 18.000 euros","kind":"fact","source":"documento de plan de apertura","project":"Nave Zaragoza","date":"2026-03-04"}
+{"statement":"Me mudo de piso a finales de marzo; el contrato nuevo empieza el 28 de marzo","kind":"fact","source":"conversación con Marta","project":"Mudanza","date":"2026-03-05"}
+{"statement":"Cursando el máster en dirección de personas en la universidad a distancia; el trabajo de la asignatura de liderazgo se entrega el 20 de abril","kind":"fact","source":"conversación con Marta","project":"Máster","date":"2026-03-05"}
+{"statement":"Reunión del convenio del 5 de marzo: la parte sindical pide un 4% de subida salarial y la empresa partía de un 2%","kind":"fact","source":"reunión de la mesa","project":"Convenio","date":"2026-03-05"}
+{"statement":"Reunión del convenio del 5 de marzo: se acuerda reunirse cada dos jueves","kind":"agreement","source":"reunión de la mesa","project":"Convenio","date":"2026-03-05"}
+{"statement":"Pedir a finanzas el coste de cada punto de subida salarial para la próxima mesa","kind":"pending","source":"reunión de la mesa","project":"Convenio","date":"2026-03-05"}
+{"statement":"Sospecho que sindicatos no aceptarán menos de un 3%, pero no está confirmado","kind":"assumption","source":"conversación con Marta","project":"Convenio","date":"2026-03-05"}
+{"statement":"Contratar la empresa de mudanzas: presupuesto de Mudanzas Rubio, 640 euros","kind":"fact","source":"email de Mudanzas Rubio","project":"Mudanza","date":"2026-03-06"}
+{"statement":"Decido contratar a Mudanzas Rubio para el 28 de marzo","kind":"decision","source":"conversación con Marta","project":"Mudanza","date":"2026-03-06"}
+{"statement":"Avisar a la casera actual con un mes de antelación; fecha límite 28 de febrero ya pasada, queda negociar con ella","kind":"to_verify","source":"conversación con Marta","project":"Mudanza","date":"2026-03-06"}
+{"statement":"Mi tutora del máster es Carolina Pedraza; prefiere recibir borradores por email antes de la tutoría","kind":"fact","source":"conversación con Marta","project":"Máster","date":"2026-03-09"}
+{"statement":"Tema elegido para el trabajo de liderazgo: la rotación de conductores y el liderazgo de mandos intermedios","kind":"decision","source":"conversación con Marta","project":"Máster","date":"2026-03-09"}
+{"statement":"Finanzas indica que cada punto de subida cuesta unos 96.000 euros al año","kind":"fact","source":"email de Rafael Cano, finanzas","project":"Convenio","date":"2026-03-10"}
+{"statement":"El presupuesto aprobado para el convenio permite hasta un 2,5% de subida","kind":"fact","source":"reunión con Ignacio Barbero","project":"Convenio","date":"2026-03-10"}
+{"statement":"Ignacio Barbero quiere que no se ofrezca nada sin consultarle antes","kind":"decision","source":"reunión con Ignacio Barbero","project":"Convenio","date":"2026-03-10"}
+{"statement":"Daniel Soto confirma que el muelle de Alcalá puede acoger las jornadas prácticas de acogida","kind":"agreement","source":"email de Daniel Soto","project":"Onboarding","date":"2026-03-11"}
+{"statement":"Falta definir quién será el tutor de cada conductor nuevo","kind":"pending","source":"conversación con Marta","project":"Onboarding","date":"2026-03-11"}
+{"statement":"Propongo que los tutores sean conductores con más de cinco años de antigüedad, con un plus de 60 euros al mes","kind":"proposal","source":"conversación con Marta","project":"Onboarding","date":"2026-03-11"}
+{"statement":"Evaluación: Sara Ibáñez, de sistemas, montará el formulario en la herramienta interna","kind":"agreement","source":"email de Sara Ibáñez","project":"Evaluación","date":"2026-03-12"}
+{"statement":"Evaluación: el nuevo formulario de 10 preguntas debe estar listo para el 15 de abril","kind":"pending","source":"conversación con Marta","project":"Evaluación","date":"2026-03-12"}
+{"statement":"Segunda mesa del convenio el 19 de marzo; llevo la propuesta de un 2% más un plus de transporte","kind":"agreement","source":"conversación con Marta","project":"Convenio","date":"2026-03-12"}
+{"statement":"Para Zaragoza trabajaremos con la ETT Adecco Norte para los mozos de almacén","kind":"decision","source":"reunión con Ignacio Barbero","project":"Nave Zaragoza","date":"2026-03-13"}
+{"statement":"El responsable del centro de Zaragoza será Héctor Mallén","kind":"fact","source":"reunión con Ignacio Barbero","project":"Nave Zaragoza","date":"2026-03-13"}
+{"statement":"Publicar las ofertas de conductores de Zaragoza antes del 20 de marzo","kind":"pending","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-03-13"}
+{"statement":"No me gustan las reuniones después de las 17:00; intentar evitarlas","kind":null,"source":null,"project":null,"date":"2026-03-16"}
+{"statement":"La casera acepta que me vaya el 28 de marzo sin penalización","kind":"agreement","source":"email de la casera","project":"Mudanza","date":"2026-03-16"}
+{"statement":"Mudanza: tengo que cambiar la dirección en el banco y en el seguro médico antes de fin de mes","kind":"pending","source":"conversación con Marta","project":"Mudanza","date":"2026-03-16"}
+{"statement":"Ofertas de conductores de Zaragoza publicadas el 18 de marzo en dos portales","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-03-18"}
+{"statement":"Las ofertas de Zaragoza han recibido 47 candidaturas en los primeros dos días","kind":"fact","source":"informe del portal de empleo","project":"Nave Zaragoza","date":"2026-03-19"}
+{"statement":"Segunda mesa del convenio: los sindicatos rechazan el 2% y piden un 3,5% con cláusula de revisión por IPC","kind":"fact","source":"reunión de la mesa","project":"Convenio","date":"2026-03-19"}
+{"statement":"Segunda mesa del convenio: la empresa se compromete a responder por escrito antes del 2 de abril","kind":"agreement","source":"reunión de la mesa","project":"Convenio","date":"2026-03-19"}
+{"statement":"Preparar con Ignacio la respuesta por escrito al convenio antes del 2 de abril","kind":"pending","source":"reunión de la mesa","project":"Convenio","date":"2026-03-19"}
+{"statement":"Me preocupa que la cláusula de IPC se convierta en un coste imprevisible","kind":"assumption","source":"conversación con Marta","project":"Convenio","date":"2026-03-19"}
+{"statement":"Tutores del onboarding: Daniel dice que el plus de 60 euros es poco y sugiere 90","kind":"proposal","source":"reunión con Daniel Soto","project":"Onboarding","date":"2026-03-20"}
+{"statement":"Tutores del onboarding: decidimos fijar el plus en 80 euros al mes","kind":"decision","source":"reunión con Daniel Soto","project":"Onboarding","date":"2026-03-20"}
+{"statement":"Mi vuelo a la jornada de RRHH de Valencia es el 24 de marzo por la mañana","kind":"fact","source":"conversación con Marta","project":null,"date":"2026-03-20"}
+{"statement":"Tengo alergia a los frutos secos; hay que recordarlo al reservar comidas","kind":null,"source":null,"project":null,"date":"2026-03-20"}
+{"statement":"Los candidatos de Zaragoza: se hará una primera criba telefónica con Ana Beltrán, de mi equipo","kind":"agreement","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-03-23"}
+{"statement":"Evaluación: Sara avisa de que la herramienta no permite preguntas con escala de 1 a 10, solo de 1 a 5","kind":"fact","source":"email de Sara Ibáñez","project":"Evaluación","date":"2026-03-24"}
+{"statement":"Evaluación: decido usar escala de 1 a 5 en todas las preguntas","kind":"decision","source":"conversación con Marta","project":"Evaluación","date":"2026-03-24"}
+{"statement":"El plazo para la entrega del trabajo de liderazgo sigue siendo el 20 de abril","kind":"status","source":"conversación con Marta","project":"Máster","date":"2026-03-25"}
+{"statement":"Tengo escritos el índice y la introducción del trabajo; faltan el marco teórico y los datos de rotación","kind":"status","source":"conversación con Marta","project":"Máster","date":"2026-03-25"}
+{"statement":"Pedir a Rafael Cano los datos de rotación de conductores de los últimos tres años","kind":"pending","source":"conversación con Marta","project":"Máster","date":"2026-03-25"}
+{"statement":"Mudanza: las cajas se recogen el 27 de marzo por la tarde","kind":"agreement","source":"email de Mudanzas Rubio","project":"Mudanza","date":"2026-03-26"}
+{"statement":"Mudanza: la mudanza se hizo el 28 de marzo sin incidencias; ya vivo en el piso nuevo","kind":"status","source":"conversación con Marta","project":"Mudanza","date":"2026-03-30"}
+{"statement":"Mudanza: queda pendiente instalar internet; la compañía viene el 2 de abril","kind":"pending","source":"conversación con Marta","project":"Mudanza","date":"2026-03-30"}
+{"statement":"Mi dirección de trabajo remoto desde ahora es el piso nuevo; mi móvil de contacto no cambia","kind":"fact","source":"conversación con Marta","project":"Mudanza","date":"2026-03-30"}
+{"statement":"Ignacio aprueba ofrecer un 2,5% con plus de transporte de 40 euros mensuales y sin cláusula de IPC","kind":"decision","source":"reunión con Ignacio Barbero","project":"Convenio","date":"2026-03-31"}
+{"statement":"Enviada la respuesta por escrito a los sindicatos el 1 de abril con la oferta del 2,5%","kind":"fact","source":"email a Lucía Ferrer","project":"Convenio","date":"2026-04-01"}
+{"statement":"Convenio: en fase de contraoferta; esperamos respuesta sindical para la mesa del 9 de abril","kind":"status","source":"conversación con Marta","project":"Convenio","date":"2026-04-01"}
+{"statement":"Ana Beltrán ha hecho 31 llamadas de criba; 14 candidatos pasan a entrevista presencial","kind":"fact","source":"informe de Ana Beltrán","project":"Nave Zaragoza","date":"2026-04-01"}
+{"statement":"Las entrevistas de Zaragoza se harán el 14 y 15 de abril en Zaragoza","kind":"agreement","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-01"}
+{"statement":"Reservar tren y hotel para el 14 y 15 de abril, con comida sin frutos secos","kind":"pending","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-01"}
+{"statement":"El primer grupo de acogida entra el 6 de abril con 6 conductores","kind":"fact","source":"email de Daniel Soto","project":"Onboarding","date":"2026-04-02"}
+{"statement":"Onboarding: en fase de lanzamiento, primer grupo en marcha desde el 6 de abril","kind":"status","source":"conversación con Marta","project":"Onboarding","date":"2026-04-06"}
+{"statement":"Onboarding: el primer día se retrasó una hora porque faltaban los chalecos; Daniel lo resuelve para el siguiente grupo","kind":"fact","source":"conversación con Marta","project":"Onboarding","date":"2026-04-07"}
+{"statement":"Datos de rotación recibidos: 19% en 2023, 23% en 2024 y 27% en 2025 entre conductores","kind":"fact","source":"email de Rafael Cano","project":"Máster","date":"2026-04-07"}
+{"statement":"Los sindicatos aceptan el 2,5% pero exigen el plus de transporte de 60 euros y la cláusula de IPC","kind":"fact","source":"reunión de la mesa","project":"Convenio","date":"2026-04-09"}
+{"statement":"Mesa del 9 de abril: acordamos subir el plus de transporte a 50 euros si retiran la cláusula de IPC; lo llevo a Ignacio","kind":"proposal","source":"reunión de la mesa","project":"Convenio","date":"2026-04-09"}
+{"statement":"Ignacio acepta el plus de 50 euros sin cláusula de IPC","kind":"decision","source":"reunión con Ignacio Barbero","project":"Convenio","date":"2026-04-10"}
+{"statement":"Convenio: pendiente de la firma del preacuerdo; mesa prevista el 16 de abril","kind":"status","source":"conversación con Marta","project":"Convenio","date":"2026-04-10"}
+{"statement":"Evaluación: el formulario de 10 preguntas está montado en la herramienta; falta una prueba con cinco directivos","kind":"status","source":"email de Sara Ibáñez","project":"Evaluación","date":"2026-04-13"}
+{"statement":"Pruebas del formulario de evaluación con cinco directivos el 15 de abril; Sara prepara los accesos","kind":"agreement","source":"email de Sara Ibáñez","project":"Evaluación","date":"2026-04-13"}
+{"statement":"Entrevistas de Zaragoza del 14 de abril: valorados 8 candidatos, 5 muy buenos para conductor","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-14"}
+{"statement":"Entrevistas de Zaragoza del 15 de abril: 6 candidatos más; en total 11 recomendados para oferta","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-15"}
+{"statement":"Héctor Mallén quiere conocer a los 5 conductores antes de enviar ofertas","kind":"pending","source":"conversación con Héctor Mallén","project":"Nave Zaragoza","date":"2026-04-15"}
+{"statement":"Prueba del formulario de evaluación: tres directivos tardaron más de 25 minutos; objetivo máximo 15","kind":"fact","source":"conversación con Marta","project":"Evaluación","date":"2026-04-15"}
+{"statement":"Evaluación: decido quitar dos preguntas abiertas y dejar 8 preguntas","kind":"decision","source":"conversación con Marta","project":"Evaluación","date":"2026-04-16"}
+{"statement":"Preacuerdo del convenio firmado el 16 de abril: 2,5% de subida y plus de transporte de 50 euros, sin cláusula de IPC","kind":"agreement","source":"acta de la mesa","project":"Convenio","date":"2026-04-16"}
+{"statement":"Convenio: ratificación por asamblea de la plantilla el 28 de abril","kind":"pending","source":"acta de la mesa","project":"Convenio","date":"2026-04-16"}
+{"statement":"Convenio: preacuerdo firmado, en espera de ratificación","kind":"status","source":"conversación con Marta","project":"Convenio","date":"2026-04-16"}
+{"statement":"Marco teórico terminado; faltan análisis de datos y conclusiones del trabajo de liderazgo","kind":"status","source":"conversación con Marta","project":"Máster","date":"2026-04-16"}
+{"statement":"Máster: hablé con Carolina Pedraza y amplía el plazo del trabajo al 24 de abril","kind":"agreement","source":"email de Carolina Pedraza","project":"Máster","date":"2026-04-17"}
+{"statement":"Segundo grupo de acogida: 8 conductores entran el 20 de abril","kind":"fact","source":"email de Daniel Soto","project":"Onboarding","date":"2026-04-17"}
+{"statement":"Onboarding: de los 6 conductores del primer grupo, 5 siguen; uno se fue al segundo día","kind":"fact","source":"email de Daniel Soto","project":"Onboarding","date":"2026-04-17"}
+{"statement":"Ofertas enviadas a 9 de los 11 recomendados de Zaragoza el 17 de abril","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-17"}
+{"statement":"Nave Zaragoza: en fase de ofertas; faltan los mozos de almacén vía ETT","kind":"status","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-17"}
+{"statement":"Ofertas de Zaragoza: 6 aceptadas y 2 rechazadas; 1 pide pensarlo hasta el 21 de abril","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-20"}
+{"statement":"Adecco Norte propone 15 mozos de almacén para Zaragoza a principios de mayo","kind":"proposal","source":"email de Adecco Norte","project":"Nave Zaragoza","date":"2026-04-20"}
+{"statement":"El presupuesto de Zaragoza va por 11.500 euros gastados de los 18.000","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-21"}
+{"statement":"Evaluación: formulario definitivo de 8 preguntas; se lanza a directivos el 4 de mayo","kind":"decision","source":"conversación con Marta","project":"Evaluación","date":"2026-04-21"}
+{"statement":"Evaluación: formulario listo, pendiente de lanzamiento","kind":"status","source":"conversación con Marta","project":"Evaluación","date":"2026-04-21"}
+{"statement":"Entregué el trabajo de liderazgo el 24 de abril","kind":"status","source":"conversación con Marta","project":"Máster","date":"2026-04-24"}
+{"statement":"Máster: la nota del trabajo se publica el 15 de mayo","kind":"fact","source":"email de Carolina Pedraza","project":"Máster","date":"2026-04-24"}
+{"statement":"Mudanza: internet instalado el 2 de abril, todo en orden; solo falta cambiar la dirección en el seguro médico","kind":"status","source":"conversación con Marta","project":"Mudanza","date":"2026-04-24"}
+{"statement":"El candidato dudoso de Zaragoza acepta la oferta; son 7 conductores contratados de 8","kind":"fact","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-24"}
+{"statement":"Falta un conductor más para Zaragoza: abrir una oferta nueva la semana del 27 de abril","kind":"pending","source":"conversación con Marta","project":"Nave Zaragoza","date":"2026-04-24"}
+{"statement":"Onboarding: se acuerda con Daniel Soto una encuesta de satisfacción a las dos semanas de cada grupo","kind":"agreement","source":"reunión con Daniel Soto","project":"Onboarding","date":"2026-04-26"}
+{"statement":"Onboarding: segundo grupo en curso, 8 conductores; el plus de tutoría de 80 euros ya está en nómina","kind":"status","source":"conversación con Marta","project":"Onboarding","date":"2026-04-26"}

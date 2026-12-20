@@ -1,0 +1,95 @@
+{"statement":"Me llamo Julián Ortuño, tengo 67 años, soy ingeniero industrial jubilado desde hace dos años y vivo en Ávila","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Mi mujer se llama Carmen y mi hija Lucía vive en Valencia; tengo un nieto, Hugo, de 4 años","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que me hables de tú y que las respuestas sean cortas y con cifras concretas","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Llevo cinco proyectos: reforma de la casa de Navalperal (Casa Navalperal), voluntariado en el banco de alimentos (Banco Alimentos), taller de informática para mayores (Taller Digital), compra colectiva de placas solares del barrio (Solar Barrio) y la rehabilitación del archivo de la asociación (Archivo Vecinal)","kind":"fact","source":"conversación con Julián","project":null,"date":"2026-03-02"}
+{"statement":"La reforma de la casa está en fase de demolición de tabiques de la planta baja","kind":"status","source":"Julián","project":"Casa Navalperal","date":"2026-03-02"}
+{"statement":"El presupuesto total de la reforma es de 48.000 euros, con un colchón del 10% para imprevistos","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-03-02"}
+{"statement":"El constructor es Anselmo Baeza, teléfono 600 214 877","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-03-02"}
+{"statement":"Reparto en el banco de alimentos los martes y jueves por la mañana, de 9 a 13","kind":"fact","source":"Julián","project":"Banco Alimentos","date":"2026-03-03"}
+{"statement":"La coordinadora del banco de alimentos es Remedios Salas, remedios@bancoavila.example","kind":"fact","source":"Julián","project":"Banco Alimentos","date":"2026-03-03"}
+{"statement":"Preparar una hoja de cálculo con las entradas y salidas de palés del almacén","kind":"pending","source":"petición de Remedios","project":"Banco Alimentos","date":"2026-03-03"}
+{"statement":"El taller digital se da los miércoles a las 17:00 en el centro cívico, con 9 alumnos","kind":"fact","source":"Julián","project":"Taller Digital","date":"2026-03-04"}
+{"statement":"El taller digital está en fase de módulo 1: correo electrónico y videollamadas","kind":"status","source":"Julián","project":"Taller Digital","date":"2026-03-04"}
+{"statement":"Solar Barrio: 14 vecinos interesados en comprar placas en grupo; la presidenta de la comunidad es Pilar Merino","kind":"fact","source":"Julián","project":"Solar Barrio","date":"2026-03-05"}
+{"statement":"Solar Barrio está en fase de recogida de presupuestos de instaladores","kind":"status","source":"Julián","project":"Solar Barrio","date":"2026-03-05"}
+{"statement":"Archivo Vecinal: hay unas 40 cajas de documentos del ayuntamiento antiguo por digitalizar, en el local de la calle Tostado","kind":"fact","source":"Julián","project":"Archivo Vecinal","date":"2026-03-05"}
+{"statement":"Pedir a Anselmo la fecha de entrega del tejado nuevo","kind":"pending","source":"Julián","project":"Casa Navalperal","date":"2026-03-06"}
+{"statement":"Decisión: la cocina será de madera clara y encimera de granito gris, no de mármol","kind":"decision","source":"Julián y Carmen","project":"Casa Navalperal","date":"2026-03-06"}
+{"statement":"Alérgico a la penicilina; no quiero que se me recomiende nada relacionado","kind":null,"source":null,"project":null,"date":"2026-03-07"}
+{"statement":"Los viernes por la tarde los reservo para ir a ver a mi madre, Aurora, a la residencia","kind":null,"source":null,"project":null,"date":"2026-03-07"}
+{"statement":"Anselmo dice que los tabiques estarán derribados el 13 de marzo","kind":"assumption","source":"llamada con Anselmo","project":"Casa Navalperal","date":"2026-03-09"}
+{"statement":"La instalación eléctrica la hará Bautista Ruiz, electricista, presupuesto de 3.200 euros","kind":"agreement","source":"presupuesto de Bautista","project":"Casa Navalperal","date":"2026-03-09"}
+{"statement":"Remedios pide que el banco tenga el inventario por categorías: pasta, conservas, lácteos, higiene","kind":"agreement","source":"reunión con Remedios","project":"Banco Alimentos","date":"2026-03-10"}
+{"statement":"La campaña de recogida de primavera del banco de alimentos será del 6 al 12 de abril","kind":"fact","source":"reunión con Remedios","project":"Banco Alimentos","date":"2026-03-10"}
+{"statement":"Me ofrezco a organizar los turnos de voluntarios de la campaña de primavera","kind":"decision","source":"Julián","project":"Banco Alimentos","date":"2026-03-10"}
+{"statement":"Dos alumnas del taller, Gloria y Pepi, tienen dificultades con el móvil; les prepararé una ficha de pasos con letra grande","kind":"pending","source":"Julián","project":"Taller Digital","date":"2026-03-11"}
+{"statement":"Primer presupuesto de placas solares: Sunaviles, 21.500 euros por 14 viviendas, 9 placas cada una","kind":"fact","source":"email de Sunaviles","project":"Solar Barrio","date":"2026-03-11"}
+{"statement":"Pilar quiere que decidamos el instalador antes de que acabe marzo","kind":"proposal","source":"Pilar Merino","project":"Solar Barrio","date":"2026-03-11"}
+{"statement":"Los tabiques de la planta baja ya están derribados; salieron dos días antes de lo previsto","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-03-13"}
+{"statement":"La casa de Navalperal está ahora en fase de escombros y apuntalado de una viga","kind":"status","source":"Julián","project":"Casa Navalperal","date":"2026-03-13"}
+{"statement":"Anselmo detectó humedad en el muro norte; hay que revisar si es filtración del tejado","kind":"to_verify","source":"Anselmo","project":"Casa Navalperal","date":"2026-03-13"}
+{"statement":"Segundo presupuesto de placas: Helios Castilla, 19.800 euros por lo mismo, garantía de 12 años","kind":"fact","source":"email de Helios Castilla","project":"Solar Barrio","date":"2026-03-16"}
+{"statement":"Ficha de pasos para Gloria y Pepi entregada; la han valorado bien","kind":"fact","source":"Julián","project":"Taller Digital","date":"2026-03-18"}
+{"statement":"El taller pasa a fase de módulo 2: banca online segura y citas médicas por internet","kind":"status","source":"Julián","project":"Taller Digital","date":"2026-03-18"}
+{"statement":"Hoja de entradas y salidas de palés terminada y compartida con Remedios","kind":"fact","source":"Julián","project":"Banco Alimentos","date":"2026-03-19"}
+{"statement":"El muro norte tenía una teja rota; no es un problema estructural, solo hay que reparar el tejado","kind":"fact","source":"Anselmo","project":"Casa Navalperal","date":"2026-03-19"}
+{"statement":"Mi cumpleaños es el 24 de marzo; Lucía y Hugo vienen ese fin de semana","kind":null,"source":null,"project":null,"date":"2026-03-20"}
+{"statement":"Tercer presupuesto de placas: Energía Vecinos, 20.300 euros, mantenimiento incluido tres años","kind":"fact","source":"email de Energía Vecinos","project":"Solar Barrio","date":"2026-03-22"}
+{"statement":"Reunión de la comunidad el 26 de marzo a las 19:30 para votar el instalador","kind":"agreement","source":"Pilar Merino","project":"Solar Barrio","date":"2026-03-22"}
+{"statement":"Ya no son 14 vecinos: dos se han echado atrás, quedan 12 interesados","kind":"fact","source":"Pilar Merino","project":"Solar Barrio","date":"2026-03-24"}
+{"statement":"Voy a recomendar Helios Castilla por mejor garantía y precio, aunque Energía Vecinos incluye mantenimiento","kind":"proposal","source":"Julián","project":"Solar Barrio","date":"2026-03-24"}
+{"statement":"Ayer fue la visita de Lucía y Hugo; Hugo quiere que le construya una caseta de madera en el jardín","kind":null,"source":null,"project":null,"date":"2026-03-25"}
+{"statement":"La comunidad votó Helios Castilla por 9 votos a favor de 12","kind":"decision","source":"reunión de vecinos","project":"Solar Barrio","date":"2026-03-26"}
+{"statement":"Solar Barrio pasa a fase de firma de contrato y trámite de subvención","kind":"status","source":"Julián","project":"Solar Barrio","date":"2026-03-26"}
+{"statement":"Pedir a Helios Castilla el calendario de instalación por escrito","kind":"pending","source":"Pilar Merino","project":"Solar Barrio","date":"2026-03-26"}
+{"statement":"Empezamos a numerar las cajas del archivo vecinal; llevamos 12 de 40","kind":"fact","source":"Julián","project":"Archivo Vecinal","date":"2026-03-27"}
+{"statement":"Archivo Vecinal está en fase de inventario de cajas, aún sin escanear","kind":"status","source":"Julián","project":"Archivo Vecinal","date":"2026-03-27"}
+{"statement":"La voluntaria Consuelo Arias hace el escaneo; solo puede los lunes","kind":"fact","source":"Julián","project":"Archivo Vecinal","date":"2026-03-27"}
+{"statement":"Helios Castilla confirma instalación en la semana del 20 de abril","kind":"agreement","source":"email de Helios Castilla","project":"Solar Barrio","date":"2026-03-30"}
+{"statement":"La subvención autonómica cubre el 40% de la instalación si se solicita antes del 15 de abril","kind":"fact","source":"web de la Junta","project":"Solar Barrio","date":"2026-03-30"}
+{"statement":"Tengo que presentar la solicitud de subvención solidaria antes del 15 de abril","kind":"pending","source":"Julián","project":"Solar Barrio","date":"2026-03-30"}
+{"statement":"El tejado nuevo se acaba el 3 de abril y después empieza la instalación eléctrica","kind":"assumption","source":"Anselmo","project":"Casa Navalperal","date":"2026-03-31"}
+{"statement":"Me gusta correr los domingos por la mañana, unos 6 kilómetros; no me propongas reuniones esas horas","kind":null,"source":null,"project":null,"date":"2026-03-31"}
+{"statement":"Turnos de voluntarios de la campaña de primavera: tengo 18 apuntados para 24 huecos","kind":"fact","source":"Julián","project":"Banco Alimentos","date":"2026-04-01"}
+{"statement":"Buscar seis voluntarios más para la campaña antes del 5 de abril","kind":"pending","source":"Julián","project":"Banco Alimentos","date":"2026-04-01"}
+{"statement":"Tejado terminado el 2 de abril, un día antes de lo previsto","kind":"fact","source":"Anselmo","project":"Casa Navalperal","date":"2026-04-02"}
+{"statement":"La casa pasa a fase de instalación eléctrica y fontanería","kind":"status","source":"Julián","project":"Casa Navalperal","date":"2026-04-02"}
+{"statement":"Bautista pide 1.000 euros de anticipo; los pago por transferencia el lunes","kind":"agreement","source":"Bautista Ruiz","project":"Casa Navalperal","date":"2026-04-02"}
+{"statement":"Anticipo de 1.000 euros a Bautista pagado el 6 de abril","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-04-06"}
+{"statement":"Se han apuntado cinco voluntarios más; quedan 23 de 24 turnos cubiertos","kind":"fact","source":"Julián","project":"Banco Alimentos","date":"2026-04-06"}
+{"statement":"Arranca la campaña de primavera del banco de alimentos","kind":"status","source":"Julián","project":"Banco Alimentos","date":"2026-04-06"}
+{"statement":"Falta un voluntario para el turno del sábado 11 por la tarde","kind":"pending","source":"Julián","project":"Banco Alimentos","date":"2026-04-07"}
+{"statement":"El módulo 2 del taller tiene un examen práctico el 15 de abril: pedir una cita médica simulada","kind":"agreement","source":"Julián","project":"Taller Digital","date":"2026-04-08"}
+{"statement":"Dos alumnos nuevos se han unido al taller; ahora son 11","kind":"fact","source":"Julián","project":"Taller Digital","date":"2026-04-08"}
+{"statement":"Rafael Gil cubre el turno del sábado 11 por la tarde","kind":"fact","source":"Remedios","project":"Banco Alimentos","date":"2026-04-09"}
+{"statement":"Fontanero: Teodoro Marín, presupuesto 2.700 euros, empieza el 14 de abril","kind":"agreement","source":"presupuesto de Teodoro","project":"Casa Navalperal","date":"2026-04-09"}
+{"statement":"Solicitud de subvención presentada el 10 de abril, registro nº 2026-4471","kind":"fact","source":"sede electrónica de la Junta","project":"Solar Barrio","date":"2026-04-10"}
+{"statement":"Solar Barrio pasa a fase de espera de resolución de la subvención","kind":"status","source":"Julián","project":"Solar Barrio","date":"2026-04-10"}
+{"statement":"La campaña ha recogido 1.340 kilos en la primera semana","kind":"fact","source":"Remedios","project":"Banco Alimentos","date":"2026-04-13"}
+{"statement":"Termina la campaña; total final 1.920 kilos, un 15% más que el año pasado","kind":"fact","source":"Remedios","project":"Banco Alimentos","date":"2026-04-13"}
+{"statement":"El banco de alimentos vuelve a la fase de reparto ordinario, martes y jueves","kind":"status","source":"Julián","project":"Banco Alimentos","date":"2026-04-13"}
+{"statement":"Teodoro retrasa el inicio al 17 de abril por una avería de su furgoneta","kind":"fact","source":"llamada de Teodoro","project":"Casa Navalperal","date":"2026-04-14"}
+{"statement":"El examen práctico del taller salió bien: 9 de 11 pidieron la cita sin ayuda","kind":"fact","source":"Julián","project":"Taller Digital","date":"2026-04-15"}
+{"statement":"El taller pasa a fase de módulo 3: fotos y compartir con la familia","kind":"status","source":"Julián","project":"Taller Digital","date":"2026-04-15"}
+{"statement":"Pepi y Gloria aún necesitan ayuda; las atenderé 15 minutos antes de cada clase","kind":"decision","source":"Julián","project":"Taller Digital","date":"2026-04-15"}
+{"statement":"Me ha dolido la rodilla corriendo; el médico, el doctor Estévez, me ha dicho que descanse dos semanas","kind":null,"source":null,"project":null,"date":"2026-04-16"}
+{"statement":"Dejo de correr hasta final de abril por la rodilla","kind":"decision","source":"Julián","project":null,"date":"2026-04-16"}
+{"statement":"Teodoro empezó hoy con la fontanería, sin más retrasos","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-04-17"}
+{"statement":"Detectamos una tubería de plomo antigua en el baño; Teodoro propone sustituirla por 450 euros más","kind":"proposal","source":"Teodoro","project":"Casa Navalperal","date":"2026-04-17"}
+{"statement":"Acepto cambiar la tubería de plomo; el presupuesto de fontanería sube a 3.150 euros","kind":"decision","source":"Julián","project":"Casa Navalperal","date":"2026-04-18"}
+{"statement":"Consuelo ha escaneado 9 cajas; llevamos 21 escaneadas de 40","kind":"fact","source":"Consuelo Arias","project":"Archivo Vecinal","date":"2026-04-20"}
+{"statement":"Archivo Vecinal pasa a fase de escaneo, con la mitad de las cajas hecha","kind":"status","source":"Julián","project":"Archivo Vecinal","date":"2026-04-20"}
+{"statement":"Helios Castilla empezó hoy la instalación; han montado el tejado de las viviendas 1 a 4","kind":"fact","source":"Pilar Merino","project":"Solar Barrio","date":"2026-04-20"}
+{"statement":"Solar Barrio está en fase de instalación de placas","kind":"status","source":"Pilar Merino","project":"Solar Barrio","date":"2026-04-20"}
+{"statement":"La subvención sigue sin resolverse; hay que llamar a la Junta si no hay noticias el 27 de abril","kind":"to_verify","source":"Julián","project":"Solar Barrio","date":"2026-04-21"}
+{"statement":"Las 12 viviendas tendrán placas instaladas el 24 de abril, según Helios Castilla","kind":"assumption","source":"Helios Castilla","project":"Solar Barrio","date":"2026-04-21"}
+{"statement":"Bautista terminó el cableado de la planta baja; falta la primera planta","kind":"fact","source":"Bautista Ruiz","project":"Casa Navalperal","date":"2026-04-22"}
+{"statement":"El gasto acumulado de la reforma es de 21.600 euros sobre 48.000","kind":"fact","source":"Julián","project":"Casa Navalperal","date":"2026-04-22"}
+{"statement":"Reunión del banco el 28 de abril con Remedios para evaluar la campaña","kind":"agreement","source":"Remedios","project":"Banco Alimentos","date":"2026-04-23"}
+{"statement":"Preparar para esa reunión una tabla con voluntarios, kilos y turnos sin cubrir","kind":"pending","source":"Julián","project":"Banco Alimentos","date":"2026-04-23"}
+{"statement":"Las placas se terminaron el 24 de abril en 11 viviendas; la 12 espera un permiso","kind":"fact","source":"Pilar Merino","project":"Solar Barrio","date":"2026-04-24"}
+{"statement":"Solar Barrio pasa a fase de puesta en marcha, pendiente de la vivienda 12","kind":"status","source":"Julián","project":"Solar Barrio","date":"2026-04-24"}
+{"statement":"La caseta de madera de Hugo la empezaré en mayo, cuando acabe la fontanería","kind":"decision","source":"Julián","project":null,"date":"2026-04-25"}
+{"statement":"Carmen y yo queremos pintar el salón en verde salvia, no en blanco","kind":"decision","source":"Julián y Carmen","project":"Casa Navalperal","date":"2026-04-25"}
+{"statement":"La casa de Navalperal queda en fase de fontanería y electricidad de primera planta; yeso previsto para mayo","kind":"status","source":"Julián","project":"Casa Navalperal","date":"2026-04-26"}
+{"statement":"El domingo 26 de abril descanso sin correr; vuelvo a intentarlo el 3 de mayo si la rodilla mejora","kind":"assumption","source":"Julián","project":null,"date":"2026-04-26"}

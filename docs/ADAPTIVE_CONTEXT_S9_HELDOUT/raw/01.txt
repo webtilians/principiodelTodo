@@ -1,0 +1,87 @@
+{"statement":"Me llamo Marta Sanchis, soy desarrolladora web freelance en Valencia y trabajo desde casa, en Russafa.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Prefiero que los presupuestos se los mande en PDF y con precio cerrado, no por horas.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Tengo seis proyectos en marcha: Bodega Ribera, Clinica Soler, Estudio Palmera, Club Dársena, Els Forns y mi app personal Huerto.","kind":null,"source":null,"project":null,"date":"2026-03-02"}
+{"statement":"Bodega Ribera: tienda online de vinos en WooCommerce, en fase de diseño de fichas de producto.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-03-02"}
+{"statement":"El contacto en Bodega Ribera es Pablo Ribera, el dueño, pablo@bodegaribera.example.","kind":"fact","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-03-02"}
+{"statement":"Presupuesto acordado con Bodega Ribera: 3.200 euros, la mitad al empezar y la mitad al publicar.","kind":"agreement","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-03-02"}
+{"statement":"Clinica Soler: web nueva con sistema de citas online, en fase de recogida de requisitos.","kind":"status","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-03"}
+{"statement":"La doctora Elena Soler es la contacta de la clínica y solo atiende llamadas por las tardes, teléfono 600 111 222.","kind":"fact","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-03"}
+{"statement":"Hay que enviar a la clínica el borrador de requisitos de las citas antes del viernes 6 de marzo.","kind":"pending","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-03"}
+{"statement":"Estudio Palmera: portfolio de un estudio de arquitectura, con galería de proyectos, en fase de maquetación.","kind":"status","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-03-04"}
+{"statement":"Quien decide en Estudio Palmera es Julián Mora; Carla, su socia, solo opina sobre las fotos.","kind":"fact","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-03-04"}
+{"statement":"Julián pide que la galería cargue en menos de dos segundos en móvil.","kind":"agreement","source":"reunión con Julián Mora","project":"Estudio Palmera","date":"2026-03-04"}
+{"statement":"Club Dársena: sistema de reservas de amarres para el club náutico, ya en producción y en mantenimiento.","kind":"status","source":"conversación con Marta","project":"Club Dársena","date":"2026-03-05"}
+{"statement":"El club paga una cuota de mantenimiento de 120 euros al mes, facturada el día 1.","kind":"agreement","source":"contrato con Club Dársena","project":"Club Dársena","date":"2026-03-05"}
+{"statement":"Els Forns: web sencilla para una panadería con carta y horarios, a falta de las fotos.","kind":"status","source":"conversación con Marta","project":"Els Forns","date":"2026-03-05"}
+{"statement":"Tengo que pedir a Rosa, de Els Forns, las fotos del obrador; las prometió para la semana que viene.","kind":"pending","source":"mensaje de Rosa","project":"Els Forns","date":"2026-03-05"}
+{"statement":"Huerto es mi app personal para planificar un huerto urbano; la hago en ratos libres con Flutter.","kind":"fact","source":"conversación con Marta","project":"Huerto","date":"2026-03-06"}
+{"statement":"Huerto: prototipo con calendario de siembra, sin sincronización todavía.","kind":"status","source":"conversación con Marta","project":"Huerto","date":"2026-03-06"}
+{"statement":"Mandado a la clínica el borrador de requisitos de las citas.","kind":"fact","source":"email a Elena Soler","project":"Clinica Soler","date":"2026-03-06"}
+{"statement":"Los viernes por la tarde no trabajo con clientes, los reservo para Huerto.","kind":null,"source":null,"project":null,"date":"2026-03-06"}
+{"statement":"Elena Soler quiere recordatorios de cita por SMS, no por email.","kind":"decision","source":"llamada con Elena Soler","project":"Clinica Soler","date":"2026-03-09"}
+{"statement":"Hay que averiguar cuánto cuesta un servicio de SMS para los recordatorios de la clínica.","kind":"to_verify","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-09"}
+{"statement":"Las fichas de producto de Bodega Ribera llevarán añada, uva y maridaje como campos propios.","kind":"decision","source":"reunión con Pablo Ribera","project":"Bodega Ribera","date":"2026-03-10"}
+{"statement":"Pablo Ribera enviará el catálogo en Excel con 48 vinos antes del día 13.","kind":"pending","source":"reunión con Pablo Ribera","project":"Bodega Ribera","date":"2026-03-10"}
+{"statement":"Creo que Bodega Ribera quiere envíos solo a la península, pero no está confirmado.","kind":"assumption","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-03-10"}
+{"statement":"Rosa mandó las fotos del obrador a Els Forns: 14 imágenes.","kind":"fact","source":"mensaje de Rosa","project":"Els Forns","date":"2026-03-11"}
+{"statement":"Els Forns: maquetación terminada, a la espera de que Rosa revise textos.","kind":"status","source":"conversación con Marta","project":"Els Forns","date":"2026-03-11"}
+{"statement":"El SMS cuesta unos 0,06 euros por mensaje con el proveedor que vi; lo proponemos a la clínica.","kind":"proposal","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-12"}
+{"statement":"Llegó el catálogo de Bodega Ribera: 48 vinos, 6 sin precio.","kind":"fact","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-03-13"}
+{"statement":"Hay que pedir a Pablo el precio de los 6 vinos sin precio del catálogo.","kind":"pending","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-03-13"}
+{"statement":"Julián Mora aprobó el diseño de la portada de Estudio Palmera.","kind":"decision","source":"email de Julián Mora","project":"Estudio Palmera","date":"2026-03-16"}
+{"statement":"Estudio Palmera: galería en desarrollo, usando imágenes WebP para cumplir los dos segundos.","kind":"status","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-03-16"}
+{"statement":"Rosa corrigió los textos de Els Forns; cambia el horario de domingos a 8:00-14:00.","kind":"agreement","source":"email de Rosa","project":"Els Forns","date":"2026-03-17"}
+{"statement":"Els Forns se publica el jueves 19 de marzo.","kind":"decision","source":"email de Rosa","project":"Els Forns","date":"2026-03-17"}
+{"statement":"Pablo confirmó los precios de los 6 vinos que faltaban; ya está el catálogo completo.","kind":"fact","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-03-18"}
+{"statement":"Els Forns publicada en producción; Rosa está contenta.","kind":"status","source":"conversación con Marta","project":"Els Forns","date":"2026-03-19"}
+{"statement":"Rosa pidió añadir pedidos por WhatsApp en Els Forns; lo hacemos como segunda fase por 250 euros.","kind":"proposal","source":"email de Rosa","project":"Els Forns","date":"2026-03-19"}
+{"statement":"La clínica aceptó los recordatorios por SMS, con límite de 300 al mes.","kind":"decision","source":"email de Elena Soler","project":"Clinica Soler","date":"2026-03-20"}
+{"statement":"Clinica Soler: requisitos cerrados, empieza el diseño de la agenda de citas.","kind":"status","source":"conversación con Marta","project":"Clinica Soler","date":"2026-03-20"}
+{"statement":"Me duele la muñeca derecha de teclear; pausas cada hora.","kind":null,"source":null,"project":null,"date":"2026-03-23"}
+{"statement":"Club Dársena: un socio no puede cancelar reservas desde el móvil; error detectado.","kind":"pending","source":"email del club","project":"Club Dársena","date":"2026-03-23"}
+{"statement":"El fallo de cancelación en Club Dársena viene de un botón oculto en pantallas pequeñas.","kind":"fact","source":"conversación con Marta","project":"Club Dársena","date":"2026-03-24"}
+{"statement":"Corregido el botón de cancelar en Club Dársena y desplegado.","kind":"fact","source":"conversación con Marta","project":"Club Dársena","date":"2026-03-24"}
+{"statement":"Bodega Ribera: fichas de producto terminadas, empieza la integración con el pago.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-03-25"}
+{"statement":"Para el pago de Bodega Ribera usaremos Redsys, que es lo que tiene el banco de Pablo.","kind":"decision","source":"reunión con Pablo Ribera","project":"Bodega Ribera","date":"2026-03-25"}
+{"statement":"Pablo debe pedir a su banco las credenciales de pruebas de Redsys.","kind":"pending","source":"reunión con Pablo Ribera","project":"Bodega Ribera","date":"2026-03-25"}
+{"statement":"Carla, de Estudio Palmera, quiere cambiar el orden de la galería por año; Julián prefiere por tipo de obra.","kind":"to_verify","source":"email de Carla","project":"Estudio Palmera","date":"2026-03-27"}
+{"statement":"Julián y Carla acordaron: galería por tipo de obra con filtro por año.","kind":"decision","source":"llamada con Julián Mora","project":"Estudio Palmera","date":"2026-03-30"}
+{"statement":"Mi hermana Inés se casa el 18 de abril en Alicante; ese fin de semana no trabajo.","kind":null,"source":null,"project":null,"date":"2026-03-30"}
+{"statement":"Entrego a Estudio Palmera el primer pase completo el 10 de abril.","kind":"agreement","source":"llamada con Julián Mora","project":"Estudio Palmera","date":"2026-03-30"}
+{"statement":"Clinica Soler: diseño de la agenda hecho, a la espera de aprobación de la doctora.","kind":"status","source":"conversación con Marta","project":"Clinica Soler","date":"2026-04-01"}
+{"statement":"Facturado el mantenimiento de abril a Club Dársena: 120 euros.","kind":"fact","source":"conversación con Marta","project":"Club Dársena","date":"2026-04-01"}
+{"statement":"Pablo no ha conseguido aún las credenciales de Redsys; el banco tarda una semana.","kind":"fact","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-04-02"}
+{"statement":"Bodega Ribera: integración de pago bloqueada hasta tener las credenciales de pruebas.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-02"}
+{"statement":"Mientras tanto avanzo con los gastos de envío de Bodega Ribera.","kind":"decision","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-02"}
+{"statement":"Pablo confirma que Bodega Ribera envía también a Baleares, con un recargo de 9 euros.","kind":"agreement","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-04-03"}
+{"statement":"Entonces no era solo península: la suposición de envíos solo a la península era errónea.","kind":"fact","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-04-03"}
+{"statement":"La doctora Soler aprobó el diseño de la agenda, pero pide un color más suave para los botones.","kind":"decision","source":"llamada con Elena Soler","project":"Clinica Soler","date":"2026-04-06"}
+{"statement":"Clinica Soler: desarrollo de la agenda en marcha, con SMS en la fase final.","kind":"status","source":"conversación con Marta","project":"Clinica Soler","date":"2026-04-06"}
+{"statement":"Huerto: añadido el modo oscuro y el aviso de heladas.","kind":"status","source":"conversación con Marta","project":"Huerto","date":"2026-04-07"}
+{"statement":"Para Huerto quiero publicar la beta en TestFlight antes de junio.","kind":"decision","source":"conversación con Marta","project":"Huerto","date":"2026-04-07"}
+{"statement":"Llegaron las credenciales de pruebas de Redsys a Bodega Ribera.","kind":"fact","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-04-08"}
+{"statement":"Bodega Ribera: pago en pruebas, falta probar devoluciones.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-09"}
+{"statement":"Entregado a Estudio Palmera el primer pase completo.","kind":"fact","source":"email a Julián Mora","project":"Estudio Palmera","date":"2026-04-10"}
+{"statement":"Estudio Palmera: primer pase entregado, pendiente de comentarios.","kind":"status","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-04-10"}
+{"statement":"Rosa de Els Forns acepta los 250 euros del pedido por WhatsApp y empezamos el 13.","kind":"agreement","source":"email de Rosa","project":"Els Forns","date":"2026-04-10"}
+{"statement":"Els Forns: segunda fase de pedidos por WhatsApp en curso.","kind":"status","source":"conversación con Marta","project":"Els Forns","date":"2026-04-13"}
+{"statement":"Julián devolvió comentarios: quiere letra más grande en los títulos y menos blanco entre fotos.","kind":"agreement","source":"email de Julián Mora","project":"Estudio Palmera","date":"2026-04-14"}
+{"statement":"Julián también pregunta si la web puede tener versión en inglés; no está en el presupuesto.","kind":"to_verify","source":"email de Julián Mora","project":"Estudio Palmera","date":"2026-04-14"}
+{"statement":"Propongo a Julián la versión en inglés como extra por 400 euros.","kind":"proposal","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-04-14"}
+{"statement":"Probadas las devoluciones de Redsys en Bodega Ribera; funcionan.","kind":"fact","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-15"}
+{"statement":"Bodega Ribera: lista para revisión final de Pablo antes de publicar.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-15"}
+{"statement":"Pablo quiere publicar Bodega Ribera el lunes 27 de abril.","kind":"decision","source":"email de Pablo Ribera","project":"Bodega Ribera","date":"2026-04-16"}
+{"statement":"Hay que migrar Bodega Ribera al hosting de producción el sábado 25 de abril.","kind":"pending","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-16"}
+{"statement":"Vuelvo a trabajar el lunes 20 tras la boda de Inés.","kind":null,"source":null,"project":null,"date":"2026-04-17"}
+{"statement":"Julián aceptó la versión en inglés por 400 euros, entregable el 24 de abril.","kind":"agreement","source":"email de Julián Mora","project":"Estudio Palmera","date":"2026-04-20"}
+{"statement":"Estudio Palmera: ajustes de títulos y espaciado hechos; en desarrollo la versión en inglés.","kind":"status","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-04-20"}
+{"statement":"Els Forns: pedidos por WhatsApp terminados y publicados.","kind":"status","source":"conversación con Marta","project":"Els Forns","date":"2026-04-21"}
+{"statement":"Facturados a Rosa los 250 euros de la segunda fase de Els Forns.","kind":"fact","source":"conversación con Marta","project":"Els Forns","date":"2026-04-21"}
+{"statement":"Clinica Soler: prueba de los SMS con 20 citas simuladas, sin fallos.","kind":"fact","source":"conversación con Marta","project":"Clinica Soler","date":"2026-04-22"}
+{"statement":"Clinica Soler: lista para que la clínica la pruebe con pacientes reales el 29 de abril.","kind":"status","source":"conversación con Marta","project":"Clinica Soler","date":"2026-04-22"}
+{"statement":"Entregada la versión en inglés de Estudio Palmera.","kind":"fact","source":"email a Julián Mora","project":"Estudio Palmera","date":"2026-04-24"}
+{"statement":"Estudio Palmera: completa, a la espera del visto bueno final de Julián.","kind":"status","source":"conversación con Marta","project":"Estudio Palmera","date":"2026-04-24"}
+{"statement":"Migrada Bodega Ribera al hosting de producción este sábado.","kind":"fact","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-25"}
+{"statement":"Bodega Ribera: en producción, a la espera de la publicación del lunes 27.","kind":"status","source":"conversación con Marta","project":"Bodega Ribera","date":"2026-04-25"}
+{"statement":"El 29 de abril hay prueba con pacientes reales en Clinica Soler y quiero estar localizable toda la tarde.","kind":"pending","source":"conversación con Marta","project":"Clinica Soler","date":"2026-04-26"}
+{"statement":"Huerto: la sincronización entre dispositivos es lo siguiente, después de la beta.","kind":"proposal","source":"conversación con Marta","project":"Huerto","date":"2026-04-26"}
