@@ -50,3 +50,19 @@ def test_cache_is_local_to_call_and_does_not_keep_forgotten_text(monkeypatch):
         assert changed != answer
     finally:
         mem.close()
+
+def test_briefing_single_active_snapshot(monkeypatch):
+    mem = fixture(20261221, 192)
+    original = mem.store.all
+    calls = []
+
+    def tracked(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(mem.store, "all", tracked)
+    try:
+        mem.briefing("week_review", "Atlas", now=NOW)
+        assert len(calls) == 1
+    finally:
+        mem.close()
