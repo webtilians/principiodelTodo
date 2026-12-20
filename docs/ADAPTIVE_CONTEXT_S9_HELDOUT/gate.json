@@ -1,0 +1,26 @@
+{
+ "valid": true,
+ "recovery_status": {
+  "c8": 0.24295,
+  "ct": 0.44362,
+  "bar": 0.62147,
+  "passed": false
+ },
+ "recovery_open": {
+  "c8": 0.24808,
+  "ct": 0.3294,
+  "bar": 0.62404,
+  "passed": false
+ },
+ "false_records": {
+  "ct": 0.0499,
+  "c8": 0.0,
+  "passed": true
+ },
+ "completed_projects": {
+  "right": 0.941,
+  "completed": 20916,
+  "passed": false
+ },
+ "passed": false
+}
