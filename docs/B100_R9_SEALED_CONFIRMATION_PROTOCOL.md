@@ -52,4 +52,10 @@ Offline replay has no cost. Generation uses the benchmark's own LLM calls, estim
 
 Approved 2026-12-22: minimum 20 conversations and 60 strict requests; 5 EUR cap including generation.
 
-Open: (1) generator model, different family from R3 to R8, no local models; (2) seeds chosen by Enrique in chat, not by the assistant.
+Chosen 2026-12-22:
+
+- Seeds, given by Enrique: **30621470, 30691438, 10997018**. A search of every remote branch and of the scratch workspace found no earlier use. The official config takes one seed per run, so each seed is one batch of 8 profiles (24 conversations in total, about 3 strict requests each by the official length mix). Seeds are consumed after one run.
+- Generator: **deepseek-v4-flash** for both `gen_model` and `sim_model` (the benchmark routes it natively through the existing DEEPSEEK_API_KEY). It is a different family from gpt-5.6-luna, which built the original data and was the reader in R2-J, and from the OpenAI models behind R3 to R8. All other config values stay at the official default.
+- Disclosed limit: DeepSeek-V4.1-Flash is also the official judge. It only judges in G3 (real reader), never in the offline gate (MockJudge). Judge and generator may share biases, so G3 is reported with that caveat.
+- Order: one pilot (seed 30621470, 1 profile, tokens and cost measured) before the three batches. If the pilot projects above 4 EUR for all three, stop and report instead of reducing the set silently.
+- Frozen config diff against the official default: seed, `num_profiles: 8`, `gen_model`, `sim_model`. Nothing else.
