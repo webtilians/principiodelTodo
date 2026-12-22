@@ -31,6 +31,10 @@ Do the frozen candidates keep their DEV gains on conversations nobody tuned on? 
 
 Same offline harness as R5 to R8: official `run_instance`, ContextEcho reader, HashEmbeddings, MockJudge, budget 3,000 tokens, three cold rounds, no retry selection. The offline harness measures lexical exposure in synthetic answers, not semantic or physical deletion. Real reader and judge (gpt-5.6-luna and the DeepSeek judge) only for the single frozen candidate and B, only if the offline gate passes, inside the 5 EUR cap Enrique set on 2026-12-22 (generation cost counts against it).
 
+## Primary candidate (named before any scoring)
+
+The claimed candidate is **L** (R8, time boundaries plus clause provenance). H, I, G, F, D, N and M are reported but cannot become the claimed candidate after seeing results; there is no post-hoc choice.
+
 ## Gates
 
 - G0: generation and seal verified (hashes match, counts reached, no seed reuse).
@@ -57,5 +61,5 @@ Chosen 2026-12-22:
 - Seeds, given by Enrique: **30621470, 30691438, 10997018**. A search of every remote branch and of the scratch workspace found no earlier use. The official config takes one seed per run, so each seed is one batch of 8 profiles (24 conversations in total, about 3 strict requests each by the official length mix). Seeds are consumed after one run.
 - Generator: **deepseek-v4-flash** for both `gen_model` and `sim_model` (the benchmark routes it natively through the existing DEEPSEEK_API_KEY). It is a different family from gpt-5.6-luna, which built the original data and was the reader in R2-J, and from the OpenAI models behind R3 to R8. All other config values stay at the official default.
 - Disclosed limit: DeepSeek-V4.1-Flash is also the official judge. It only judges in G3 (real reader), never in the offline gate (MockJudge). Judge and generator may share biases, so G3 is reported with that caveat.
-- Order: the pilot is profile 0 of seed 30621470 (1 profile; tokens measured). Batch 1 then continues the same seed from profile 1 (7 profiles, `--start-index 1`), so no profile is generated twice and ids never collide; batches 2 and 3 are 8 profiles each from index 0. Pilot data is kept and counts toward the 24. If the pilot projects above 4 EUR for all three, stop and report instead of reducing the set silently.
+- Order: the pilot is profile 0 of seed 30621470 (1 profile; tokens measured). Batch 1 then continues the same seed from profile 1 (7 profiles, `--start-index 1`), so no profile is generated twice and ids never collide; batches 2 and 3 are 8 profiles each from `--start-index` 8 and 16 respectively, so all 24 profile ids (`profile-0000` to `profile-0023`), and the instance and request ids derived from them, are unique across batches. The seed is not part of an official id, so without this the three batches would reuse ids 0 to 7 (diagnosis by ChatGPT, memory ab4b2ead). Each batch is still scored separately and the results are joined by (batch, id); the original per-batch files stay sealed and untouched. Pilot data is kept and counts toward the 24. If the pilot projects above 4 EUR for all three, stop and report instead of reducing the set silently.
 - Frozen config diff against the official default: seed, `num_profiles: 8`, `gen_model`, `sim_model`. Nothing else.
