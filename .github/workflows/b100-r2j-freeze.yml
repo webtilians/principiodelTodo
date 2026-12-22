@@ -1,0 +1,22 @@
+name: b100-r2j freeze
+on:
+  push:
+    branches: [experiment/b100-r2j-json-contract]
+    paths: ['.github/workflows/b100-r2j-freeze.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p test_b100_r2j.py -v
+          python -m scripts.b100_r2j freeze

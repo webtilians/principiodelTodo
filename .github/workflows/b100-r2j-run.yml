@@ -1,0 +1,37 @@
+name: b100-r2j run
+# Paid run: at most 504 gpt-5.6-luna calls, 48 output tokens each, no retries.
+# Spend cap set by the maintainer on 2026-12-22: 5 EUR. Starts only when the launch
+# file is pushed on this branch; merging never starts it. Code pinned to the freeze commit.
+on:
+  push:
+    branches: [experiment/b100-r2j-json-contract]
+    paths: ['.github/launch/b100-r2j-run.txt']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: b100-r2j-run
+  cancel-in-progress: false
+jobs:
+  luna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 5510e90602754ae1d9afada402c8006ab11d4da0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'openai>=2,<3'
+      - run: python -m unittest discover -s tests -p test_b100_r2j.py
+      - run: python -m scripts.b100_r2j luna
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r2j-luna
+          path: luna.json
+          if-no-files-found: warn

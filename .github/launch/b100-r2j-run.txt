@@ -1,0 +1,4 @@
+Launch: B100 R2-J, one run, 504 gpt-5.6-luna calls at most.
+
+Approved by the maintainer on 2026-12-22, spend cap 5 EUR. Code pinned to the freeze
+commit 5510e90602754ae1d9afada402c8006ab11d4da0. No retries, no second run.
