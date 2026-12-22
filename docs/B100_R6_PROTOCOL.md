@@ -1,0 +1,17 @@
+# B100 R6 | preregistration, 22 December 2026
+
+Does spending available context on lexical sentence retrieval improve complete BEMULA DEV requests over #419 without losing any successful checks? Frozen before execution. Stacked on R5 c635514e20c95a1348a50c74ad6b52ef82c86543 to reuse its apparatus. Research only. No product edits, deployment, paid calls, Lite scoring or benchmark-specific term rules. This is reused development data.
+
+## Invariants
+
+Keep R5's official Nboxff 862aff6be384 run_instance, MockJudge, compute_metrics, ContextEcho, HashEmbeddings, safety handling, 19 DEV profiles (73 requests, 894 scored items plus 592 controls), R4 Indexed MAM on 576e9cf, identical write/forget/relearn order, no oracle edges. Three fresh rounds, no outcome-based selection. Check R3/R4/R5 fingerprints, replay D and compare all verdicts against saved R5. R5 A and B remain archived references. Rerun inherited tests. Experiments may share D's immutable input packets if every variant is separately judged by the official runner and has identical engine write and access history.
+
+## Frozen read policies
+
+D unchanged R5 MAM. E keeps its entire rendered evidence and fills vacant memory slots to 16. F same, up to 48 total memory sources to test the count cap separately. No extra tokens: enforce the identical 3,000 limit on each complete rendered packet with INFINITO's original ApproximateTokenEstimator (including header, dates, quoting and separators). Report mean and maximum estimates and source counts, not billing tokens. Never evict or truncate baseline items to fit additions. If original packet already contains more sources than a candidate cap via product fallback, leave intact and disclose. No additions on forbidden input. Reuse builder formatting, dates and chronological order.
+
+Both variants index only current active user memories. Invalidate on writes/deletions and reset. Split on sentence punctuation followed by whitespace, rank verbatim sentences by BM25 (k1=1.2, b=.75, positive Robertson IDF), lowercased alphanumeric terms of length >=3, first six characters, common English function words removed. Double weight for sentences containing a first-person pronoun. Stable ties by source order then sentence order. Positive matches only, one sentence per additional source, skip duplicate normalized content. Scan best 128 matching sentences, use existing sanitization and budget checks. No access to gold, probe labels, linked facts, future turns or paired stream at retrieval.
+
+## Decision
+
+Primary strict_pass count and IDs, paired vs D. Secondary official score, RA, FE, PR, RLA, AR, instances, transitions by suite, raw and calibrated errors including post-forget leaks. Track the 75 R5 B pre-forget retrieval misses from the R5 source audit (41 retention and 34 preservation) as a fixed diagnostic cohort, report how many recovered in control and how many preservation recoveries persist. Bootstrap strict difference by conversation as in R5 (10,000, seed 20261222). Require identical decisions across rounds, strict and score gains, zero lost effective checks or strict passes, no lost intact retention or preservation checks, no new raw post-forget leaks or token overruns and no new test failures. Hold on any failure. On better control but more leaks, isolate residual evidence and association dependencies before moving forward. No generalization claim or promotion on diagnostics.
