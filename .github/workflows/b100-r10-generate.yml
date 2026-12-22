@@ -40,7 +40,7 @@ jobs:
           while read -r mode seed profiles start; do
             [ -n "$mode" ] || continue
             python scripts/b100_r10_generate.py --bemula ../bemula --mode "$mode" --seed "$seed" --profiles "$profiles" \
-              --start-index "$start" --out "$GITHUB_WORKSPACE/out/batch-$n"
+              --start-index "$start" --out "$GITHUB_WORKSPACE/out/batch-$n" || echo "::warning::batch $n ($mode $seed) failed"
             n=$((n+1))
           done < .github/launch/b100-r10-generate.txt
       - uses: actions/upload-artifact@v4

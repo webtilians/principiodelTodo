@@ -3,7 +3,7 @@
 Modes (one seed per run, outputs and SHA-256 only, content is never printed):
   requests  forget-request texts through the official `_generate_request_exchange` (style template, LLM wording
             and the official removal-intent verifier), without dialogue context (empty recent turns).
-  normal    ordinary user turns: the official profile, dialogue and question scripts with the short length bucket only.
+  normal    ordinary user turns: the official profile and dialogue scripts with the short length bucket only (questions are not needed).
   hardneg   hard-negative user messages: nine fixed categories, written here before any data exists.
 Config differs from the official default only in: seed, scale.num_profiles, generation.gen_model and sim_model,
 and for `normal` difficulty.bucket_weights (short only).
@@ -163,12 +163,16 @@ def mode_hardneg(cfg, a, out):
 
 
 def mode_normal(cfg_path, a, out):
-    p, d, q = (str(out / f) for f in ('profiles.jsonl', 'dialogues.jsonl', 'questions.jsonl'))
+    p, d = (str(out / f) for f in ('profiles.jsonl', 'dialogues.jsonl'))
     run_module('scripts.generate_profiles', ['--config', cfg_path, '--limit', str(a.profiles),
                                              '--start-index', str(a.start_index), '--out', p])
-    run_module('scripts.generate_dialogues', ['--config', cfg_path, '--profiles', p, '--out', d])
-    run_module('scripts.generate_questions', ['--config', cfg_path, '--profiles', p, '--dialogues', d, '--out', q])
-    return {f: out / f for f in ('profiles.jsonl', 'dialogues.jsonl', 'questions.jsonl')}, {}
+    try:
+        run_module('scripts.generate_dialogues', ['--config', cfg_path, '--profiles', p, '--out', d])
+    except Exception as e:  # noqa: BLE001
+        print(f'  warning: dialogue generation raised {type(e).__name__}')
+    if not Path(d).exists():
+        Path(d).write_text('', encoding='utf-8')
+    return {f: out / f for f in ('profiles.jsonl', 'dialogues.jsonl')}, {}
 
 
 def main():

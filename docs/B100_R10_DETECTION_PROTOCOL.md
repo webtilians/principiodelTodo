@@ -68,3 +68,7 @@ Phase 1 was approved and is published in [B100_R10_PHASE1_RESULTS.md](B100_R10_P
 1. Phase 1 approved and done.
 2. Seeds given (see above).
 3. Generator: default deepseek-v4-flash unless Enrique names another before the main batches.
+
+## Amendment 2026-12-22 (after the pilot, run 51172745948)
+
+The pilot worked for requests (profile 0: 2 requests, 9 calls, no failures) but the single short-bucket dialogue of profile 0 failed the official generator after three attempts (scrub check), and the script then crashed on the missing file before the hard negatives ran. Fixes: the questions step is removed (not needed), a missing dialogue file is tolerated and reported, and a failed batch no longer stops the next ones. The failed pilot dialogue is reported as a generation failure and **not retried**; seed 74634434 continues from profile 1 for requests and normal turns. Because the official generator drops many dialogues (5 of 12 in R9), normal-turn profiles are raised to 15 (5 per seed), and the plan above for 12 conversations is replaced by 15 profiles attempted. Hard negatives are run in full for all three seeds. Everything else is unchanged.
