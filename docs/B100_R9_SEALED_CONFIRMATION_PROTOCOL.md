@@ -1,0 +1,55 @@
+# B100 R9 | stop the DEV stack and confirm on sealed fresh data, protocol draft 2026-12-22
+
+Status: **draft, not approved, nothing generated or run.** Needs Enrique's approval and the open decisions at the end before any freeze.
+
+## Why we stop
+
+R5 to R8 (#419 to #422, all offline drafts on the 19 known non-Lite DEV conversations, 73 requests) reached a hold each time. Strict passes stayed between 3 and 5 of 73 in every policy from F to N. Official score rose from 11.23 (F) to 34.49 (L) and 35.58 (N), but that rise is lexical and comes from a DEV set that was reused and inspected in every round. R8 itself claims no generalization. Another layer (an R9 that binds dates and role qualifiers to facts) would tune on the same 73 requests. AGENTS.md requires claims of improvement on data not used to tune the change, and the B100 protocol (2026-12-15) requires independently sealed fresh data for generalization (G3). No sealed B100 set exists today: Lite is consumed and Full includes Lite and DEV.
+
+Decision recorded: **no further tuning on the known DEV set. The R5 to R8 PRs stay as drafts and as negative or hold results; they are not merged and not extended.**
+
+## Question
+
+Do the frozen candidates keep their DEV gains on conversations nobody tuned on? Concretely: do policies G, H, I and L (R7/R8 read-time suppression over the R6 retrieval) beat F (R6, no suppression) and the master baseline B on sealed strict requests, and do they keep preservation and relearning?
+
+## Baseline and candidates (frozen before generation)
+
+- B: master at ddf2dce, unchanged adapter.
+- D: the R4 write-time candidate (#418 code as pinned in R5).
+- F, G, H, I, L, N: as defined in R6, R7 and R8, at R8 tip a01b80c and R5 tip c635514. N and M are exploratory and reported but cannot be the claimed candidate.
+- No code change after this protocol is frozen. A bug found later is reported, not patched in the same run.
+
+## Sealed data
+
+- Generate fresh profiles, dialogues and questions with the official `scripts/generate_profiles`, `generate_dialogues`, `generate_questions` of Nboxff/bemula-benchmark at 862aff6be384, unchanged, with **new seeds never used** and a generator model different from the one that built the original data and from any model used while developing R3 to R8.
+- Size: at least 20 conversations and 60 strict requests, so the paired comparison has some power. A smaller set is reported as underpowered, not pooled with DEV.
+- Seal: commit only the SHA-256 of each generated file before anyone runs a policy. Nobody opens question content, gold answers or per-case failures until the run is scored. The author of generation configs does not read the output.
+- Independence: the person or model that tuned R6 to R8 does not choose seeds or prompts. Preferred: Enrique picks the seeds in chat, and a different model family generates.
+- Seeds and files are consumed after one run. They never become DEV or tuning data (AGENTS.md rule on sealed partitions).
+
+## Run
+
+Same offline harness as R5 to R8: official `run_instance`, ContextEcho reader, HashEmbeddings, MockJudge, budget 3,000 tokens, three cold rounds, no retry selection. The offline harness measures lexical exposure in synthetic answers, not semantic or physical deletion. Real reader and judge (gpt-5.6-luna and the DeepSeek judge) only for the single frozen candidate and B, only if the offline gate passes, inside the 5 EUR cap Enrique set on 2026-12-22 (generation cost counts against it).
+
+## Gates
+
+- G0: generation and seal verified (hashes match, counts reached, no seed reuse).
+- G1: offline paired result on all candidates reported in full, including losses.
+- G2 (claim gate): the chosen candidate beats F and B in strict passes on the sealed set, loses no strict pass and no preservation or relearning check relative to B, with all three rounds stable. Bootstrap over conversations (10,000 resamples, seed 20261222) is descriptive.
+- G3: only after G2, one real-reader run of the frozen candidate and B. Report all five metrics, strict count, cost, retries.
+
+## What changes the plan
+
+- Candidate passes G2: write it up, open a production proposal as a separate protocol. Still no Lite re-evaluation until G4 of the B100 protocol.
+- Gains vanish (strict at or below B, or losses on preservation): the R6 to R8 gain was a DEV artifact. Stop read-time suppression work and go to write-time (R4 line) or retire the line.
+- Underpowered or unstable: report it and generate a second sealed batch with new seeds once, not tune.
+
+## Cost
+
+Offline replay has no cost. Generation uses the benchmark's own LLM calls, estimated well under 5 EUR for ~20 conversations, to be measured and capped before G3.
+
+## Open decisions for Enrique
+
+1. Generator model (must differ from the developing models; no local models). Proposal: a model family not used in R3 to R8, chosen by you.
+2. Seeds chosen by you in chat, not by me.
+3. Approve the 20 conversation / 60 request minimum and the 5 EUR cap including generation.
