@@ -127,6 +127,7 @@ class Ledger:
                 if not cuts:
                     kept.append(s)
                     continue
+                start=len(kept)
                 pos=0
                 for a,b in cuts:
                     if a>pos:
@@ -134,6 +135,8 @@ class Ledger:
                     pos=max(pos,b)
                 if pos<len(s):
                     kept.append(s[pos:].strip())
+                # A delimiter separating two removed clauses is not evidence.
+                kept[start:]=[x.strip(' ;') for x in kept[start:] if x.strip(' ;')]
                 self.audit[arm+'_projected']+=1
             content=' '.join(k for k in kept if k)
             if content:
