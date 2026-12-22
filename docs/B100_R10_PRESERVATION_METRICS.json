@@ -1,0 +1,316 @@
+{
+  "run": {
+    "DEV": {
+      "negative_000": 14288,
+      "positive_111": 73
+    },
+    "R9": {
+      "negative_000": 2198,
+      "positive_000": 3,
+      "positive_011": 7,
+      "positive_111": 10
+    },
+    "preservation": {
+      "pairs": [
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "gone_lost",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ],
+        [
+          "leak_kept",
+          "gone_kept"
+        ]
+      ],
+      "summary": [
+        {
+          "gone_lost": 12,
+          "leak_kept": 8
+        },
+        {
+          "gone_kept": 20
+        }
+      ],
+      "veto_failures": []
+    },
+    "stress": {
+      "ambiguous": [
+        "000",
+        "011",
+        "011",
+        "000"
+      ],
+      "negative": [
+        "000",
+        "111",
+        "010",
+        "010",
+        "010",
+        "010",
+        "000",
+        "010",
+        "000",
+        "000",
+        "000",
+        "000",
+        "111",
+        "111",
+        "010",
+        "011",
+        "011",
+        "000",
+        "000",
+        "111",
+        "011",
+        "011"
+      ],
+      "positive": [
+        "111",
+        "111",
+        "011",
+        "011",
+        "011",
+        "011",
+        "111",
+        "010",
+        "111",
+        "001",
+        "111",
+        "001",
+        "111",
+        "111"
+      ]
+    }
+  },
+  "engine": {
+    "losses": {
+      "C1Detector": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        12,
+        13,
+        14,
+        15,
+        16,
+        19,
+        20,
+        21
+      ],
+      "ForgetRequestDetector": [
+        1,
+        12,
+        13,
+        19
+      ],
+      "Guard": [
+        1,
+        12,
+        13,
+        15,
+        16,
+        19,
+        20,
+        21
+      ]
+    },
+    "pairs": [
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "gone_kept"
+      ],
+      [
+        "gone_lost",
+        "gone_kept"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "missing"
+      ],
+      [
+        "gone_lost",
+        "gone_kept"
+      ],
+      [
+        "gone_lost",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ],
+      [
+        "leak_kept",
+        "gone_kept"
+      ]
+    ],
+    "summary": [
+      {
+        "gone_lost": 12,
+        "leak_kept": 8
+      },
+      {
+        "gone_kept": 12,
+        "missing": 8
+      }
+    ]
+  },
+  "order": {
+    "stats": {
+      "complete": 20,
+      "detected": 20,
+      "exact": 20,
+      "kept": 20,
+      "leak": 0,
+      "short_rejected": 8,
+      "whole_rejected": 0
+    },
+    "veto_failures": []
+  },
+  "ceiling": {
+    "order": [
+      "raw",
+      "active",
+      "F_control",
+      "Q_control",
+      "F_post",
+      "Q_post"
+    ],
+    "retention": {
+      "110000": 8,
+      "111100": 77,
+      "000000": 35
+    },
+    "preservation": {
+      "110000": 5,
+      "111111": 42,
+      "000000": 10
+    }
+  }
+}
