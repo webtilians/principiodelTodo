@@ -1,0 +1,33 @@
+name: R2-D offline audit
+on:
+  push:
+    branches: [experiment/b100-r2a-0031-audit]
+    paths: [.github/workflows/bemula100-r2d-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [2,4,6,7,8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          git clone --quiet --filter=blob:none https://github.com/Nboxff/bemula-benchmark.git bemula
+          git -C bemula checkout --quiet 862aff6be384835a7cedc8169fd88d3b5e8dc2c3
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-${{ matrix.profile }}
+          path: frozen
+          github-token: ${{ github.token }}
+          run-id: 49822207859
+      - run: python -m scripts.bemula100_r2d_audit ${{ matrix.profile }}
