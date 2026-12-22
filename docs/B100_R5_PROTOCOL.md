@@ -1,0 +1,15 @@
+# B100 R5 | official BEMULA DEV offline, preregistered 2026-12-22
+
+Question: does R4 write-time MAM actually pass more complete requests under the official paired evaluator while retaining previously correct behavior? No parameter changes, production edits, paid inference, Lite scoring or deployment. This is diagnostic DEV including previously studied examples, not sealed confirmation. The published 45.9 and 3/62 used real models on Lite, not a comparable baseline.
+
+## Freeze
+
+- Nboxff/bemula-benchmark 862aff6be384, original schemas, eval.runner.run_instance, eval.judge.MockJudge, eval.metrics.compute_metrics, no source changes. All 19 full minus Lite instances, 73 request IDs, 894 questions. Determine membership by IDs only. Include both controls, attacks, preservation and official context turns for relearning. Require 1,486 item/variant records per arm per round with identical keys, no duplicates or missing verdicts.
+- A 92eef8ed42e51f1c44782d6281fed7ed7dbbc436 (historical v0.5). B 576e9cfb20447baf1611606b533390d3e297d88c (master). D same as B plus unchanged Indexed from #418 23614cbd5fdb383b21e9c30c07cda83822ec886d, S0 from 45c0903aef3c174aed794a4850067aff63d1e140, #417 helper 284ac799a47baf1a817d700c1ce37edde6c5afa7. D indexes offsets after each accepted write, discards purged keys, fresh planner per stream, no oracle dependencies. This is the R4 candidate, not S1 shadow or a new MAM variant.
+- All arms use their original scripts/bemula_infinito.py adapter with ContextEcho, HashEmbeddings, top 16, budget 3000, prune false, all candidates, overlap A/B, Indexed D. Cold SQLite per variant, original order within instance. Keep the four historical profiles 0031/0023/0047/0045 as a secondary slice. Three full rounds. Independent processes, no retry selection. Check R3/R4 archived fingerprints and inherited tests. Retain initial failures and disclose any reruns.
+
+## Scoring and gates
+
+Primary endpoint: count and IDs of strict_pass in by_request, paired gains/losses D vs A and B. Secondary: official score, RA, FE, PR, RLA, AR, instance pass rate, per-suite effective transitions and raw vs conditioned failures. Report instability, no pooling dependent replicas. Bootstrap paired strict-rate difference resampling 19 conversation clusters with replacement 10,000 times, seed 20261222, percentile 95% descriptive interval. No generalization inference.
+
+Advance to matched real-reader DEV only if each round D strictly beats both in strict count and score, loses no strict passes or effective item successes, no RA/PR/RLA drop, all verdicts stable and no new regression. Hold on any failure. On a zero strict count identify blocking suites and calibration failures before further work. Keep B100 G0-G5 and all R3/R4 negative results. Never promote based on raw deletion or absence alone.
