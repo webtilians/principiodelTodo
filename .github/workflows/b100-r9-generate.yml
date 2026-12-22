@@ -1,7 +1,7 @@
 name: b100-r9 generate
 # Paid generation with deepseek-v4-flash only. Spend cap set by the maintainer on 2026-12-22:
 # 5 EUR for the whole R9 (generation plus any real-reader run). Starts only when the launch file is
-# pushed on this branch. Parameters come from the launch file (seed, profiles, start). The log prints
+# pushed on this branch. Each launch-file line is "seed profiles start". The log prints
 # only row counts, token usage and SHA-256 of each file, never content.
 on:
   push:
@@ -31,15 +31,19 @@ jobs:
       - run: |
           git clone --quiet https://github.com/Nboxff/bemula-benchmark.git ../bemula
           git -C ../bemula checkout --quiet 862aff6be384
-      - name: Generate the batch named in the launch file
+      - name: Generate every batch listed in the launch file, one after another
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
           set -eu
           [ -n "$DEEPSEEK_API_KEY" ] || { echo "::error::DEEPSEEK_API_KEY is not set"; exit 3; }
-          . .github/launch/b100-r9-generate.txt
-          python scripts/b100_r9_generate.py --bemula ../bemula --seed "$seed" --profiles "$profiles" \
-            --start-index "$start" --out "$GITHUB_WORKSPACE/out"
+          n=0
+          while read -r seed profiles start; do
+            [ -n "$seed" ] || continue
+            python scripts/b100_r9_generate.py --bemula ../bemula --seed "$seed" --profiles "$profiles" \
+              --start-index "$start" --out "$GITHUB_WORKSPACE/out/batch-$n"
+            n=$((n+1))
+          done < .github/launch/b100-r9-generate.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
