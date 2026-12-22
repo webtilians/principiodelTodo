@@ -1,6 +1,6 @@
 # B100 R9 | stop the DEV stack and confirm on sealed fresh data, protocol draft 2026-12-22
 
-Status: **draft, not approved, nothing generated or run.** Needs Enrique's approval and the open decisions at the end before any freeze.
+Status: **draft, nothing generated or run.** On 2026-12-22 Enrique approved the size (at least 20 conversations and 60 strict requests) and the 5 EUR cap including generation. Still open before any freeze: generator model and seeds.
 
 ## Why we stop
 
@@ -48,8 +48,8 @@ Same offline harness as R5 to R8: official `run_instance`, ContextEcho reader, H
 
 Offline replay has no cost. Generation uses the benchmark's own LLM calls, estimated well under 5 EUR for ~20 conversations, to be measured and capped before G3.
 
-## Open decisions for Enrique
+## Decisions
 
-1. Generator model (must differ from the developing models; no local models). Proposal: a model family not used in R3 to R8, chosen by you.
-2. Seeds chosen by you in chat, not by me.
-3. Approve the 20 conversation / 60 request minimum and the 5 EUR cap including generation.
+Approved 2026-12-22: minimum 20 conversations and 60 strict requests; 5 EUR cap including generation.
+
+Open: (1) generator model, different family from R3 to R8, no local models; (2) seeds chosen by Enrique in chat, not by the assistant.
