@@ -1,0 +1,26 @@
+{
+  "all": {
+    "calls": 504,
+    "sha256": "a278329452f7cdb27a4e2c2a16c5a503927421c890f31397969f2a80d716877f"
+  },
+  "instruction_sha256": "d68935d7fb9b08cae656e552d59f54029d577737a1e35b6560ff858676df36e1",
+  "params": {
+    "max_completion_tokens": 48,
+    "max_retries": 0,
+    "model": "gpt-5.6-luna",
+    "reasoning_effort": "none",
+    "temperature": 0,
+    "timeout": 60
+  },
+  "part_a": {
+    "calls": 168,
+    "sha256": "6cbf2ade362aa540d0ab1d8c2bfdb6a7d5d82858fcba94cf83328f445867a55b",
+    "unique_prompts": 168
+  },
+  "part_b": {
+    "calls": 336,
+    "sha256": "99329f24fb3cdadf82df6ec6156d20f4974475460210f240eb4e60ee6b07459b",
+    "unique_prompts": 336
+  },
+  "schema_sha256": "69bed41c5142620c6f3fa74b5e73ba8a04e96f0a07346b74cc1e1c27e12a46d4"
+}
