@@ -119,11 +119,22 @@ def mode_requests(cfg, a, out):
     from bemula.profiles.generator import generate_profiles
     llm = get_llm(model=cfg['generation']['gen_model'], max_retries=cfg['generation'].get('max_retries', 3))
     profiles = generate_profiles(llm, cfg, limit=a.profiles, start_index=a.start_index)
-    rows, failed = [], 0
+    rows, failed, failed_profiles = [], 0, 0
     retries = int(cfg['generation'].get('max_retries', 3))
+    retries_plan = retries
     for k, profile in enumerate(profiles):
         idx = int(profile.profile_id.split('-')[-1])
-        plans = plan_instances(profile, llm, cfg, profile_index=idx)
+        plans = None
+        for attempt in range(retries_plan):
+            try:
+                plans = plan_instances(profile, llm, cfg, profile_index=idx)
+                break
+            except Exception as e:  # noqa: BLE001 - same retry policy as the official generate_instances
+                if attempt == retries_plan - 1:
+                    failed_profiles += 1
+                    print(f'  warning: planning of {profile.profile_id} failed after {retries_plan} attempts ({type(e).__name__})')
+        if plans is None:
+            continue
         for plan in plans:
             sessions = [SimpleNamespace(turns=[]) for _ in range(max([r.request_session for r in plan.requests] + [0]) + 1)]
             for j, req in enumerate(plan.requests):
@@ -139,7 +150,7 @@ def mode_requests(cfg, a, out):
                             print(f'  warning: {profile.profile_id} request {j} failed after {retries} attempts ({type(e).__name__})')
     path = out / 'requests.jsonl'
     path.write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows), encoding='utf-8')
-    return {'requests.jsonl': path}, {'failed_requests': failed, 'profiles': len(profiles)}
+    return {'requests.jsonl': path}, {'failed_requests': failed, 'failed_planning_profiles': failed_profiles, 'profiles': len(profiles)}
 
 
 def mode_hardneg(cfg, a, out):
