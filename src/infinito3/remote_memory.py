@@ -1626,7 +1626,12 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
             return RedirectResponse(f"/vault?{urlencode({'r': link})}", status_code=303, headers=_HEADERS)
         return await shown(t, session, t["title"], f'<p>{t["bad_form"]}</p><p><a href="/memory">{t["back"]}</a></p>', status=400)
 
-    return [Route("/memory", page, methods=["GET"]), Route("/memory", answer, methods=["POST"]),
+    from . import remote_roleplay
+    extra = []
+    if remote_roleplay.enabled():
+        from .remote_roleplay_page import routes as roleplay_routes
+        extra = roleplay_routes(accounts, grants, signed_in)
+    return extra + [Route("/memory", page, methods=["GET"]), Route("/memory", answer, methods=["POST"]),
             Route(remote_portal.BRAIN_PATH, brain_image, methods=["GET"]),
             Route(remote_red.SCRIPT_PATH, red_script, methods=["GET"]),
             Route(remote_portal.PHOTO_PATH, photo_file, methods=["GET"])]
