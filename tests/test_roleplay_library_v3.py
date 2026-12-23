@@ -113,6 +113,13 @@ def test_scan_web_upload_and_gm_image(live):
         assert json.loads(listing)["untrusted_game_data"]["books"][0]["searchable"] == 0
         assert json.loads(page)["untrusted_pdf"]["page"] == 1
         assert storage.results[1].content[1].type == "image"
+        shown = dict(room_id=rid, book_id=bid, page=1, caption="The ruins", crop=[0, 0, 50, 50])
+        (first, refused), _, _ = app_session(live, [("rp_show_image", shown),
+                                                    ("rp_show_image", dict(shown, crop=[60, 0, 10, 50]))])
+        assert json.loads(first)["untrusted_game_data"] == {"shown": 1} and "Recorte" in refused
+        room = url.replace("/library", "")
+        assert "The ruins" in gm.get(room, params={"id": rid}).text
+        assert gm.get(room, params={"id": rid, "image": 1}).content.startswith(b"\xff\xd8")
         assert gm.get(url, params={"image": bid, "p": 0}).status_code == 400
         gm.post(url, data=dict(csrf=csrf, book=bid, op="remove")).raise_for_status()
         assert "Ruins" not in gm.get(url).text

@@ -22,7 +22,7 @@ KINDS = ("Aventura", "Campaña", "Reglamento", "Suplemento", "Mapa", "Ficha")
 _WORKERS = threading.BoundedSemaphore(2)
 
 
-def process(raw, number=0, edge=1600):
+def process(raw, number=0, edge=1600, crop=()):
     check(importlib.util.find_spec("pypdfium2") and importlib.util.find_spec("PIL"),
           "El servidor necesita el extra roleplay-pdf.")
     worker = Path(__file__).with_name("roleplay_pdf_worker.py")
@@ -30,7 +30,8 @@ def process(raw, number=0, edge=1600):
         try:
             # Keep the package's types.py off the worker's top-level module path.
             launch = "import runpy,sys; sys.argv.pop(0); runpy.run_path(sys.argv[0],run_name='__main__')"
-            result = subprocess.run([sys.executable, "-B", "-c", launch, str(worker), str(number), str(edge)],
+            result = subprocess.run([sys.executable, "-B", "-c", launch, str(worker), str(number), str(edge),
+                                     *map(str, crop)],
                                     input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
         except subprocess.TimeoutExpired:
             raise Refused("El PDF excede el tiempo de lectura.") from None
@@ -161,6 +162,16 @@ class Library:
             db.execute("INSERT OR IGNORE INTO covers SELECT id,? FROM books WHERE id=?",
                        (_seal(self.table.key, jpeg, f"rp-pdf:{bid}:cover"), bid))
         return jpeg
+
+    def illustration(self, rid, bid, number, crop=None):
+        """A linked page, or the part of it inside crop, rendered for the players to see."""
+        if crop:
+            check(len(crop) == 4 and all(type(x) is int and 0 <= x <= 100 for x in crop)
+                  and crop[2] - crop[0] >= 5 and crop[3] - crop[1] >= 5, "Recorte no válido.")
+        self.read(bid, number, rid=rid)  # master and link checks, and the page number
+        with self.transaction() as db:
+            raw = self.decode(bid, "pdf", db.execute("SELECT pdf FROM books WHERE id=?", (bid,)).fetchone()[0])
+        return process(raw, number, 1400, crop or ())
 
     def read(self, bid, number, *, rid=None):
         if rid is not None:

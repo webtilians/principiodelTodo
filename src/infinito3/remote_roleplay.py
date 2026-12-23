@@ -17,6 +17,10 @@ CHAT_KEPT = 100
 LINK_SECONDS = 30 * 86400
 AVATAR_BYTES = 60_000
 AVATAR_PREFIX = "data:image/jpeg;base64,"
+IMAGES_KEPT = 12
+# A picture the host sends must fit the web server's 256 KB request limit once encoded.
+UPLOAD_BYTES = 150_000
+IMAGE_BYTES = 600_000
 
 
 class Refused(ValueError):
@@ -48,15 +52,16 @@ def ready(room):
     return bool(room["sheets"]) and playing(room) and len(room["actions"]) == len(room["sheets"])
 
 
-def picture(data):
+def picture(data, limit=AVATAR_BYTES):
     """A small JPEG sent as a data URL (the page shrinks it first), kept as its base64 text."""
-    check(isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= 90_000, "Imagen no válida.")
+    check(isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= limit * 3 // 2,
+          "Imagen no válida.")
     text = data[len(AVATAR_PREFIX):]
     try:
         raw = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError):
         raise Refused("Imagen no válida.") from None
-    check(raw.startswith(b"\xff\xd8\xff") and len(raw) <= AVATAR_BYTES, "Imagen no válida.")
+    check(raw.startswith(b"\xff\xd8\xff") and len(raw) <= limit, "Imagen no válida.")
     return text
 
 
@@ -72,6 +77,8 @@ class Table:
             db.execute("CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, body BLOB NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS seats(person TEXT, id TEXT, wrapped BLOB NOT NULL,"
                        " PRIMARY KEY(person,id))")
+            db.execute("CREATE TABLE IF NOT EXISTS images(room TEXT, n INTEGER, body BLOB NOT NULL,"
+                       " PRIMARY KEY(room,n))")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
 
@@ -260,6 +267,40 @@ class Table:
         check(text)
         return base64.b64decode(text)
 
+    def show_image(self, rid, jpeg, caption):
+        """Put a picture on the table for everyone. Only the newest ones are kept."""
+        check(isinstance(jpeg, bytes) and jpeg.startswith(b"\xff\xd8\xff") and len(jpeg) <= IMAGE_BYTES,
+              "Imagen no válida o demasiado grande.")
+        caption = words(caption, 200)
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm")
+            n = room.get("image_count", 0) + 1
+            room["image_count"] = n
+            images = room.get("images", []) + [dict(n=n, caption=caption, turn=room["turn"])]
+            for old in images[:-IMAGES_KEPT]:
+                db.execute("DELETE FROM images WHERE room=? AND n=?", (rid, old["n"]))
+            room["images"] = images[-IMAGES_KEPT:]
+            db.execute("INSERT INTO images VALUES(?,?,?)", (rid, n, _seal(key, jpeg, f"roleplay-image:{rid}:{n}")))
+            self.save(db, room, key)
+        return n
+
+    def hide_image(self, rid, n):
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm" and any(i["n"] == n for i in room.get("images", [])))
+            room["images"] = [i for i in room["images"] if i["n"] != n]
+            db.execute("DELETE FROM images WHERE room=? AND n=?", (rid, n))
+            self.save(db, room, key)
+
+    def image(self, rid, n):
+        with self.transaction(False) as db:
+            _, key, _ = self.load(db, rid)
+            row = db.execute("SELECT body FROM images WHERE room=? AND n=?", (rid, n)).fetchone()
+        plain = row and _unseal(key, row[0], f"roleplay-image:{rid}:{n}")
+        check(plain)
+        return plain
+
     def start(self, rid):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
@@ -276,13 +317,14 @@ class Table:
             return {k: room[k] for k in ("id", "title", "turn", "system", "sheets", "scene", "private")} | {
                 "ready": ready(room), "actions": room["actions"] if ready(room) else {},
                 "previous": room["history"][-1:], "started": room.get("started", True),
-                "opening": room.get("opening", False)}
+                "opening": room.get("opening", False), "images": room.get("images", [])}
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
             "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
             "started": room.get("started", True), "opening": room.get("opening", False),
             "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),
             "avatars": {n: len(v) for n, v in room.get("avatars", {}).items()},
+            "images": room.get("images", []),
             "players": {n: ("ready" if n in room["actions"] else "playing" if n in room["owners"] else "free")
                         for n in room["sheets"]},
             "sheets": {n: room["sheets"][n] for n in mine},

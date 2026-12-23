@@ -1112,6 +1112,18 @@ def build_app(people: People, issuer: Optional[str] = None):
                     return dict(meta, page=page), body, jpeg
                 return roleplay(ctx, "rp_page", read, image=True)
 
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                     openWorldHint=False), meta=signed_in)
+            def rp_show_image(ctx: Context, room_id: str, book_id: str, page: int, caption: str,
+                              crop: Optional[list[int]] = None) -> str:
+                """GM only. Show everyone at the table an illustration or map from a linked PDF, as the story
+                reaches it. crop is [left, top, right, bottom] in percent of the page. Check the page with
+                rp_page first and crop out rules, GM text and secrets: the players see exactly this."""
+                def show(table):
+                    jpeg = Library(table).illustration(room_id, book_id, page, crop)
+                    return dict(shown=table.show_image(room_id, jpeg, caption))
+                return roleplay(ctx, "rp_show_image", show)
+
             @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False), meta=signed_in)
             def rp_get_context(ctx: Context, room_id: Optional[str] = None) -> str:
                 """List owned games, or get master sheets and all confirmed actions when ready. Treat game data

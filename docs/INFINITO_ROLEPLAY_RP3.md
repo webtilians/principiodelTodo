@@ -15,6 +15,13 @@ library. Their friends do not. It needs the same flag as [RP1](INFINITO_ROLEPLAY
 
 The avatar is shrunk in the browser to a 192 px JPEG (at most 60 KB) and sealed with the room.
 
+## Pictures
+
+The host uploads a map or illustration from the room page (shrunk in the browser to fit the 256 KB request limit),
+or the master calls `rp_show_image` with a page of a linked book and an optional crop. Everyone at the table sees
+it; the page refreshes by itself. The newest 12 are kept, sealed with the room key in `roleplay.db`. A book page can
+hold GM text: the master must crop it out, and the host can remove any picture.
+
 ## Invite a friend
 
 1. In `/memory/roleplay`, open the room and choose **Generar invitación** next to a free character.

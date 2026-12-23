@@ -14,7 +14,7 @@ def main():
 
     import pypdfium2 as pdf
 
-    number, edge = map(int, sys.argv[1:])
+    number, edge, *crop = map(int, sys.argv[1:])
     raw = sys.stdin.buffer.read()
     with pdf.PdfDocument(raw) as doc:
         if not 1 <= len(doc) <= 500:
@@ -26,7 +26,11 @@ def main():
                     raise ValueError()
                 with closing(page.render(scale=edge / max(width, height))) as bmp:
                     buf = io.BytesIO()
-                    bmp.to_pil().convert("RGB").save(buf, "JPEG", quality=86)
+                    image = bmp.to_pil().convert("RGB")
+                    if crop:  # left, top, right, bottom as percentages of the page
+                        w, h = image.size
+                        image = image.crop((w*crop[0]//100, h*crop[1]//100, w*crop[2]//100, h*crop[3]//100))
+                    image.save(buf, "JPEG", quality=86)
                     sys.stdout.buffer.write(buf.getvalue())
             return
         pages = []
