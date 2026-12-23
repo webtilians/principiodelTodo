@@ -10,6 +10,7 @@ KEY = bytes(range(32))
 
 @pytest.fixture
 def folder(tmp_path):
+    pytest.importorskip("cryptography")  # the engine's file is sealed
     return tmp_path / "accounts" / "ana"
 
 
