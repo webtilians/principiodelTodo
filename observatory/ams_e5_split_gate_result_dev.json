@@ -1,0 +1,160 @@
+{
+  "parsers": {
+    "guard": {
+      "exact": 9,
+      "false_split": 1,
+      "missed": 2
+    },
+    "naive": {
+      "exact": 6,
+      "false_split": 4,
+      "missed": 2
+    }
+  },
+  "quality": {
+    "355-mixed-gold": {
+      "calls": 104,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 64,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "355-mixed-guard": {
+      "calls": 88,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 64,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "355-mixed-naive": {
+      "calls": 88,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 64,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "355-mixed-unsplit": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 64,
+      "expected": 104,
+      "gained": 0,
+      "lost": 0
+    },
+    "355-single-gold": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 48,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "355-single-guard": {
+      "calls": 56,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 48,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "355-single-naive": {
+      "calls": 80,
+      "cases": 48,
+      "complete": 16,
+      "evidence": 40,
+      "expected": 80,
+      "gained": 0,
+      "lost": 8
+    },
+    "355-single-unsplit": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 48,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "525-mixed-gold": {
+      "calls": 104,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 72,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "525-mixed-guard": {
+      "calls": 88,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 72,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "525-mixed-naive": {
+      "calls": 88,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 72,
+      "expected": 104,
+      "gained": 8,
+      "lost": 8
+    },
+    "525-mixed-unsplit": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 24,
+      "evidence": 72,
+      "expected": 104,
+      "gained": 0,
+      "lost": 0
+    },
+    "525-single-gold": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 56,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "525-single-guard": {
+      "calls": 56,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 56,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "525-single-naive": {
+      "calls": 80,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 56,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    },
+    "525-single-unsplit": {
+      "calls": 48,
+      "cases": 48,
+      "complete": 32,
+      "evidence": 56,
+      "expected": 80,
+      "gained": 0,
+      "lost": 0
+    }
+  }
+}

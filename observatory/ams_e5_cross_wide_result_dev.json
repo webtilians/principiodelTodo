@@ -1,0 +1,90 @@
+{
+    "355-global": {
+        "at_least_one_each": 32,
+        "calls": 128,
+        "cases": 128,
+        "complete": 32,
+        "evidence": 168,
+        "feasible": 64,
+        "total": 336,
+        "unique": 640
+    },
+    "355-global-wide": {
+        "at_least_one_each": 48,
+        "calls": 128,
+        "case_gain_vs_split": 0,
+        "case_loss_vs_split": 0,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 192,
+        "feasible": 64,
+        "gained_vs_split": 0,
+        "lost_vs_split": 0,
+        "total": 336,
+        "unique": 1280
+    },
+    "355-split-global": {
+        "at_least_one_each": 48,
+        "calls": 288,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 192,
+        "feasible": 64,
+        "total": 336,
+        "unique": 640
+    },
+    "355-split-scoped": {
+        "at_least_one_each": 48,
+        "calls": 288,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 192,
+        "feasible": 64,
+        "total": 336,
+        "unique": 640
+    },
+    "525-global": {
+        "at_least_one_each": 32,
+        "calls": 128,
+        "cases": 128,
+        "complete": 32,
+        "evidence": 184,
+        "feasible": 96,
+        "total": 336,
+        "unique": 640
+    },
+    "525-global-wide": {
+        "at_least_one_each": 48,
+        "calls": 128,
+        "case_gain_vs_split": 0,
+        "case_loss_vs_split": 24,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 192,
+        "feasible": 96,
+        "gained_vs_split": 16,
+        "lost_vs_split": 40,
+        "total": 336,
+        "unique": 1280
+    },
+    "525-split-global": {
+        "at_least_one_each": 48,
+        "calls": 288,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 216,
+        "feasible": 96,
+        "total": 336,
+        "unique": 640
+    },
+    "525-split-scoped": {
+        "at_least_one_each": 48,
+        "calls": 288,
+        "cases": 128,
+        "complete": 48,
+        "evidence": 216,
+        "feasible": 96,
+        "total": 336,
+        "unique": 640
+    }
+}

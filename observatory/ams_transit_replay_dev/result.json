@@ -1,0 +1,5802 @@
+{
+  "aggregated": {
+    "448-exact": {
+      "max": 16,
+      "trials": 8,
+      "arms": {
+        "all": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          8,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          8,
+          16,
+          0
+        ],
+        "keyed": [
+          16,
+          8,
+          16,
+          0
+        ]
+      }
+    },
+    "448-revision": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          8,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          16,
+          0,
+          8,
+          0
+        ]
+      }
+    },
+    "448-independent": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          16,
+          0,
+          8,
+          0
+        ]
+      }
+    },
+    "448-missing": {
+      "max": 16,
+      "trials": 8,
+      "arms": {
+        "all": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          8,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          8,
+          16,
+          0
+        ],
+        "keyed": [
+          8,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "448-changed": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          8,
+          0
+        ],
+        "keyed": [
+          16,
+          0,
+          8,
+          0
+        ]
+      }
+    },
+    "448-cross-stream": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          16,
+          0,
+          8,
+          0
+        ]
+      }
+    },
+    "448-total": {
+      "max": 128,
+      "trials": 48,
+      "arms": {
+        "all": [
+          128,
+          48,
+          0,
+          0
+        ],
+        "hybrid": [
+          72,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          96,
+          16,
+          88,
+          24
+        ],
+        "keyed": [
+          88,
+          8,
+          48,
+          0
+        ]
+      }
+    },
+    "672-exact": {
+      "max": 16,
+      "trials": 8,
+      "arms": {
+        "all": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          8,
+          16,
+          0
+        ],
+        "keyed": [
+          16,
+          8,
+          16,
+          0
+        ]
+      }
+    },
+    "672-revision": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          0,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          24,
+          8,
+          8,
+          0
+        ]
+      }
+    },
+    "672-independent": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          24,
+          8,
+          8,
+          0
+        ]
+      }
+    },
+    "672-missing": {
+      "max": 16,
+      "trials": 8,
+      "arms": {
+        "all": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          16,
+          8,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          8,
+          16,
+          0
+        ],
+        "keyed": [
+          16,
+          8,
+          0,
+          0
+        ]
+      }
+    },
+    "672-changed": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "body": [
+          24,
+          8,
+          8,
+          0
+        ],
+        "keyed": [
+          24,
+          8,
+          8,
+          0
+        ]
+      }
+    },
+    "672-cross-stream": {
+      "max": 24,
+      "trials": 8,
+      "arms": {
+        "all": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "hybrid": [
+          24,
+          8,
+          0,
+          0
+        ],
+        "body": [
+          16,
+          0,
+          16,
+          8
+        ],
+        "keyed": [
+          24,
+          8,
+          8,
+          0
+        ]
+      }
+    },
+    "672-total": {
+      "max": 128,
+      "trials": 48,
+      "arms": {
+        "all": [
+          128,
+          48,
+          0,
+          0
+        ],
+        "hybrid": [
+          120,
+          40,
+          0,
+          0
+        ],
+        "body": [
+          104,
+          24,
+          88,
+          24
+        ],
+        "keyed": [
+          128,
+          48,
+          48,
+          0
+        ]
+      }
+    }
+  },
+  "results": [
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "exact",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "revision",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "independent",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 1,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "missing",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 2,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 2,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "changed",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T1",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T1",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T2",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T2",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T3",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T3",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T4",
+      "order": 0,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 448,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    },
+    {
+      "family": "cross-stream",
+      "cap": 672,
+      "line": "T4",
+      "order": 1,
+      "max": 3,
+      "arms": {
+        "all": {
+          "ids": [
+            "D",
+            "C",
+            "B",
+            "A"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 896,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "hybrid": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 0,
+          "wrongReduction": 0
+        },
+        "body": {
+          "ids": [
+            "D",
+            "B"
+          ],
+          "useful": 2,
+          "complete": false,
+          "bytes": 448,
+          "suppressed": 2,
+          "wrongReduction": 1
+        },
+        "keyed": {
+          "ids": [
+            "D",
+            "C",
+            "B"
+          ],
+          "useful": 3,
+          "complete": true,
+          "bytes": 672,
+          "suppressed": 1,
+          "wrongReduction": 0
+        }
+      }
+    }
+  ]
+}

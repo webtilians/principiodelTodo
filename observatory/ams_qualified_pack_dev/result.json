@@ -1,0 +1,1061 @@
+{
+  "totals": {
+    "220": {
+      "whole": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 4,
+        "usable_exact": 4,
+        "complete": 3,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 0,
+        "bytes": 2514,
+        "lost_whole": 0,
+        "lost_optimal": 1,
+        "lost_greedy": 1
+      },
+      "greedy": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 10,
+        "usable_exact": 6,
+        "complete": 2,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 9,
+        "bytes": 2359,
+        "lost_whole": 2,
+        "lost_optimal": 0,
+        "lost_greedy": 0
+      },
+      "optimal": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 11,
+        "usable_exact": 7,
+        "complete": 2,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 8,
+        "bytes": 2422,
+        "lost_whole": 2,
+        "lost_optimal": 0,
+        "lost_greedy": 0
+      },
+      "closed": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 11,
+        "usable_exact": 11,
+        "complete": 4,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 0,
+        "bytes": 2355,
+        "lost_whole": 0,
+        "lost_optimal": 0,
+        "lost_greedy": 0
+      }
+    },
+    "360": {
+      "whole": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 18,
+        "usable_exact": 18,
+        "complete": 9,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 0,
+        "bytes": 2673,
+        "lost_whole": 0,
+        "lost_optimal": 0,
+        "lost_greedy": 1
+      },
+      "greedy": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 19,
+        "usable_exact": 19,
+        "complete": 9,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 5,
+        "bytes": 3970,
+        "lost_whole": 1,
+        "lost_optimal": 1,
+        "lost_greedy": 0
+      },
+      "optimal": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 18,
+        "usable_exact": 17,
+        "complete": 8,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 5,
+        "bytes": 3975,
+        "lost_whole": 1,
+        "lost_optimal": 0,
+        "lost_greedy": 2
+      },
+      "closed": {
+        "n": 12,
+        "total_gold": 24,
+        "raw_exact": 19,
+        "usable_exact": 19,
+        "complete": 9,
+        "omissions_candidate": 2,
+        "missing_qualifiers": 0,
+        "bytes": 4048,
+        "lost_whole": 1,
+        "lost_optimal": 0,
+        "lost_greedy": 1
+      }
+    }
+  },
+  "passed_dev_gate": false,
+  "trace": [
+    {
+      "question": "¿Qué diferencia hay entre un prerrequisito normal y uno solo de orden al reconstruir?",
+      "gold": [
+        "p1.0",
+        "p1.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p1",
+        "p8",
+        "p2",
+        "p5"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "greedy": {
+            "ids": [
+              "p2.0",
+              "p8.0"
+            ],
+            "bytes": 210
+          },
+          "optimal": {
+            "ids": [
+              "p1.1",
+              "p5.1"
+            ],
+            "bytes": 211
+          },
+          "closed": {
+            "ids": [
+              "p1.1",
+              "p5.1"
+            ],
+            "bytes": 211
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p1.0",
+              "p1.1"
+            ],
+            "bytes": 225
+          },
+          "greedy": {
+            "ids": [
+              "p2.0",
+              "p8.1",
+              "p1.0"
+            ],
+            "bytes": 360
+          },
+          "optimal": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p8.1"
+            ],
+            "bytes": 357
+          },
+          "closed": {
+            "ids": [
+              "p1.0",
+              "p1.1",
+              "p8.1"
+            ],
+            "bytes": 357
+          }
+        }
+      }
+    },
+    {
+      "question": "Si cambia la marca de tiempo de la carpeta de objetos, ¿cómo evito reconstruir el resto?",
+      "gold": [
+        "p2.0",
+        "p2.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p2",
+        "p3",
+        "p8",
+        "p10"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "greedy": {
+            "ids": [
+              "p2.0",
+              "p8.0"
+            ],
+            "bytes": 210
+          },
+          "optimal": {
+            "ids": [
+              "p2.0",
+              "p8.0"
+            ],
+            "bytes": 210
+          },
+          "closed": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "greedy": {
+            "ids": [
+              "p2.0",
+              "p8.0",
+              "p2.1"
+            ],
+            "bytes": 305
+          },
+          "optimal": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.0"
+            ],
+            "bytes": 305
+          },
+          "closed": {
+            "ids": [
+              "p2.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Qué hace la barra vertical y qué pasa si repito el archivo en ambos lados?",
+      "gold": [
+        "p3.0",
+        "p3.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p4",
+        "p8",
+        "p5",
+        "p3"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p3.1",
+              "p3.0"
+            ],
+            "bytes": 199
+          },
+          "optimal": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          },
+          "closed": {
+            "ids": [
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 199
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p3.1",
+              "p3.0",
+              "p4.1"
+            ],
+            "bytes": 308
+          },
+          "optimal": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p3.0"
+            ],
+            "bytes": 328
+          },
+          "closed": {
+            "ids": [
+              "p4.1",
+              "p3.0",
+              "p3.1"
+            ],
+            "bytes": 308
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Qué ocurre si existe un archivo con ese nombre y el objetivo está declarado .PHONY?",
+      "gold": [
+        "p4.0"
+      ],
+      "absent": [],
+      "candidates": [
+        "p4",
+        "p8",
+        "p5",
+        "p6"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "optimal": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "closed": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.0"
+            ],
+            "bytes": 317
+          },
+          "optimal": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.0"
+            ],
+            "bytes": 317
+          },
+          "closed": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p8.1"
+            ],
+            "bytes": 346
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Se interpreta un porcentaje como patrón en los objetivos .PHONY?",
+      "gold": [
+        "p4.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p4",
+        "p9",
+        "p10",
+        "p3"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p9.0"
+            ],
+            "bytes": 212
+          },
+          "optimal": {
+            "ids": [
+              "p4.0",
+              "p9.0"
+            ],
+            "bytes": 212
+          },
+          "closed": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p9.0",
+              "p4.1"
+            ],
+            "bytes": 321
+          },
+          "optimal": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p9.0"
+            ],
+            "bytes": 321
+          },
+          "closed": {
+            "ids": [
+              "p4.0",
+              "p4.1",
+              "p9.1"
+            ],
+            "bytes": 339
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Cómo registra la última ejecución un objetivo marcador y cuándo se repite?",
+      "gold": [
+        "p5.0",
+        "p5.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p5",
+        "p1",
+        "p10",
+        "p6"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          },
+          "greedy": {
+            "ids": [
+              "p5.1",
+              "p10.0"
+            ],
+            "bytes": 215
+          },
+          "optimal": {
+            "ids": [
+              "p5.1",
+              "p10.0"
+            ],
+            "bytes": 215
+          },
+          "closed": {
+            "ids": [
+              "p5.1",
+              "p6.1"
+            ],
+            "bytes": 215
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p5.0",
+              "p5.1"
+            ],
+            "bytes": 223
+          },
+          "greedy": {
+            "ids": [
+              "p5.1",
+              "p5.0",
+              "p1.0"
+            ],
+            "bytes": 344
+          },
+          "optimal": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 328
+          },
+          "closed": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p1.1"
+            ],
+            "bytes": 328
+          }
+        }
+      }
+    },
+    {
+      "question": "Si falla la receta, ¿siempre elimina el archivo .DELETE_ON_ERROR o tiene condiciones?",
+      "gold": [
+        "p6.0",
+        "p6.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p5",
+        "p4",
+        "p6",
+        "p8"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          },
+          "optimal": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          },
+          "closed": {
+            "ids": [
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 212
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p5.0",
+              "p5.1"
+            ],
+            "bytes": 223
+          },
+          "greedy": {
+            "ids": [
+              "p5.1",
+              "p5.0",
+              "p4.0"
+            ],
+            "bytes": 329
+          },
+          "optimal": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 329
+          },
+          "closed": {
+            "ids": [
+              "p5.0",
+              "p5.1",
+              "p4.0"
+            ],
+            "bytes": 329
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Dry-run garantiza que no se ejecuta nada? ¿Hay excepciones con MAKE?",
+      "gold": [
+        "p7.0",
+        "p7.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p7",
+        "p6",
+        "p8",
+        "p9"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          },
+          "greedy": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          },
+          "optimal": {
+            "ids": [
+              "p7.0",
+              "p6.0"
+            ],
+            "bytes": 194
+          },
+          "closed": {
+            "ids": [
+              "p7.1"
+            ],
+            "bytes": 130
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p7.0",
+              "p7.1"
+            ],
+            "bytes": 225
+          },
+          "greedy": {
+            "ids": [
+              "p7.1",
+              "p7.0",
+              "p6.1"
+            ],
+            "bytes": 334
+          },
+          "optimal": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p6.1"
+            ],
+            "bytes": 334
+          },
+          "closed": {
+            "ids": [
+              "p7.0",
+              "p7.1",
+              "p6.1"
+            ],
+            "bytes": 334
+          }
+        }
+      }
+    },
+    {
+      "question": "Con make -q ¿cómo distingo que está al día, necesita trabajo o falló?",
+      "gold": [
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p8",
+        "p7",
+        "p10",
+        "p6"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p6.0",
+              "p6.1"
+            ],
+            "bytes": 208
+          },
+          "greedy": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          },
+          "optimal": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          },
+          "closed": {
+            "ids": [
+              "p8.1"
+            ],
+            "bytes": 131
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 234
+          },
+          "greedy": {
+            "ids": [
+              "p8.1",
+              "p10.0",
+              "p8.0"
+            ],
+            "bytes": 343
+          },
+          "optimal": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p10.0"
+            ],
+            "bytes": 343
+          },
+          "closed": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p10.1"
+            ],
+            "bytes": 360
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Qué cambia make -t en un archivo y cómo trata los objetivos ficticios?",
+      "gold": [
+        "p9.0",
+        "p9.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p9",
+        "p4",
+        "p3",
+        "p7"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p9.0"
+            ],
+            "bytes": 212
+          },
+          "optimal": {
+            "ids": [
+              "p9.1",
+              "p3.1"
+            ],
+            "bytes": 210
+          },
+          "closed": {
+            "ids": [
+              "p9.1",
+              "p3.1"
+            ],
+            "bytes": 210
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p9.0",
+              "p9.1"
+            ],
+            "bytes": 231
+          },
+          "greedy": {
+            "ids": [
+              "p4.0",
+              "p9.1",
+              "p9.0"
+            ],
+            "bytes": 337
+          },
+          "optimal": {
+            "ids": [
+              "p9.1",
+              "p3.1",
+              "p7.1"
+            ],
+            "bytes": 341
+          },
+          "closed": {
+            "ids": [
+              "p9.1",
+              "p3.1",
+              "p7.1"
+            ],
+            "bytes": 341
+          }
+        }
+      }
+    },
+    {
+      "question": "¿Puedo usar en los prerrequisitos la variable automática con el nombre del objetivo?",
+      "gold": [
+        "p10.0",
+        "p10.1"
+      ],
+      "absent": [],
+      "candidates": [
+        "p10",
+        "p4",
+        "p3",
+        "p6"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          },
+          "greedy": {
+            "ids": [
+              "p10.0",
+              "p4.1"
+            ],
+            "bytes": 217
+          },
+          "optimal": {
+            "ids": [
+              "p10.0",
+              "p4.1"
+            ],
+            "bytes": 217
+          },
+          "closed": {
+            "ids": [
+              "p4.0",
+              "p4.1"
+            ],
+            "bytes": 214
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p10.0",
+              "p10.1"
+            ],
+            "bytes": 234
+          },
+          "greedy": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          },
+          "optimal": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          },
+          "closed": {
+            "ids": [
+              "p10.0",
+              "p10.1",
+              "p4.1"
+            ],
+            "bytes": 343
+          }
+        }
+      }
+    },
+    {
+      "question": "¿En qué difieren dry-run y el modo de consulta al comprobar una compilación sin lanzarla?",
+      "gold": [
+        "p7.0",
+        "p7.1",
+        "p8.0",
+        "p8.1"
+      ],
+      "absent": [
+        "p7.0",
+        "p7.1"
+      ],
+      "candidates": [
+        "p8",
+        "p2",
+        "p9",
+        "p4"
+      ],
+      "budgets": {
+        "220": {
+          "whole": {
+            "ids": [
+              "p2.0",
+              "p2.1"
+            ],
+            "bytes": 202
+          },
+          "greedy": {
+            "ids": [
+              "p8.0",
+              "p2.1"
+            ],
+            "bytes": 197
+          },
+          "optimal": {
+            "ids": [
+              "p8.0",
+              "p2.1"
+            ],
+            "bytes": 197
+          },
+          "closed": {
+            "ids": [
+              "p2.1",
+              "p4.1"
+            ],
+            "bytes": 203
+          }
+        },
+        "360": {
+          "whole": {
+            "ids": [
+              "p8.0",
+              "p8.1"
+            ],
+            "bytes": 234
+          },
+          "greedy": {
+            "ids": [
+              "p8.0",
+              "p2.1",
+              "p8.1"
+            ],
+            "bytes": 329
+          },
+          "optimal": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          },
+          "closed": {
+            "ids": [
+              "p8.0",
+              "p8.1",
+              "p2.1"
+            ],
+            "bytes": 329
+          }
+        }
+      }
+    }
+  ]
+}

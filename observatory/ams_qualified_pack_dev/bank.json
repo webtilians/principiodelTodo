@@ -1,0 +1,29 @@
+{
+"source":"https://www.gnu.org/software/make/manual/make.pdf",
+"docs":[
+["p1","36",["Un prerrequisito normal se prepara antes del objetivo y puede disparar su reconstrucción si es más reciente.", "Una dependencia solo de orden asegura la secuencia, sin disparar reconstrucción por su fecha."]],
+["p2","36",["Para poner objetos en una carpeta de salida, la carpeta puede ser un prerrequisito solo de orden.", "Al crear archivos en esa carpeta puede cambiar su fecha sin que cambien las fuentes."]],
+["p3","36",["Una barra vertical separa los prerrequisitos normales a la izquierda de los de solo orden a la derecha.", "Si un mismo archivo está en ambas partes, prevalece la dependencia normal."]],
+["p4","43",["Declarar un objetivo en .PHONY evita que un archivo del mismo nombre impida ejecutar su receta.", "Los nombres de prerrequisitos de .PHONY son literales incluso si contienen el signo de porcentaje."]],
+["p5","46",["Un objetivo que sirve como marcador de evento sí puede existir como archivo; su contenido es irrelevante.", "La receta actualiza su fecha y se repite al pedir el marcador si un prerrequisito es más nuevo."]],
+["p6","48",["Con .DELETE_ON_ERROR GNU Make puede eliminar el objetivo que una receta dejó incompleto.", "La eliminación requiere que la receta termine con estado no cero y que el objetivo haya cambiado."]],
+["p7","123-124",["El modo dry-run, opción -n, muestra las recetas sin ejecutarlas habitualmente.", "Hay excepciones como líneas con MAKE o prefijo más, y recetas necesarias para actualizar archivos make incluidos."]],
+["p8","123-124",["El modo de consulta -q usa el código de salida para indicar si hace falta reconstruir.", "El código es cero si al día, uno si hay trabajo y dos para errores; líneas recursivas con MAKE pueden ejecutarse."]],
+["p9","123-124",["Con -t se actualizan marcas de tiempo de los objetivos sin ejecutar las recetas ordinarias.", "No equivale a actualizar sus contenidos y no marca objetivos ficticios salvo reglas recursivas excepcionales."]],
+["p10","143",["La variable automática de nombre del objetivo está disponible normalmente dentro de la receta.", "No se puede usar directamente en la lista de prerrequisitos; la expansión secundaria permite casos específicos."]]
+],
+"edges":{"p2.0":["p2.1"],"p3.0":["p3.1"],"p6.0":["p6.1"],"p7.0":["p7.1"],"p8.0":["p8.1"],"p9.0":["p9.1"],"p10.0":["p10.1"]},
+"questions":[
+["¿Qué diferencia hay entre un prerrequisito normal y uno solo de orden al reconstruir?",["p1.0","p1.1"]],
+["Si cambia la marca de tiempo de la carpeta de objetos, ¿cómo evito reconstruir el resto?",["p2.0","p2.1"]],
+["¿Qué hace la barra vertical y qué pasa si repito el archivo en ambos lados?",["p3.0","p3.1"]],
+["¿Qué ocurre si existe un archivo con ese nombre y el objetivo está declarado .PHONY?",["p4.0"]],
+["¿Se interpreta un porcentaje como patrón en los objetivos .PHONY?",["p4.1"]],
+["¿Cómo registra la última ejecución un objetivo marcador y cuándo se repite?",["p5.0","p5.1"]],
+["Si falla la receta, ¿siempre elimina el archivo .DELETE_ON_ERROR o tiene condiciones?",["p6.0","p6.1"]],
+["¿Dry-run garantiza que no se ejecuta nada? ¿Hay excepciones con MAKE?",["p7.0","p7.1"]],
+["Con make -q ¿cómo distingo que está al día, necesita trabajo o falló?",["p8.0","p8.1"]],
+["¿Qué cambia make -t en un archivo y cómo trata los objetivos ficticios?",["p9.0","p9.1"]],
+["¿Puedo usar en los prerrequisitos la variable automática con el nombre del objetivo?",["p10.0","p10.1"]],
+["¿En qué difieren dry-run y el modo de consulta al comprobar una compilación sin lanzarla?",["p7.0","p7.1","p8.0","p8.1"]]
+]}

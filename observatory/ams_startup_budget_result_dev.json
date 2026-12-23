@@ -1,0 +1,242 @@
+{
+  "300-history-adaptive": {
+    "bytes": 554,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "300-history-always": {
+    "bytes": 504,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "300-history-flat": {
+    "bytes": 550,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 2,
+    "lost": 0
+  },
+  "300-history-flat-valid": {
+    "bytes": 554,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "300-resume-adaptive": {
+    "bytes": 1492,
+    "cases": 6,
+    "complete": 2,
+    "evidence": 12,
+    "expected": 16,
+    "gained": 6,
+    "invalid": 0,
+    "lost": 4
+  },
+  "300-resume-always": {
+    "bytes": 1492,
+    "cases": 6,
+    "complete": 2,
+    "evidence": 12,
+    "expected": 16,
+    "gained": 6,
+    "invalid": 0,
+    "lost": 4
+  },
+  "300-resume-flat": {
+    "bytes": 1716,
+    "cases": 6,
+    "complete": 0,
+    "evidence": 4,
+    "expected": 16,
+    "gained": 0,
+    "invalid": 8,
+    "lost": 6
+  },
+  "300-resume-flat-valid": {
+    "bytes": 1660,
+    "cases": 6,
+    "complete": 0,
+    "evidence": 10,
+    "expected": 16,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "300-topic-adaptive": {
+    "bytes": 2994,
+    "cases": 12,
+    "complete": 12,
+    "evidence": 12,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "300-topic-always": {
+    "bytes": 2694,
+    "cases": 12,
+    "complete": 4,
+    "evidence": 2,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 10
+  },
+  "300-topic-flat": {
+    "bytes": 3482,
+    "cases": 12,
+    "complete": 10,
+    "evidence": 10,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 14,
+    "lost": 2
+  },
+  "300-topic-flat-valid": {
+    "bytes": 2994,
+    "cases": 12,
+    "complete": 12,
+    "evidence": 12,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-history-adaptive": {
+    "bytes": 848,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-history-always": {
+    "bytes": 778,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-history-flat": {
+    "bytes": 848,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 4,
+    "lost": 0
+  },
+  "460-history-flat-valid": {
+    "bytes": 848,
+    "cases": 2,
+    "complete": 2,
+    "evidence": 2,
+    "expected": 2,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-resume-adaptive": {
+    "bytes": 2332,
+    "cases": 6,
+    "complete": 6,
+    "evidence": 16,
+    "expected": 16,
+    "gained": 4,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-resume-always": {
+    "bytes": 2332,
+    "cases": 6,
+    "complete": 6,
+    "evidence": 16,
+    "expected": 16,
+    "gained": 4,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-resume-flat": {
+    "bytes": 2582,
+    "cases": 6,
+    "complete": 0,
+    "evidence": 4,
+    "expected": 16,
+    "gained": 0,
+    "invalid": 14,
+    "lost": 8
+  },
+  "460-resume-flat-valid": {
+    "bytes": 2472,
+    "cases": 6,
+    "complete": 2,
+    "evidence": 12,
+    "expected": 16,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-topic-adaptive": {
+    "bytes": 4366,
+    "cases": 12,
+    "complete": 12,
+    "evidence": 12,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  },
+  "460-topic-always": {
+    "bytes": 4104,
+    "cases": 12,
+    "complete": 10,
+    "evidence": 10,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 2
+  },
+  "460-topic-flat": {
+    "bytes": 5168,
+    "cases": 12,
+    "complete": 12,
+    "evidence": 12,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 22,
+    "lost": 0
+  },
+  "460-topic-flat-valid": {
+    "bytes": 4366,
+    "cases": 12,
+    "complete": 12,
+    "evidence": 12,
+    "expected": 12,
+    "gained": 0,
+    "invalid": 0,
+    "lost": 0
+  }
+}

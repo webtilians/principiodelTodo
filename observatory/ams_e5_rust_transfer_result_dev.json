@@ -1,0 +1,178 @@
+{
+  "355-joint-e5-coverage": {
+    "candidate": 96,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "feasible": 48,
+    "gained": 16,
+    "lost": 0
+  },
+  "355-joint-e5-greedy": {
+    "candidate": 96,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 40,
+    "expected": 96,
+    "feasible": 48,
+    "gained": 16,
+    "lost": 8
+  },
+  "355-joint-hash384-coverage": {
+    "candidate": 64,
+    "candidate_feasible": 40,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 32,
+    "expected": 96,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "355-joint-hash384-greedy": {
+    "candidate": 64,
+    "candidate_feasible": 40,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 8,
+    "expected": 96,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 24
+  },
+  "355-simple-e5-coverage": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 16,
+    "lost": 0
+  },
+  "355-simple-e5-greedy": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 40,
+    "evidence": 40,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 24,
+    "lost": 8
+  },
+  "355-simple-hash384-coverage": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 24,
+    "evidence": 24,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "355-simple-hash384-greedy": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 24,
+    "evidence": 24,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 8,
+    "lost": 8
+  },
+  "525-joint-e5-coverage": {
+    "candidate": 96,
+    "candidate_feasible": 96,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "feasible": 96,
+    "gained": 8,
+    "lost": 0
+  },
+  "525-joint-e5-greedy": {
+    "candidate": 96,
+    "candidate_feasible": 96,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 48,
+    "expected": 96,
+    "feasible": 96,
+    "gained": 8,
+    "lost": 0
+  },
+  "525-joint-hash384-coverage": {
+    "candidate": 64,
+    "candidate_feasible": 64,
+    "cases": 48,
+    "complete": 0,
+    "evidence": 40,
+    "expected": 96,
+    "feasible": 96,
+    "gained": 0,
+    "lost": 0
+  },
+  "525-joint-hash384-greedy": {
+    "candidate": 64,
+    "candidate_feasible": 64,
+    "cases": 48,
+    "complete": 8,
+    "evidence": 32,
+    "expected": 96,
+    "feasible": 96,
+    "gained": 8,
+    "lost": 16
+  },
+  "525-simple-e5-coverage": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "525-simple-e5-greedy": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "525-simple-hash384-coverage": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  },
+  "525-simple-hash384-greedy": {
+    "candidate": 48,
+    "candidate_feasible": 48,
+    "cases": 48,
+    "complete": 48,
+    "evidence": 48,
+    "expected": 48,
+    "feasible": 48,
+    "gained": 0,
+    "lost": 0
+  }
+}
