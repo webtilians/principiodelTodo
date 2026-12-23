@@ -1071,6 +1071,7 @@ def build_app(people: People, issuer: Optional[str] = None):
         from . import remote_roleplay as rp
         if accounts is not None and rp.enabled():
             from .remote_roleplay_library import Library
+            from . import remote_roleplay_map as tactical, remote_roleplay_map_svg as tactical_svg
 
             def roleplay(ctx, tool, action, *, image=False):
                 state = ctx.request_context.request.scope["state"]
@@ -1144,11 +1145,67 @@ def build_app(people: People, issuer: Optional[str] = None):
                                                      openWorldHint=False), meta=signed_in)
             def rp_resolve_turn(ctx: Context, room_id: str, turn: int, scene: str,
                                 private: Optional[dict[str, str]] = None,
-                                sheets: Optional[dict[str, str]] = None) -> str:
+                                sheets: Optional[dict[str, str]] = None,
+                                maps: Optional[list[dict]] = None) -> str:
                 """On GM request publish public resolution and next scene for a ready turn. Optional private
                 notes and complete replacement sheets keyed by character. Never publish hidden actions verbatim.
-                A room whose context says opening=true has just started: publish its first scene with the same turn."""
-                return roleplay(ctx, "rp_resolve_turn", lambda t: t.resolve(room_id, turn, scene, private, sheets))
+                A room whose context says opening=true has just started: publish its first scene with the same turn.
+                maps applies map changes in the same step, all or nothing: [{map_id, expected_version, ops}], with
+                the operations of rp_map_update."""
+                return roleplay(ctx, "rp_resolve_turn",
+                                lambda t: t.resolve(room_id, turn, scene, private, sheets, maps))
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                     openWorldHint=False), meta=signed_in)
+            def rp_map_create(ctx: Context, room_id: str, map_id: str, name: str, width: float, height: float,
+                              ops: Optional[list[dict]] = None, unit: str = "m", square: float = 1.5) -> str:
+                """GM only. Create a tactical map drawn for the players from data. width and height in grid squares,
+                each `square` units wide; x grows right, y down. ops as in rp_map_update. Nothing is visible to
+                players until a reveal."""
+                return roleplay(ctx, "rp_map_create",
+                                lambda t: t.create_map(room_id, map_id, name, width, height, ops, unit, square))
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True,
+                                                     openWorldHint=False), meta=signed_in)
+            def rp_map_update(ctx: Context, room_id: str, map_id: str, expected_version: int, ops: list[dict],
+                              op_id: str) -> str:
+                """GM only. Apply a batch, all or nothing. Repeating an op_id changes nothing. ops:
+                {op:"add", item:{id, type, x, y, w, h | points:[[x,y],..], name, zone, hidden, state, note,
+                leads_to}} with type zone|wall|door|passage|stairs|water|road|forest|obstacle|trap|object|label|entity;
+                an entity also takes kind pc|npc|enemy|creature|object, character (sheet name), hp, hp_max, show_hp,
+                status[]. {op:"change", id, set:{}} {op:"remove", id} {op:"move", id, to:[x,y], path}
+                {op:"reveal", ids[], to:[characters] or omit for all} {op:"conceal", ids[], from:[]}
+                (they keep the last known position) {op:"effect", kind:attack|spell, from, to:id|[x,y], label}.
+                Seeing a zone shows what is in it except entities and hidden items. A character always sees their
+                own token. Decide what is perceived with the game's rules; never put secrets in names."""
+                return roleplay(ctx, "rp_map_update",
+                                lambda t: t.update_map(room_id, map_id, expected_version, ops, op_id))
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False), meta=signed_in)
+            def rp_map_get(ctx: Context, room_id: str, map_id: str = "", version: int = 0, character: str = "",
+                           measure: Optional[list[str]] = None) -> str:
+                """GM only. Without map_id, list the maps. With it, the whole state (or an earlier version) and its
+                history; character shows what that character sees; measure=[id, id] gives distance and the walls or
+                shut doors in between."""
+                def read(table):
+                    table.view(room_id, master=True)
+                    if not map_id:
+                        return table.maps(room_id, master=True)
+                    seen, state = table.map(room_id, map_id, version, master=not character, character=character)
+                    if measure:
+                        rp.check(len(measure) == 2)
+                        seen["measure"] = tactical.measure(state, *measure)
+                    return seen
+                return roleplay(ctx, "rp_map_get", read)
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False), meta=signed_in)
+            def rp_map_render(ctx: Context, room_id: str, map_id: str, character: str = "", version: int = 0) -> str:
+                """GM only. The SVG drawing of a map, as the master or as one character sees it. Players already
+                see it on the room page; there is no need to send it to them."""
+                def draw(table):
+                    seen, _ = table.map(room_id, map_id, version, master=not character, character=character)
+                    return dict(version=seen["version"], svg=tactical_svg.svg(seen))
+                return roleplay(ctx, "rp_map_render", draw)
 
         def task_tool(name: str):
             return server.tool(description=remote_tasks.TOOL_DESCRIPTIONS[name],

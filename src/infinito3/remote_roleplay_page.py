@@ -9,6 +9,7 @@ import secrets
 from html import escape as e
 from urllib.parse import quote, urlencode
 
+from . import remote_roleplay_map_svg as tactical_svg
 from . import remote_roleplay_sheet as paper
 from .remote_accounts import _HEADERS
 from .remote_roleplay import UPLOAD_BYTES, Refused, Table, check, picture
@@ -41,6 +42,11 @@ display:inline-flex;align-items:center;justify-content:center;font-size:26px;fle
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #edc78d}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
+.board{touch-action:none;border-radius:8px;overflow:hidden;background:#0b1213;cursor:grab}
+.board svg{display:block;width:100%;height:auto;max-height:70vh;user-select:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.tools button{padding:6px 12px}
+.tools input[type=range]{flex:1;min-width:120px;width:auto;margin:0;padding:0}
+.picked{min-height:1.6em;margin:10px 0}.picked button{padding:6px 12px;margin:6px 8px 0 0}
 figure{margin:0 0 16px}figure img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
 figcaption{margin-top:6px;color:#eac484}
 input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
@@ -103,6 +109,7 @@ async function poll(){
   const next=await response.json();
   paint(next.chat||[]);
   show(next.images||[]);
+  redraw(next.maps||{});
   return next;
 }
 if(log) log.scrollTop=log.scrollHeight;
@@ -128,7 +135,7 @@ if(board) setInterval(async()=>{
     }
     if(String(next.turn)!==board.dataset.state || (next.stage||'')!==board.dataset.stage) return location.reload();
     const writing=[...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
-      .some(el=>el.type==='file' ? el.files.length : el.value!==el.defaultValue);
+      .some(el=>el.type==='file' ? el.files.length : el.type!=='range' && el.value!==el.defaultValue);
     if(Object.keys(next.players).join('|')!==board.dataset.names){
       if(!writing) location.reload();
       return;
@@ -189,6 +196,123 @@ const dice=document.querySelector('#dice');
 if(dice) dice.onclick=()=>document.querySelectorAll('input[data-stat]').forEach(el=>{
   el.value=1+Math.floor(Math.random()*100);
 });
+const boards=[...document.querySelectorAll('[data-map]')];
+function redraw(versions){
+  if(Object.keys(versions).some(id=>!boards.some(b=>b.dataset.map===id))){
+    const typing=[...document.querySelectorAll('textarea,input[name=text]')].some(el=>el.value!==el.defaultValue);
+    if(!typing) location.reload();
+  }
+  for(const board of boards){
+    const now=versions[board.dataset.map];
+    if(now && now!==Number(board.dataset.latest)) board.load(0);
+  }
+}
+for(const board of boards){
+  const stage=board.querySelector('.board'), slider=board.querySelector('input[type=range]');
+  const out=board.querySelector('.picked'), title=board.querySelector('.when');
+  let view=null, drag=null, moved=false, playing=null, picked=null;
+  const drawing=()=>stage.querySelector('svg');
+  const fit=box=>{ view=box; drawing().setAttribute('viewBox',box.join(' ')); };
+  const whole=()=>fit(drawing().dataset.box.split(' ').map(Number));
+  const zoom=factor=>fit([view[0]+view[2]*(1-factor)/2,view[1]+view[3]*(1-factor)/2,view[2]*factor,view[3]*factor]);
+  board.load=async version=>{
+    const url=new URL(location.href);
+    url.searchParams.set('map',board.dataset.map);
+    url.searchParams.set('v',version);
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok || response.redirected) return;
+    const next=await response.json(), box=view;
+    stage.innerHTML=next.svg;
+    board.dataset.latest=next.latest;
+    slider.max=next.latest;
+    slider.value=slider.defaultValue=next.version;
+    title.textContent=next.version===next.latest ? 'Ahora' : 'Turno '+next.turn+' · paso '+next.version;
+    out.replaceChildren();
+    if(box && version) fit(box); else whole();
+  };
+  board.querySelector('[data-zoom=in]').onclick=()=>zoom(0.75);
+  board.querySelector('[data-zoom=out]').onclick=()=>zoom(1.33);
+  board.querySelector('[data-zoom=all]').onclick=whole;
+  slider.onchange=()=>board.load(Number(slider.value));
+  board.querySelector('.play').onclick=async ev=>{
+    const btn=ev.target;
+    if(playing){ playing=null; btn.textContent='▶ Reproducir'; return; }
+    const mine=playing={};
+    btn.textContent='■ Parar';
+    for(let v=1; v<=Number(slider.max) && playing===mine; v++){
+      await board.load(v);
+      await new Promise(done=>setTimeout(done,900));
+    }
+    if(playing===mine){ playing=null; btn.textContent='▶ Reproducir'; }
+  };
+  const spot=ev=>{
+    const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(drawing().getScreenCTM().inverse());
+    return [p.x/40,p.y/40];
+  };
+  const action=()=>document.querySelector('textarea[name=action]');
+  const offer=(label,sentence)=>{
+    if(!action()) return;
+    const btn=document.createElement('button');
+    btn.type='button'; btn.textContent=label;
+    btn.onclick=()=>{
+      const box=action();
+      box.value=(box.value ? box.value.trimEnd()+' ' : '')+sentence;
+      box.scrollIntoView({block:'center'});
+    };
+    out.append(btn);
+  };
+  const away=(x,y)=>{
+    const own=[...drawing().querySelectorAll('g[data-character]')]
+      .find(g=>board.dataset.mine.split('|').includes(g.dataset.character) && g.dataset.character);
+    if(!own) return '';
+    const metres=Math.hypot(x-own.dataset.x,y-own.dataset.y)*Number(drawing().dataset.square);
+    return ' · a '+metres.toFixed(1)+' '+drawing().dataset.unit+' de '+own.dataset.name+' (en línea recta)';
+  };
+  stage.onpointerdown=ev=>{ drag=[ev.clientX,ev.clientY]; moved=false; picked=ev.target.closest('g.i'); };
+  stage.onpointermove=ev=>{
+    if(!drag) return;
+    const dx=ev.clientX-drag[0], dy=ev.clientY-drag[1];
+    if(!moved && Math.hypot(dx,dy)<6) return;
+    moved=true;
+    const scale=1/drawing().getScreenCTM().a;
+    fit([view[0]-dx*scale,view[1]-dy*scale,view[2],view[3]]);
+    drag=[ev.clientX,ev.clientY];
+  };
+  stage.onpointerleave=()=>drag=null;
+  stage.onpointerup=ev=>{
+    drag=null;
+    if(moved) return;
+    out.replaceChildren();
+    drawing().querySelectorAll('.pick').forEach(el=>el.classList.remove('pick'));
+    const [x,y]=spot(ev), where='la casilla ('+Math.floor(x)+', '+Math.floor(y)+') de «'+board.dataset.name+'»';
+    const text=document.createElement('p');
+    out.append(text);
+    if(picked && !['zone','road','passage','forest','water'].includes(picked.dataset.type)){
+      picked.querySelector('circle,rect,polyline')?.classList.add('pick');
+      const name=picked.dataset.name || picked.dataset.type;
+      text.textContent=picked.dataset.info+away(Number(picked.dataset.x),Number(picked.dataset.y));
+      if(picked.dataset.type==='enemy' || picked.dataset.type==='creature') offer('Atacar','Ataco a '+name+'.');
+      offer('Examinar','Examino '+name+'.');
+      offer('Ir hasta aquí','Me acerco a '+name+'.');
+      const who=picked.dataset.character;
+      if(who && board.dataset.mine.split('|').includes(who)){
+        const a=document.createElement('a'), url=new URL(location.href);
+        url.search=new URLSearchParams({id:url.searchParams.get('id'),sheet:who});
+        a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent=' 📜 Ver ficha';
+        text.append(a);
+      }
+    } else {
+      text.textContent=(picked ? picked.dataset.info+' · ' : '')+'Casilla ('+Math.floor(x)+', '+Math.floor(y)+')'+away(x,y);
+      offer('Moverme aquí','Me muevo a '+where+'.');
+    }
+  };
+  stage.addEventListener('wheel',ev=>{
+    if(!ev.ctrlKey) return;
+    ev.preventDefault();
+    zoom(ev.deltaY<0 ? 0.85 : 1.18);
+  },{passive:false});
+  whole();
+}
 const invite=document.querySelector('#public');
 if(invite) invite.value=location.origin+'/roleplay#'+invite.dataset.code;
 const link=document.querySelector('#link');
@@ -279,6 +403,27 @@ def figures(rid, images):
     return "".join(one(image) for image in reversed(images))
 
 
+def maps_section(table, rid, r, master):
+    mine = e("|".join(r["mine"]))
+    out = ""
+    for entry in table.maps(rid, master=master):
+        seen, _ = table.map(rid, entry["map_id"], master=master and r["gm"])
+        out += (f'<article data-map="{e(entry["map_id"])}" data-name="{e(seen["name"])}" data-mine="{mine}" '
+                f'data-latest="{seen["latest"]}"><h2>🗺️ {e(seen["name"])}</h2><div class="tools">'
+                '<button type="button" data-zoom="in">+</button><button type="button" data-zoom="out">−</button>'
+                '<button type="button" data-zoom="all">Todo</button><button type="button" class="play">▶ Reproducir'
+                f'</button><input type="range" min="1" max="{seen["latest"]}" value="{seen["version"]}" '
+                'aria-label="Historial del mapa"><span class="when">Ahora</span></div>'
+                f'<div class="board">{tactical_svg.svg(seen)}</div><div class="picked"></div>'
+                '<small>Toca el mapa para medir y preparar tu acción. Solo el máster mueve las fichas.</small>'
+                '</article>')
+    if r["gm"] and r["maps"]:
+        other = "?id=" + rid + ("" if master else "&master=1")
+        label = "Volver a la vista de mi personaje" if master else "Ver los mapas completos como máster (spoilers)"
+        out += f'<p><a href="{e(other)}">{label}</a></p>'
+    return out
+
+
 def character_form(form):
     stats = "".join(f'<label>{label}<input type="number" min="1" max="101" name="{key}" data-stat></label>'
                     for key, label in STATS.items())
@@ -319,7 +464,7 @@ def character(form):
     return "\n".join(filter(None, lines)) or "Ficha por completar con el máster.", about
 
 
-def page(csrf, table, rid, code=None, path=PATH, invited=""):
+def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
     guest = path == GUEST
 
     def form(op, body, name=""):
@@ -428,6 +573,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
     body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + top +
             f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}"><section><article class="story">{e(r["scene"])}</article>'
             + notes(r["private"]))
+    body += maps_section(table, rid, r, master)
     images = r["images"]
     body += ('<article' + ('' if images or r["gm"] else ' hidden') + '><h2>Imágenes de la historia</h2>'
              f'<div id="gallery" data-shown="{",".join(str(i["n"]) for i in images)}">{figures(rid, images)}</div>')
@@ -511,6 +657,14 @@ def routes(accounts, grants, signed_in, secure=True):
             if face is not None:
                 return Response(table.avatar(rid, face), media_type="image/jpeg",
                                 headers={**_HEADERS, "X-Content-Type-Options": "nosniff"})
+            drawn = None if post else request.query_params.get("map")
+            if drawn is not None:
+                raw = request.query_params.get("v", "0")
+                check(raw.isdecimal() and len(raw) <= 5)
+                seen, _ = table.map(rid, drawn, int(raw), master=request.query_params.get("master") == "1")
+                turn = seen["history"][seen["version"] - 1]["turn"]
+                return JSONResponse(dict(version=seen["version"], latest=seen["latest"], turn=turn,
+                                         svg=tactical_svg.svg(seen)), headers=_HEADERS)
             shown = None if post else request.query_params.get("image")
             if shown is not None:
                 check(shown.isdecimal() and len(shown) <= 9)
@@ -526,6 +680,10 @@ def routes(accounts, grants, signed_in, secure=True):
                 answer = {k: state[k] for k in ("turn", "players", "ready")}
                 if not state["started"] or state["opening"]:
                     answer["stage"] = "lobby" if not state["started"] else "opening"
+                drawn = {m["map_id"]: m["version"] for m in
+                         table.maps(rid, master=request.query_params.get("master") == "1")} if state["maps"] else {}
+                if drawn:
+                    answer["maps"] = drawn
                 if state["images"]:
                     answer["images"] = [{k: image[k] for k in ("n", "caption")} for image in state["images"]]
                 if state["chat"]:
@@ -591,7 +749,8 @@ def routes(accounts, grants, signed_in, secure=True):
                     raise Refused("Operación desconocida.")
                 if not code:
                     return RedirectResponse(f"{path}?id={rid}", 303, headers=_HEADERS)
-            return page(csrf, table, rid, code, path, form.get("seat", "") if code else "")
+            return page(csrf, table, rid, code, path, form.get("seat", "") if code else "",
+                        not post and request.query_params.get("master") == "1")
 
         try:
             result = await anyio.to_thread.run_sync(handle)
