@@ -45,6 +45,7 @@ color:inherit;background:#0b080c}
 display:inline-flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .who{display:flex;gap:12px;align-items:center}.who div{flex:1}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input,.stats select{margin:2px 0 8px}
+[data-dice]{font-size:19px;color:#f0d9a8;margin-left:10px}
 [data-budget]{display:block;white-space:pre-line;margin:8px 0}[data-problem]{color:#e8a0a0}.stats[hidden]{display:none}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #8e1f2c}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
@@ -276,6 +277,27 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
       sheet.querySelector('[data-three="'+name+'"]').hidden=ev.target.value!=='stat1';
     look();
   });
+  for(const button of sheet.querySelectorAll('[data-throw]')) button.onclick=async()=>{
+    const out=sheet.querySelector('[data-dice="'+button.dataset.throw+'"]');
+    const data=new URLSearchParams(new FormData(sheet));
+    data.set('op','throw'); data.set('group',button.dataset.throw); data.delete('avatar');
+    button.disabled=true;
+    writingSheet=true;
+    const tumbling=setInterval(()=>{ out.textContent='🎲 '+(1+Math.floor(Math.random()*100)); },60);
+    try {
+      const answer=await fetch(sheet.getAttribute('action')||location.href,{method:'POST',body:data});
+      await new Promise(done=>setTimeout(done,700));
+      clearInterval(tumbling);
+      if(answer.ok) out.textContent=(await answer.json()).shown;
+      else {
+        out.textContent='';
+        const page=new DOMParser().parseFromString(await answer.text(),'text/html');
+        problem.textContent=page.querySelector('p')?.textContent||'No se pudo tirar.';
+      }
+    } catch { clearInterval(tumbling); out.textContent='No se pudo tirar.'; }
+    button.disabled=false;
+    look();
+  };
   sheet.onsubmit=async ev=>{
     ev.preventDefault();
     try {
@@ -612,7 +634,7 @@ def rules_of(system):
 
 
 def character_form(form, system="", rolls=None):
-    return forms.vampire_form(form) if play.vampire(system) else forms.merp_form(form, rolls)
+    return forms.vampire_form(form, rolls) if play.vampire(system) else forms.merp_form(form, rolls)
 
 
 def window(key, title, inner):
@@ -952,12 +974,15 @@ def routes(accounts, grants, signed_in, secure=True):
                 elif op == "release":
                     table.release(rid, name)
                 elif op == "throw":
-                    table.dice(rid, rules_of(table.view(rid)["system"]).roll)
+                    rules, group = rules_of(table.view(rid)["system"]), form.get("group")
+                    check(group in rules.DICE, "Tirada desconocida.")
+                    held = table.dice(rid, lambda found: rules.throw(group, form, found))
+                    if group != "stats":  # thrown from inside the form, which must not reload
+                        return JSONResponse(dict(shown=forms.shown(group, held)), headers=_HEADERS)
                 elif op == "check":
                     state = table.view(rid)
                     rules, problem = rules_of(state["system"]), ""
-                    # The blood die of a vampire does not exist yet; it changes nothing that can be refused.
-                    rolls = state["dice"] or ({"blood": 10} if rules is v20 else None)
+                    rolls = state["dice"]
                     try:
                         rules.build(form, rolls)
                     except Refused as exc:
@@ -965,8 +990,7 @@ def routes(accounts, grants, signed_in, secure=True):
                     return JSONResponse(dict(budget=rules.budget(form, rolls), problem=problem), headers=_HEADERS)
                 elif op == "character":
                     rules = rules_of(table.view(rid)["system"])
-                    rolls = table.dice(rid, rules.roll) if rules is v20 else table.view(rid)["dice"]
-                    sheet, about = rules.build(form, rolls)
+                    sheet, about = rules.build(form, table.view(rid)["dice"])
                     table.add_character(rid, form.get("name"), sheet, about, form.get("avatar", ""))
                 elif op == "unmake":
                     table.remove_character(rid, name)

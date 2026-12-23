@@ -163,16 +163,51 @@ def rank_bonus(ranks):
     return 5 * min(ranks, 10) + 2 * max(0, min(ranks, 20) - 10) + max(0, ranks - 20)
 
 
-def roll(die=lambda sides: secrets.randbelow(sides) + 1):
-    """Every die of one character, thrown once: six stats (20 or more), appearance, the spell list chances,
-    body development and the money of the background options."""
-    stats = []
-    while len(stats) < 6:
-        value = die(100)
-        if value >= 20:
-            stats.append(value)
-    return dict(stats=stats, appearance=die(100), lists=[die(100) for _ in range(3)],
-                body=[die(10) for _ in range(20)], money=[die(100) for _ in range(SLOTS)])
+DICE = ("stats", "appearance", "young", "spells", "tough", "coins")
+
+
+def _d(sides):
+    return secrets.randbelow(sides) + 1
+
+
+def body_ranks(form):
+    """Ranks in body development with the choices made so far: one die each."""
+    race = str(form.get("race", ""))
+    if race not in RACES:
+        return 0
+    ranks = ADOLESCENCE["Desarrollo físico"][RACES.index(race)]
+    ranks += 2 * sum(form.get(f"bg{n}") == "hobby:Desarrollo físico" for n in range(SLOTS))
+    return ranks + min(_count(form, "ap_Desarrollo físico"), 2)
+
+
+def throw(group, form, held, die=_d):
+    """The dice this member holds after throwing one group. A die already thrown is never thrown again; what
+    depends on a choice (points in spell lists, ranks, money options) commits the player to it."""
+    held = dict(held)
+    if group == "stats" and group not in held:
+        stats = []
+        while len(stats) < 6:
+            value = die(100)
+            if value >= 20:
+                stats.append(value)
+        held[group] = stats
+    elif group in ("appearance", "young") and group not in held:
+        held[group] = die(100)
+    elif group == "spells" and group not in held:
+        points = min(_count(form, "sp_points"), 10)
+        check(points, "Pon primero los puntos de desarrollo en listas de conjuros.")
+        held[group] = dict(points=points, dice=[die(100) for _ in range((points + 4) // 5)])
+    elif group == "tough":
+        need = body_ranks(form)
+        check(need, "No tienes rangos de desarrollo físico que tirar.")
+        found = held.get(group, [])
+        held[group] = found + [die(10) for _ in range(need - len(found))]
+    elif group == "coins":
+        need = sum(form.get(f"bg{n}") == "money" for n in range(SLOTS))
+        found = held.get(group, [])
+        check(need, "Elige primero «Tirada de dinero» en una opción de trasfondo.")
+        held[group] = found + [die(100) for _ in range(need - len(found))]
+    return held
 
 
 def number(form, key, high):
@@ -189,7 +224,7 @@ def pick(form, key, options, what):
 
 def build(form, rolls):
     """The sheet of the form's choices over these dice, or Refused naming the first rule they break."""
-    check(rolls, "Primero tira las características.")
+    check(rolls and "stats" in rolls, "Primero tira las características.")
     race = pick(form, "race", RACES, "una raza")
     job = pick(form, "job", PROFESSIONS, "una profesión")
     prime, realm, per_level = PROFESSIONS[job]
@@ -210,7 +245,7 @@ def build(form, rolls):
     # Background options (3.5 and CGT-2).
     ranks = {skill: (ADOLESCENCE[skill][RACES.index(race)] if skill in ADOLESCENCE else 0) for skill in SKILLS}
     special, secondary, extras, lists, spoken_bg = {}, {}, [], [], []
-    money, resist, sec_bonus = 2, {}, {}
+    money, resist, sec_bonus, coins = 2, {}, {}, 0
 
     def add(skill, amount):
         special[skill] = special.get(skill, 0) + amount
@@ -269,9 +304,7 @@ def build(form, rolls):
             check(arg in ("1", "2", "3", "4"), "Objeto no válido.")
             extras.append(f"Objeto con un conjuro de nivel {arg}, {5 - int(arg)} al día (el máster elige cuál)")
         elif kind == "money":
-            gold = next(g for high, g in MONEY if rolls["money"][i] <= high)
-            money += gold
-            extras.append(f"Dinero de trasfondo: {gold} monedas de oro")
+            coins += 1
         else:
             check(False, "Opción de trasfondo no válida.")
     check(taken == BACKGROUND[race], f"Elige exactamente {BACKGROUND[race]} opciones de trasfondo ({taken} elegidas).")
@@ -323,19 +356,26 @@ def build(form, rolls):
         check(name not in lists, "No puedes aprender dos veces la misma lista.")
         lists.append(name)
 
-    if rolls["lists"][0] <= LIST_CHANCE[race]:
-        learn("sl_young", "la tirada de adolescencia salió bien")
+    check("appearance" in rolls, "Falta tirar la apariencia.")
+    if LIST_CHANCE[race]:
+        check("young" in rolls, "Falta tirar la lista de conjuros de adolescencia.")
+        if rolls["young"] <= LIST_CHANCE[race]:
+            learn("sl_young", "la tirada de adolescencia salió bien")
     if "Lista de conjuros adicional" in extras:
         learn("sl_bg", "trasfondo")
     pending = []
-    left, die_at = list_points, 1
+    spells = rolls.get("spells")
+    check(not spells or spells["points"] == list_points,
+          f"Ya tiraste las listas con {spells['points'] if spells else 0} puntos: deja esos.")
+    check(spells or not list_points, "Falta tirar las listas de conjuros en las que gastas puntos.")
+    left, die_at = list_points, 0
     for key in ("sl_app", "sl_app2"):
         if not left:
             break
         name = pick(form, key, allowed_lists, "la lista en la que gastas puntos")
-        check(name not in lists and die_at < 3, "Elige otra lista.")
+        check(name not in lists and die_at < 2, "Elige otra lista.")
         chance = min(left, 5) * 20
-        if rolls["lists"][die_at] <= chance:
+        if spells["dice"][die_at] <= chance:
             lists.append(name)
         else:
             pending.append(f"{name} {chance}%")
@@ -354,6 +394,13 @@ def build(form, rolls):
         check(ranks[WEAPONS[weapon]] or (weapon in THROWN and ranks["Arrojadizas"]),
               f"Necesitas al menos un rango en {WEAPONS[weapon].lower()} para empezar con: {weapon.lower()}.")
     bought = [item for n, item in enumerate(SHOP) if form.get(f"buy{n}") == "yes"]
+    thrown = rolls.get("coins", [])
+    check(len(thrown) <= coins, f"Ya has tirado {len(thrown)} veces por dinero: elige esa opción {len(thrown)} veces.")
+    check(len(thrown) == coins, "Falta tirar el dinero de trasfondo.")
+    for value in thrown:
+        gold = next(g for high, g in MONEY if value <= high)
+        money += gold
+        extras.append(f"Dinero de trasfondo: {gold} monedas de oro")
     cash = money * 10000 - sum(SHOP[item] for item in bought)
     check(cash >= 0, "No te llega el dinero para esas compras.")
 
@@ -382,7 +429,10 @@ def build(form, rolls):
 
     dice = ranks["Desarrollo físico"]
     tough = 3 if ABILITIES["dolor"] in extras else 0
-    hits = (sum(rolls["body"][:dice]) + tough * dice + 5 + bonus["CO"] + per_level.get("Desarrollo físico", 0)
+    found = rolls.get("tough", [])
+    check(len(found) <= dice, f"Ya has tirado {len(found)} dados de desarrollo físico: no puedes bajar de {len(found)} rangos.")
+    check(len(found) == dice, f"Falta tirar el desarrollo físico ({dice} dados).")
+    hits = (sum(found) + tough * dice + 5 + bonus["CO"] + per_level.get("Desarrollo físico", 0)
             + special.get("Desarrollo físico", 0))
     power = power_points(values["IG" if realm == "Esencia" else "IT"])
     defence = bonus["AG"] + (5 if ABILITIES["reflejos"] in extras else 0)
@@ -449,8 +499,8 @@ def budget(form, rolls):
         lines.append("Puntos de desarrollo (gastados de disponibles): " + ", ".join(
             f"{CATEGORY_NAMES[c]} {spent[c]}/{POINTS[job][c]}" for c in spent)
             + f"; Percepción cuesta de los sobrantes: {({1: 1, 2: 3}.get(_count(form, 'ap_Percepción'), 0))}")
-    if rolls:
-        found = rolls["lists"][0] <= LIST_CHANCE[race]
-        lines.append(f"Lista de conjuros de adolescencia ({LIST_CHANCE[race]}%, tirada {rolls['lists'][0]}): "
-                     + ("conseguida, elígela" if found else "no"))
+    lines.append(f"Dados de desarrollo físico: {body_ranks(form)}")
+    if rolls and "young" in rolls:
+        lines.append(f"Lista de conjuros de adolescencia ({LIST_CHANCE[race]}%, tirada {rolls['young']}): "
+                     + ("conseguida, elígela" if rolls["young"] <= LIST_CHANCE[race] else "no"))
     return lines

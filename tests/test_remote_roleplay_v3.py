@@ -227,11 +227,16 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         mine = dict(csrf=csrf_of(friend.get(guest_url)), rid=rid)
         joined = friend.post(guest_url, data=dict(mine, op="join", code=link)).text
         assert "Crea tu personaje" in joined and "Comenzar partida" not in joined
-        friend.post(guest_url, data=dict(mine, op="throw")).raise_for_status()
+        friend.post(guest_url, data=dict(mine, op="throw", group="stats")).raise_for_status()
         fields = dict(name="Lía", race="Hobbit", job="Explorador", realm="Esencia", armor="Ninguna", w1="Daga",
                       w2="Honda", story="Curiosa\nFU 101", al_Orco="3", avatar=jpeg, prime90="yes",
                       **{"s_" + key: str(i) for i, key in enumerate(("FU", "AG", "CO", "IG", "IT", "PR"))},
                       **{f"bg{i}": "money" for i in range(5)})
+        early = friend.post(guest_url, data=dict(mine, op="character", **fields))
+        assert early.status_code == 409 and "Falta tirar" in early.text  # no die appears unasked
+        for group in ("appearance", "coins", "tough"):
+            thrown = friend.post(guest_url, data=dict(mine, op="throw", group=group, **fields)).json()["shown"]
+            assert thrown and friend.post(guest_url, data=dict(mine, op="throw", group=group, **fields)).json()["shown"] == thrown
         checked = friend.post(guest_url, data=dict(mine, op="check", **dict(fields, race="Orco"))).json()
         assert "raza" in checked["problem"] and checked["budget"]
         bad = dict(mine, op="character", **dict(fields, avatar="data:image/svg+xml;base64,PHN2Zz4="))
@@ -400,7 +405,7 @@ def test_vampire_has_its_own_character_form_sheet_and_protocol():
     built = page_.character_form(lambda op, body: body, play.VAMPIRE)
     assert 'name="clan"' in built and 'name="race"' not in built and 'type="number"' not in built
     assert "join('\\n')" in page_.SCRIPT  # an unescaped newline breaks the whole script
-    assert 'value="throw"' not in built and "Tirar los dados" in page_.character_form(lambda op, body: body, play.MERP)
+    assert 'data-throw="blood"' in built and "Tirar las características" in page_.character_form(lambda op, body: body, play.MERP)
     sheet, about = v20.build(dict(
         clan="Toreador", nature="Juez", demeanor="Juez", concept="pintora", pa0="Físicos", pa1="Sociales",
         pa2="Mentales", ph0="Talentos", ph1="Técnicas", ph2="Conocimientos", Fuerza="4", Destreza="4",
@@ -409,4 +414,7 @@ def test_vampire_has_its_own_character_form_sheet_and_protocol():
         Conducir="3", Leyes="3", Ciencias="2", Auspex="3", Recursos="5", Conciencia="4", Autocontrol="4",
         Coraje="2"), dict(blood=7))
     assert about == "Toreador · pintora" and "Atributos físicos: Fuerza 4" in sheet
-    assert "<li>Auspex 3</li>" in body("Ana", play.VAMPIRE, "Noche", sheet)
+    drawn = body("Ana", play.VAMPIRE, "Noche", sheet + "\nAlgo que apuntó el máster")
+    assert '<span>Auspex</span><i class="dots" title="3">●●●○○</i>' in drawn
+    assert '<span>Ciencias</span><i class="dots" title="2">' in drawn and '<span>Medicina</span><i class="dots" title="0">' in drawn
+    assert "<b>Clan:</b> Toreador" in drawn and "Algo que apuntó el máster" in drawn

@@ -239,14 +239,15 @@ class Table:
             self.save(db, room, key)
 
     def dice(self, rid, throw):
-        """The dice of the character this member is making: thrown once, then the same ones for good."""
+        """The dice of the character this member is making. throw(held) adds to them; it never replaces one."""
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
-            held = room.setdefault("dice", {})
-            if me not in held:
-                held[me] = throw()
+            held = room.get("dice", {}).get(me, {})
+            made = throw(held)
+            if made != held:
+                room.setdefault("dice", {})[me] = made
                 self.save(db, room, key)
-            return held[me]
+            return made
 
     def remove_character(self, rid, name):
         """Undo a character before the story begins, to make it again."""

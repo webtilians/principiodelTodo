@@ -36,9 +36,12 @@ BLOOD = {13: (10, 1), 12: (11, 1), 11: (12, 1), 10: (13, 1), 9: (14, 2), 8: (15,
 FREEBIES = 15
 
 
-def roll():
-    """The one die of a new vampire: the blood it starts with."""
-    return dict(blood=secrets.randbelow(10) + 1)
+DICE = ("blood",)
+
+
+def throw(group, form, held, die=lambda sides: secrets.randbelow(sides) + 1):
+    """The one die of a new vampire, the blood it starts with: thrown once."""
+    return dict(held, blood=held["blood"]) if "blood" in held else dict(held, blood=die(10))
 
 
 def dots(form, key, low, high):
@@ -55,7 +58,6 @@ def pick(form, key, options, what):
 
 def build(form, rolls):
     """The sheet of the form's dots, or Refused naming the first rule they break."""
-    check(rolls, "Primero tira la sangre inicial.")
     clan = pick(form, "clan", CLANS, "un clan")
     nature = pick(form, "nature", ARCHETYPES, "la naturaleza")
     demeanor = pick(form, "demeanor", ARCHETYPES, "la conducta")
@@ -114,6 +116,7 @@ def build(form, rolls):
     check(used <= FREEBIES, f"Gastas {used} puntos gratuitos y solo hay {FREEBIES}: "
           + ", ".join(f"{what} {cost}" for what, cost in spent if cost) + ".")
 
+    check(rolls and "blood" in rolls, "Falta tirar el dado de sangre inicial.")
     generation = 13 - backgrounds["Generación"]
     pool, per_turn = BLOOD[generation]
 
