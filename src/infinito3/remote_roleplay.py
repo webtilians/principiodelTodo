@@ -458,7 +458,8 @@ class Table:
                 "previous": room["history"][-1:], "started": room.get("started", True),
                 "opening": room.get("opening", False), "images": room.get("images", []),
                 "maps": [dict(map_id=m, name=name) for m, name in room.get("maps", {}).items()],
-                "protocol_version": play.PROTOCOL_VERSION, "protocol": play.PROTOCOL,
+                "protocol_version": play.PROTOCOL_VERSION,
+                "protocol": play.PROTOCOL + (play.VAMPIRE_PROTOCOL if play.vampire(room["system"]) else ""),
                 "rules": room.get("rules", []), "frame": room.get("frame", {}),
                 "rolls": [x for x in room.get("rolls", []) if x["turn"] >= room["turn"] - 1]}
         mine = [n for n, owner in room["owners"].items() if owner == me]

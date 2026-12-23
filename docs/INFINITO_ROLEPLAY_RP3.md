@@ -57,3 +57,11 @@ visitor stores nothing on the server. The limits of the RP1 pilot still apply.
 `infinito-remote backup` copies `roleplay.db` and every `roleplay-pdf.db` through SQLite. A restore brings back
 rooms, turns, confirmed actions and books; invitations and public links are not copied, so the host makes new ones.
 A deleted book stays, sealed, in older copies until they age out. Copies grow with the libraries.
+
+## Vampire: The Masquerade V20
+
+**Nueva partida** asks for the game: MERP or Vampire V20. A Vampire table only offers the adventures whose system
+names Vampire, has its own character form (clan, attributes, disciplines) and counts health in levels.
+`rp_roll_request` with `difficulty` rolls a d10 pool: the server counts successes, takes one away per 1, adds one
+for willpower, counts 10s twice with a speciality and marks the botch. The master's protocol says so for these
+tables only.

@@ -363,3 +363,40 @@ def test_only_the_host_deletes_a_game_and_nothing_of_it_stays(tmp_path):
             assert db.execute(query).fetchone()[0] == 1
         assert db.execute("SELECT count(*) FROM images").fetchone()[0] == 0
 
+
+
+def test_vampire_pool_counts_successes_and_marks_the_botch():
+    from src.infinito3 import remote_roleplay_play as play
+
+    def made(faces, **extra):
+        spec = play.request(dict(id="p", character="", label="Sigilo", difficulty=6, count=len(faces), **extra), {})
+        queue = iter(faces)
+        return play.roll(spec, lambda sides: next(queue))
+
+    assert made([6, 9, 3])["outcome"] == "2 éxitos"
+    assert made([10, 7, 1])["total"] == 1
+    assert made([10, 7, 1], specialty=True)["total"] == 2
+    assert made([1, 3, 4])["outcome"] == "Pifia"
+    assert made([1, 1, 7])["outcome"] == "Fallo"  # successes cancelled by ones are not a botch
+    assert made([1, 3], willpower=True)["total"] == 1
+    assert len(made([8, 8], modifiers=[dict(label="Herido", value=-1)])["dice"]) == 1
+    for bad in (dict(die=100, difficulty=6), dict(specialty=True), dict(difficulty=11)):
+        with pytest.raises(Refused):
+            play.request(dict(id="p", character="", label="x", **bad), {})
+
+
+def test_vampire_has_its_own_character_form_sheet_and_protocol():
+    from src.infinito3 import remote_roleplay_page as page_
+    from src.infinito3 import remote_roleplay_play as play
+    from src.infinito3.remote_roleplay_sheet import body
+
+    built = page_.character_form(lambda op, body: body, play.VAMPIRE)
+    assert 'name="clan"' in built and 'name="race"' not in built and "data-stat" not in built
+    assert 'name="race"' in page_.character_form(lambda op, body: body, play.MERP)
+    sheet, about = page_.character(dict(clan="Toreador", concept="pintora", Fuerza="2", Astucia="3",
+                                        powers="Auspex 2", humanity="7"), play.VAMPIRE)
+    assert about == "Toreador · pintora"
+    assert "Atributos físicos: Fuerza 2" in sheet and "Disciplinas: Auspex 2" in sheet
+    assert "<li>Auspex 2</li>" in body("Ana", play.VAMPIRE, "Noche", sheet)
+    with pytest.raises(Refused):
+        page_.character(dict(Fuerza="11"), play.VAMPIRE)

@@ -10,6 +10,7 @@ from html import escape as e
 from urllib.parse import quote, urlencode
 
 from . import remote_roleplay_map_svg as tactical_svg
+from . import remote_roleplay_play as play
 from . import remote_roleplay_sheet as paper
 from .remote_accounts import _HEADERS
 from .remote_roleplay import UPLOAD_BYTES, Refused, Table, check, picture
@@ -22,64 +23,65 @@ GUEST = "/roleplay"
 COOKIE = "rp_guest"
 GUEST_SECONDS = 180 * 86400
 STYLE = """
-*{box-sizing:border-box}body{margin:0;color:#f5e8ce;background:#101b1c;
-background-image:radial-gradient(ellipse at top right,#25413e,transparent 55%);
-font:16px/1.6 system-ui;min-height:100vh}
+*{box-sizing:border-box}body{margin:0;color:#d9cfc1;background:#08060a;
+background-image:radial-gradient(ellipse at top,#3a0b12,transparent 60%),radial-gradient(ellipse at bottom,#160a1c,transparent 55%);
+font:17px/1.6 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;min-height:100vh}
 main{width:min(1060px,93%);margin:auto;padding:28px 0 70px}
 nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 nav{border-bottom:1px solid #ffffff30;padding-bottom:18px;margin-bottom:32px}
-a,summary,b,small{color:#eac484}a{text-decoration:none}a:hover{text-decoration:underline}
-h1,h2,.story{font:normal clamp(30px,5vw,52px)/1.12 Georgia,serif;margin:12px 0 26px}
+a,summary,b,small{color:#c9a46a}a{text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,.story{font:normal clamp(30px,5vw,52px)/1.12 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;margin:12px 0 26px}
+h1,h2{font-variant:small-caps;letter-spacing:.08em;color:#e8dccb;text-shadow:0 0 14px #8b0f1f}
 h2{font-size:26px}.story{white-space:pre-wrap;font-size:21px;line-height:1.65}
-article,aside,details{background:#152425eb;border:1px solid #405351;border-radius:12px;
+article,aside,details{background:#120d11f0;border:1px solid #4a1a22;border-radius:3px;box-shadow:inset 0 0 30px #0009,0 6px 18px #000a;
 padding:clamp(16px,3vw,30px);margin-bottom:18px;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:20px}
-select{width:100%;padding:12px;margin:5px 0 15px;border-radius:6px;border:1px solid #59706c;font:inherit;
-color:inherit;background:#0e1919}
-.face{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #edc78d;background:#0e1919;
+select{width:100%;padding:12px;margin:5px 0 15px;border-radius:2px;border:1px solid #5a2a32;font:inherit;
+color:inherit;background:#0b080c}
+.face{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #8e1f2c;background:#0b080c;
 display:inline-flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .who{display:flex;gap:12px;align-items:center}.who div{flex:1}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
-input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #edc78d}
+input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #8e1f2c}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
-.board{touch-action:none;border-radius:8px;overflow:hidden;background:#232e27;cursor:grab}
+.board{touch-action:none;border-radius:8px;overflow:hidden;background:#1a1619;cursor:grab}
 .board svg{display:block;width:100%;height:auto;max-height:70vh;user-select:none}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.tools button{padding:6px 12px}
 .tools input[type=range]{flex:1;min-width:120px;width:auto;margin:0;padding:0}
 .picked{min-height:1.6em;margin:10px 0}.picked button{padding:6px 12px;margin:6px 8px 0 0}
-.clock{color:#edc78d;font-weight:700;margin:0 0 8px}.line{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
-.line p{margin:0}.bar{height:7px;border-radius:4px;background:#0b1213;overflow:hidden}.bar i{display:block;height:100%;background:#95e0ba}
-.bar i.low{background:#e0746a}.vital{margin:10px 0}.options{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.total{font-size:2em;font-weight:700;color:#ffe3b4}
+.clock{color:#c9a46a;font-weight:700;margin:0 0 8px}.line{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.line p{margin:0}.bar{height:7px;border-radius:4px;background:#050405;overflow:hidden}.bar i{display:block;height:100%;background:#8fae8a}
+.bar i.low{background:#c4202f}.vital{margin:10px 0}.options{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.total{font-size:2em;font-weight:700;color:#e0485a}
 figure{margin:0 0 16px}figure img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
-figcaption{margin-top:6px;color:#eac484}
-input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
+figcaption{margin-top:6px;color:#c9a46a}
+input,textarea,button{padding:12px;border-radius:2px;border:1px solid #5a2a32;font:inherit}
 input[type=checkbox]{width:auto;margin-right:8px}
-input,textarea{width:100%;margin:5px 0 15px;color:inherit;background:#0e1919}
-textarea{resize:vertical;min-height:115px}button{background:#edc78d;color:#1b2628;font-weight:650}
-button,summary{cursor:pointer}form{margin:12px 0}button:hover{background:#ffe3b4}
-.ready{color:#95e0ba}.note{white-space:pre-wrap;border-left:3px solid #edc78d;padding-left:14px}
+input,textarea{width:100%;margin:5px 0 15px;color:inherit;background:#0b080c}
+textarea{resize:vertical;min-height:115px}button{background:#8e1f2c;color:#f1e6d6;font-weight:650}
+button,summary{cursor:pointer}form{margin:12px 0}button:hover{background:#b02a38}
+.ready{color:#8fae8a}.note{white-space:pre-wrap;border-left:3px solid #8e1f2c;padding-left:14px}
 small{letter-spacing:.13em;text-transform:uppercase}aside p{border-bottom:1px solid #ffffff21;padding-bottom:9px}
-.next{background:#2a3a2e;border:2px solid #edc78d;border-radius:12px;padding:18px 22px;margin-bottom:22px}
-.next h2{margin:0 0 8px}.next p{margin:8px 0}a.go{display:inline-block;background:#edc78d;color:#1b2628;
-font-weight:650;padding:12px 18px;border-radius:6px}
+.next{background:#22080d;border:2px solid #8e1f2c;border-radius:3px;padding:18px 22px;margin-bottom:22px}
+.next h2{margin:0 0 8px}.next p{margin:8px 0}a.go{display:inline-block;background:#8e1f2c;color:#f1e6d6;
+font-weight:650;padding:12px 18px;border-radius:2px}
 .seat{border-bottom:1px solid #ffffff21;padding-bottom:10px;margin-bottom:12px}.seat p{border:0;margin:0;padding:0}
 .seat form{display:inline-block;margin:8px 8px 0 0}.seat details{padding:8px;margin:8px 0 0}
 #code p{font-size:12px;opacity:.6}
 #log{max-height:320px;overflow-y:auto;white-space:pre-wrap;margin-bottom:10px}#log p{margin:0 0 8px}
 @media(max-width:740px){.grid{display:flex;flex-direction:column}.grid.setup aside{order:-1}}
-dialog #dados{display:none}dialog{width:min(760px,94vw);max-height:88vh;overflow-y:auto;background:#152425;color:inherit;border:2px solid #edc78d;
-border-radius:14px;padding:18px 22px}dialog::backdrop{background:#000a}dialog h2{margin:0}
+dialog #dados{display:none}dialog{width:min(760px,94vw);max-height:88vh;overflow-y:auto;background:#110c10;color:inherit;border:2px solid #8e1f2c;
+border-radius:3px;padding:18px 22px}dialog::backdrop{background:#000a}dialog h2{margin:0}
 .head{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}.head h1{font-size:26px;margin:0}.head .clock{margin:0}
-.strip{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;background:#2a3a2e;border:1px solid #edc78d;
-border-radius:10px;padding:6px 14px;margin:8px 0}.strip .next{display:contents}.strip h2{font-size:19px;margin:0}
+.strip{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;background:#22080d;border:1px solid #8e1f2c;
+border-radius:3px;padding:6px 14px;margin:8px 0}.strip .next{display:contents}.strip h2{font-size:19px;margin:0}
 .strip p{margin:0}.strip a.go,.strip button{padding:4px 12px}.strip .next>div{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
 .deck{display:flex;flex-direction:column;gap:12px}.col{display:flex;flex-direction:column;gap:10px;min-width:0}
 .play article{margin:0;padding:14px 16px}.play .story{font-size:19px;line-height:1.55;margin:0}
 .play textarea{min-height:56px;height:56px;margin:4px 0}.play .acting button{padding:7px 14px}.play form{margin:0}
 .roster{display:flex;gap:10px;align-items:center;margin:6px 0}.roster .face{width:40px;height:40px;font-size:18px}
 .roster b{flex:1}.dock{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.dock button,.dock a.go{padding:8px 14px}
-.dock .news::after{content:" ●";color:#b3261e}#gallery img{cursor:zoom-in}#viewer{width:auto;max-width:96vw}
+.dock .news::after{content:" ●";color:#ff3b4e}#gallery img{cursor:zoom-in}#viewer{width:auto;max-width:96vw}
 #viewer img{display:block;max-width:100%;max-height:78vh;margin:auto}
 @media(min-width:900px) and (min-height:560px){
 body:has(.play) main{width:97%;max-width:1600px;height:100vh;padding:8px 0;display:flex;flex-direction:column}
@@ -231,6 +233,18 @@ document.querySelectorAll('input[data-avatar]').forEach(input=>{
     } catch { hidden.value=''; alert('No se ha podido leer esa imagen. Prueba con un JPG o PNG.'); }
   };
 });
+const game=document.querySelector('select[name="system"]');
+if(game){
+  const shelf=()=>{
+    const vampire=/vampir/i.test(game.value);
+    for(const group of document.querySelectorAll('select[name="book"] optgroup')){
+      group.hidden=group.disabled=/vampir/i.test(group.label)!==vampire;
+      if(group.disabled && group.querySelector('option:checked')) group.parentElement.value='';
+    }
+  };
+  game.onchange=shelf;
+  shelf();
+}
 const dice=document.querySelector('#dice');
 if(dice) dice.onclick=()=>document.querySelectorAll('input[data-stat]').forEach(el=>{
   el.value=1+Math.floor(Math.random()*100);
@@ -474,13 +488,13 @@ def seen_rolls(rolls):
     return ",".join(f'{x["turn"]}:{x["id"]}:{int("dice" in x)}' for x in rolls)
 
 
-def scene_extras(frame, face):
+def scene_extras(frame, face, unit="PV"):
     """What the scene shows besides its text: who speaks, health, objectives and suggested actions."""
     out = "".join(f'<div class="line">{face(row["who"])}<p><b>{e(row["who"])}</b><br>—{e(row["line"])}</p></div>'
                   for row in frame.get("dialogue", []))
     for row in frame.get("vitals", []):
         share = max(0, min(100, round(100 * row["hp"] / row["hp_max"])))
-        out += (f'<div class="vital"><p class="row"><b>{e(row["name"])}</b><span>{row["hp"]}/{row["hp_max"]} PV'
+        out += (f'<div class="vital"><p class="row"><b>{e(row["name"])}</b><span>{row["hp"]}/{row["hp_max"]} {unit}'
                 f'{" · " + e(row["status"]) if row.get("status") else ""}</span></p><div class="bar">'
                 f'<i class="{"low" if share <= 25 else ""}" style="width:{share}%"></i></div></div>')
     if frame.get("objectives"):
@@ -490,6 +504,10 @@ def scene_extras(frame, face):
             f'<button type="button" data-say="{e(x)}">{e(x)}</button>' for x in frame["options"]) + "</div>"
                 "<small>Son sugerencias: puedes escribir cualquier otra cosa.</small>")
     return f"<article>{out}</article>" if out else ""
+
+
+def health(r):
+    return "de salud" if play.vampire(r["system"]) else "PV"
 
 
 def dice_section(r, form):
@@ -505,6 +523,10 @@ def dice_section(r, form):
                     f"{low} o más" if low is not None else f"hasta {high}")
                 rows += f'<li>{title} {span}: {e(band["label"])}</li>'
         kind = f'{x["count"] if x["count"] > 1 else ""}D{x["die"]}' + (" abierta" if x["open"] != "none" else "")
+        if "difficulty" in x:
+            kind = (f'{x["count"]}D10 · dificultad {x["difficulty"]}' + (" · especialidad" if x["specialty"] else "")
+                    + (" · voluntad" if x["willpower"] else ""))
+            parts = " · ".join(f'{e(m["label"])} {m["value"]:+d} dados' for m in x["modifiers"]) or "Sin modificadores"
         head = f'<p><b>{e(who)} — {e(x["label"])}</b> <small>Turno {x["turn"]} · {kind}</small></p><p>{parts}</p>'
         if "dice" in x:
             body = (f'<p><span class="total">{x["total"]}</span> · dados {", ".join(map(str, x["dice"]))}</p>'
@@ -548,7 +570,42 @@ def maps_section(table, rid, r, master):
     return out
 
 
-def character_form(form):
+ATTRIBUTES = (("Atributos físicos", ("Fuerza", "Destreza", "Resistencia")),
+              ("Atributos sociales", ("Carisma", "Manipulación", "Apariencia")),
+              ("Atributos mentales", ("Percepción", "Inteligencia", "Astucia")))
+CLANS = ("Assamita", "Brujah", "Gangrel", "Giovanni", "Lasombra", "Malkavian", "Nosferatu", "Ravnos",
+         "Seguidores de Set", "Toreador", "Tremere", "Tzimisce", "Ventrue", "Caitiff")
+VAMPIRE_TEXT = (("abilities", "Habilidades", "Alerta 2, Sigilo 3, Ocultismo 1"),
+                ("powers", "Disciplinas", "Celeridad 2, Potencia 1"),
+                ("backgrounds", "Trasfondos", "Recursos 2, Contactos 1"),
+                ("virtues", "Virtudes", "Conciencia 3, Autocontrol 3, Coraje 3"))
+VAMPIRE_SHORT = (("generation", "Generación"), ("nature", "Naturaleza"), ("demeanor", "Conducta"),
+                 ("humanity", "Humanidad"), ("willpower", "Fuerza de Voluntad"), ("blood", "Reserva de sangre"))
+
+
+def vampire_form(form):
+    clans = "".join(f"<option>{x}</option>" for x in CLANS)
+    dots = "".join(f'<p><b>{group}</b></p><div class="stats">' + "".join(
+        f'<label>{name}<input type="number" min="1" max="10" value="1" name="{name}"></label>' for name in names)
+        + '</div>' for group, names in ATTRIBUTES)
+    short = "".join(f'<label>{label}<input name="{key}" maxlength="40"></label>' for key, label in VAMPIRE_SHORT)
+    long = "".join(f'<label>{label}<input name="{key}" maxlength="600" placeholder="{hint}"></label>'
+                   for key, label, hint in VAMPIRE_TEXT)
+    return form("character", f"""
+    <label>Nombre<input required name="name" maxlength="50"></label>
+    <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
+    <input type="hidden" name="avatar">
+    <label>Clan<input name="clan" maxlength="40" list="clans"></label><datalist id="clans">{clans}</datalist>
+    <label>Concepto<input name="concept" maxlength="40" placeholder="periodista, matón, anticuaria"></label>
+    {dots}{long}{short}
+    <label>Equipo<input name="gear" maxlength="600" placeholder="móvil, navaja, coche"></label>
+    <label>Historia y carácter<textarea name="story" maxlength="1500"></textarea></label>
+    <button>Crear personaje</button>""")
+
+
+def character_form(form, system=""):
+    if play.vampire(system):
+        return vampire_form(form)
     stats = "".join(f'<label>{label}<input type="number" min="1" max="101" name="{key}" data-stat></label>'
                     for key, label in STATS.items())
     races = "".join(f"<option>{x}</option>" for x in ("Humano", "Dúnadan", "Elfo noldo", "Elfo sinda",
@@ -568,12 +625,30 @@ def character_form(form):
     <button>Crear personaje</button>""")
 
 
-def character(form):
+def character(form, system=""):
     """The sheet text of the character form, in the lines the paper sheet knows how to draw."""
     def line(key, size):
         value = " ".join(str(form.get(key, "")).split())
         check(len(value) <= size, "Texto demasiado largo.")
         return value
+
+    def extras():
+        return [f"{label}: {value}" for label, value in (("Equipo", line("gear", 600)),
+                                                         ("Trasfondo", line("story", 1500))) if value]
+
+    if play.vampire(system):
+        about = " · ".join(filter(None, (line("clan", 40), line("concept", 40))))
+        lines = [about]
+        for group, names in ATTRIBUTES:
+            values = [(name, line(name, 2)) for name in names]
+            check(all(not v or (v.isdecimal() and 1 <= int(v) <= 10) for _, v in values),
+                  "Los atributos van de 1 a 10.")
+            found = ", ".join(f"{name} {int(v)}" for name, v in values if v)
+            if found:
+                lines.append(f"{group}: {found}")
+        lines += [f"{label}: {line(key, 600)}" for key, label, _ in VAMPIRE_TEXT if line(key, 600)]
+        lines += [f"{label}: {line(key, 40)}" for key, label in VAMPIRE_SHORT if line(key, 40)]
+        return "\n".join(filter(None, lines + extras())) or "Ficha por completar con el máster.", about
 
     about = " · ".join(filter(None, (line("race", 40), line("job", 40))))
     stats = []
@@ -582,9 +657,7 @@ def character(form):
         if value:
             check(value.isdecimal() and 1 <= int(value) <= 101, "Las características van de 1 a 100.")
             stats.append(f"{key} {int(value)}")
-    lines = [about, ", ".join(stats)]
-    lines += [f"{label}: {value}" for label, value in (("Equipo", line("gear", 600)),
-                                                        ("Trasfondo", line("story", 1500))) if value]
+    lines = [about, ", ".join(stats)] + extras()
     return "\n".join(filter(None, lines)) or "Ficha por completar con el máster.", about
 
 
@@ -634,14 +707,19 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
             return (header + '<h1>Juega sin cuenta</h1>' + links + f'<article data-guest><h2>Unirme</h2>{join}'
                     '<p>Pide al máster tu enlace o código. Tu puesto queda guardado en este navegador: no borres '
                     'sus cookies hasta acabar la partida.</p></article>')
-        books = "".join(f'<option value="{b["id"]}">{e(b["title"])}</option>'
-                        for b in sorted(Library(table).catalog(), key=lambda b: b["title"].casefold())
-                        if b["kind"] in KINDS[:2])
+        shelf = {}
+        for b in sorted(Library(table).catalog(), key=lambda b: b["title"].casefold()):
+            if b["kind"] in KINDS[:2]:
+                game = play.VAMPIRE if play.vampire(b["system"]) else b["system"]
+                shelf.setdefault(game, []).append(f'<option value="{b["id"]}">{e(b["title"])}</option>')
+        books = "".join(f'<optgroup label="{e(game)}">{"".join(found)}</optgroup>'
+                        for game, found in sorted(shelf.items()))
+        games = "".join(f"<option>{e(x)}</option>" for x in play.SYSTEMS)
         create = form("create", f"""
+        <label>Juego<select name="system">{games}</select></label>
         <label>Aventura<select name="book"><option value="">Sin aventura: la inventa el máster</option>
         {books}</select></label>
         <label>Nombre de la partida (si lo dejas vacío, el de la aventura)<input name="title" maxlength="100"></label>
-        <label>Sistema<input required name="system" maxlength="80" value="MERP 2ª edición"></label>
         <button>Crear partida</button>""")
         return (header + '<h1>Mis partidas</h1>' + links + '<div class="grid"><article><h2>Nueva partida</h2>'
                 + create + f'<p><a href="{PATH}/library">Añadir aventuras en PDF →</a></p></article>'
@@ -755,7 +833,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
     if stage and delete:
         side = side[:-len('</aside>')] + delete + '</aside>'
     if not stage:
-        story = f'<article class="story">{e(r["scene"])}</article>' + notes(r["private"]) + scene_extras(r["frame"], face)
+        story = f'<article class="story">{e(r["scene"])}</article>' + notes(r["private"]) + scene_extras(r["frame"], face, health(r))
         acting, links = "", ""
         for n in r["mine"]:
             link = e(urlencode({"id": rid, "sheet": n}))
@@ -778,7 +856,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                     f'{figures(rid, images)}</div></article>'))
         people = invite + side
         people += ('<details id="new"><summary>Añadir otro personaje</summary>' if r["mine"] else
-                   '<article id="new"><h2>Crea tu personaje</h2>') + character_form(form) + (
+                   '<article id="new"><h2>Crea tu personaje</h2>') + character_form(form, r["system"]) + (
                        '</details>' if r["mine"] else '</article>')
         past = "".join(f'<details><summary>Turno {h["turn"]}</summary><p class="story">{e(h["scene"])}</p>'
                        + notes(h["private"]) + '</details>' for h in reversed(r["history"]))
@@ -800,7 +878,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                                   maps_section(table, rid, r, master), roster, gallery, windows, links)
     body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + clock + top +
             f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}" data-rolls="{e(seen_rolls(r["rolls"]))}"><section><article class="story">{e(r["scene"])}</article>'
-            + notes(r["private"]) + scene_extras(r["frame"], face) + dice_section(r, form))
+            + notes(r["private"]) + scene_extras(r["frame"], face, health(r)) + dice_section(r, form))
     body += maps_section(table, rid, r, master)
     images = r["images"]
     body += ('<article' + ('' if images or r["gm"] else ' hidden') + '><h2>Imágenes de la historia</h2>'
@@ -817,9 +895,9 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                 for i in images) + '</details>'
     body += '</article>'
     if not r["mine"]:
-        body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form) + '</article>'
+        body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form, r["system"]) + '</article>'
     elif r["gm"]:
-        body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form) + '</details>'
+        body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form, r["system"]) + '</details>'
     body += f'<article><h2>Chat de jugadores</h2>{chat}</article>'
     for n in r["mine"]:
         link = e(urlencode({"id": rid, "sheet": n}))
@@ -920,7 +998,7 @@ def routes(accounts, grants, signed_in, secure=True):
                 elif op == "release":
                     table.release(rid, name)
                 elif op == "character":
-                    sheet, about = character(form)
+                    sheet, about = character(form, table.view(rid)["system"])
                     table.add_character(rid, form.get("name"), sheet, about, form.get("avatar", ""))
                 elif op == "unmake":
                     table.remove_character(rid, name)

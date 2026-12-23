@@ -8,12 +8,13 @@ from .remote_accounts import _HEADERS
 from .remote_roleplay import Refused, Table, check
 from .remote_roleplay_library import KINDS, MAX_FILE, Library
 from .remote_roleplay_page import PATH, STYLE
+from .remote_roleplay_play import SYSTEMS
 
 URL = PATH + "/library"
 CSS = """
 .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:18px}
-.books article{padding:16px;margin:0}.books img{width:100%;height:230px;object-fit:contain;background:#101b1c}
-.books h2{margin:12px 0;font-size:23px}select{font:inherit;padding:12px;border-radius:6px}
+.books article{padding:16px;margin:0}.books img{width:100%;height:230px;object-fit:contain;background:#08060a}
+.books h2{margin:12px 0;font-size:23px}select{font:inherit;padding:12px;border-radius:2px}
 .books small{font-size:11px}.books form{display:inline-block}button{padding:8px 13px}
 .reader{display:block;width:100%;max-width:900px;margin:20px auto}
 output{white-space:pre-wrap;display:block}.note{overflow-wrap:anywhere}
@@ -83,6 +84,7 @@ def page(lib, rid, params, csrf):
         body += '<p>Vincula los títulos que podrá consultar el máster de esta mesa. Los jugadores no reciben los PDF.</p>'
     options = "".join(f'<option>{k}</option>' for k in KINDS)
     system = e(room["system"]) if room else ""
+    games = "".join(f"<option>{e(x)}</option>" for x in SYSTEMS)
     attach = ('<label><input style="width:auto" type="checkbox" name="attach" checked> Que el máster de esta mesa '
               'pueda leerlos</label><br>' if room else '')
     opened = "" if books else " open"
@@ -90,7 +92,8 @@ def page(lib, rid, params, csrf):
     <details{opened}><summary><b>＋ Añadir PDF</b></summary>
     <form id="upload" method="post" action="{url()}">
     <input type="hidden" name="csrf" value="{e(csrf)}">
-    <label>Sistema y edición<input required name="system" maxlength="80" value="{system}"></label>
+    <label>Sistema y edición<input required name="system" maxlength="80" value="{system}" list="games"></label>
+    <datalist id="games">{games}</datalist>
     <label>Tipo <select name="kind">{options}</select></label><br>
     <label>Elige uno o varios PDF (máximo 32 MB cada uno)
     <input required type="file" name="files" multiple accept=".pdf,application/pdf"></label>
