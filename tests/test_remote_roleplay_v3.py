@@ -227,8 +227,13 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         mine = dict(csrf=csrf_of(friend.get(guest_url)), rid=rid)
         joined = friend.post(guest_url, data=dict(mine, op="join", code=link)).text
         assert "Crea tu personaje" in joined and "Comenzar partida" not in joined
-        fields = dict(name="Lía", race="Hobbit", job="Explorador", FU="40", AG="90", gear="honda",
-                      story="Curiosa\nFU 101", avatar=jpeg)
+        friend.post(guest_url, data=dict(mine, op="throw")).raise_for_status()
+        fields = dict(name="Lía", race="Hobbit", job="Explorador", realm="Esencia", armor="Ninguna", w1="Daga",
+                      w2="Honda", story="Curiosa\nFU 101", al_Orco="3", avatar=jpeg, prime90="yes",
+                      **{"s_" + key: str(i) for i, key in enumerate(("FU", "AG", "CO", "IG", "IT", "PR"))},
+                      **{f"bg{i}": "money" for i in range(5)})
+        checked = friend.post(guest_url, data=dict(mine, op="check", **dict(fields, race="Orco"))).json()
+        assert "raza" in checked["problem"] and checked["budget"]
         bad = dict(mine, op="character", **dict(fields, avatar="data:image/svg+xml;base64,PHN2Zz4="))
         assert friend.post(guest_url, data=bad).status_code == 409
         friend.post(guest_url, data=dict(mine, op="character", **fields)).raise_for_status()
@@ -236,12 +241,12 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         assert friend.post(guest_url, data=second).status_code == 409  # one each
         theirs = dict(csrf=csrf_of(other_friend.get(guest_url)), rid=rid)
         page = other_friend.post(guest_url, data=dict(theirs, op="join", code=link)).text
-        assert "Lía" in page and "Hobbit · Explorador" in page and "honda" not in page
+        assert "Lía" in page and "Hobbit · Explorador" in page and "Curiosa" not in page
         assert other_friend.get(guest_url, params={"id": rid, "sheet": "Lía"}).status_code == 409
         face = other_friend.get(guest_url, params={"id": rid, "avatar": "Lía"})
         assert face.headers["content-type"] == "image/jpeg" and face.content.startswith(b"\xff\xd8\xff")
         sheet = friend.get(guest_url, params={"id": rid, "sheet": "Lía"}).text
-        assert "<b>90</b>" in sheet and "honda" in sheet
+        assert "<b>90</b>" in sheet and "Honda" in sheet and "Curiosa" in sheet
         early = dict(mine, op="submit", seat="Lía", turn=1, action="Go")
         assert friend.post(guest_url, data=early).status_code == 409
         assert friend.post(guest_url, data=dict(mine, op="start")).status_code == 409
@@ -390,13 +395,18 @@ def test_vampire_has_its_own_character_form_sheet_and_protocol():
     from src.infinito3 import remote_roleplay_play as play
     from src.infinito3.remote_roleplay_sheet import body
 
+    from src.infinito3 import remote_roleplay_v20 as v20
+
     built = page_.character_form(lambda op, body: body, play.VAMPIRE)
-    assert 'name="clan"' in built and 'name="race"' not in built and "data-stat" not in built
-    assert 'name="race"' in page_.character_form(lambda op, body: body, play.MERP)
-    sheet, about = page_.character(dict(clan="Toreador", concept="pintora", Fuerza="2", Astucia="3",
-                                        powers="Auspex 2", humanity="7"), play.VAMPIRE)
-    assert about == "Toreador · pintora"
-    assert "Atributos físicos: Fuerza 2" in sheet and "Disciplinas: Auspex 2" in sheet
-    assert "<li>Auspex 2</li>" in body("Ana", play.VAMPIRE, "Noche", sheet)
-    with pytest.raises(Refused):
-        page_.character(dict(Fuerza="11"), play.VAMPIRE)
+    assert 'name="clan"' in built and 'name="race"' not in built and 'type="number"' not in built
+    assert "join('\\n')" in page_.SCRIPT  # an unescaped newline breaks the whole script
+    assert 'value="throw"' not in built and "Tirar los dados" in page_.character_form(lambda op, body: body, play.MERP)
+    sheet, about = v20.build(dict(
+        clan="Toreador", nature="Juez", demeanor="Juez", concept="pintora", pa0="Físicos", pa1="Sociales",
+        pa2="Mentales", ph0="Talentos", ph1="Técnicas", ph2="Conocimientos", Fuerza="4", Destreza="4",
+        Resistencia="2", Carisma="4", Manipulación="3", Apariencia="3", Percepción="2", Inteligencia="2",
+        Astucia="2", Alerta="3", Atletismo="3", Callejeo="3", Empatía="3", Pelea="1", Sigilo="3", Etiqueta="3",
+        Conducir="3", Leyes="3", Ciencias="2", Auspex="3", Recursos="5", Conciencia="4", Autocontrol="4",
+        Coraje="2"), dict(blood=7))
+    assert about == "Toreador · pintora" and "Atributos físicos: Fuerza 4" in sheet
+    assert "<li>Auspex 3</li>" in body("Ana", play.VAMPIRE, "Noche", sheet)

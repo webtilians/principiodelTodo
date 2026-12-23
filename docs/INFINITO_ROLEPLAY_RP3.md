@@ -65,3 +65,13 @@ names Vampire, has its own character form (clan, attributes, disciplines) and co
 `rp_roll_request` with `difficulty` rolls a d10 pool: the server counts successes, takes one away per 1, adds one
 for willpower, counts 10s twice with a speciality and marks the botch. The master's protocol says so for these
 tables only.
+
+## Guided character creation
+
+The character form offers only the manual's options and the server validates them again
+(`remote_roleplay_forms.py`, `remote_roleplay_merp.py`, `remote_roleplay_v20.py`). Dice are thrown by the
+server once per member and kept in the room. MERP follows section 3 and tables BT-1..6, CGT-2..5, ST-1 and ST-4
+of the English rulebook. Vampire V20 takes its budgets and trait names from the official Spanish sheet; limits,
+freebie costs, clan disciplines, generation and blood follow the core book and are not checked against a copy.
+Not covered: V20 merits and flaws, roads other than Humanity, and bloodlines. Sheets written by the master
+through `rp_create_game` are not validated.

@@ -230,11 +230,23 @@ class Table:
             check(len(room["sheets"]) < 8, "La mesa está completa.")
             room["sheets"][name] = words(sheet, 5000)
             room["owners"][name] = me
+            if me == "gm":  # the next character the host writes gets new dice
+                room.get("dice", {}).pop(me, None)
             if about:
                 room.setdefault("about", {})[name] = words(about, 120)
             if avatar:
                 room.setdefault("avatars", {})[name] = picture(avatar)
             self.save(db, room, key)
+
+    def dice(self, rid, throw):
+        """The dice of the character this member is making: thrown once, then the same ones for good."""
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            held = room.setdefault("dice", {})
+            if me not in held:
+                held[me] = throw()
+                self.save(db, room, key)
+            return held[me]
 
     def remove_character(self, rid, name):
         """Undo a character before the story begins, to make it again."""
@@ -464,6 +476,7 @@ class Table:
                 "rolls": [x for x in room.get("rolls", []) if x["turn"] >= room["turn"] - 1]}
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
+            "dice": room.get("dice", {}).get(me),
             "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
             "started": room.get("started", True), "opening": room.get("opening", False),
             "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),
