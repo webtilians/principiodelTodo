@@ -1146,14 +1146,38 @@ def build_app(people: People, issuer: Optional[str] = None):
             def rp_resolve_turn(ctx: Context, room_id: str, turn: int, scene: str,
                                 private: Optional[dict[str, str]] = None,
                                 sheets: Optional[dict[str, str]] = None,
-                                maps: Optional[list[dict]] = None) -> str:
+                                maps: Optional[list[dict]] = None, frame: Optional[dict] = None,
+                                rules: Optional[list[dict]] = None) -> str:
                 """On GM request publish public resolution and next scene for a ready turn. Optional private
                 notes and complete replacement sheets keyed by character. Never publish hidden actions verbatim.
                 A room whose context says opening=true has just started: publish its first scene with the same turn.
                 maps applies map changes in the same step, all or nothing: [{map_id, expected_version, ops}], with
-                the operations of rp_map_update."""
-                return roleplay(ctx, "rp_resolve_turn",
-                                lambda t: t.resolve(room_id, turn, scene, private, sheets, maps))
+                the operations of rp_map_update. frame is what the page shows besides the text, all of it public:
+                {clock, dialogue:[{who, line}], options:[up to 5 suggested actions], vitals:[{name, hp, hp_max,
+                status}], objectives:[]}. rules replaces the table's rules: [{kind:official|optional|agreed|ruling,
+                text}]. Refused while a roll of this turn is pending."""
+                return roleplay(ctx, "rp_resolve_turn", lambda t: t.resolve(
+                    room_id, turn, scene, private, sheets, maps, frame, rules))
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                     openWorldHint=False), meta=signed_in)
+            def rp_roll_request(ctx: Context, room_id: str, turn: int, rolls: list[dict]) -> str:
+                """GM only. Ask for dice. Each: {id, label, character (sheet name, or omit for a creature: rolled at
+                once), die=100, count=1, open:none|high|low|both (D100), modifiers:[{label, value}],
+                bands:[{min, max, label}] read on the total, natural:[{min, max, label}] read on the first die
+                (fumbles), public=false}. The server rolls; results never change. A repeated id in the same turn
+                returns the first one."""
+                return roleplay(ctx, "rp_roll_request", lambda t: t.request_rolls(room_id, turn, rolls))
+
+            @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                     openWorldHint=False), meta=signed_in)
+            def rp_roll(ctx: Context, room_id: str, roll_id: str, cancel: bool = False) -> str:
+                """GM only. When the host asks in chat, roll a pending roll of the host's own character (other
+                players roll on their page). cancel removes a pending request."""
+                def act(table):
+                    table.view(room_id, master=True)
+                    return table.roll(room_id, roll_id, tool=True, cancel=cancel)
+                return roleplay(ctx, "rp_roll", act)
 
             @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
                                                      openWorldHint=False), meta=signed_in)

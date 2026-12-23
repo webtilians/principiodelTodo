@@ -47,6 +47,10 @@ input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;bor
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.tools button{padding:6px 12px}
 .tools input[type=range]{flex:1;min-width:120px;width:auto;margin:0;padding:0}
 .picked{min-height:1.6em;margin:10px 0}.picked button{padding:6px 12px;margin:6px 8px 0 0}
+.clock{color:#edc78d;font-weight:700;margin:0 0 8px}.line{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.line p{margin:0}.bar{height:7px;border-radius:4px;background:#0b1213;overflow:hidden}.bar i{display:block;height:100%;background:#95e0ba}
+.bar i.low{background:#e0746a}.vital{margin:10px 0}.options{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.total{font-size:2em;font-weight:700;color:#ffe3b4}
 figure{margin:0 0 16px}figure img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
 figcaption{margin-top:6px;color:#eac484}
 input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
@@ -110,6 +114,11 @@ async function poll(){
   paint(next.chat||[]);
   show(next.images||[]);
   redraw(next.maps||{});
+  const grid=document.querySelector('[data-state]');
+  if(grid && (next.rolls||'')!==grid.dataset.rolls){
+    const typing=[...document.querySelectorAll('textarea,input[name=text]')].some(el=>el.value!==el.defaultValue);
+    if(!typing) location.reload();
+  }
   return next;
 }
 if(log) log.scrollTop=log.scrollHeight;
@@ -313,6 +322,14 @@ for(const board of boards){
   },{passive:false});
   whole();
 }
+for(const btn of document.querySelectorAll('[data-say]')){
+  if(!document.querySelector('textarea[name=action]')){ btn.disabled=true; continue; }
+  btn.onclick=()=>{
+    const box=document.querySelector('textarea[name=action]');
+    box.value=(box.value ? box.value.trimEnd()+' ' : '')+btn.dataset.say;
+    box.scrollIntoView({block:'center'});
+  };
+}
 const invite=document.querySelector('#public');
 if(invite) invite.value=location.origin+'/roleplay#'+invite.dataset.code;
 const link=document.querySelector('#link');
@@ -377,6 +394,8 @@ def next_step(r, rid, start):
     elif r["gm"] and not mine and free:
         title, text = "Empieza aquí", ("En «Jugadores», pulsa <b>Lo juego yo</b> en tu personaje e <b>Invitar a un "
                                        "amigo</b> en los demás.")
+    elif any("dice" not in x and x["turn"] == r["turn"] and x["character"] in mine for x in r["rolls"]):
+        title, text = "Te toca tirar", 'El máster pide una tirada.<p><a class="go" href="#dados">Ver la tirada</a></p>'
     elif r["ready"]:
         if not r["gm"]:
             title, text = "Todos listos", "El máster está resolviendo el turno. Esta página se actualiza sola."
@@ -393,6 +412,55 @@ def next_step(r, rid, start):
     else:
         title, text = "Hecho", f'Esperando a {e(waiting or "los demás")}. Esta página se actualiza sola.'
     return f'<div class="next"><h2>{title}</h2><div>{text}</div></div>'
+
+
+def seen_rolls(rolls):
+    return ",".join(f'{x["turn"]}:{x["id"]}:{int("dice" in x)}' for x in rolls)
+
+
+def scene_extras(frame, face):
+    """What the scene shows besides its text: who speaks, health, objectives and suggested actions."""
+    out = "".join(f'<div class="line">{face(row["who"])}<p><b>{e(row["who"])}</b><br>—{e(row["line"])}</p></div>'
+                  for row in frame.get("dialogue", []))
+    for row in frame.get("vitals", []):
+        share = max(0, min(100, round(100 * row["hp"] / row["hp_max"])))
+        out += (f'<div class="vital"><p class="row"><b>{e(row["name"])}</b><span>{row["hp"]}/{row["hp_max"]} PV'
+                f'{" · " + e(row["status"]) if row.get("status") else ""}</span></p><div class="bar">'
+                f'<i class="{"low" if share <= 25 else ""}" style="width:{share}%"></i></div></div>')
+    if frame.get("objectives"):
+        out += "<p><b>Objetivos</b></p><ul>" + "".join(f"<li>{e(x)}</li>" for x in frame["objectives"]) + "</ul>"
+    if frame.get("options"):
+        out += ('<div class="options">' + "".join(
+            f'<button type="button" data-say="{e(x)}">{e(x)}</button>' for x in frame["options"]) + "</div>"
+                "<small>Son sugerencias: puedes escribir cualquier otra cosa.</small>")
+    return f"<article>{out}</article>" if out else ""
+
+
+def dice_section(r, form):
+    out = ""
+    for x in reversed(r["rolls"]):
+        who = x["character"] or "Máster"
+        parts = " · ".join(f'{e(m["label"])} {m["value"]:+d}' for m in x["modifiers"]) or "Sin modificadores"
+        rows = ""
+        for title, key in (("Dado sin modificar", "natural"), ("Resultado", "bands")):
+            for band in x[key]:
+                low, high = band.get("min"), band.get("max")
+                span = f"{low}–{high}" if low is not None and high is not None else (
+                    f"{low} o más" if low is not None else f"hasta {high}")
+                rows += f'<li>{title} {span}: {e(band["label"])}</li>'
+        kind = f'{x["count"] if x["count"] > 1 else ""}D{x["die"]}' + (" abierta" if x["open"] != "none" else "")
+        head = f'<p><b>{e(who)} — {e(x["label"])}</b> <small>Turno {x["turn"]} · {kind}</small></p><p>{parts}</p>'
+        if "dice" in x:
+            body = (f'<p><span class="total">{x["total"]}</span> · dados {", ".join(map(str, x["dice"]))}</p>'
+                    + (f'<p class="ready">{e(x["outcome"])}</p>' if x["outcome"] else ""))
+        else:
+            body = (f"<ul>{rows}</ul>" if rows else "")
+            if x["turn"] == r["turn"] and x["character"] in r["mine"]:
+                body += form("roll", "<button>🎲 Tirar</button>", x["id"])
+            else:
+                body += "<p>Esperando la tirada.</p>"
+        out += f'<article class="roll">{head}{body}</article>'
+    return f'<h2 id="dados">Tiradas</h2>{out}' if out else ""
 
 
 def figures(rid, images):
@@ -570,9 +638,16 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
         top += form("share", '<button>Crear enlace para jugadores</button>')
     setup = " setup" if not r["started"] or (r["gm"] and "free" in players.values()) else ""
     stage = "lobby" if not r["started"] else "opening" if r["opening"] else ""
-    body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + top +
-            f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}"><section><article class="story">{e(r["scene"])}</article>'
-            + notes(r["private"]))
+    def face(name):
+        if name in r["avatars"]:
+            query = e(urlencode({"id": rid, "avatar": name, "v": r["avatars"][name]}))
+            return f'<img class="face" alt="" src="?{query}">'
+        return f'<span class="face">{e(name[:1].upper())}</span>'
+
+    clock = f'<p class="clock">🕯️ {e(r["frame"]["clock"])}</p>' if r["frame"].get("clock") else ""
+    body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + clock + top +
+            f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}" data-rolls="{e(seen_rolls(r["rolls"]))}"><section><article class="story">{e(r["scene"])}</article>'
+            + notes(r["private"]) + scene_extras(r["frame"], face) + dice_section(r, form))
     body += maps_section(table, rid, r, master)
     images = r["images"]
     body += ('<article' + ('' if images or r["gm"] else ' hidden') + '><h2>Imágenes de la historia</h2>'
@@ -684,6 +759,8 @@ def routes(accounts, grants, signed_in, secure=True):
                          table.maps(rid, master=request.query_params.get("master") == "1")} if state["maps"] else {}
                 if drawn:
                     answer["maps"] = drawn
+                if state["rolls"]:
+                    answer["rolls"] = seen_rolls(state["rolls"])
                 if state["images"]:
                     answer["images"] = [{k: image[k] for k in ("n", "caption")} for image in state["images"]]
                 if state["chat"]:
@@ -691,7 +768,8 @@ def routes(accounts, grants, signed_in, secure=True):
                 return JSONResponse(answer, headers=_HEADERS)
             if post:
                 rid, op, name = form.get("rid", ""), form.get("op"), form.get("seat", "")
-                check(path == PATH or op in ("join", "submit", "say", "character", "unmake", "take", "avatar"),
+                check(path == PATH or op in ("join", "submit", "say", "character", "unmake", "take", "avatar",
+                                              "roll"),
                       "Operación desconocida.")
                 if op in ("submit", "create"):
                     raw = form.get("turn", "1" if op == "create" else "")
@@ -722,6 +800,8 @@ def routes(accounts, grants, signed_in, secure=True):
                     table.add_character(rid, form.get("name"), sheet, about, form.get("avatar", ""))
                 elif op == "unmake":
                     table.remove_character(rid, name)
+                elif op == "roll":
+                    table.roll(rid, name)
                 elif op == "take":
                     table.take(rid, name)
                 elif op == "avatar":

@@ -394,6 +394,51 @@ class Table:
                 out.append(dict(map_id=mid, name=seen["name"], version=seen["version"]))
         return out
 
+    def request_rolls(self, rid, turn, specs):
+        """Ask for rolls in the current turn. A repeated id changes nothing. A roll for nobody's character is
+        made at once, by the server."""
+        from . import remote_roleplay_play as play
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm")
+            check(type(turn) is int and room["turn"] == turn, "El turno ha cambiado. Vuelve a leer la mesa.")
+            check(isinstance(specs, list) and 0 < len(specs) <= 12, "Pide entre 1 y 12 tiradas.")
+            rolls, out = room.get("rolls", []), []
+            for spec in specs:
+                clean = dict(play.request(spec, room["sheets"]), turn=turn)
+                found = next((x for x in rolls if (x["turn"], x["id"]) == (turn, clean["id"])), None)
+                if not found:
+                    found = clean if clean["character"] else play.roll(clean)
+                    rolls.append(found)
+                out.append(found)
+            check(sum("dice" not in x for x in rolls) <= 40, "Demasiadas tiradas pendientes.")
+            done = [x for x in rolls if "dice" in x][-play.ROLLS_KEPT:]
+            room["rolls"] = [x for x in rolls if "dice" not in x or x in done]
+            self.save(db, room, key)
+        return out
+
+    def roll(self, rid, roll_id, tool=False, cancel=False):
+        """Make a pending roll of the current turn, once. Only the character's owner rolls it; through a master
+        tool only the host's own characters, and those nobody plays."""
+        from . import remote_roleplay_play as play
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            rolls = room.get("rolls", [])
+            at = next((i for i, x in enumerate(rolls) if (x["turn"], x["id"]) == (room["turn"], roll_id)), None)
+            check(at is not None, "Esa tirada no existe en este turno.")
+            found = rolls[at]
+            if cancel:
+                check(me == "gm" and "dice" not in found, "Una tirada hecha no se borra.")
+                del rolls[at]
+                self.save(db, room, key)
+                return {"cancelled": roll_id}
+            owner = room["owners"].get(found["character"])
+            check(owner == me or (tool and me == "gm" and owner is None), "Esa tirada la hace su jugador.")
+            if "dice" not in found:
+                rolls[at] = found = play.roll(found)
+                self.save(db, room, key)
+        return found
+
     def start(self, rid):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
@@ -403,6 +448,7 @@ class Table:
             self.save(db, room, key)
 
     def view(self, rid, master=False):
+        from . import remote_roleplay_play as play
         with self.transaction(False) as db:
             room, _, me = self.load(db, rid)
         if master:
@@ -411,7 +457,10 @@ class Table:
                 "ready": ready(room), "actions": room["actions"] if ready(room) else {},
                 "previous": room["history"][-1:], "started": room.get("started", True),
                 "opening": room.get("opening", False), "images": room.get("images", []),
-                "maps": [dict(map_id=m, name=name) for m, name in room.get("maps", {}).items()]}
+                "maps": [dict(map_id=m, name=name) for m, name in room.get("maps", {}).items()],
+                "protocol_version": play.PROTOCOL_VERSION, "protocol": play.PROTOCOL,
+                "rules": room.get("rules", []), "frame": room.get("frame", {}),
+                "rolls": [x for x in room.get("rolls", []) if x["turn"] >= room["turn"] - 1]}
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
             "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
@@ -419,6 +468,9 @@ class Table:
             "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),
             "avatars": {n: len(v) for n, v in room.get("avatars", {}).items()},
             "images": room.get("images", []), "maps": bool(room.get("maps")),
+            "frame": room.get("frame", {}), "rules": room.get("rules", []),
+            "rolls": [x for x in room.get("rolls", [])
+                      if x["turn"] >= room["turn"] - 1 and (x["public"] or x["character"] in mine)],
             "players": {n: ("ready" if n in room["actions"] else "playing" if n in room["owners"] else "free")
                         for n in room["sheets"]},
             "sheets": {n: room["sheets"][n] for n in mine},
@@ -448,13 +500,19 @@ class Table:
             room["actions"][name] = words(action, 3000)
             self.save(db, room, key)
 
-    def resolve(self, rid, turn, scene, private=None, sheets=None, maps=None):
+    def resolve(self, rid, turn, scene, private=None, sheets=None, maps=None, frame=None, rules=None):
+        from . import remote_roleplay_play as play
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
             check(me == "gm")
             opening = room.get("opening", False)
             check(type(turn) is int and room["turn"] == turn and (opening or ready(room)),
                   "Turno incompleto o ya resuelto.")
+            check(all("dice" in x for x in room.get("rolls", []) if x["turn"] == turn),
+                  "Faltan tiradas por hacer (o cancela las pendientes).")
+            shown = play.frame(frame)
+            if rules is not None:
+                room["rules"] = play.rules(rules)
             for values in (private, sheets):
                 if values is not None:
                     check(isinstance(values, dict) and values.keys() <= room["sheets"].keys())
@@ -467,9 +525,11 @@ class Table:
                 self.write_events(db, room, key, change.get("map_id"), change.get("ops"),
                                   change.get("expected_version"), change.get("op_id") or f"turn-{turn}")
             if not opening:  # the opening scene starts the first turn; it does not close one
-                room["history"].append({k: room[k] for k in ("turn", "scene", "actions", "private")})
+                room["history"].append({k: room[k] for k in ("turn", "scene", "actions", "private")}
+                                       | {"frame": room.get("frame", {})})
                 turn += 1
             room["sheets"].update(sheets or {})
-            room.update(turn=turn, scene=words(scene, 12000), actions={}, private=private or {}, opening=False)
+            room.update(turn=turn, scene=words(scene, 12000), actions={}, private=private or {}, opening=False,
+                        frame=shown)
             self.save(db, room, key)
         return {"id": rid, "turn": turn}
