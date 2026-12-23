@@ -17,7 +17,8 @@ enabling the pilot. Only apps with full access on the host account can use the G
    code to its intended player privately. They sign in on their own account and paste
    it into Roleplay. Codes expire in 24 hours. Reissuing a code invalidates the old one.
    The host can claim both seats to test by themselves. A guest has one seat per room.
-3. Save sheet edits before confirming the first action. Confirmations are final.
+3. Sheets are read-only on the page: write them complete when the room is created, and the master
+   updates them when resolving a turn. Confirmations are final.
    The browser checks the group's status every five seconds while visible. This does
    not invoke a model. Other players see readiness, not one another's actions.
 4. Tell the GM “Ya hemos acabado”. Call `rp_get_context()` to list owned games,

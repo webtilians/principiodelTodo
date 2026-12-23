@@ -1134,7 +1134,8 @@ def build_app(people: People, issuer: Optional[str] = None):
                                 private: Optional[dict[str, str]] = None,
                                 sheets: Optional[dict[str, str]] = None) -> str:
                 """On GM request publish public resolution and next scene for a ready turn. Optional private
-                notes and complete replacement sheets keyed by character. Never publish hidden actions verbatim."""
+                notes and complete replacement sheets keyed by character. Never publish hidden actions verbatim.
+                A room whose context says opening=true has just started: publish its first scene with the same turn."""
                 return roleplay(ctx, "rp_resolve_turn", lambda t: t.resolve(room_id, turn, scene, private, sheets))
 
         def task_tool(name: str):
