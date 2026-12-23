@@ -9,9 +9,12 @@ import secrets
 from html import escape as e
 from urllib.parse import quote, urlencode
 
+from . import remote_roleplay_forms as forms
 from . import remote_roleplay_map_svg as tactical_svg
+from . import remote_roleplay_merp as merp
 from . import remote_roleplay_play as play
 from . import remote_roleplay_sheet as paper
+from . import remote_roleplay_v20 as v20
 from .remote_accounts import _HEADERS
 from .remote_roleplay import UPLOAD_BYTES, Refused, Table, check, picture
 from .remote_roleplay_library import KINDS, Library
@@ -41,7 +44,8 @@ color:inherit;background:#0b080c}
 .face{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #8e1f2c;background:#0b080c;
 display:inline-flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .who{display:flex;gap:12px;align-items:center}.who div{flex:1}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input,.stats select{margin:2px 0 8px}
+[data-budget]{display:block;white-space:pre-line;margin:8px 0}[data-problem]{color:#e8a0a0}.stats[hidden]{display:none}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #8e1f2c}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
 .board{touch-action:none;border-radius:8px;overflow:hidden;background:#1a1619;cursor:grab}
@@ -145,7 +149,8 @@ async function poll(){
   redraw(next.maps||{});
   const grid=document.querySelector('[data-state]');
   if(grid && (next.rolls||'')!==grid.dataset.rolls){
-    const typing=[...document.querySelectorAll('textarea,input[name=text]')].some(el=>el.value!==el.defaultValue);
+    const typing=writingSheet || [...document.querySelectorAll('textarea,input[name=text]')]
+      .some(el=>el.value!==el.defaultValue);
     if(!typing && !windowOpen()) location.reload();
   }
   return next;
@@ -175,7 +180,7 @@ if(board) setInterval(async()=>{
       if(!windowOpen()) location.reload();
       return;
     }
-    const writing=[...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
+    const writing=writingSheet || [...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
       .some(el=>el.type==='file' ? el.files.length : el.type!=='range' && el.value!==el.defaultValue) || windowOpen();
     if(Object.keys(next.players).join('|')!==board.dataset.names){
       if(!writing) location.reload();
@@ -245,10 +250,42 @@ if(game){
   game.onchange=shelf;
   shelf();
 }
-const dice=document.querySelector('#dice');
-if(dice) dice.onclick=()=>document.querySelectorAll('input[data-stat]').forEach(el=>{
-  el.value=1+Math.floor(Math.random()*100);
-});
+let writingSheet=false;
+for(const mark of document.querySelectorAll('[data-sheet]')){
+  const sheet=mark.closest('form'), budget=sheet.querySelector('[data-budget]');
+  const problem=sheet.querySelector('[data-problem]');
+  const send=op=>{
+    const data=new URLSearchParams(new FormData(sheet));
+    if(op) data.set('op',op);
+    if(op==='check') data.delete('avatar');
+    return fetch(sheet.getAttribute('action')||location.href,{method:'POST',body:data});
+  };
+  const look=async()=>{
+    try {
+      const answer=await send('check');
+      if(!answer.ok) return;
+      const found=await answer.json();
+      budget.textContent=found.budget.join('\\n');
+      problem.textContent=found.problem ? 'Falta: '+found.problem : '✓ La ficha cumple el manual.';
+    } catch {}
+  };
+  sheet.addEventListener('change',ev=>{
+    writingSheet=true;
+    const name=ev.target.name||'';
+    if(ev.target.matches('[data-background]'))
+      sheet.querySelector('[data-three="'+name+'"]').hidden=ev.target.value!=='stat1';
+    look();
+  });
+  sheet.onsubmit=async ev=>{
+    ev.preventDefault();
+    try {
+      const answer=await send();
+      if(answer.ok) return location.reload();
+      const page=new DOMParser().parseFromString(await answer.text(),'text/html');
+      problem.textContent=page.querySelector('p')?.textContent||'No se pudo crear el personaje.';
+    } catch { problem.textContent='No se pudo enviar. Inténtalo de nuevo.'; }
+  };
+}
 const open=id=>{ const box=document.getElementById(id); if(box && !box.open) box.showModal(); };
 const windowOpen=()=>!!document.querySelector('dialog[open]');
 for(const btn of document.querySelectorAll('[data-open]')) btn.onclick=()=>{
@@ -570,95 +607,12 @@ def maps_section(table, rid, r, master):
     return out
 
 
-ATTRIBUTES = (("Atributos físicos", ("Fuerza", "Destreza", "Resistencia")),
-              ("Atributos sociales", ("Carisma", "Manipulación", "Apariencia")),
-              ("Atributos mentales", ("Percepción", "Inteligencia", "Astucia")))
-CLANS = ("Assamita", "Brujah", "Gangrel", "Giovanni", "Lasombra", "Malkavian", "Nosferatu", "Ravnos",
-         "Seguidores de Set", "Toreador", "Tremere", "Tzimisce", "Ventrue", "Caitiff")
-VAMPIRE_TEXT = (("abilities", "Habilidades", "Alerta 2, Sigilo 3, Ocultismo 1"),
-                ("powers", "Disciplinas", "Celeridad 2, Potencia 1"),
-                ("backgrounds", "Trasfondos", "Recursos 2, Contactos 1"),
-                ("virtues", "Virtudes", "Conciencia 3, Autocontrol 3, Coraje 3"))
-VAMPIRE_SHORT = (("generation", "Generación"), ("nature", "Naturaleza"), ("demeanor", "Conducta"),
-                 ("humanity", "Humanidad"), ("willpower", "Fuerza de Voluntad"), ("blood", "Reserva de sangre"))
+def rules_of(system):
+    return v20 if play.vampire(system) else merp
 
 
-def vampire_form(form):
-    clans = "".join(f"<option>{x}</option>" for x in CLANS)
-    dots = "".join(f'<p><b>{group}</b></p><div class="stats">' + "".join(
-        f'<label>{name}<input type="number" min="1" max="10" value="1" name="{name}"></label>' for name in names)
-        + '</div>' for group, names in ATTRIBUTES)
-    short = "".join(f'<label>{label}<input name="{key}" maxlength="40"></label>' for key, label in VAMPIRE_SHORT)
-    long = "".join(f'<label>{label}<input name="{key}" maxlength="600" placeholder="{hint}"></label>'
-                   for key, label, hint in VAMPIRE_TEXT)
-    return form("character", f"""
-    <label>Nombre<input required name="name" maxlength="50"></label>
-    <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
-    <input type="hidden" name="avatar">
-    <label>Clan<input name="clan" maxlength="40" list="clans"></label><datalist id="clans">{clans}</datalist>
-    <label>Concepto<input name="concept" maxlength="40" placeholder="periodista, matón, anticuaria"></label>
-    {dots}{long}{short}
-    <label>Equipo<input name="gear" maxlength="600" placeholder="móvil, navaja, coche"></label>
-    <label>Historia y carácter<textarea name="story" maxlength="1500"></textarea></label>
-    <button>Crear personaje</button>""")
-
-
-def character_form(form, system=""):
-    if play.vampire(system):
-        return vampire_form(form)
-    stats = "".join(f'<label>{label}<input type="number" min="1" max="101" name="{key}" data-stat></label>'
-                    for key, label in STATS.items())
-    races = "".join(f"<option>{x}</option>" for x in ("Humano", "Dúnadan", "Elfo noldo", "Elfo sinda",
-                                                     "Elfo silvano", "Enano", "Hobbit", "Medio elfo"))
-    jobs = "".join(f"<option>{x}</option>" for x in ("Guerrero", "Explorador", "Montaraz", "Mago", "Animista",
-                                                    "Bardo"))
-    return form("character", f"""
-    <label>Nombre<input required name="name" maxlength="50"></label>
-    <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
-    <input type="hidden" name="avatar">
-    <label>Raza<input name="race" maxlength="40" list="races"></label><datalist id="races">{races}</datalist>
-    <label>Profesión<input name="job" maxlength="40" list="jobs"></label><datalist id="jobs">{jobs}</datalist>
-    <p class="row"><b>Características (1–100)</b><button type="button" id="dice">🎲 Tirar dados</button></p>
-    <div class="stats">{stats}</div>
-    <label>Equipo<input name="gear" maxlength="600" placeholder="espada, arco, capa"></label>
-    <label>Historia y carácter<textarea name="story" maxlength="1500"></textarea></label>
-    <button>Crear personaje</button>""")
-
-
-def character(form, system=""):
-    """The sheet text of the character form, in the lines the paper sheet knows how to draw."""
-    def line(key, size):
-        value = " ".join(str(form.get(key, "")).split())
-        check(len(value) <= size, "Texto demasiado largo.")
-        return value
-
-    def extras():
-        return [f"{label}: {value}" for label, value in (("Equipo", line("gear", 600)),
-                                                         ("Trasfondo", line("story", 1500))) if value]
-
-    if play.vampire(system):
-        about = " · ".join(filter(None, (line("clan", 40), line("concept", 40))))
-        lines = [about]
-        for group, names in ATTRIBUTES:
-            values = [(name, line(name, 2)) for name in names]
-            check(all(not v or (v.isdecimal() and 1 <= int(v) <= 10) for _, v in values),
-                  "Los atributos van de 1 a 10.")
-            found = ", ".join(f"{name} {int(v)}" for name, v in values if v)
-            if found:
-                lines.append(f"{group}: {found}")
-        lines += [f"{label}: {line(key, 600)}" for key, label, _ in VAMPIRE_TEXT if line(key, 600)]
-        lines += [f"{label}: {line(key, 40)}" for key, label in VAMPIRE_SHORT if line(key, 40)]
-        return "\n".join(filter(None, lines + extras())) or "Ficha por completar con el máster.", about
-
-    about = " · ".join(filter(None, (line("race", 40), line("job", 40))))
-    stats = []
-    for key in STATS:
-        value = line(key, 3)
-        if value:
-            check(value.isdecimal() and 1 <= int(value) <= 101, "Las características van de 1 a 100.")
-            stats.append(f"{key} {int(value)}")
-    lines = [about, ", ".join(stats)] + extras()
-    return "\n".join(filter(None, lines)) or "Ficha por completar con el máster.", about
+def character_form(form, system="", rolls=None):
+    return forms.vampire_form(form) if play.vampire(system) else forms.merp_form(form, rolls)
 
 
 def window(key, title, inner):
@@ -856,7 +810,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                     f'{figures(rid, images)}</div></article>'))
         people = invite + side
         people += ('<details id="new"><summary>Añadir otro personaje</summary>' if r["mine"] else
-                   '<article id="new"><h2>Crea tu personaje</h2>') + character_form(form, r["system"]) + (
+                   '<article id="new"><h2>Crea tu personaje</h2>') + character_form(form, r["system"], r["dice"]) + (
                        '</details>' if r["mine"] else '</article>')
         past = "".join(f'<details><summary>Turno {h["turn"]}</summary><p class="story">{e(h["scene"])}</p>'
                        + notes(h["private"]) + '</details>' for h in reversed(r["history"]))
@@ -895,9 +849,9 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                 for i in images) + '</details>'
     body += '</article>'
     if not r["mine"]:
-        body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form, r["system"]) + '</article>'
+        body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form, r["system"], r["dice"]) + '</article>'
     elif r["gm"]:
-        body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form, r["system"]) + '</details>'
+        body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form, r["system"], r["dice"]) + '</details>'
     body += f'<article><h2>Chat de jugadores</h2>{chat}</article>'
     for n in r["mine"]:
         link = e(urlencode({"id": rid, "sheet": n}))
@@ -971,7 +925,7 @@ def routes(accounts, grants, signed_in, secure=True):
             if post:
                 rid, op, name = form.get("rid", ""), form.get("op"), form.get("seat", "")
                 check(path == PATH or op in ("join", "submit", "say", "character", "unmake", "take", "avatar",
-                                              "roll"),
+                                              "roll", "throw", "check"),
                       "Operación desconocida.")
                 if op in ("submit", "create"):
                     raw = form.get("turn", "1" if op == "create" else "")
@@ -997,8 +951,22 @@ def routes(accounts, grants, signed_in, secure=True):
                     code = table.assign(rid, name, op == "invite")
                 elif op == "release":
                     table.release(rid, name)
+                elif op == "throw":
+                    table.dice(rid, rules_of(table.view(rid)["system"]).roll)
+                elif op == "check":
+                    state = table.view(rid)
+                    rules, problem = rules_of(state["system"]), ""
+                    # The blood die of a vampire does not exist yet; it changes nothing that can be refused.
+                    rolls = state["dice"] or ({"blood": 10} if rules is v20 else None)
+                    try:
+                        rules.build(form, rolls)
+                    except Refused as exc:
+                        problem = str(exc)
+                    return JSONResponse(dict(budget=rules.budget(form, rolls), problem=problem), headers=_HEADERS)
                 elif op == "character":
-                    sheet, about = character(form, table.view(rid)["system"])
+                    rules = rules_of(table.view(rid)["system"])
+                    rolls = table.dice(rid, rules.roll) if rules is v20 else table.view(rid)["dice"]
+                    sheet, about = rules.build(form, rolls)
                     table.add_character(rid, form.get("name"), sheet, about, form.get("avatar", ""))
                 elif op == "unmake":
                     table.remove_character(rid, name)
