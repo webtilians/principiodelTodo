@@ -399,5 +399,5 @@ def test_an_upload_waits_in_memory_and_the_proxy_lets_it_through(server):  # noq
     assert MultiPartParser.spool_max_size == remote_photos.MAX_FORM
     site = (Path(__file__).parent.parent / "remote/deploy/vps/infinito-remote.caddy").read_text(encoding="utf-8")
     limits = re.findall(r"request_body (@\w+) \{\s+max_size (\d+)(MB|KB)", site)
-    assert limits == [("@photo", "64", "MB"), ("@rest", "256", "KB")]
+    assert limits == [("@photo", "64", "MB"), ("@pdf", "34", "MB"), ("@rest", "256", "KB")]
     assert remote_photos.MAX_FORM < 64 * 1000 * 1000

@@ -15,7 +15,7 @@ enabling the pilot. Only apps with full access on the host account can use the G
    The browser can start with short placeholders for sheets that the players complete.
 2. On the host's page claim a character or generate a one-use invitation. Give the
    code to its intended player privately. They sign in on their own account and paste
-   it into Roleplay. Codes expire in one hour. Reissuing a code invalidates the old one.
+   it into Roleplay. Codes expire in 24 hours. Reissuing a code invalidates the old one.
    The host can claim both seats to test by themselves. A guest has one seat per room.
 3. Save sheet edits before confirming the first action. Confirmations are final.
    The browser checks the group's status every five seconds while visible. This does

@@ -1,5 +1,8 @@
-"""Roleplay lives under /memory to keep the existing sign-in cookie scoped."""
+"""The host's rooms live under /memory to keep the existing sign-in cookie scoped. Invited players use
+/roleplay, with no account: a random cookie of theirs is who they are and what opens their seat's room key."""
+import hashlib
 import hmac
+import re
 import secrets
 from html import escape as e
 
@@ -7,6 +10,9 @@ from .remote_accounts import _HEADERS
 from .remote_roleplay import Refused, Table, check
 
 PATH = "/memory/roleplay"
+GUEST = "/roleplay"
+COOKIE = "rp_guest"
+GUEST_SECONDS = 180 * 86400
 STYLE = """
 *{box-sizing:border-box}body{margin:0;color:#f5e8ce;background:#101b1c;
 background-image:radial-gradient(ellipse at top right,#25413e,transparent 55%);
@@ -54,6 +60,13 @@ if(board) setInterval(async()=>{
     document.querySelectorAll('[data-free]').forEach(el=>el.hidden=next.players[el.dataset.free]!=='free');
   } catch {}
 },5000);
+const link=document.querySelector('#link');
+if(link) link.value=location.origin+'/roleplay#'+link.dataset.code;
+const invited=document.querySelector('[data-guest] input[name=code]');
+if(invited && location.hash){
+  invited.value=location.hash.slice(1);
+  history.replaceState(null,'',location.pathname+location.search);
+}
 const add=document.querySelector('#add');
 if(add) add.onclick=()=>{
   const block=document.querySelector('.sheet').cloneNode(true);
@@ -64,19 +77,27 @@ if(add) add.onclick=()=>{
 """
 
 
-def page(csrf, table, rid, code=None):
+def page(csrf, table, rid, code=None, path=PATH):
+    guest = path == GUEST
+
     def form(op, body, name=""):
-        return (f'<form method="post" action="{PATH}"><input type="hidden" name="csrf" value="{e(csrf)}">'
+        return (f'<form method="post" action="{path}"><input type="hidden" name="csrf" value="{e(csrf)}">'
                 f'<input type="hidden" name="op" value="{op}"><input type="hidden" name="rid" value="{e(rid)}">'
                 f'<input type="hidden" name="seat" value="{e(name)}">{body}</form>')
 
-    header = f'<nav><a href="{PATH}">∞　INFINITO　/　Roleplay</a><a href="/memory">Mi memoria ↗</a></nav>'
+    links = (f'<a href="{PATH}">Dirijo una partida</a>' if guest else
+             f'<a href="{PATH}/library">Biblioteca PDF</a><a href="/memory">Mi memoria ↗</a>')
+    header = f'<nav><a href="{path}">∞　INFINITO　/　Roleplay</a>{links}</nav>'
     if not rid:
         links = "".join(f'<article class="row"><a href="?id={r["id"]}">{e(r["title"])}</a>'
                         f'<span>Turno {r["turn"]} · {"Listo" if r["ready"] else "Abierto"}</span></article>'
                         for r in table.listing())
         join = form("join", '<label>Código de invitación<input required name="code" autocomplete="off"></label>'
                             '<button>Entrar en la mesa</button>')
+        if guest:
+            return (header + '<h1>Juega sin cuenta</h1>' + links + f'<article data-guest><h2>Unirme</h2>{join}'
+                    '<p>Pide al máster tu enlace o código. Tu puesto queda guardado en este navegador: no borres '
+                    'sus cookies hasta acabar la partida.</p></article>')
         create = form("create", """
         <label>Título<input required name="title" maxlength="100"></label>
         <label>Sistema y edición<input required name="system" maxlength="80"></label>
@@ -93,7 +114,11 @@ def page(csrf, table, rid, code=None):
     count = list(players.values()).count("ready")
     status = {"free": "Sin asignar", "playing": "Pendiente", "ready": "Listo"}
     side = f'<aside><small>Grupo · <span id="count">{count}</span>/{len(players)}</small>'
-    side += '<p hidden id="expired">Sesión caducada. <a target="_blank" rel="noopener" href="/memory">Entrar de nuevo</a> y actualizar la mesa antes de enviar.</p>'
+    if r["gm"]:
+        side += f'<p><a href="{PATH}/library?room={rid}">Vincular libros a esta mesa →</a></p>'
+    if not guest:
+        side += ('<p hidden id="expired">Sesión caducada. <a target="_blank" rel="noopener" href="/memory">Entrar de '
+                 'nuevo</a> y actualizar la mesa antes de enviar.</p>')
     for n, state in players.items():
         side += f'<p class="row">{e(n)} <span data-player="{e(n)}" class="{state}">{status[state]}</span></p>'
         if state == "free" and r["gm"]:
@@ -101,10 +126,15 @@ def page(csrf, table, rid, code=None):
             side += form("claim", f'<button>Jugar como {e(n)}</button>', n)
             side += form("invite", '<button>Generar invitación</button>', n)
             side += '</div>'
+        elif state != "free" and r["gm"]:
+            side += ('<details><summary>Liberar puesto</summary>'
+                     + form("release", f'<button>Sacar a quien juega {e(n)}</button>', n) + '</details>')
     side += '<div id="ready"' + ('' if r["ready"] else ' hidden') + '><strong class="ready">Todos preparados</strong>'
     side += ('<p>Dile al máster «Ya hemos acabado».</p>' if r["gm"] else '<p>Esperando al máster.</p>') + '</div>'
     if code:
-        side += f'<div id="code">Código de un uso · 1 h<p>{e(code)}</p><a href="?id={rid}">Cerrar</a></div>'
+        side += (f'<div id="code">Código de un uso · 24 h<p>{e(code)}</p>'
+                 f'<label>Enlace para tu invitado<input id="link" readonly data-code="{e(code)}"></label>'
+                 f'<a href="?id={rid}">Cerrar</a></div>')
     side += f'<a href="?id={rid}">Actualizar</a></aside>'
 
     def notes(data):
@@ -135,17 +165,20 @@ def page(csrf, table, rid, code=None):
     return body + '</section>' + side + '</div>'
 
 
-def routes(accounts, grants, signed_in):
+def visitor(token):
+    """Who a guest cookie is: its name among the seats, the key that opens them and its CSRF value."""
+    raw = token.encode()
+    return ("guest:" + hashlib.sha256(b"rp-guest-id" + raw).hexdigest(),
+            hashlib.sha256(b"rp-guest-key" + raw).digest(),
+            hmac.new(raw, b"rp-guest-csrf", hashlib.sha256).hexdigest())
+
+
+def routes(accounts, grants, signed_in, secure=True):
     import anyio
     from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, PlainTextResponse
     from starlette.routing import Route
 
-    async def endpoint(request):
-        session = signed_in(request)
-        if not session:
-            return RedirectResponse("/memory", 303, headers=_HEADERS)
-        table = Table(accounts, grants, session["account"], session["key"])
-        csrf = session["data"]["csrf"]
+    async def serve(request, table, csrf, path):
         post = request.method == "POST"
         if post:
             if not request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"):
@@ -162,6 +195,7 @@ def routes(accounts, grants, signed_in):
                 return JSONResponse({k: state[k] for k in ("turn", "players", "ready")}, headers=_HEADERS)
             if post:
                 rid, op, name = form.get("rid", ""), form.get("op"), form.get("seat", "")
+                check(path == PATH or op in ("join", "sheet", "submit"), "Operación desconocida.")
                 if op in ("submit", "create"):
                     raw = form.get("turn", "")
                     check(raw.isdecimal() and len(raw) <= 5)
@@ -175,6 +209,8 @@ def routes(accounts, grants, signed_in):
                     rid = table.join(form.get("code"))
                 elif op in ("claim", "invite"):
                     code = table.assign(rid, name, op == "invite")
+                elif op == "release":
+                    table.release(rid, name)
                 elif op == "sheet":
                     table.edit_sheet(rid, name, form.get("sheet"))
                 elif op == "submit":
@@ -182,13 +218,13 @@ def routes(accounts, grants, signed_in):
                 else:
                     raise Refused("Operación desconocida.")
                 if not code:
-                    return RedirectResponse(f"{PATH}?id={rid}", 303, headers=_HEADERS)
-            return page(csrf, table, rid, code)
+                    return RedirectResponse(f"{path}?id={rid}", 303, headers=_HEADERS)
+            return page(csrf, table, rid, code, path)
 
         try:
             result = await anyio.to_thread.run_sync(handle)
         except Refused as exc:
-            return HTMLResponse(f'<p>{e(str(exc))}</p><a href="{PATH}">Mis partidas</a>', 409, headers=_HEADERS)
+            return HTMLResponse(f'<p>{e(str(exc))}</p><a href="{path}">Mis partidas</a>', 409, headers=_HEADERS)
         if isinstance(result, (RedirectResponse, JSONResponse)):
             return result
         nonce = secrets.token_hex(18)
@@ -199,4 +235,24 @@ def routes(accounts, grants, signed_in):
                             f'<script nonce="{nonce}">{SCRIPT}</script></html>',
                             headers={**_HEADERS, "Content-Security-Policy": policy})
 
-    return [Route(PATH, endpoint, methods=["GET", "POST"])]
+    async def endpoint(request):
+        session = signed_in(request)
+        if not session:
+            return RedirectResponse("/memory", 303, headers=_HEADERS)
+        table = Table(accounts, grants, session["account"], session["key"])
+        return await serve(request, table, session["data"]["csrf"], PATH)
+
+    async def guest(request):
+        token = request.cookies.get(COOKIE, "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+            token = secrets.token_urlsafe(32)
+        person, key, csrf = visitor(token)
+        response = await serve(request, Table(accounts, grants, person, key), csrf, GUEST)
+        # Lax: a link opened from a chat app must find the seat the browser already holds.
+        response.set_cookie(COOKIE, token, max_age=GUEST_SECONDS, path=GUEST, secure=secure, httponly=True,
+                            samesite="lax")
+        return response
+
+    from .remote_roleplay_library_page import library_route
+    return [Route(PATH, endpoint, methods=["GET", "POST"]), Route(GUEST, guest, methods=["GET", "POST"]),
+            library_route(accounts, grants, signed_in)]
