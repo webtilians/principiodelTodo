@@ -70,7 +70,8 @@ def page(csrf, table, rid, code=None):
                 f'<input type="hidden" name="op" value="{op}"><input type="hidden" name="rid" value="{e(rid)}">'
                 f'<input type="hidden" name="seat" value="{e(name)}">{body}</form>')
 
-    header = f'<nav><a href="{PATH}">∞　INFINITO　/　Roleplay</a><a href="/memory">Mi memoria ↗</a></nav>'
+    header = (f'<nav><a href="{PATH}">∞　INFINITO　/　Roleplay</a>'
+              f'<a href="{PATH}/library">Biblioteca PDF</a><a href="/memory">Mi memoria ↗</a></nav>')
     if not rid:
         links = "".join(f'<article class="row"><a href="?id={r["id"]}">{e(r["title"])}</a>'
                         f'<span>Turno {r["turn"]} · {"Listo" if r["ready"] else "Abierto"}</span></article>'
@@ -93,6 +94,8 @@ def page(csrf, table, rid, code=None):
     count = list(players.values()).count("ready")
     status = {"free": "Sin asignar", "playing": "Pendiente", "ready": "Listo"}
     side = f'<aside><small>Grupo · <span id="count">{count}</span>/{len(players)}</small>'
+    if r["gm"]:
+        side += f'<p><a href="{PATH}/library?room={rid}">Vincular libros a esta mesa →</a></p>'
     side += '<p hidden id="expired">Sesión caducada. <a target="_blank" rel="noopener" href="/memory">Entrar de nuevo</a> y actualizar la mesa antes de enviar.</p>'
     for n, state in players.items():
         side += f'<p class="row">{e(n)} <span data-player="{e(n)}" class="{state}">{status[state]}</span></p>'
@@ -199,4 +202,5 @@ def routes(accounts, grants, signed_in):
                             f'<script nonce="{nonce}">{SCRIPT}</script></html>',
                             headers={**_HEADERS, "Content-Security-Policy": policy})
 
-    return [Route(PATH, endpoint, methods=["GET", "POST"])]
+    from .remote_roleplay_library_page import library_route
+    return [Route(PATH, endpoint, methods=["GET", "POST"]), library_route(accounts, grants, signed_in)]

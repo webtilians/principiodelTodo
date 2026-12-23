@@ -22,6 +22,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
+roleplay-pdf = ["pypdfium2>=5.15,<6", "Pillow>=12,<14"]
 openai = ["openai>=1.40"]
 # cryptography seals each person's memory on the remote server (remote.py).
 mcp = ["mcp>=2,<3", "cryptography>=42", "httpx[http2]>=0.27,<1"]

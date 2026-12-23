@@ -39,6 +39,7 @@ def ready(room):
 class Table:
     def __init__(self, accounts, grants, person, key):
         self.path = accounts.folder / "roleplay.db"
+        self.library_folder = accounts.memory_folder(person)
         self.grants, self.person, self.key = grants, person, key
 
     @contextmanager
