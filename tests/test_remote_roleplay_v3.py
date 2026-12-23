@@ -3,6 +3,7 @@ import base64
 import json
 import re
 import secrets
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -254,6 +255,17 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         assert json.loads(opened)["untrusted_game_data"]["turn"] == 1
         assert friend.get(guest_url, params={"id": rid, "status": 1}).json()["ready"] is False
         friend.post(guest_url, data=early).raise_for_status()
+        upload = dict(owner, op="picture", picture=jpeg, caption="Map <b>")
+        gm.post(host, data=upload).raise_for_status()
+        assert friend.post(guest_url, data=dict(mine, **{k: upload[k] for k in ("op", "picture", "caption")})
+                           ).status_code == 409
+        page = friend.get(guest_url, params={"id": rid}).text
+        assert "Map &lt;b&gt;" in page and "Mostrar una imagen" not in page
+        assert friend.get(guest_url, params={"id": rid, "image": 1}).content.startswith(b"\xff\xd8\xff")
+        assert friend.get(guest_url, params={"id": rid, "status": 1}).json()["images"] == [
+            {"n": 1, "caption": "Map <b>"}]
+        gm.post(host, data=dict(owner, op="unpicture", seat="1")).raise_for_status()
+        assert friend.get(guest_url, params={"id": rid, "image": 1}).status_code == 409
         gm.post(host, data=dict(owner, op="unshare")).raise_for_status()
         with browser() as stranger:
             fields = dict(csrf=csrf_of(stranger.get(guest_url)), op="join", code=link)
@@ -299,3 +311,26 @@ def test_a_restored_copy_brings_back_the_table_its_turn_and_its_books(tmp_path):
     assert gm.resolve(rid, 2, "Next")["turn"] == 3
     with pytest.raises(Refused):
         gm.resolve(rid, 2, "Twice")
+
+
+def test_pictures_reach_everyone_at_the_table_and_only_the_host_places_them(tmp_path):
+    accounts, grants = Accounts(tmp_path), Grants(tmp_path)
+    host = Table(accounts, grants, "owner", secrets.token_bytes(32))
+    friend = Table(accounts, grants, "friend", secrets.token_bytes(32))
+    rid = host.create("Game", "System", {"A": "one", "B": "two"}, "Start")
+    friend.join(host.assign(rid, "B", True))
+    jpeg = b"\xff\xd8\xff" + b"map" * 10
+    numbers = [host.show_image(rid, jpeg, f"Map {i}") for i in range(14)]
+    seen = friend.view(rid)["images"]
+    assert [i["n"] for i in seen] == numbers[-12:] and friend.image(rid, numbers[-1]) == jpeg
+    for refused in (lambda: friend.image(rid, numbers[0]), lambda: friend.show_image(rid, jpeg, "Mine"),
+                    lambda: friend.hide_image(rid, numbers[-1]), lambda: host.show_image(rid, b"<svg>", "x"),
+                    lambda: Table(accounts, grants, "other", secrets.token_bytes(32)).image(rid, numbers[-1])):
+        with pytest.raises(Refused):
+            refused()
+    host.hide_image(rid, numbers[-1])
+    with pytest.raises(Refused):
+        friend.image(rid, numbers[-1])
+    with sqlite3.connect(accounts.folder / "roleplay.db") as db:
+        assert all(b"map" not in row[0] for row in db.execute("SELECT body FROM images"))
+

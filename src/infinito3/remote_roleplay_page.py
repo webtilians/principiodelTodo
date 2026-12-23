@@ -1,5 +1,6 @@
 """The host's rooms live under /memory to keep the existing sign-in cookie scoped. Invited players use
 /roleplay, with no account: a random cookie of theirs is who they are and what opens their seat's room key."""
+import base64
 import hashlib
 import hmac
 import json
@@ -10,7 +11,7 @@ from urllib.parse import quote, urlencode
 
 from . import remote_roleplay_sheet as paper
 from .remote_accounts import _HEADERS
-from .remote_roleplay import Refused, Table, check
+from .remote_roleplay import UPLOAD_BYTES, Refused, Table, check, picture
 from .remote_roleplay_library import KINDS, Library
 
 PATH = "/memory/roleplay"
@@ -40,6 +41,8 @@ display:inline-flex;align-items:center;justify-content:center;font-size:26px;fle
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #edc78d}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
+figure{margin:0 0 16px}figure img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
+figcaption{margin-top:6px;color:#eac484}
 input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
 input,textarea{width:100%;margin:5px 0 15px;color:inherit;background:#0e1919}
 textarea{resize:vertical;min-height:115px}button{background:#edc78d;color:#1b2628;font-weight:650}
@@ -72,6 +75,24 @@ function paint(lines){
   }));
   log.scrollTop=log.scrollHeight;
 }
+const gallery=document.querySelector('#gallery');
+function show(images){
+  if(!gallery) return;
+  const sign=images.map(i=>i.n).join();
+  if(sign===gallery.dataset.shown) return;
+  gallery.dataset.shown=sign;
+  gallery.parentElement.hidden=!images.length && !gallery.parentElement.querySelector('form');
+  gallery.replaceChildren(...images.slice().reverse().map(image=>{
+    const figure=document.createElement('figure'), a=document.createElement('a');
+    const img=document.createElement('img'), text=document.createElement('figcaption');
+    const url=new URL(location.href);
+    url.search=new URLSearchParams({id:url.searchParams.get('id'),image:image.n});
+    a.href=img.src=url; a.target='_blank'; a.rel='noopener';
+    img.alt=text.textContent=image.caption;
+    a.append(img); figure.append(a,text);
+    return figure;
+  }));
+}
 async function poll(){
   const url=new URL(location.href);
   url.searchParams.set('status','1');
@@ -80,6 +101,7 @@ async function poll(){
   if(!response.ok) return null;
   const next=await response.json();
   paint(next.chat||[]);
+  show(next.images||[]);
   return next;
 }
 if(log) log.scrollTop=log.scrollHeight;
@@ -131,6 +153,24 @@ async function shrink(file){
   canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,192,192);
   return canvas;
 }
+const pic=document.querySelector('input[data-picture]');
+if(pic) pic.onchange=async()=>{
+  const form=pic.closest('form'), hidden=form.querySelector('input[name=picture]');
+  try {
+    const image=await createImageBitmap(pic.files[0]), canvas=document.createElement('canvas');
+    let data='';
+    for(const edge of [1600,1280,1024,800,640]){
+      const scale=Math.min(1,edge/Math.max(image.width,image.height));
+      canvas.width=Math.round(image.width*scale);
+      canvas.height=Math.round(image.height*scale);
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      data=canvas.toDataURL('image/jpeg',0.75);
+      if(data.length<195000) break;
+    }
+    hidden.value=data.length<195000 ? data : '';
+    if(!hidden.value) alert('Esa imagen es demasiado compleja. Recórtala y prueba otra vez.');
+  } catch { hidden.value=''; alert('No se ha podido leer esa imagen. Prueba con un JPG o PNG.'); }
+};
 document.querySelectorAll('input[data-avatar]').forEach(input=>{
   input.onchange=async()=>{
     const form=input.closest('form'), hidden=form.querySelector('input[name=avatar]');
@@ -206,7 +246,7 @@ def next_step(r, rid, start):
             title, text = "Llama al máster", master(
                 f"Eres el máster de {table}. Léela con rp_get_context, consulta sus libros con rp_library y "
                 "rp_page, completa en las fichas lo que falte según las reglas y publica la escena inicial con "
-                "rp_resolve_turn.")
+                "rp_resolve_turn. Cuando la historia llegue a un mapa o ilustración, enséñalo con rp_show_image.")
         else:
             title, text = "La partida empieza", "El máster está preparando la primera escena."
     elif r["gm"] and not mine and free:
@@ -216,7 +256,9 @@ def next_step(r, rid, start):
         if not r["gm"]:
             title, text = "Todos listos", "El máster está resolviendo el turno. Esta página se actualiza sola."
         else:
-            title, text = "Todos listos: avisa al máster", master(f"Ya hemos acabado. Lee {table} y resuelve el turno.")
+            title, text = "Todos listos: avisa al máster", master(
+                f"Ya hemos acabado. Lee {table} y resuelve el turno. Si la escena tiene un mapa o una ilustración "
+                "en los libros, enséñalo con rp_show_image.")
     elif due:
         title, text = "Te toca", f'Escribe qué hace {e(due)} y confirma.<p><a class="go" href="#act">Escribir</a></p>'
     elif not mine:
@@ -226,6 +268,14 @@ def next_step(r, rid, start):
     else:
         title, text = "Hecho", f'Esperando a {e(waiting or "los demás")}. Esta página se actualiza sola.'
     return f'<div class="next"><h2>{title}</h2><div>{text}</div></div>'
+
+
+def figures(rid, images):
+    def one(image):
+        url = e("?" + urlencode({"id": rid, "image": image["n"]}))
+        return (f'<figure><a href="{url}" target="_blank" rel="noopener"><img src="{url}" alt="{e(image["caption"])}">'
+                f'</a><figcaption>{e(image["caption"])}</figcaption></figure>')
+    return "".join(one(image) for image in reversed(images))
 
 
 def character_form(form):
@@ -377,6 +427,20 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
     body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + top +
             f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}"><section><article class="story">{e(r["scene"])}</article>'
             + notes(r["private"]))
+    images = r["images"]
+    body += ('<article' + ('' if images or r["gm"] else ' hidden') + '><h2>Imágenes de la historia</h2>'
+             f'<div id="gallery" data-shown="{",".join(str(i["n"]) for i in images)}">{figures(rid, images)}</div>')
+    if r["gm"]:
+        body += '<details><summary>Mostrar una imagen</summary>' + form(
+            "picture", '<label>Mapa o ilustración<input type="file" accept="image/*" required data-picture></label>'
+                       '<input type="hidden" name="picture">'
+                       '<label>Pie de foto<input name="caption" required maxlength="200"></label>'
+                       '<button>Mostrar a todos</button>') + '</details>'
+        if images:
+            body += '<details><summary>Quitar una imagen</summary>' + "".join(
+                form("unpicture", f'<button>Quitar «{e(i["caption"])}»</button>', str(i["n"]))
+                for i in images) + '</details>'
+    body += '</article>'
     if not r["mine"]:
         body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form) + '</article>'
     elif r["gm"]:
@@ -440,6 +504,11 @@ def routes(accounts, grants, signed_in, secure=True):
             if face is not None:
                 return Response(table.avatar(rid, face), media_type="image/jpeg",
                                 headers={**_HEADERS, "X-Content-Type-Options": "nosniff"})
+            shown = None if post else request.query_params.get("image")
+            if shown is not None:
+                check(shown.isdecimal() and len(shown) <= 9)
+                return Response(table.image(rid, int(shown)), media_type="image/jpeg",
+                                headers={**_HEADERS, "X-Content-Type-Options": "nosniff"})
             wanted = None if post else request.query_params.get("sheet")
             if wanted is not None:
                 r = table.view(rid)
@@ -450,6 +519,8 @@ def routes(accounts, grants, signed_in, secure=True):
                 answer = {k: state[k] for k in ("turn", "players", "ready")}
                 if not state["started"] or state["opening"]:
                     answer["stage"] = "lobby" if not state["started"] else "opening"
+                if state["images"]:
+                    answer["images"] = [{k: image[k] for k in ("n", "caption")} for image in state["images"]]
                 if state["chat"]:
                     answer["chat"] = [{k: line[k] for k in ("who", "text")} for line in state["chat"]]
                 return JSONResponse(answer, headers=_HEADERS)
@@ -492,6 +563,12 @@ def routes(accounts, grants, signed_in, secure=True):
                     table.set_avatar(rid, name, form.get("avatar", ""))
                 elif op in ("share", "unshare"):
                     table.share(rid, op == "share")
+                elif op == "picture":
+                    data = picture(form.get("picture"), UPLOAD_BYTES)
+                    table.show_image(rid, base64.b64decode(data), form.get("caption"))
+                elif op == "unpicture":
+                    check(name.isdecimal() and len(name) <= 9)
+                    table.hide_image(rid, int(name))
                 elif op == "start":
                     table.start(rid)
                 elif op == "say":
