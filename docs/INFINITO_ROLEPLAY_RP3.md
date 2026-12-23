@@ -22,6 +22,12 @@ or the master calls `rp_show_image` with a page of a linked book and an optional
 it; the page refreshes by itself. The newest 12 are kept, sealed with the room key in `roleplay.db`. A book page can
 hold GM text: the master must crop it out, and the host can remove any picture.
 
+## Delete a game
+
+At the bottom of the room the host ticks the box and presses **Borrar definitivamente**. Scenes, characters, chat,
+pictures, seats and book links go; the books stay. Server backups made before keep a sealed copy until they rotate
+out.
+
 ## Invite a friend
 
 1. In `/memory/roleplay`, open the room and choose **Generar invitación** next to a free character.

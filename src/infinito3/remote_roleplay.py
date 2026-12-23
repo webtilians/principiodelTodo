@@ -79,6 +79,8 @@ class Table:
                        " PRIMARY KEY(person,id))")
             db.execute("CREATE TABLE IF NOT EXISTS images(room TEXT, n INTEGER, body BLOB NOT NULL,"
                        " PRIMARY KEY(room,n))")
+            db.execute("CREATE TABLE IF NOT EXISTS map_events(room TEXT, map TEXT, seq INTEGER, body BLOB NOT NULL,"
+                       " PRIMARY KEY(room,map,seq))")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
 
@@ -301,6 +303,97 @@ class Table:
         check(plain)
         return plain
 
+    def delete(self, rid):
+        """The host throws the game away: scenes, characters, chat, pictures and seats. The books stay."""
+        with self.transaction(True) as db:
+            _, _, me = self.load(db, rid)
+            check(me == "gm")
+            for part, column in (("images", "room"), ("map_events", "room"), ("seats", "id"), ("rooms", "id")):
+                db.execute(f"DELETE FROM {part} WHERE {column}=?", (rid,))
+
+    @staticmethod
+    def events(db, rid, key, mid):
+        rows = db.execute("SELECT seq,body FROM map_events WHERE room=? AND map=? ORDER BY seq", (rid, mid))
+        out = []
+        for seq, body in rows.fetchall():
+            plain = _unseal(key, body, f"roleplay-map:{rid}:{mid}:{seq}")
+            check(plain, "El mapa está dañado.")
+            out.append(json.loads(plain))
+        return out
+
+    def write_events(self, db, room, key, mid, ops, expected, op_id, create=False):
+        """Append one batch. A repeated op_id answers with its version; a stale expected version is refused."""
+        from . import remote_roleplay_map as maps
+        rid, mid, op_id = room["id"], maps.identifier(mid), maps.identifier(op_id)
+        check(create or mid in room.get("maps", {}), "Ese mapa no existe.")
+        events = self.events(db, rid, key, mid)
+        for seq, event in enumerate(events, 1):
+            if event["op_id"] == op_id:
+                return seq
+        check(type(expected) is int and expected == len(events),
+              f"El mapa ha cambiado: está en la versión {len(events)}. Vuelve a leerlo.")
+        check(len(events) < maps.EVENTS_KEPT, "El mapa ha llegado a su límite de cambios.")
+        characters = sorted(room["sheets"])
+        check(isinstance(ops, list) and all(isinstance(op, dict) for op in ops), "Operaciones no válidas.")
+        event = dict(op_id=op_id, turn=room["turn"], characters=characters, ops=ops)
+        state = maps.fold(events + [event], characters)  # refuses the whole batch if any operation is wrong
+        data = json.dumps(event, ensure_ascii=False).encode()
+        check(len(data) <= 100_000, "Demasiados cambios de una vez.")
+        seq = len(events) + 1
+        db.execute("INSERT INTO map_events VALUES(?,?,?,?)",
+                   (rid, mid, seq, _seal(key, data, f"roleplay-map:{rid}:{mid}:{seq}")))
+        room.setdefault("maps", {})[mid] = state["name"]
+        return seq
+
+    def create_map(self, rid, mid, name, width, height, ops=None, unit="m", square=1.5, op_id="create"):
+        sheet = dict(op="map", name=words(name, 80), width=width, height=height, unit=unit, square=square)
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm")
+            check(mid not in room.get("maps", {}) or any(
+                e["op_id"] == op_id for e in self.events(db, rid, key, mid)), "Ya existe un mapa con ese nombre.")
+            check(mid in room.get("maps", {}) or len(room.get("maps", {})) < 20, "Demasiados mapas.")
+            seq = self.write_events(db, room, key, mid, [sheet, *(ops or [])], 0, op_id, create=True)
+            self.save(db, room, key)
+        return dict(map_id=mid, version=seq)
+
+    def update_map(self, rid, mid, expected_version, ops, op_id):
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm")
+            seq = self.write_events(db, room, key, mid, ops, expected_version, op_id)
+            self.save(db, room, key)
+        return dict(map_id=mid, version=seq)
+
+    def map(self, rid, mid, version=0, master=False, character=""):
+        """A map as the master sees it, or as some characters do: the caller's own, or the one asked for by the
+        master. The filter is applied here, before anything leaves the server."""
+        from . import remote_roleplay_map as maps
+        with self.transaction(False) as db:
+            room, key, me = self.load(db, rid)
+            check(not (master or character) or me == "gm")
+            check(mid in room.get("maps", {}), "Ese mapa no existe.")
+            events = self.events(db, rid, key, mid)
+        check(type(version) is int and 0 <= version <= len(events), "Esa versión no existe.")
+        version = version or len(events)
+        state = maps.fold(events[:version], sorted(room["sheets"]))
+        mine = [character] if character else [n for n, owner in room["owners"].items() if owner == me]
+        check(not character or character in room["sheets"], "Personaje desconocido.")
+        out = maps.view(state, None if master else mine, mine)
+        history = [dict(version=i, turn=e["turn"], changes=len(e["ops"])) for i, e in enumerate(events, 1)]
+        return dict(out, map_id=mid, version=version, latest=len(events), history=history), state
+
+    def maps(self, rid, master=False):
+        """The maps this person has something to see on, with their current versions."""
+        with self.transaction(False) as db:
+            room, _, me = self.load(db, rid)
+        out = []
+        for mid in room.get("maps", {}):
+            seen, _ = self.map(rid, mid, master=master and me == "gm")
+            if seen["master"] or seen["items"]:
+                out.append(dict(map_id=mid, name=seen["name"], version=seen["version"]))
+        return out
+
     def start(self, rid):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
@@ -317,14 +410,15 @@ class Table:
             return {k: room[k] for k in ("id", "title", "turn", "system", "sheets", "scene", "private")} | {
                 "ready": ready(room), "actions": room["actions"] if ready(room) else {},
                 "previous": room["history"][-1:], "started": room.get("started", True),
-                "opening": room.get("opening", False), "images": room.get("images", [])}
+                "opening": room.get("opening", False), "images": room.get("images", []),
+                "maps": [dict(map_id=m, name=name) for m, name in room.get("maps", {}).items()]}
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
             "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
             "started": room.get("started", True), "opening": room.get("opening", False),
             "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),
             "avatars": {n: len(v) for n, v in room.get("avatars", {}).items()},
-            "images": room.get("images", []),
+            "images": room.get("images", []), "maps": bool(room.get("maps")),
             "players": {n: ("ready" if n in room["actions"] else "playing" if n in room["owners"] else "free")
                         for n in room["sheets"]},
             "sheets": {n: room["sheets"][n] for n in mine},
@@ -354,7 +448,7 @@ class Table:
             room["actions"][name] = words(action, 3000)
             self.save(db, room, key)
 
-    def resolve(self, rid, turn, scene, private=None, sheets=None):
+    def resolve(self, rid, turn, scene, private=None, sheets=None, maps=None):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
             check(me == "gm")
@@ -366,6 +460,12 @@ class Table:
                     check(isinstance(values, dict) and values.keys() <= room["sheets"].keys())
                     for value in values.values():
                         words(value, 5000)
+            check(maps is None or (isinstance(maps, list) and len(maps) <= 20), "Cambios de mapa no válidos.")
+            for change in maps or []:  # same transaction: a bad one leaves the turn unresolved
+                check(isinstance(change, dict) and change.keys() <= {"map_id", "expected_version", "ops", "op_id"},
+                      "Cambio de mapa no válido.")
+                self.write_events(db, room, key, change.get("map_id"), change.get("ops"),
+                                  change.get("expected_version"), change.get("op_id") or f"turn-{turn}")
             if not opening:  # the opening scene starts the first turn; it does not close one
                 room["history"].append({k: room[k] for k in ("turn", "scene", "actions", "private")})
                 turn += 1
