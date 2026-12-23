@@ -270,6 +270,9 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         assert friend.post(guest_url, data=dict(mine, op="delete", sure="yes")).status_code == 409
         assert gm.post(host, data=dict(owner, op="delete")).status_code == 409  # the box is not ticked
         assert "Borrar partida" in gm.get(host, params={"id": rid}).text
+        mine = gm.get(host).text  # the list of games deletes too, without opening one
+        assert "Borrar partida" in mine and f'name="rid" value="{rid}"' in mine
+        assert "Borrar partida" not in friend.get(guest_url).text
         with browser() as stranger:
             fields = dict(csrf=csrf_of(stranger.get(guest_url)), op="join", code=link)
             assert stranger.post(guest_url, data=fields).status_code == 409
