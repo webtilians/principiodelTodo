@@ -149,3 +149,25 @@ def test_09_11_through_the_tools_and_two_pages(live):
         assert "20:51" in page and "5/35 PV" in page and "Reconocer la fortaleza" in page
         assert "<script>x" not in page and "&lt;script&gt;x" in page
         assert 'data-say="Preparar una &quot;emboscada&quot;"' in page
+
+
+def test_the_running_game_is_one_screen_and_the_rest_opens_in_windows(live):
+    host_url = live + "/memory/roleplay"
+    app_session(live, [("rp_get_context", {})], mode="signup")
+    with browser() as gm:
+        enter(gm, live, "ana")
+        csrf = csrf_of(gm.get(host_url))
+        made = gm.post(host_url, data=dict(csrf=csrf, op="create", title="Vista", system="MERP", turn=1,
+                                           scene="La niebla cae.", name=["Aldo"], sheet=["uno"]))
+        rid = re.search(r'name="rid" value="([a-f0-9]+)"', made.text).group(1)
+        page = gm.post(host_url, data=dict(csrf=csrf, rid=rid, op="claim", seat="Aldo")).text
+        assert '<div class="play" data-state="1"' in page
+        assert page.index("La niebla cae.") < page.index('name="action"') < page.index('<dialog id="dlg-dados"')
+        for key in ("dlg-jugadores", "dlg-chat", "dlg-historial", "dlg-mesa"):
+            assert f'data-open="{key}"' in page and f'<dialog id="{key}"' in page
+        assert page.index('<dialog id="dlg-chat"') < page.index('id="talk"')
+        assert page.index('<dialog id="dlg-mesa"') < page.index('value="delete"')
+        gm.post(host_url, data=dict(csrf=csrf, rid=rid, op="submit", turn=1, seat="Aldo", action="vigilo")
+                ).raise_for_status()
+        page = gm.get(host_url, params={"id": rid}).text
+        assert '<dialog id="dlg-master"' in page and "Confirmado" in page

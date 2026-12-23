@@ -68,6 +68,31 @@ font-weight:650;padding:12px 18px;border-radius:6px}
 #code p{font-size:12px;opacity:.6}
 #log{max-height:320px;overflow-y:auto;white-space:pre-wrap;margin-bottom:10px}#log p{margin:0 0 8px}
 @media(max-width:740px){.grid{display:flex;flex-direction:column}.grid.setup aside{order:-1}}
+dialog #dados{display:none}dialog{width:min(760px,94vw);max-height:88vh;overflow-y:auto;background:#152425;color:inherit;border:2px solid #edc78d;
+border-radius:14px;padding:18px 22px}dialog::backdrop{background:#000a}dialog h2{margin:0}
+.head{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}.head h1{font-size:26px;margin:0}.head .clock{margin:0}
+.strip{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;background:#2a3a2e;border:1px solid #edc78d;
+border-radius:10px;padding:6px 14px;margin:8px 0}.strip .next{display:contents}.strip h2{font-size:19px;margin:0}
+.strip p{margin:0}.strip a.go,.strip button{padding:4px 12px}.strip .next>div{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.deck{display:flex;flex-direction:column;gap:12px}.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.play article{margin:0;padding:14px 16px}.play .story{font-size:19px;line-height:1.55;margin:0}
+.play textarea{min-height:56px;height:56px;margin:4px 0}.play .acting button{padding:7px 14px}.play form{margin:0}
+.roster{display:flex;gap:10px;align-items:center;margin:6px 0}.roster .face{width:40px;height:40px;font-size:18px}
+.roster b{flex:1}.dock{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.dock button,.dock a.go{padding:8px 14px}
+.dock .news::after{content:" ●";color:#b3261e}#gallery img{cursor:zoom-in}#viewer{width:auto;max-width:96vw}
+#viewer img{display:block;max-width:100%;max-height:78vh;margin:auto}
+@media(min-width:900px) and (min-height:560px){
+body:has(.play) main{width:97%;max-width:1600px;height:100vh;padding:8px 0;display:flex;flex-direction:column}
+body:has(.play) nav{margin:0 0 6px;padding-bottom:6px}
+.play{flex:1;min-height:0;display:flex;flex-direction:column}
+.deck{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.25fr) minmax(210px,.6fr);
+grid-template-rows:minmax(0,1fr)}
+.deck.nomap{grid-template-columns:minmax(0,2fr) minmax(230px,.8fr)}
+.col{min-height:0;overflow-y:auto}.reading{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.reading>*{flex:none}.acting{flex:none;max-height:45%;overflow-y:auto}
+.maps [data-map]{flex:1;min-height:0;display:flex;flex-direction:column}.maps h2{font-size:19px;margin:0 0 6px}
+.maps .board{flex:1;min-height:180px}.maps .board svg{height:100%;max-height:none}.maps small{display:none}
+.maps .picked{margin:4px 0;min-height:0;max-height:30%;overflow-y:auto}.play figure img{max-height:30vh}}
 """
 SCRIPT = """
 const board=document.querySelector('[data-state]');
@@ -78,6 +103,8 @@ function paint(lines){
   const sign=JSON.stringify(lines);
   if(!log || sign===shown) return;
   shown=sign;
+  const chat=document.querySelector('[data-open="dlg-chat"]');
+  if(chat && !document.querySelector('#dlg-chat').open) chat.classList.add('news');
   log.replaceChildren(...lines.map(line=>{
     const p=document.createElement('p'), who=document.createElement('b');
     who.textContent=line.who+': ';
@@ -117,7 +144,7 @@ async function poll(){
   const grid=document.querySelector('[data-state]');
   if(grid && (next.rolls||'')!==grid.dataset.rolls){
     const typing=[...document.querySelectorAll('textarea,input[name=text]')].some(el=>el.value!==el.defaultValue);
-    if(!typing) location.reload();
+    if(!typing && !windowOpen()) location.reload();
   }
   return next;
 }
@@ -142,9 +169,12 @@ if(board) setInterval(async()=>{
       document.querySelector('#expired').hidden=false;
       return;
     }
-    if(String(next.turn)!==board.dataset.state || (next.stage||'')!==board.dataset.stage) return location.reload();
+    if(String(next.turn)!==board.dataset.state || (next.stage||'')!==board.dataset.stage){
+      if(!windowOpen()) location.reload();
+      return;
+    }
     const writing=[...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
-      .some(el=>el.type==='file' ? el.files.length : el.type!=='range' && el.value!==el.defaultValue);
+      .some(el=>el.type==='file' ? el.files.length : el.type!=='range' && el.value!==el.defaultValue) || windowOpen();
     if(Object.keys(next.players).join('|')!==board.dataset.names){
       if(!writing) location.reload();
       return;
@@ -205,11 +235,37 @@ const dice=document.querySelector('#dice');
 if(dice) dice.onclick=()=>document.querySelectorAll('input[data-stat]').forEach(el=>{
   el.value=1+Math.floor(Math.random()*100);
 });
+const open=id=>{ const box=document.getElementById(id); if(box && !box.open) box.showModal(); };
+const windowOpen=()=>!!document.querySelector('dialog[open]');
+for(const btn of document.querySelectorAll('[data-open]')) btn.onclick=()=>{
+  btn.classList.remove('news');
+  open(btn.dataset.open);
+  if(btn.dataset.open==='dlg-chat' && log) log.scrollTop=log.scrollHeight;
+};
+function reveal(hash){
+  const target=hash.length>1 && document.getElementById(hash.slice(1));
+  const box=target && target.closest('dialog');
+  if(!box) return false;
+  open(box.id);
+  target.scrollIntoView();
+  return true;
+}
+for(const a of document.querySelectorAll('a[href^="#"]')) a.onclick=ev=>{ if(reveal(a.hash)) ev.preventDefault(); };
+reveal(location.hash);
+const viewer=document.querySelector('#viewer');
+if(viewer && gallery) gallery.addEventListener('click',ev=>{
+  const img=ev.target.closest('img');
+  if(!img) return;
+  ev.preventDefault();
+  viewer.querySelector('img').src=img.src;
+  viewer.querySelector('img').alt=img.alt;
+  open('viewer');
+});
 const boards=[...document.querySelectorAll('[data-map]')];
 function redraw(versions){
   if(Object.keys(versions).some(id=>!boards.some(b=>b.dataset.map===id))){
     const typing=[...document.querySelectorAll('textarea,input[name=text]')].some(el=>el.value!==el.defaultValue);
-    if(!typing) location.reload();
+    if(!typing && !windowOpen()) location.reload();
   }
   for(const board of boards){
     const now=versions[board.dataset.map];
@@ -532,6 +588,24 @@ def character(form):
     return "\n".join(filter(None, lines)) or "Ficha por completar con el máster.", about
 
 
+def window(key, title, inner):
+    return (f'<dialog id="{key}"><div class="row"><h2>{title}</h2><form method="dialog"><button>Cerrar</button></form>'
+            f'</div>{inner}</dialog>')
+
+
+def dashboard(state, head, strip, reading, acting, maps, roster, gallery, windows, links):
+    """The running game: one screen on a laptop, a column on a phone. Everything else opens in a window."""
+    buttons = "".join(f'<button type="button" data-open="{key}">{label}</button>' for key, label, _, _ in windows)
+    out = f'<div class="play" {state}><div class="head">{head}</div>{strip}'
+    out += f'<div class="deck{"" if maps else " nomap"}"><section class="col"><div class="reading">{reading}</div>'
+    out += f'<div class="acting">{acting}</div></section>'
+    if maps:
+        out += f'<section class="col maps">{maps}</section>'
+    out += f'<section class="col">{roster}{gallery}</section></div><div class="dock">{buttons}{links}</div>'
+    out += "".join(window(key, title, inner) for key, _, title, inner in windows)
+    return out + '<dialog id="viewer"><img alt=""><form method="dialog"><button>Cerrar</button></form></dialog></div>'
+
+
 def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
     guest = path == GUEST
 
@@ -626,8 +700,9 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
     else:
         start = form("start", '<button>▶ Comenzar partida</button>') if r["gm"] else ""
         top = next_step(r, rid, start)
+    invite = ""
     if r["gm"] and r["link"]:
-        top += (f'<article><h2>Enlace para tus jugadores</h2><p>Quien lo abra entra en la mesa y crea su personaje. '
+        invite = (f'<article><h2>Enlace para tus jugadores</h2><p>Quien lo abra entra en la mesa y crea su personaje. '
                 f'No necesita cuenta.</p><input id="public" readonly data-code="{e(r["link"])}">'
                 '<button type="button" hidden data-copy="#public">Copiar enlace</button> '
                 '<button type="button" hidden data-share="#public">Compartir…</button>'
@@ -635,9 +710,12 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                 + form("share", '<button>Crear un enlace nuevo</button>') + form("unshare", '<button>Cerrar</button>')
                 + '</details></article>')
     elif r["gm"]:
-        top += form("share", '<button>Crear enlace para jugadores</button>')
-    setup = " setup" if not r["started"] or (r["gm"] and "free" in players.values()) else ""
+        invite = form("share", '<button>Crear enlace para jugadores</button>')
     stage = "lobby" if not r["started"] else "opening" if r["opening"] else ""
+    if stage:
+        top += invite
+    setup = " setup" if not r["started"] or (r["gm"] and "free" in players.values()) else ""
+
     def face(name):
         if name in r["avatars"]:
             query = e(urlencode({"id": rid, "avatar": name, "v": r["avatars"][name]}))
@@ -645,6 +723,79 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
         return f'<span class="face">{e(name[:1].upper())}</span>'
 
     clock = f'<p class="clock">🕯️ {e(r["frame"]["clock"])}</p>' if r["frame"].get("clock") else ""
+    said = [{k: line[k] for k in ("who", "text")} for line in r["chat"]]
+    lines = "".join(f'<p><b>{e(line["who"])}: </b>{e(line["text"])}</p>' for line in said)
+    chat = (f'<div id="log" data-chat="{e(json.dumps(said, ensure_ascii=False, separators=(",", ":")))}">'
+             f'{lines}</div><form id="talk" method="post" action="{path}">'
+             f'<input type="hidden" name="csrf" value="{e(csrf)}"><input type="hidden" name="op" value="say">'
+             f'<input type="hidden" name="rid" value="{e(rid)}">'
+             '<input name="text" required maxlength="500" autocomplete="off" aria-label="Mensaje" '
+             'placeholder="Poneos de acuerdo antes de confirmar"><button>Enviar</button></form>'
+             '<p hidden id="unsent">No se ha enviado. Actualiza la página y prueba otra vez.</p>'
+             '<small>Lo ven los jugadores. El máster no lo recibe.</small>')
+    marks = (f'data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}" '
+             f'data-rolls="{e(seen_rolls(r["rolls"]))}"')
+    manage = ""
+    if r["gm"]:
+        manage = '<h3>Imágenes</h3>' + form(
+            "picture", '<label>Mapa o ilustración<input type="file" accept="image/*" required data-picture></label>'
+                       '<input type="hidden" name="picture">'
+                       '<label>Pie de foto<input name="caption" required maxlength="200"></label>'
+                       '<button>Mostrar a todos</button>')
+        manage += "".join(form("unpicture", f'<button>Quitar «{e(i["caption"])}»</button>', str(i["n"]))
+                          for i in r["images"])
+    delete = ""
+    if r["gm"]:
+        delete = ('<details><summary>Borrar partida</summary>' + form(
+            "delete", '<p>Se borran escenas, personajes, chat e imágenes para todos. Tus libros se quedan. '
+                      'No se puede deshacer.</p><label><input type="checkbox" name="sure" value="yes" required> '
+                      'Quiero borrarla</label><button>Borrar definitivamente</button>') + '</details>')
+    if stage and delete:
+        side = side[:-len('</aside>')] + delete + '</aside>'
+    if not stage:
+        story = f'<article class="story">{e(r["scene"])}</article>' + notes(r["private"]) + scene_extras(r["frame"], face)
+        acting, links = "", ""
+        for n in r["mine"]:
+            link = e(urlencode({"id": rid, "sheet": n}))
+            links += f'<a class="go" target="_blank" rel="noopener" href="?{link}">📜 Ver la ficha de {e(n)}</a>'
+            if n in r["actions"]:
+                acting += f'<article class="note">{e(n)} · Confirmado\n{e(r["actions"][n])}</article>'
+            else:
+                acting += '<article id="act">' + form(
+                    "submit", f'<input type="hidden" name="turn" value="{turn}"><label>¿Qué hace {e(n)}?<textarea '
+                    'required maxlength="3000" name="action"></textarea></label><button title="Solo tú y el máster '
+                    'veréis la acción. Al confirmar queda cerrada.">Confirmar acción</button>', n) + '</article>'
+        if not r["mine"]:
+            acting = '<article><a class="go" href="#new">Elige o crea tu personaje</a></article>'
+        roster = '<article><small>Jugadores</small>' + "".join(
+            f'<div class="roster">{face(n)}<b>{e(n)}</b><span data-player="{e(n)}" class="{state}">{status[state]}'
+            '</span></div>' for n, state in players.items()) + '</article>'
+        images = r["images"]
+        gallery = (('<article' + ('' if images else ' hidden') + '><small>Imágenes</small>'
+                    f'<div id="gallery" data-shown="{",".join(str(i["n"]) for i in images)}">'
+                    f'{figures(rid, images)}</div></article>'))
+        people = invite + side
+        people += ('<details id="new"><summary>Añadir otro personaje</summary>' if r["mine"] else
+                   '<article id="new"><h2>Crea tu personaje</h2>') + character_form(form) + (
+                       '</details>' if r["mine"] else '</article>')
+        past = "".join(f'<details><summary>Turno {h["turn"]}</summary><p class="story">{e(h["scene"])}</p>'
+                       + notes(h["private"]) + '</details>' for h in reversed(r["history"]))
+        pending = sum("dice" not in x and x["turn"] == turn and x["character"] in r["mine"] for x in r["rolls"])
+        windows = [("dlg-dados", "🎲 Tiradas" + (f" ({pending})" if pending else ""), "Dados",
+                    dice_section(r, form) or "<p>El máster no ha pedido tiradas.</p>"),
+                   ("dlg-jugadores", "👥 Jugadores", "Jugadores", people),
+                   ("dlg-chat", "💬 Chat", "Chat de jugadores", chat),
+                   ("dlg-historial", "📖 Turnos", "Turnos anteriores", past or "<p>Todavía no hay.</p>")]
+        if r["gm"]:
+            windows.append(("dlg-mesa", "⚙️ Mesa", "Mesa", manage + delete))
+        strip = top
+        if "<textarea" in strip:  # the request for the master is long: it waits in its own window
+            windows.append(("dlg-master", "🧙 Avisar al máster", "Avisa al máster", strip))
+            strip = ('<div class="next"><h2>Todos listos</h2><p><button type="button" data-open="dlg-master">'
+                     'Avisar al máster</button></p></div>')
+        head = f'<h1>{e(r["title"])}</h1><small>{e(r["system"])}　/　Turno {turn}</small>{clock}'
+        return header + dashboard(marks, head, f'<div class="strip">{strip}</div>', story, acting,
+                                  maps_section(table, rid, r, master), roster, gallery, windows, links)
     body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + clock + top +
             f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}" data-rolls="{e(seen_rolls(r["rolls"]))}"><section><article class="story">{e(r["scene"])}</article>'
             + notes(r["private"]) + scene_extras(r["frame"], face) + dice_section(r, form))
@@ -667,39 +818,10 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
         body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form) + '</article>'
     elif r["gm"]:
         body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form) + '</details>'
-    said = [{k: line[k] for k in ("who", "text")} for line in r["chat"]]
-    lines = "".join(f'<p><b>{e(line["who"])}: </b>{e(line["text"])}</p>' for line in said)
-    body += (f'<article><h2>Chat de jugadores</h2><div id="log" data-chat="{e(json.dumps(said, ensure_ascii=False, separators=(",", ":")))}">'
-             f'{lines}</div><form id="talk" method="post" action="{path}">'
-             f'<input type="hidden" name="csrf" value="{e(csrf)}"><input type="hidden" name="op" value="say">'
-             f'<input type="hidden" name="rid" value="{e(rid)}">'
-             '<input name="text" required maxlength="500" autocomplete="off" aria-label="Mensaje" '
-             'placeholder="Poneos de acuerdo antes de confirmar"><button>Enviar</button></form>'
-             '<p hidden id="unsent">No se ha enviado. Actualiza la página y prueba otra vez.</p>'
-             '<small>Lo ven los jugadores. El máster no lo recibe.</small></article>')
-    anchor = ' id="act"'
-    if r["gm"]:
-        side_delete = ('<details><summary>Borrar partida</summary>' + form(
-            "delete", '<p>Se borran escenas, personajes, chat e imágenes para todos. Tus libros se quedan. '
-                      'No se puede deshacer.</p><label><input type="checkbox" name="sure" value="yes" required> '
-                      'Quiero borrarla</label><button>Borrar definitivamente</button>') + '</details>')
-        side = side[:-len('</aside>')] + side_delete + '</aside>'
+    body += f'<article><h2>Chat de jugadores</h2>{chat}</article>'
     for n in r["mine"]:
         link = e(urlencode({"id": rid, "sheet": n}))
         body += f'<p><a class="go" target="_blank" rel="noopener" href="?{link}">📜 Ver la ficha de {e(n)}</a></p>'
-        if stage:
-            continue
-        if n in r["actions"]:
-            body += f'<article class="note">{e(n)} · Confirmado\n{e(r["actions"][n])}</article>'
-        else:
-            body += f'<article{anchor}>' + form("submit", f'<input type="hidden" name="turn" value="{turn}">'
-                    f'<label>¿Qué hace {e(n)}?<textarea required maxlength="3000" name="action"></textarea></label>'
-                    '<p>Solo tú y el máster veréis la acción. Al confirmar queda cerrada.</p>'
-                    '<button>Confirmar acción</button>', n) + '</article>'
-            anchor = ''
-    for h in reversed(r["history"]):
-        body += (f'<details><summary>Turno {h["turn"]}</summary><p class="story">{e(h["scene"])}</p>'
-                 + notes(h["private"]) + '</details>')
     return body + '</section>' + side + '</div>'
 
 
@@ -828,7 +950,8 @@ def routes(accounts, grants, signed_in, secure=True):
                 else:
                     raise Refused("Operación desconocida.")
                 if not code:
-                    return RedirectResponse(f"{path}?id={rid}", 303, headers=_HEADERS)
+                    after = "#dados" if op == "roll" else ""
+                    return RedirectResponse(f"{path}?id={rid}{after}", 303, headers=_HEADERS)
             return page(csrf, table, rid, code, path, form.get("seat", "") if code else "",
                         not post and request.query_params.get("master") == "1")
 
