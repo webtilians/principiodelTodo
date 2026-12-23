@@ -7,10 +7,12 @@ review (what was new, what its children made of it, how each hypothesis held up,
 proposes), the diary of the person's day, the weekly review, or a working cycle. The run is its id: the same run is
 never kept twice, so an engine that is not sure a report arrived just sends it again.
 
-What the engine follows from one run to the next (follow_up) is kept with the reports: each item opens in one report
-and changes in later ones, by its id, until it is closed, only with the ids of the memories that show it done, or
-dropped, only with a note saying why. cognition_follow_ups gives the engine the latest state of each item at the start
-of a run; the page and every app's briefing show what is open.
+What the engine follows from one run to the next (follow_up): each item opens in one report and changes in later ones,
+by its id, until it is closed, only with the ids of the memories that show it done, or dropped, only with a note saying
+why. An update keeps what it does not say. The latest state of every item is kept apart from the reports (tracked), so
+it outlives the last MAX_REVIEWS: open items are never cut, closed and dropped ones are cut to the last MAX_DONE.
+cognition_follow_ups gives the engine that state at the start of a run; the page and every app's briefing show what is
+open.
 
 The memory page shows a notice on every page while a report is unread or a guideline waits, and every report in full
 under «Motor cognitivo». There, and only there, signed in with their password, the person accepts, rejects or
@@ -19,7 +21,8 @@ engine applies an accepted guideline from its next call on, and drops a withdraw
 
 Forgetting reaches here too: when memories are forgotten, every part of a report that cites one of them goes (an audit
 note, a hypothesis, a follow-up item, the copy of a reflection), and their ids leave every list, so nothing forgotten
-can be rebuilt from what the engine said about it.
+can be rebuilt from what the engine said about it. A follow-up item whose state ever cited one goes whole: it is not
+read again from an earlier report, so forgetting the proof of a close does not reopen it.
 
 Associations (docs/DOT_ASSOCIATIONS_PROTOCOL_2026-12-19.md): the engine joins memories that belong together with
 hypotheses whose id starts with ASSOCIATION, each citing 2 to 6 memories. Besides staying in their report, they are kept
@@ -56,6 +59,7 @@ MAX_TEXT = 2500
 MAX_SHORT = 600
 MAX_IDS = 60
 MAX_TRACKED = 200
+MAX_DONE = 1000  # closed and dropped follow-up items kept
 DONE_SHOWN = 20
 BRIEFING_SHOWN = 10
 ASSOCIATION = "asoc"  # how the id of a hypothesis that joins memories starts
@@ -74,7 +78,8 @@ TOOL_DESCRIPTIONS = {
                         "2 to 6 memories that belong together (statement: what joins them), and recall brings them "
                         "together from then on; the same ids with verdict refuted remove it. follow_up is what you "
                         "track from one run to the next: items {id, text, status open|closed|dropped, ids, note, "
-                        "project}; read cognition_follow_ups first; close an item only "
+                        "project}; read cognition_follow_ups first; what an update leaves out stays as it was; "
+                        "close an item only "
                         "with the ids of the memories that show it done, drop it only with a note saying why. No tool "
                         "decides on a guideline: only the user, on their page.",
     "cognition_decisions": "Only for the user's cognitive engine: what the user decided, on their memory page, about each "
@@ -212,7 +217,7 @@ def _now() -> str:
 
 
 def _empty() -> dict:
-    return {"reviews": [], "associations": []}
+    return {"reviews": [], "associations": [], "tracked": {}, "tracked_through": ""}
 
 
 def _read(folder: Path, key: bytes, account: str) -> dict:
@@ -231,7 +236,31 @@ def _read(folder: Path, key: bytes, account: str) -> dict:
         review.setdefault("period", "")
         review.setdefault("follow_up", [])
         review["coverage"].setdefault("declared", True)
+    _catch_up(data)
     return data
+
+
+def _catch_up(data: dict) -> None:
+    """Brings the state of the follow-up items up to the last report: all of them for a file kept before the state was
+    (23/12/2026), and those a server running the code of before added since."""
+    ids = [review["id"] for review in data["reviews"]]
+    start = ids.index(data["tracked_through"]) + 1 if data["tracked_through"] in ids else 0
+    for review in data["reviews"][start:]:
+        _track(data, review)
+
+
+def _track(data: dict, review: dict) -> None:
+    """What one report says of its items becomes their state. cited is every memory the item's state ever cited: its
+    text may come from any of them."""
+    tracked = data["tracked"]
+    for item in review["follow_up"]:
+        before = tracked.get(item["id"], {})
+        tracked[item["id"]] = {**item, "since": before.get("since", review["at"]), "at": review["at"],
+                               "run": review["run"], "cited": sorted({*before.get("cited", []), *item["ids"]})}
+    done = sorted((i for i in tracked.values() if i["status"] != "open"), key=lambda i: i["at"], reverse=True)
+    for item in done[MAX_DONE:]:
+        del tracked[item["id"]]
+    data["tracked_through"] = review["id"]
 
 
 def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
@@ -342,6 +371,7 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
                                   "test": _clean(proposal.get("test"), MAX_SHORT, "test"),
                                   "status": "pending", "decided_at": "", "note": ""})
     data["reviews"].append(kept)
+    _track(data, kept)
     _associate(data, kept)
     return kept
 
@@ -387,11 +417,14 @@ def _follow_up(data: dict, items) -> List[dict]:
             continue
         seen.add(fid)
         before = earlier.get(fid, {})
-        status = item.get("status") or "open"
+        status = item.get("status") or before.get("status", "open")
         if status not in FOLLOW:
             raise Refused(f"Not kept: the status of follow-up {fid} is one of {', '.join(FOLLOW)}.")
         text = _clean(item.get("text"), MAX_SHORT, "follow-up") or before.get("text", "")
-        ids, note = _ids(item.get("ids")), _clean(item.get("note"), MAX_SHORT, "follow-up note")
+        same = before if status == before.get("status") else {}  # a new status brings its own proof and reason
+        ids = _ids(item["ids"]) if item.get("ids") is not None else list(same.get("ids", []))
+        note = (_clean(item["note"], MAX_SHORT, "follow-up note") if item.get("note") is not None
+                else same.get("note", ""))
         if not text:
             raise Refused(f"Not kept: follow-up {fid} is new, so it needs its text.")
         if status == "closed" and not ids:
@@ -404,13 +437,8 @@ def _follow_up(data: dict, items) -> List[dict]:
 
 
 def tracking(data: dict) -> Dict[str, dict]:
-    """The latest state of every follow-up item, oldest first: what the last report that named it said."""
-    latest: Dict[str, dict] = {}
-    for review in data["reviews"]:
-        for item in review["follow_up"]:
-            since = latest.get(item["id"], {}).get("since", review["at"])
-            latest[item["id"]] = {**item, "since": since, "at": review["at"], "run": review["run"]}
-    return latest
+    """The latest state of every follow-up item, oldest first."""
+    return {fid: {k: v for k, v in item.items() if k != "cited"} for fid, item in data["tracked"].items()}
 
 
 def follow_ups(data: dict) -> str:
@@ -462,6 +490,9 @@ def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
     associated = [a for a in data["associations"] if not gone & set(a["ids"])]
     changed = len(data["associations"]) - len(associated)
     data["associations"] = associated
+    for fid in [fid for fid, item in data["tracked"].items() if gone & set(item["cited"])]:
+        del data["tracked"][fid]
+        changed += 1
     for review in data["reviews"]:
         for part in ("audit", "hypotheses", "follow_up"):
             kept = [item for item in review[part] if not gone & set(item["ids"])]

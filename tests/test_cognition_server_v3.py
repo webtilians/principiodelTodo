@@ -134,9 +134,9 @@ def test_a_follow_up_opens_changes_by_id_and_closes_only_with_proof(folder):
     assert {i["id"] for i in told["follow_up"]} == {"F1", "F2"} and told["last"]["diary"]["run"] == "dot-diary-2026-12-14"
     page = cognition.body(cognition.TEXT["es"], data, "c", lambda **kw: "")
     assert "Nada abierto ahora." in page and "Cerrados y descartados (2)" in page and "2 prueba(s)" in page
-    # Forgetting the proof of the close takes the close away: the item is open again, not proven done.
+    # Forgetting the proof of the close takes the item away: it does not come back as open.
     change(folder, lambda data: cognition.drop_citing(data, ["m8"]))
-    assert cognition.tracking(cognition.read(folder, KEY, "ana"))["F1"]["status"] == "open"
+    assert set(cognition.tracking(cognition.read(folder, KEY, "ana"))) == {"F2"}
 
 
 def test_the_briefing_says_what_waits_and_what_is_open(folder):
