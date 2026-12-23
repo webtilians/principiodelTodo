@@ -11,11 +11,25 @@ __HOST__ {
 	request_body @photo {
 		max_size 64MB
 	}
+	# The other big one is a PDF for the Roleplay library, sent alone; its limit is in remote_roleplay_library.py.
+	@pdf {
+		method POST
+		path /memory/roleplay/library
+		header Content-Type application/pdf
+	}
+	request_body @pdf {
+		max_size 34MB
+	}
 	@rest {
 		not {
 			method POST
 			path /memory
 			header Content-Type multipart/form-data*
+		}
+		not {
+			method POST
+			path /memory/roleplay/library
+			header Content-Type application/pdf
 		}
 	}
 	request_body @rest {

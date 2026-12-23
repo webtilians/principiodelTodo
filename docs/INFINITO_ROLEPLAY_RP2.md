@@ -36,6 +36,16 @@ Both tools require a full-access app connected to the room owner. Access is chec
 on each request. Catalog operations do not change the active turn or call a model.
 Reading a PDF does not make its rules executable.
 
+## On the VPS
+
+Caddy lets a PDF of up to 34 MB through on the library's upload and keeps 256 KB for everything else,
+and `infinito-remote-update` installs the `roleplay-pdf` extra. The update that first brings this change
+still runs the previous copy of that script, so run `infinito-remote-update --force` once more afterwards
+to install the extra before enabling the pilot.
+
+The server's own `infinito-remote backup` copies neither the rooms (`roleplay.db`) nor the libraries
+(`roleplay-pdf.db`).
+
 ## Storage and limits
 
 The account directory holds a separate SQLite file. The original, metadata, extracted

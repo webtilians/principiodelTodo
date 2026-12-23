@@ -1,13 +1,15 @@
 """Private catalog, room grants and retrieval through real web/MCP sessions."""
 import io
 import json
+import re
 import secrets
+from pathlib import Path
 
 import pytest
 
 from src.infinito3.remote_accounts import Accounts, Grants
 from src.infinito3.remote_roleplay import Refused, Table
-from src.infinito3.remote_roleplay_library import Library
+from src.infinito3.remote_roleplay_library import MAX_FILE, Library
 
 pytest.importorskip("pypdfium2")
 Image = pytest.importorskip("PIL.Image")
@@ -69,6 +71,17 @@ def test_catalog_is_sealed_searchable_and_explicitly_scoped(tmp_path):
 from tests.test_remote_accounts_v3 import app_session, server  # noqa: E402,F401
 from tests.test_remote_memory_page_v3 import browser, csrf_of, enter  # noqa: E402
 from tests.test_remote_roleplay_v3 import live  # noqa: E402,F401
+
+
+def test_the_vps_takes_a_full_size_pdf():
+    """The server alone accepts MAX_FILE, but on the VPS Caddy cuts bodies first and the updater picks the extras."""
+    kit = Path(__file__).parent.parent / "remote/deploy/vps"
+    site = (kit / "infinito-remote.caddy").read_text(encoding="utf-8")
+    size = re.search(r"request_body @pdf \{\s+max_size (\d+)MB", site)
+    assert size and int(size[1]) * 1000 * 1000 >= MAX_FILE
+    matcher = r"method POST\s+path /memory/roleplay/library\s+header Content-Type application/pdf"
+    assert len(re.findall(matcher, site)) == 2  # let through by @pdf, left out of @rest
+    assert "roleplay-pdf]" in (kit / "bin/infinito-remote-update").read_text(encoding="utf-8")
 
 
 def test_scan_web_upload_and_gm_image(live):
