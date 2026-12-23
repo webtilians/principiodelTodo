@@ -291,3 +291,18 @@ def test_15_pilot_the_rescue_through_the_tools_and_two_player_pages(live):
         assert "desagüe" not in as_berta and "desagüe" not in render
         gm.post(host_url, data=dict(owner, op="delete", sure="yes")).raise_for_status()
         assert friend.get(guest_url, params={"id": rid, "map": "fort"}).status_code == 409
+
+
+def test_the_drawing_has_woods_winding_roads_and_buildings_named_as_such():
+    items = [dict(id="wood", type="forest", x=0, y=0, w=8, h=8),
+             dict(id="path", type="road", points=[[9, 14], [8, 8], [10, 2]]),
+             dict(id="hut", type="obstacle", x=9, y=12, w=3, h=3, name="Cabaña"),
+             dict(id="watch", type="obstacle", x=12, y=0, w=3, h=3, name="Atalaya enemiga"),
+             dict(id="den", type="object", x=1, y=10, w=3, h=2, name="Nuevo refugio"),
+             dict(id="hall", type="zone", x=12, y=8, w=8, h=8, name="Salón de la casa")]
+    view = dict(name="Camino", width=20, height=16, unit="m", square=1.5, master=True, items=items, moves=[],
+                effects=[])
+    assert [drawing.icon(i) for i in items] == ["", "", "house", "tower", "cave", ""]  # a large room stays a room
+    out = drawing.svg(view)
+    assert out == drawing.svg(view) and out.count("<circle") >= 4 and 'C' in out.split('stroke="#625f4d"')[0]
+    assert "Atalaya enemiga" in out

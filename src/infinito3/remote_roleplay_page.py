@@ -42,7 +42,7 @@ display:inline-flex;align-items:center;justify-content:center;font-size:26px;fle
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #edc78d}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
-.board{touch-action:none;border-radius:8px;overflow:hidden;background:#0b1213;cursor:grab}
+.board{touch-action:none;border-radius:8px;overflow:hidden;background:#232e27;cursor:grab}
 .board svg{display:block;width:100%;height:auto;max-height:70vh;user-select:none}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.tools button{padding:6px 12px}
 .tools input[type=range]{flex:1;min-width:120px;width:auto;margin:0;padding:0}
@@ -90,7 +90,7 @@ grid-template-rows:minmax(0,1fr)}
 .deck.nomap{grid-template-columns:minmax(0,2fr) minmax(230px,.8fr)}
 .col{min-height:0;overflow-y:auto}.reading{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
 .reading>*{flex:none}.acting{flex:none;max-height:45%;overflow-y:auto}
-.maps [data-map]{flex:1;min-height:0;display:flex;flex-direction:column}.maps h2{font-size:19px;margin:0 0 6px}
+.maps [data-map]{flex:1 0 100%;box-sizing:border-box;min-height:0;display:flex;flex-direction:column}.maps h2{font-size:19px;margin:0 0 6px}
 .maps .board{flex:1;min-height:180px}.maps .board svg{height:100%;max-height:none}.maps small{display:none}
 .maps .picked{margin:4px 0;min-height:0;max-height:30%;overflow-y:auto}.play figure img{max-height:30vh}}
 """
@@ -353,7 +353,7 @@ for(const board of boards){
     const text=document.createElement('p');
     out.append(text);
     if(picked && !['zone','road','passage','forest','water'].includes(picked.dataset.type)){
-      picked.querySelector('circle,rect,polyline')?.classList.add('pick');
+      picked.querySelector('circle,rect,path')?.classList.add('pick');
       const name=picked.dataset.name || picked.dataset.type;
       text.textContent=picked.dataset.info+away(Number(picked.dataset.x),Number(picked.dataset.y));
       if(picked.dataset.type==='enemy' || picked.dataset.type==='creature') offer('Atacar','Ataco a '+name+'.');
