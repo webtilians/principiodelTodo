@@ -7,19 +7,24 @@ review (what was new, what its children made of it, how each hypothesis held up,
 proposes), the diary of the person's day, the weekly review, or a working cycle. The run is its id: the same run is
 never kept twice, so an engine that is not sure a report arrived just sends it again.
 
-What the engine follows from one run to the next (follow_up) is kept with the reports: each item opens in one report
-and changes in later ones, by its id, until it is closed, only with the ids of the memories that show it done, or
-dropped, only with a note saying why. cognition_follow_ups gives the engine the latest state of each item at the start
-of a run; the page and every app's briefing show what is open.
+What the engine follows from one run to the next (follow_up): each item opens in one report and changes in later ones,
+by its id, until it is closed, only with the ids of the memories that show it done, or dropped, only with a note saying
+why. An update keeps what it does not say. The latest state of every item is kept apart from the reports (tracked), so
+it outlives the last MAX_REVIEWS: open items are never cut, closed and dropped ones are cut to the last MAX_DONE.
+cognition_follow_ups gives the engine that state at the start of a run; the page and every app's briefing show what is
+open.
 
 The memory page shows a notice on every page while a report is unread or a guideline waits, and every report in full
 under «Motor cognitivo». There, and only there, signed in with their password, the person accepts, rejects or
 withdraws each guideline. No tool can: cognition_decisions only tells the engine what the person decided, and the
-engine applies an accepted guideline from its next call on, and drops a withdrawn one.
+engine applies an accepted guideline from its next call on, and drops a withdrawn one. Guidelines too are kept apart from
+the reports (guidelines): waiting and accepted ones are never cut, and the page still shows them once their report is
+gone; rejected and withdrawn ones are cut to the last MAX_DONE.
 
 Forgetting reaches here too: when memories are forgotten, every part of a report that cites one of them goes (an audit
 note, a hypothesis, a follow-up item, the copy of a reflection), and their ids leave every list, so nothing forgotten
-can be rebuilt from what the engine said about it.
+can be rebuilt from what the engine said about it. A follow-up item whose state ever cited one goes whole: it is not
+read again from an earlier report, so forgetting the proof of a close does not reopen it.
 
 Associations (docs/DOT_ASSOCIATIONS_PROTOCOL_2026-12-19.md): the engine joins memories that belong together with
 hypotheses whose id starts with ASSOCIATION, each citing 2 to 6 memories. Besides staying in their report, they are kept
@@ -56,6 +61,7 @@ MAX_TEXT = 2500
 MAX_SHORT = 600
 MAX_IDS = 60
 MAX_TRACKED = 200
+MAX_DONE = 1000  # closed and dropped follow-up items kept, and rejected and withdrawn guidelines
 DONE_SHOWN = 20
 BRIEFING_SHOWN = 10
 ASSOCIATION = "asoc"  # how the id of a hypothesis that joins memories starts
@@ -74,7 +80,8 @@ TOOL_DESCRIPTIONS = {
                         "2 to 6 memories that belong together (statement: what joins them), and recall brings them "
                         "together from then on; the same ids with verdict refuted remove it. follow_up is what you "
                         "track from one run to the next: items {id, text, status open|closed|dropped, ids, note, "
-                        "project}; read cognition_follow_ups first; close an item only "
+                        "project}; read cognition_follow_ups first; what an update leaves out stays as it was; "
+                        "close an item only "
                         "with the ids of the memories that show it done, drop it only with a note saying why. No tool "
                         "decides on a guideline: only the user, on their page.",
     "cognition_decisions": "Only for the user's cognitive engine: what the user decided, on their memory page, about each "
@@ -129,6 +136,7 @@ TEXT = {
         "cognition_hypothesis_note": "Una hipótesis apoyada sigue siendo una hipótesis.",
         "cognition_costs": "Coste", "cognition_costs_line": "{spent} € de un tope de {cap} € ese día.",
         "cognition_proposals": "Pautas que propone", "cognition_for": "para el",
+        "cognition_older": "Pautas de informes anteriores",
         "cognition_roles": {"observer": "observador", "investigator": "investigador", "supervisor": "supervisor",
                             "engine": "motor"},
         "cognition_why": "Por qué", "cognition_test": "Cómo se comprobaría",
@@ -178,6 +186,7 @@ TEXT = {
         "cognition_hypothesis_note": "A supported hypothesis is still a hypothesis.",
         "cognition_costs": "Cost", "cognition_costs_line": "€{spent} of a €{cap} cap that day.",
         "cognition_proposals": "Guidelines it proposes", "cognition_for": "for the",
+        "cognition_older": "Guidelines from earlier reports",
         "cognition_roles": {"observer": "observer", "investigator": "investigator", "supervisor": "supervisor",
                             "engine": "engine"},
         "cognition_why": "Why", "cognition_test": "How it would be checked",
@@ -212,7 +221,7 @@ def _now() -> str:
 
 
 def _empty() -> dict:
-    return {"reviews": [], "associations": []}
+    return {"reviews": [], "associations": [], "tracked": {}, "tracked_through": "", "guidelines": {}}
 
 
 def _read(folder: Path, key: bytes, account: str) -> dict:
@@ -231,7 +240,42 @@ def _read(folder: Path, key: bytes, account: str) -> dict:
         review.setdefault("period", "")
         review.setdefault("follow_up", [])
         review["coverage"].setdefault("declared", True)
+    _catch_up(data)
+    _catch_up_guidelines(data)
     return data
+
+
+def _catch_up_guidelines(data: dict) -> None:
+    """Takes into the state the guidelines only a report has: all of them for a file kept before the state was, and what
+    a server running the code of before added or decided since (the later decision wins)."""
+    for review in data["reviews"]:
+        for proposal in review["proposals"]:
+            kept = data["guidelines"].get(proposal["id"])
+            if kept is None or proposal["decided_at"] > kept["decided_at"]:
+                data["guidelines"][proposal["id"]] = dict(proposal)
+
+
+def _catch_up(data: dict) -> None:
+    """Brings the state of the follow-up items up to the last report: all of them for a file kept before the state was
+    (23/12/2026), and those a server running the code of before added since."""
+    ids = [review["id"] for review in data["reviews"]]
+    start = ids.index(data["tracked_through"]) + 1 if data["tracked_through"] in ids else 0
+    for review in data["reviews"][start:]:
+        _track(data, review)
+
+
+def _track(data: dict, review: dict) -> None:
+    """What one report says of its items becomes their state. cited is every memory the item's state ever cited: its
+    text may come from any of them."""
+    tracked = data["tracked"]
+    for item in review["follow_up"]:
+        before = tracked.get(item["id"], {})
+        tracked[item["id"]] = {**item, "since": before.get("since", review["at"]), "at": review["at"],
+                               "run": review["run"], "cited": sorted({*before.get("cited", []), *item["ids"]})}
+    done = sorted((i for i in tracked.values() if i["status"] != "open"), key=lambda i: i["at"], reverse=True)
+    for item in done[MAX_DONE:]:
+        del tracked[item["id"]]
+    data["tracked_through"] = review["id"]
 
 
 def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
@@ -240,6 +284,10 @@ def _write(folder: Path, key: bytes, account: str, data: dict) -> None:
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     data["reviews"] = data["reviews"][-MAX_REVIEWS:]
+    done = sorted((p for p in data.get("guidelines", {}).values() if p["status"] in ("rejected", "revoked")),
+                  key=lambda p: p["decided_at"], reverse=True)
+    for proposal in done[MAX_DONE:]:
+        del data["guidelines"][proposal["id"]]
     data["associations"] = data.get("associations", [])[-MAX_ASSOCIATIONS:]
     temporary = folder / (FILE + ".tmp")
     temporary.write_bytes(MAGIC + _seal(key, json.dumps(data, ensure_ascii=False).encode("utf-8"), f"cognition:{account}"))
@@ -300,7 +348,7 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
     period = str(review.get("period") or "").strip()
     if period and not PERIOD.fullmatch(period):
         raise Refused("Not kept: period looks like 2026-12-13, or 2026-12-14/2026-12-20 for a week.")
-    taken = {p["id"] for r in data["reviews"] for p in r["proposals"]}
+    taken = set(data["guidelines"]) | {p["id"] for r in data["reviews"] for p in r["proposals"]}
     reflection = review.get("reflection") if isinstance(review.get("reflection"), dict) else {}
     coverage = review.get("coverage") if isinstance(review.get("coverage"), dict) else {}
     costs = review.get("costs") if isinstance(review.get("costs"), dict) else {}
@@ -342,6 +390,8 @@ def report(data: dict, app: Optional[str], review: dict) -> dict:
                                   "test": _clean(proposal.get("test"), MAX_SHORT, "test"),
                                   "status": "pending", "decided_at": "", "note": ""})
     data["reviews"].append(kept)
+    data["guidelines"].update((p["id"], dict(p)) for p in kept["proposals"])
+    _track(data, kept)
     _associate(data, kept)
     return kept
 
@@ -387,11 +437,14 @@ def _follow_up(data: dict, items) -> List[dict]:
             continue
         seen.add(fid)
         before = earlier.get(fid, {})
-        status = item.get("status") or "open"
+        status = item.get("status") or before.get("status", "open")
         if status not in FOLLOW:
             raise Refused(f"Not kept: the status of follow-up {fid} is one of {', '.join(FOLLOW)}.")
         text = _clean(item.get("text"), MAX_SHORT, "follow-up") or before.get("text", "")
-        ids, note = _ids(item.get("ids")), _clean(item.get("note"), MAX_SHORT, "follow-up note")
+        same = before if status == before.get("status") else {}  # a new status brings its own proof and reason
+        ids = _ids(item["ids"]) if item.get("ids") is not None else list(same.get("ids", []))
+        note = (_clean(item["note"], MAX_SHORT, "follow-up note") if item.get("note") is not None
+                else same.get("note", ""))
         if not text:
             raise Refused(f"Not kept: follow-up {fid} is new, so it needs its text.")
         if status == "closed" and not ids:
@@ -404,13 +457,8 @@ def _follow_up(data: dict, items) -> List[dict]:
 
 
 def tracking(data: dict) -> Dict[str, dict]:
-    """The latest state of every follow-up item, oldest first: what the last report that named it said."""
-    latest: Dict[str, dict] = {}
-    for review in data["reviews"]:
-        for item in review["follow_up"]:
-            since = latest.get(item["id"], {}).get("since", review["at"])
-            latest[item["id"]] = {**item, "since": since, "at": review["at"], "run": review["run"]}
-    return latest
+    """The latest state of every follow-up item, oldest first."""
+    return {fid: {k: v for k, v in item.items() if k != "cited"} for fid, item in data["tracked"].items()}
 
 
 def follow_ups(data: dict) -> str:
@@ -452,7 +500,7 @@ def decisions(data: dict) -> str:
     """Every guideline proposed and the person's word on it, for the engine."""
     return json.dumps([{"id": p["id"], "target_role": p["target_role"], "status": p["status"],
                         "decided_at": p["decided_at"], "note": p["note"]}
-                       for r in data["reviews"] for p in r["proposals"]], ensure_ascii=False)
+                       for p in data["guidelines"].values()], ensure_ascii=False)
 
 
 def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
@@ -462,6 +510,9 @@ def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
     associated = [a for a in data["associations"] if not gone & set(a["ids"])]
     changed = len(data["associations"]) - len(associated)
     data["associations"] = associated
+    for fid in [fid for fid, item in data["tracked"].items() if gone & set(item["cited"])]:
+        del data["tracked"][fid]
+        changed += 1
     for review in data["reviews"]:
         for part in ("audit", "hypotheses", "follow_up"):
             kept = [item for item in review[part] if not gone & set(item["ids"])]
@@ -477,11 +528,15 @@ def drop_citing(data: dict, forgotten: Sequence[str]) -> int:
 
 def decide(data: dict, proposal_id: str, action: str, note: str = "") -> str:
     status = DECISIONS.get(action)
-    proposal = next((p for r in data["reviews"] for p in r["proposals"] if p["id"] == proposal_id), None)
+    proposal = data["guidelines"].get(proposal_id)
     allowed = {"approved": ("pending",), "rejected": ("pending",), "revoked": ("approved",)}
     if status is None or proposal is None or proposal["status"] not in allowed[status]:
         raise Refused("gone")
     proposal.update(status=status, decided_at=_now(), note=_clean(note, MAX_SHORT, "note"))
+    for review in data["reviews"]:  # the copy its report shows
+        for copy in review["proposals"]:
+            if copy["id"] == proposal_id:
+                copy.update(proposal)
     return status
 
 
@@ -495,7 +550,7 @@ def unseen(data: dict) -> int:
 
 
 def waiting(data: dict) -> int:
-    return sum(p["status"] == "pending" for r in data["reviews"] for p in r["proposals"])
+    return sum(p["status"] == "pending" for p in data["guidelines"].values())
 
 
 def notice(t: dict, data: dict) -> str:
@@ -582,6 +637,30 @@ def _coverage_line(t: dict, review: dict) -> str:
     return " ".join(x for x in (read, limits) if x) or e(t["cognition_undeclared"])
 
 
+def _guideline_card(t: dict, p: dict, csrf: str, hidden_fields) -> str:
+    """One guideline, with the buttons that decide on it while it can still be decided."""
+    e = html.escape
+    pid = e(p["id"])
+    card = (f'<div class="memo"><div><p><b>{pid}</b> {t["cognition_for"]} '
+            f'<b>{e(t["cognition_roles"][p["target_role"]])}</b> · <i>{t["cognition_status"][p["status"]]}</i></p>'
+            f'<p style="white-space:pre-wrap">{e(p["guideline"])}</p>'
+            + (f'<p class="meta"><b>{t["cognition_why"]}:</b> {e(p["rationale"])}</p>' if p["rationale"] else "")
+            + (f'<p class="meta"><b>{t["cognition_test"]}:</b> {e(p["test"])}</p>' if p["test"] else "")
+            + (f'<p class="meta">{e(p["note"])}</p>' if p["note"] else ""))
+    if p["status"] in ("pending", "approved"):
+        buttons = (f'<button class="quiet" type="submit" name="action" value="cognition_approve">'
+                   f'{t["cognition_approve"]}</button><button class="bad-quiet" type="submit" name="action" '
+                   f'value="cognition_reject">{t["cognition_reject"]}</button>'
+                   if p["status"] == "pending" else
+                   f'<button class="bad-quiet" type="submit" name="action" value="cognition_revoke">'
+                   f'{t["cognition_revoke"]}</button>')
+        card += (f'<form method="post" action="/memory">{hidden_fields(csrf=csrf, id=p["id"])}'
+                 f'<label for="n-{pid}" class="meta">{t["cognition_note_label"]}</label>'
+                 f'<textarea id="n-{pid}" name="text" style="min-height:2.5rem"></textarea>'
+                 f'<div class="actions">{buttons}</div></form>')
+    return card + "</div></div>"
+
+
 def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", error: str = "") -> str:
     e = html.escape
     parts = [f'<p class="ok" role="status">{e(message)}</p>' if message else "",
@@ -590,6 +669,12 @@ def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", er
     if not data["reviews"]:
         return "".join(parts) + f'<p>{t["cognition_empty"]}</p>'
     parts.append(_tracking_part(t, data))
+    shown = {p["id"] for r in data["reviews"] for p in r["proposals"]}
+    older = [p for p in data["guidelines"].values()
+             if p["id"] not in shown and p["status"] in ("pending", "approved")]
+    if older:
+        parts.append(f'<section class="memo"><div><h2>{t["cognition_older"]}</h2>'
+                     + "".join(_guideline_card(t, p, csrf, hidden_fields) for p in older) + "</div></section>")
     for review in reversed(data["reviews"]):
         head = [f'<b>{e(_kind(t, review))}</b>', _date(review["at"]), f'{t["cognition_by"]} {e(review["by"])}']
         if not review["seen"]:
@@ -632,27 +717,6 @@ def body(t: dict, data: dict, csrf: str, hidden_fields, *, message: str = "", er
                                                              cap=f'{review["costs"]["cap_eur"]:.2f}')) + "</p>")
         if review["proposals"]:
             card.append(f'<h3>{t["cognition_proposals"]}</h3>')
-            for p in review["proposals"]:
-                pid = e(p["id"])
-                state = t["cognition_status"][p["status"]]
-                card.append(
-                    f'<div class="memo"><div><p><b>{pid}</b> {t["cognition_for"]} '
-                    f'<b>{e(t["cognition_roles"][p["target_role"]])}</b> · <i>{state}</i></p>'
-                    f'<p style="white-space:pre-wrap">{e(p["guideline"])}</p>'
-                    + (f'<p class="meta"><b>{t["cognition_why"]}:</b> {e(p["rationale"])}</p>' if p["rationale"] else "")
-                    + (f'<p class="meta"><b>{t["cognition_test"]}:</b> {e(p["test"])}</p>' if p["test"] else "")
-                    + (f'<p class="meta">{e(p["note"])}</p>' if p["note"] else ""))
-                if p["status"] in ("pending", "approved"):
-                    buttons = (f'<button class="quiet" type="submit" name="action" value="cognition_approve">'
-                               f'{t["cognition_approve"]}</button><button class="bad-quiet" type="submit" name="action" '
-                               f'value="cognition_reject">{t["cognition_reject"]}</button>'
-                               if p["status"] == "pending" else
-                               f'<button class="bad-quiet" type="submit" name="action" value="cognition_revoke">'
-                               f'{t["cognition_revoke"]}</button>')
-                    card.append(f'<form method="post" action="/memory">{hidden_fields(csrf=csrf, id=p["id"])}'
-                                f'<label for="n-{pid}" class="meta">{t["cognition_note_label"]}</label>'
-                                f'<textarea id="n-{pid}" name="text" style="min-height:2.5rem"></textarea>'
-                                f'<div class="actions">{buttons}</div></form>')
-                card.append("</div></div>")
+            card.extend(_guideline_card(t, p, csrf, hidden_fields) for p in review["proposals"])
         parts.append(f'<article class="memo" id="c-{e(review["id"])}"><div>{"".join(card)}</div></article>')
     return "".join(parts)
