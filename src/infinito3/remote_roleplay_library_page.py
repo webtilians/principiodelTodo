@@ -41,6 +41,7 @@ if(upload) upload.onsubmit=async ev=>{
     } catch(err){errors.push(file.name+' · '+err.message)}
   }
   out.textContent=[added+' nuevos · '+repeated+' duplicados',...errors].join('\\n');
+  if(!errors.length) return location.reload();
   document.querySelector('#reload').hidden=false;
   btn.disabled=false;
 };
@@ -82,17 +83,19 @@ def page(lib, rid, params, csrf):
         body += '<p>Vincula los títulos que podrá consultar el máster de esta mesa. Los jugadores no reciben los PDF.</p>'
     options = "".join(f'<option>{k}</option>' for k in KINDS)
     system = e(room["system"]) if room else ""
-    attach = ('<label><input style="width:auto" type="checkbox" name="attach"> Vincular todos los PDF '
-              'seleccionados a esta mesa, incluidos los duplicados</label><br>' if room else '')
+    attach = ('<label><input style="width:auto" type="checkbox" name="attach" checked> Que el máster de esta mesa '
+              'pueda leerlos</label><br>' if room else '')
+    opened = "" if books else " open"
     body += f"""
-    <details><summary>Importar PDF · hasta 32 MiB por archivo</summary>
+    <details{opened}><summary><b>＋ Añadir PDF</b></summary>
     <form id="upload" method="post" action="{url()}">
     <input type="hidden" name="csrf" value="{e(csrf)}">
     <label>Sistema y edición<input required name="system" maxlength="80" value="{system}"></label>
-    <label>Tipo <select name="kind">{options}</select></label>
-    <input required type="file" name="files" multiple accept=".pdf,application/pdf">
+    <label>Tipo <select name="kind">{options}</select></label><br>
+    <label>Elige uno o varios PDF (máximo 32 MB cada uno)
+    <input required type="file" name="files" multiple accept=".pdf,application/pdf"></label>
     {attach}
-    <button>Importar selección</button></form><output aria-live="polite"></output>
+    <button>Subir</button></form><output aria-live="polite"></output>
     <a hidden id="reload" href="{url()}">Ver catálogo actualizado →</a></details>
     <form method="get" action="{URL}"><input type="hidden" name="room" value="{rid or ''}">
     <label>Buscar por título, sistema, tipo o texto<input name="q" maxlength="120" value="{e(query)}"></label>
@@ -107,7 +110,8 @@ def page(lib, rid, params, csrf):
             body += (f'<p><a href="{url(book=bid,p=hit["page"])}">Pág. {hit["page"]}</a> '
                      f'{e(hit["snippet"])}</p>')
         if room:
-            body += form(bid, "unlink", "Desvincular") if book["linked"] else form(bid, "link", "Vincular")
+            body += ('<p class="ready">✓ El máster puede leerlo</p>' + form(bid, "unlink", "Quitar de la mesa")
+                     if book["linked"] else form(bid, "link", "Añadir a la mesa"))
         else:
             body += '<details><summary>Eliminar</summary>' + form(bid, "remove", "Borrar de todas mis mesas") + '</details>'
         body += '</article>'
