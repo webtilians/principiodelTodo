@@ -333,6 +333,10 @@ def shell(t: dict, active: str, account: str, csrf: str, body: str, hidden_field
              ("devices", "/memory?view=devices", "nav_devices", "phone"),
              ("settings", "/memory?view=settings", "nav_settings", "gear"))
 
+    from . import remote_roleplay
+    if remote_roleplay.enabled():
+        items += (("roleplay", "/memory/roleplay", "rp_title", "spark"),)
+        t = dict(t, rp_title="Roleplay")
     waiting = {"tasks": to_approve, "guidelines": proposed, "cognition": engine}
 
     def label(key: str, name: str) -> str:
