@@ -609,17 +609,24 @@ def dashboard(state, head, strip, reading, acting, maps, roster, gallery, window
 def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
     guest = path == GUEST
 
-    def form(op, body, name=""):
+    def form(op, body, name="", room=None):
         return (f'<form method="post" action="{path}"><input type="hidden" name="csrf" value="{e(csrf)}">'
-                f'<input type="hidden" name="op" value="{op}"><input type="hidden" name="rid" value="{e(rid)}">'
+                f'<input type="hidden" name="op" value="{op}"><input type="hidden" name="rid" value="{e(room or rid)}">'
                 f'<input type="hidden" name="seat" value="{e(name)}">{body}</form>')
+
+    def removal(room=None):
+        return ('<details><summary>Borrar partida</summary>' + form(
+            "delete", '<p>Se borran escenas, personajes, chat e imágenes para todos. Tus libros se quedan. '
+                      'No se puede deshacer.</p><label><input type="checkbox" name="sure" value="yes" required> '
+                      'Quiero borrarla</label><button>Borrar definitivamente</button>', room=room) + '</details>')
 
     links = (f'<a href="{PATH}">Dirijo una partida</a>' if guest else
              f'<a href="{PATH}/library">Biblioteca PDF</a><a href="/memory">Mi memoria ↗</a>')
     header = f'<nav><a href="{path}">∞　INFINITO　/　Roleplay</a>{links}</nav>'
     if not rid:
-        links = "".join(f'<article class="row"><a href="?id={r["id"]}">{e(r["title"])}</a>'
-                        f'<span>Turno {r["turn"]} · {"Listo" if r["ready"] else "Abierto"}</span></article>'
+        links = "".join(f'<article><div class="row"><a href="?id={r["id"]}">{e(r["title"])}</a>'
+                        f'<span>Turno {r["turn"]} · {"Listo" if r["ready"] else "Abierto"}</span></div>'
+                        + (removal(r["id"]) if r["gm"] and not guest else "") + '</article>'
                         for r in table.listing())
         join = form("join", '<label>Código de invitación<input required name="code" autocomplete="off"></label>'
                             '<button>Entrar en la mesa</button>')
@@ -744,12 +751,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                        '<button>Mostrar a todos</button>')
         manage += "".join(form("unpicture", f'<button>Quitar «{e(i["caption"])}»</button>', str(i["n"]))
                           for i in r["images"])
-    delete = ""
-    if r["gm"]:
-        delete = ('<details><summary>Borrar partida</summary>' + form(
-            "delete", '<p>Se borran escenas, personajes, chat e imágenes para todos. Tus libros se quedan. '
-                      'No se puede deshacer.</p><label><input type="checkbox" name="sure" value="yes" required> '
-                      'Quiero borrarla</label><button>Borrar definitivamente</button>') + '</details>')
+    delete = removal() if r["gm"] else ""
     if stage and delete:
         side = side[:-len('</aside>')] + delete + '</aside>'
     if not stage:
