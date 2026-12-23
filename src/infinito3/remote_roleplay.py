@@ -10,6 +10,7 @@ from .safety import SensitiveInformationFilter
 from .types import SafetyLevel
 
 INVITE = "roleplay-seat-v1"
+INVITE_SECONDS = 24 * 3600
 
 
 class Refused(ValueError):
@@ -79,7 +80,10 @@ class Table:
         row = db.execute("SELECT body FROM rooms WHERE id=?", (rid,)).fetchone()
         plain = row and _unseal(key, row[0], "roleplay:" + rid)
         check(plain)
-        return json.loads(plain), key, member
+        room = json.loads(plain)
+        # A player the host released keeps their wrapped key, so the seat itself is what lets them in.
+        check(member in (None, "gm") or member in room["owners"].values())
+        return room, key, member
 
     def create(self, title, system, sheets, scene, turn=1, private=None):
         check(type(turn) is int and 1 <= turn <= 99999)
@@ -119,13 +123,21 @@ class Table:
             if invite:
                 nonce = secrets.token_hex(12)
                 room["invites"][name] = nonce
-                code = self.grants.issue(INVITE, client_id="", account=self.person, seconds=3600,
+                code = self.grants.issue(INVITE, client_id="", account=self.person, seconds=INVITE_SECONDS,
                                          key=key, data={"id": rid, "nonce": nonce})
             else:
                 room["invites"].pop(name, None)
                 room["owners"][name] = me
             self.save(db, room, key)
             return code
+
+    def release(self, rid, name):
+        """Free a seat, for a player who lost their browser or left. Their confirmed action stays."""
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm" and name in room["owners"])
+            del room["owners"][name]
+            self.save(db, room, key)
 
     def join(self, code):
         check(isinstance(code, str) and 0 < len(code) <= 100)
@@ -136,8 +148,12 @@ class Table:
             room, key, _ = self.load(db, rid, offer["key"])
             name = next((n for n, v in room["invites"].items() if v == offer["data"]["nonce"]), None)
             check(name and name not in room["owners"])
-            check(not db.execute("SELECT 1 FROM seats WHERE person=? AND id=?", (self.person, rid)).fetchone(),
-                  "Ya participas en esta mesa.")
+            row = db.execute("SELECT wrapped FROM seats WHERE person=? AND id=?", (self.person, rid)).fetchone()
+            if row:
+                payload = _unseal(self.key, row[0], self.label(rid))
+                before = payload and payload[32:].decode()
+                check(before != "gm" and before not in room["owners"].values(), "Ya participas en esta mesa.")
+                db.execute("DELETE FROM seats WHERE person=? AND id=?", (self.person, rid))
             member = secrets.token_hex(12)
             self.enroll(db, rid, key, member)
             room["owners"][name] = member

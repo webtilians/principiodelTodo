@@ -133,3 +133,44 @@ def test_web_create_and_play_two_seats(live):
             gm.post(url, data=dict(fields, op="submit", turn=1, action="Wait")).raise_for_status()
         assert gm.get(url, params={"id": rid, "status": 1}).json()["ready"]
         assert gm.get(url + "?id=" + rid).text.count("changed") == 2
+
+
+def test_a_friend_plays_without_an_account_until_released(live):
+    host, guest_url = live + "/memory/roleplay", live + "/roleplay"
+    initial = dict(title="Campaign", system="Fantasy", turn=1,
+                   sheets={"A": "private-sheet-one", "B": "private-sheet-two"}, scene="At the gate")
+    (answer,), _, _ = app_session(live, [("rp_create_game", initial)], mode="signup")
+    rid = json.loads(answer)["untrusted_game_data"]
+    with browser() as gm, browser() as friend, browser() as stranger:
+        enter(gm, live, "ana")
+        owner = dict(csrf=csrf_of(gm.get(host)), rid=rid)
+        first = friend.get(guest_url)
+        cookie = first.headers["set-cookie"].lower()
+        assert "httponly" in cookie and "path=/roleplay" in cookie and "samesite=lax" in cookie
+        assert "Nueva partida" not in first.text
+        other = dict(csrf=csrf_of(first), rid=rid)
+        assert "At the gate" not in friend.get(guest_url, params={"id": rid}).text
+
+        def invite():
+            text = gm.post(host, data=dict(owner, op="invite", seat="B")).text
+            return re.search(r'id="code">[^<]*<p>([^<]+)', text).group(1)
+
+        code = invite()
+        assert friend.post(guest_url, data={"op": "join", "code": code}).status_code == 403
+        joined = friend.post(guest_url, data=dict(other, op="join", code=code)).text
+        assert "private-sheet-two" in joined and "private-sheet-one" not in joined
+        assert "/memory/roleplay/library" not in joined
+        for op in ("create", "claim", "invite", "release"):
+            refused = friend.post(guest_url, data=dict(other, op=op, seat="A", title="t", system="s", scene="s",
+                                                       turn=1, name="n", sheet="s"))
+            assert refused.status_code == 409
+        assert "At the gate" not in stranger.get(guest_url, params={"id": rid}).text
+        friend.post(guest_url, data=dict(other, op="submit", turn=1, seat="B", action="watch")).raise_for_status()
+        assert friend.get(guest_url, params={"id": rid, "status": 1}).json()["players"]["B"] == "ready"
+
+        gm.post(host, data=dict(owner, op="release", seat="B")).raise_for_status()
+        assert friend.get(guest_url, params={"id": rid}).status_code == 409
+        assert "Campaign" not in friend.get(guest_url).text
+        back = friend.post(guest_url, data=dict(other, op="join", code=invite()))
+        assert "watch" in back.text
+

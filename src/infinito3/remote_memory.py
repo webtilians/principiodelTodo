@@ -1630,7 +1630,7 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
     extra = []
     if remote_roleplay.enabled():
         from .remote_roleplay_page import routes as roleplay_routes
-        extra = roleplay_routes(accounts, grants, signed_in)
+        extra = roleplay_routes(accounts, grants, signed_in, secure)
     return extra + [Route("/memory", page, methods=["GET"]), Route("/memory", answer, methods=["POST"]),
             Route(remote_portal.BRAIN_PATH, brain_image, methods=["GET"]),
             Route(remote_red.SCRIPT_PATH, red_script, methods=["GET"]),
