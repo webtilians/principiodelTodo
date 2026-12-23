@@ -301,6 +301,14 @@ class Table:
         check(plain)
         return plain
 
+    def delete(self, rid):
+        """The host throws the game away: scenes, characters, chat, pictures and seats. The books stay."""
+        with self.transaction(True) as db:
+            _, _, me = self.load(db, rid)
+            check(me == "gm")
+            for part, column in (("images", "room"), ("seats", "id"), ("rooms", "id")):
+                db.execute(f"DELETE FROM {part} WHERE {column}=?", (rid,))
+
     def start(self, rid):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)

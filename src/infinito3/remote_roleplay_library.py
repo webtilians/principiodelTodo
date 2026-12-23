@@ -163,6 +163,10 @@ class Library:
                        (_seal(self.table.key, jpeg, f"rp-pdf:{bid}:cover"), bid))
         return jpeg
 
+    def unlink_room(self, rid):
+        with self.transaction(True) as db:
+            db.execute("DELETE FROM links WHERE room=?", (rid,))
+
     def illustration(self, rid, bid, number, crop=None):
         """A linked page, or the part of it inside crop, rendered for the players to see."""
         if crop:

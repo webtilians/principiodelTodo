@@ -44,6 +44,7 @@ input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;bor
 figure{margin:0 0 16px}figure img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px}
 figcaption{margin-top:6px;color:#eac484}
 input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
+input[type=checkbox]{width:auto;margin-right:8px}
 input,textarea{width:100%;margin:5px 0 15px;color:inherit;background:#0e1919}
 textarea{resize:vertical;min-height:115px}button{background:#edc78d;color:#1b2628;font-weight:650}
 button,summary{cursor:pointer}form{margin:12px 0}button:hover{background:#ffe3b4}
@@ -456,6 +457,12 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
              '<p hidden id="unsent">No se ha enviado. Actualiza la página y prueba otra vez.</p>'
              '<small>Lo ven los jugadores. El máster no lo recibe.</small></article>')
     anchor = ' id="act"'
+    if r["gm"]:
+        side_delete = ('<details><summary>Borrar partida</summary>' + form(
+            "delete", '<p>Se borran escenas, personajes, chat e imágenes para todos. Tus libros se quedan. '
+                      'No se puede deshacer.</p><label><input type="checkbox" name="sure" value="yes" required> '
+                      'Quiero borrarla</label><button>Borrar definitivamente</button>') + '</details>')
+        side = side[:-len('</aside>')] + side_delete + '</aside>'
     for n in r["mine"]:
         link = e(urlencode({"id": rid, "sheet": n}))
         body += f'<p><a class="go" target="_blank" rel="noopener" href="?{link}">📜 Ver la ficha de {e(n)}</a></p>'
@@ -563,6 +570,11 @@ def routes(accounts, grants, signed_in, secure=True):
                     table.set_avatar(rid, name, form.get("avatar", ""))
                 elif op in ("share", "unshare"):
                     table.share(rid, op == "share")
+                elif op == "delete":
+                    check(form.get("sure") == "yes", "Marca la casilla para borrar la partida.")
+                    table.delete(rid)
+                    Library(table).unlink_room(rid)
+                    return RedirectResponse(path, 303, headers=_HEADERS)
                 elif op == "picture":
                     data = picture(form.get("picture"), UPLOAD_BYTES)
                     table.show_image(rid, base64.b64decode(data), form.get("caption"))

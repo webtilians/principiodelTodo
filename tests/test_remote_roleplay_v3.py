@@ -267,9 +267,14 @@ def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
         gm.post(host, data=dict(owner, op="unpicture", seat="1")).raise_for_status()
         assert friend.get(guest_url, params={"id": rid, "image": 1}).status_code == 409
         gm.post(host, data=dict(owner, op="unshare")).raise_for_status()
+        assert friend.post(guest_url, data=dict(mine, op="delete", sure="yes")).status_code == 409
+        assert gm.post(host, data=dict(owner, op="delete")).status_code == 409  # the box is not ticked
+        assert "Borrar partida" in gm.get(host, params={"id": rid}).text
         with browser() as stranger:
             fields = dict(csrf=csrf_of(stranger.get(guest_url)), op="join", code=link)
             assert stranger.post(guest_url, data=fields).status_code == 409
+        gm.post(host, data=dict(owner, op="delete", sure="yes")).raise_for_status()
+        assert gm.get(host, params={"id": rid}).status_code == 409
 
 
 def test_a_restored_copy_brings_back_the_table_its_turn_and_its_books(tmp_path):
@@ -333,4 +338,25 @@ def test_pictures_reach_everyone_at_the_table_and_only_the_host_places_them(tmp_
         friend.image(rid, numbers[-1])
     with sqlite3.connect(accounts.folder / "roleplay.db") as db:
         assert all(b"map" not in row[0] for row in db.execute("SELECT body FROM images"))
+
+
+def test_only_the_host_deletes_a_game_and_nothing_of_it_stays(tmp_path):
+    accounts, grants = Accounts(tmp_path), Grants(tmp_path)
+    host = Table(accounts, grants, "owner", secrets.token_bytes(32))
+    friend = Table(accounts, grants, "friend", secrets.token_bytes(32))
+    rid = host.create("Game", "System", {"A": "one", "B": "two"}, "Start")
+    other = host.create("Kept", "System", {"A": "one"}, "Start")
+    friend.join(host.assign(rid, "B", True))
+    host.show_image(rid, b"\xff\xd8\xffmap", "Map")
+    with pytest.raises(Refused):
+        friend.delete(rid)
+    host.delete(rid)
+    assert [r["id"] for r in host.listing()] == [other] and not friend.listing()
+    for table in (host, friend):
+        with pytest.raises(Refused):
+            table.view(rid)
+    with sqlite3.connect(accounts.folder / "roleplay.db") as db:
+        for query in ("SELECT count(*) FROM rooms", "SELECT count(*) FROM seats"):
+            assert db.execute(query).fetchone()[0] == 1
+        assert db.execute("SELECT count(*) FROM images").fetchone()[0] == 0
 
