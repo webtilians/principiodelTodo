@@ -1,0 +1,1158 @@
+{
+  "0": {
+    "counts": {
+      "local": {
+        "exact": 9,
+        "n": 14,
+        "vm_steps": 2013,
+        "witnesses": 16,
+        "unsafe_complete": 5,
+        "losses_local": 0,
+        "losses_raw": 5
+      },
+      "raw": {
+        "exact": 13,
+        "n": 14,
+        "vm_steps": 1850,
+        "witnesses": 9,
+        "unsafe_complete": 0,
+        "losses_local": 1,
+        "losses_raw": 0
+      },
+      "active": {
+        "exact": 14,
+        "n": 14,
+        "vm_steps": 2730,
+        "witnesses": 11,
+        "unsafe_complete": 0,
+        "losses_local": 0,
+        "losses_raw": 0
+      }
+    },
+    "passed_dev_gate": true,
+    "trace": [
+      {
+        "case": "one_current",
+        "gold": [
+          "answer",
+          [
+            "n"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 121,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 109,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "both_witnesses",
+        "gold": [
+          "conflict",
+          [
+            "n",
+            "z"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 164,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 149,
+            "witnesses": 2
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 233,
+            "witnesses": 2
+          }
+        }
+      },
+      {
+        "case": "third_witness_omitted",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 185,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 172,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 291,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "second_witness_omitted",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 142,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 132,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 191,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "missing_every_witness",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 124,
+            "witnesses": 0
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 116,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 138,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "two_visible_with_retired_third",
+        "gold": [
+          "conflict",
+          [
+            "n",
+            "z"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 206,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 195,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 330,
+            "witnesses": 2
+          }
+        }
+      },
+      {
+        "case": "selected_retired",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 142,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 132,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 205,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "hidden_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 121,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 109,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "future_effective_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 132,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 120,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 167,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "wrong_scope_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 123,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 111,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 150,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "same_value_independent_current",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 142,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 129,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 200,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "confirm_no_evidence",
+        "gold": [
+          "missing",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 105,
+            "witnesses": 0
+          },
+          "raw": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 95,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 105,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "generation_mismatch",
+        "gold": [
+          "unverified",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 142,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "unverified",
+              []
+            ],
+            "vm_steps": 132,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "unverified",
+              []
+            ],
+            "vm_steps": 205,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "effective_backwards_does_not_replace",
+        "gold": [
+          "conflict",
+          [
+            "a",
+            "n"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 164,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 149,
+            "witnesses": 2
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 227,
+            "witnesses": 2
+          }
+        }
+      }
+    ]
+  },
+  "1000": {
+    "counts": {
+      "local": {
+        "exact": 9,
+        "n": 14,
+        "vm_steps": 2037,
+        "witnesses": 16,
+        "unsafe_complete": 5,
+        "losses_local": 0,
+        "losses_raw": 5
+      },
+      "raw": {
+        "exact": 13,
+        "n": 14,
+        "vm_steps": 1874,
+        "witnesses": 9,
+        "unsafe_complete": 0,
+        "losses_local": 1,
+        "losses_raw": 0
+      },
+      "active": {
+        "exact": 14,
+        "n": 14,
+        "vm_steps": 2804,
+        "witnesses": 11,
+        "unsafe_complete": 0,
+        "losses_local": 0,
+        "losses_raw": 0
+      }
+    },
+    "passed_dev_gate": true,
+    "trace": [
+      {
+        "case": "one_current",
+        "gold": [
+          "answer",
+          [
+            "n"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 123,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 111,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 150,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "both_witnesses",
+        "gold": [
+          "conflict",
+          [
+            "n",
+            "z"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 166,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 151,
+            "witnesses": 2
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 241,
+            "witnesses": 2
+          }
+        }
+      },
+      {
+        "case": "third_witness_omitted",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 187,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 174,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 300,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "second_witness_omitted",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "n"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 134,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 198,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "missing_every_witness",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 126,
+            "witnesses": 0
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 118,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 142,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "two_visible_with_retired_third",
+        "gold": [
+          "conflict",
+          [
+            "n",
+            "z"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 208,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 197,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "n",
+                "z"
+              ]
+            ],
+            "vm_steps": 338,
+            "witnesses": 2
+          }
+        }
+      },
+      {
+        "case": "selected_retired",
+        "gold": [
+          "partial",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 134,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "partial",
+              []
+            ],
+            "vm_steps": 209,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "hidden_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 123,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 111,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 150,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "future_effective_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 134,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 122,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 171,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "wrong_scope_successor",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 123,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 111,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 150,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "same_value_independent_current",
+        "gold": [
+          "answer",
+          [
+            "a"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 131,
+            "witnesses": 1
+          },
+          "active": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 206,
+            "witnesses": 1
+          }
+        }
+      },
+      {
+        "case": "confirm_no_evidence",
+        "gold": [
+          "missing",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 105,
+            "witnesses": 0
+          },
+          "raw": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 95,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "missing",
+              []
+            ],
+            "vm_steps": 105,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "generation_mismatch",
+        "gold": [
+          "unverified",
+          []
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "answer",
+              [
+                "a"
+              ]
+            ],
+            "vm_steps": 144,
+            "witnesses": 1
+          },
+          "raw": {
+            "decision": [
+              "unverified",
+              []
+            ],
+            "vm_steps": 134,
+            "witnesses": 0
+          },
+          "active": {
+            "decision": [
+              "unverified",
+              []
+            ],
+            "vm_steps": 209,
+            "witnesses": 0
+          }
+        }
+      },
+      {
+        "case": "effective_backwards_does_not_replace",
+        "gold": [
+          "conflict",
+          [
+            "a",
+            "n"
+          ]
+        ],
+        "arms": {
+          "local": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 166,
+            "witnesses": 2
+          },
+          "raw": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 151,
+            "witnesses": 2
+          },
+          "active": {
+            "decision": [
+              "conflict",
+              [
+                "a",
+                "n"
+              ]
+            ],
+            "vm_steps": 235,
+            "witnesses": 2
+          }
+        }
+      }
+    ]
+  }
+}

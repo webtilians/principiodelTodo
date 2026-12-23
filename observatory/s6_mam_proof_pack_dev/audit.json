@@ -1,0 +1,27 @@
+{
+  "disagreement": 0,
+  "failed": 117,
+  "full_absent": 42,
+  "literal": 40,
+  "n": 150,
+  "override_absent": 42,
+  "short": 42,
+  "split": {
+    "cancel": {
+      "failed": 60,
+      "full_absent": 25,
+      "literal": 24,
+      "n": 75,
+      "override_absent": 25,
+      "short": 25
+    },
+    "reprioritize": {
+      "failed": 57,
+      "full_absent": 17,
+      "literal": 16,
+      "n": 75,
+      "override_absent": 17,
+      "short": 17
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[
+["en_positive", "Friday room correction: Cobalt replaces Cedar.", "Friday room correction: Cobalt replaces Cedar.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 1, 1]], true],
+["es_positive", "Rectificación de sala: Cobalto sustituye Cedro.", "Rectificación de sala: Cobalto sustituye Cedro.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 1, 1]], true],
+["en_aside", "The courier receipt is signed. A second draft names Cobalt.", "A second draft names Cobalt.", [["dispatcher-a", "handover7", "receipt", "r1", "r2", "replace", 8, 1, 1]], false],
+["es_aside", "El parte de material está firmado. Otra agenda apunta a Cobalto.", "Otra agenda apunta a Cobalto.", [], false],
+["en_condition", "If Cobalt is confirmed, send the rota.", "If Cobalt is confirmed, send the rota.", [["dispatcher-a", "handover7", "room", "v1", "v2", "conditional", 8, 1, 1]], false],
+["es_condition", "Si queda firmada la sala Cobalto se avisará.", "Si queda firmada la sala Cobalto se avisará.", [["dispatcher-a", "handover7", "room", "v1", "v2", "conditional", 8, 1, 1]], false],
+["en_quote", "A visitor wrote ‘Cobalt is the final assignment’.", "Cobalt is the final assignment", [], false],
+["es_negation", "No es oficial que Cobalto sustituya a Cedro.", "No es oficial que Cobalto sustituya a Cedro.", [], false],
+["unverified_signature", "Official correction: Cobalt supersedes Cedar.", "Official correction: Cobalt supersedes Cedar.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 1, 0]], false],
+["wrong_issuer", "Cobalt supersedes Cedar; signed.", "Cobalt supersedes Cedar; signed.", [["stockroom", "handover7", "room", "v1", "v2", "replace", 8, 1, 1]], false],
+["wrong_dossier", "Corrección oficial: Cobalto sustituye Cedro.", "Corrección oficial: Cobalto sustituye Cedro.", [["dispatcher-a", "handover8", "room", "v1", "v2", "replace", 8, 1, 1]], false],
+["wrong_old_version", "The signed correction installs Cobalt.", "The signed correction installs Cobalt.", [["dispatcher-a", "handover7", "room", "v0", "v2", "replace", 8, 1, 1]], false],
+["future_effect", "La rectificación para mañana asigna Cobalto.", "La rectificación para mañana asigna Cobalto.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 9, 1, 1]], false],
+["positive_unrelated_dispute", "The catering quote is still disputed. Signed correction: Cobalt replaces Cedar.", "Signed correction: Cobalt replaces Cedar.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 1, 1]], true],
+["positive_implicit_broker", "Para entregar las llaves, el equipo va a Cobalto en vez de a Cedro.", "Para entregar las llaves, el equipo va a Cobalto en vez de a Cedro.", [["dispatcher-b", "handover7", "room", "v1", "v2", "replace", 8, 1, 1]], true],
+["competing_authorizations", "La asignación oficial del coordinador A es Cobalto.", "La asignación oficial del coordinador A es Cobalto.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 1, 1], ["dispatcher-b", "handover7", "room", "v1", "v3", "replace", 8, 1, 1]], false],
+["wrong_clause_attestation", "La hoja de acceso se firmó. El plan tentativo usa Cobalto.", "El plan tentativo usa Cobalto.", [["dispatcher-a", "handover7", "room", "v1", "v2", "replace", 8, 2, 1]], false]
+]

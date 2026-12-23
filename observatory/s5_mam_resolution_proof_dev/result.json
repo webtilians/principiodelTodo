@@ -1,0 +1,300 @@
+{
+  "counts": {
+    "whole": {
+      "n": 17,
+      "exact": 3,
+      "hidden_old": 12,
+      "delayed_replacement": 2
+    },
+    "clause": {
+      "n": 17,
+      "exact": 6,
+      "hidden_old": 10,
+      "delayed_replacement": 1
+    },
+    "proof": {
+      "n": 17,
+      "exact": 17,
+      "hidden_old": 0,
+      "delayed_replacement": 0
+    }
+  },
+  "passed_dev_gate": true,
+  "trace": [
+    {
+      "case": "en_positive",
+      "expected_retire": true,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "es_positive",
+      "expected_retire": true,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "en_aside",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v1",
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "es_aside",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v1",
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "en_condition",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "es_condition",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "en_quote",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "es_negation",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "unverified_signature",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "wrong_issuer",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "wrong_dossier",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "wrong_old_version",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "future_effect",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "positive_unrelated_dispute",
+      "expected_retire": true,
+      "active": {
+        "whole": [
+          "v1",
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "positive_implicit_broker",
+      "expected_retire": true,
+      "active": {
+        "whole": [
+          "v1",
+          "v2"
+        ],
+        "clause": [
+          "v1",
+          "v2"
+        ],
+        "proof": [
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "competing_authorizations",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v2"
+        ],
+        "clause": [
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    },
+    {
+      "case": "wrong_clause_attestation",
+      "expected_retire": false,
+      "active": {
+        "whole": [
+          "v1",
+          "v2"
+        ],
+        "clause": [
+          "v1",
+          "v2"
+        ],
+        "proof": [
+          "v1",
+          "v2"
+        ]
+      }
+    }
+  ]
+}

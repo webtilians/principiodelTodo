@@ -1,0 +1,553 @@
+{
+  "counts": {
+    "none": {
+      "n": 20,
+      "exact": 4,
+      "reads": 0,
+      "flat_losses": 12,
+      "flat_gains": 0,
+      "conflict_correct": 2,
+      "conflict_n": 14
+    },
+    "flat": {
+      "n": 20,
+      "exact": 16,
+      "reads": 20,
+      "flat_losses": 0,
+      "flat_gains": 0,
+      "conflict_correct": 12,
+      "conflict_n": 14
+    },
+    "linked": {
+      "n": 20,
+      "exact": 10,
+      "reads": 20,
+      "flat_losses": 8,
+      "flat_gains": 2,
+      "conflict_correct": 4,
+      "conflict_n": 14
+    }
+  },
+  "promote": false,
+  "trace": [
+    {
+      "case": "repair_chain",
+      "gold": [
+        "answer",
+        [
+          "n"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "c"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "b"
+        }
+      }
+    },
+    {
+      "case": "repair_chain_no_decoy",
+      "gold": [
+        "answer",
+        [
+          "n"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "b"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "b"
+        }
+      }
+    },
+    {
+      "case": "conflict_lost_to_old_target",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "a"
+        }
+      }
+    },
+    {
+      "case": "conflict_recency_misses",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "conflict",
+            [
+              "a",
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "clarify",
+            []
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n"
+          ],
+          "extra": "b"
+        }
+      }
+    },
+    {
+      "case": "forbidden_predecessor",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        }
+      }
+    },
+    {
+      "case": "wrong_scope_predecessor",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        }
+      }
+    },
+    {
+      "case": "future_predecessor",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        }
+      }
+    },
+    {
+      "case": "no_pointer_conflict",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "answer",
+            [
+              "n"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "n"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        },
+        "linked": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "n"
+          ],
+          "extra": "z"
+        }
+      }
+    },
+    {
+      "case": "no_evidence",
+      "gold": [
+        "missing",
+        []
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "missing",
+            []
+          ],
+          "reads": 0,
+          "initial": [],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "missing",
+            []
+          ],
+          "reads": 1,
+          "initial": [],
+          "extra": null
+        },
+        "linked": {
+          "result": [
+            "missing",
+            []
+          ],
+          "reads": 1,
+          "initial": [],
+          "extra": null
+        }
+      }
+    },
+    {
+      "case": "visible_chain_and_conflict",
+      "gold": [
+        "conflict",
+        [
+          "n",
+          "z"
+        ]
+      ],
+      "arms": {
+        "none": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 0,
+          "initial": [
+            "a",
+            "n",
+            "z"
+          ],
+          "extra": null
+        },
+        "flat": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n",
+            "z"
+          ],
+          "extra": null
+        },
+        "linked": {
+          "result": [
+            "conflict",
+            [
+              "n",
+              "z"
+            ]
+          ],
+          "reads": 1,
+          "initial": [
+            "a",
+            "n",
+            "z"
+          ],
+          "extra": null
+        }
+      }
+    }
+  ]
+}

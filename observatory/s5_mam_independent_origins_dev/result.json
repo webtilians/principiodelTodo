@@ -1,0 +1,620 @@
+{
+  "unique": {
+    "record_id": {
+      "n": 15,
+      "exact": 4,
+      "positive_retained": 2,
+      "false_support": 10,
+      "eligible_bodies": 29,
+      "metadata_checks": 0
+    },
+    "channel": {
+      "n": 15,
+      "exact": 3,
+      "positive_retained": 1,
+      "false_support": 10,
+      "eligible_bodies": 29,
+      "metadata_checks": 0
+    },
+    "provenance": {
+      "n": 15,
+      "exact": 15,
+      "positive_retained": 3,
+      "false_support": 0,
+      "eligible_bodies": 29,
+      "metadata_checks": 40
+    }
+  },
+  "physical_order_checks": 30,
+  "passed_dev_gate": true,
+  "trace": [
+    {
+      "case": "two_groups_same_channel",
+      "gold": [
+        "supported",
+        [
+          "a",
+          "z"
+        ]
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 2,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "two_groups_different_channels",
+      "gold": [
+        "supported",
+        [
+          "a",
+          "z"
+        ]
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 2,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "same_group_different_channels",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 2,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "forwarded_with_misleading_label",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 3,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "two_mirrors_root_not_in_body_list",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "c",
+              "d"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 5,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "mirror_plus_independent",
+      "gold": [
+        "supported",
+        [
+          "c",
+          "z"
+        ]
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "c",
+              "a"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 3
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "c",
+              "a"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 3
+        },
+        "provenance": {
+          "decision": [
+            "supported",
+            [
+              "c",
+              "z"
+            ]
+          ],
+          "metadata_checks": 4,
+          "eligible_bodies": 3
+        }
+      }
+    },
+    {
+      "case": "unknown_origin",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 2,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "untrusted_assertion",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 2,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "hidden_origin",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 3,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "wrong_scope_origin",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 3,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "retired_candidate",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 1
+        },
+        "channel": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 1
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 1,
+          "eligible_bodies": 1
+        }
+      }
+    },
+    {
+      "case": "different_fact_value",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 1
+        },
+        "channel": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 1
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 1,
+          "eligible_bodies": 1
+        }
+      }
+    },
+    {
+      "case": "unretrieved_independent",
+      "gold": [
+        "insufficient",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "c"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "insufficient",
+            []
+          ],
+          "metadata_checks": 3,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "cycle",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 4,
+          "eligible_bodies": 2
+        }
+      }
+    },
+    {
+      "case": "mirror_changed_value",
+      "gold": [
+        "unverified",
+        []
+      ],
+      "arms": {
+        "record_id": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "channel": {
+          "decision": [
+            "supported",
+            [
+              "a",
+              "z"
+            ]
+          ],
+          "metadata_checks": 0,
+          "eligible_bodies": 2
+        },
+        "provenance": {
+          "decision": [
+            "unverified",
+            []
+          ],
+          "metadata_checks": 3,
+          "eligible_bodies": 2
+        }
+      }
+    }
+  ]
+}

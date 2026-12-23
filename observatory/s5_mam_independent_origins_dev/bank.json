@@ -1,0 +1,17 @@
+[
+{"case":"two_groups_same_channel","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"mail","Z",null,1]],"gold":["supported",["a","z"]]},
+{"case":"two_groups_different_channels","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"portal","Z",null,1]],"gold":["supported",["a","z"]]},
+{"case":"same_group_different_channels","list":["a","c"],"rows":[["a","S","b",1,1,"mail","A",null,1],["c","S","b",1,1,"portal","A",null,1]],"gold":["insufficient",[]]},
+{"case":"forwarded_with_misleading_label","list":["a","c"],"rows":[["a","S","b",1,1,"mail","A",null,1],["c","S","b",1,1,"portal","C","a",1]],"gold":["insufficient",[]]},
+{"case":"two_mirrors_root_not_in_body_list","list":["c","d"],"rows":[["a","S","b",1,1,"mail","A",null,1],["c","S","b",1,1,"portal",null,"a",1],["d","S","b",1,1,"chat",null,"c",1]],"gold":["insufficient",[]]},
+{"case":"mirror_plus_independent","list":["c","a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["c","S","b",1,1,"portal",null,"a",1],["z","S","b",1,1,"chat","Z",null,1]],"gold":["supported",["c","z"]]},
+{"case":"unknown_origin","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat",null,null,1]],"gold":["unverified",[]]},
+{"case":"untrusted_assertion","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat","Z",null,0]],"gold":["unverified",[]]},
+{"case":"hidden_origin","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat","Z","x",1],["x","S","b",1,0,"portal","X",null,1]],"gold":["unverified",[]]},
+{"case":"wrong_scope_origin","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat","Z","x",1],["x","T","b",1,1,"portal","X",null,1]],"gold":["unverified",[]]},
+{"case":"retired_candidate","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",0,1,"chat","Z",null,1]],"gold":["insufficient",[]]},
+{"case":"different_fact_value","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","v",1,1,"chat","Z",null,1]],"gold":["insufficient",[]]},
+{"case":"unretrieved_independent","list":["a","c"],"rows":[["a","S","b",1,1,"mail","A",null,1],["c","S","b",1,1,"portal",null,"a",1],["z","S","b",1,1,"chat","Z",null,1]],"gold":["insufficient",[]]},
+{"case":"cycle","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat","Z","x",1],["x","S","b",1,1,"portal","X","z",1]],"gold":["unverified",[]]},
+{"case":"mirror_changed_value","list":["a","z"],"rows":[["a","S","b",1,1,"mail","A",null,1],["z","S","b",1,1,"chat","Z","x",1],["x","S","v",1,1,"portal","X",null,1]],"gold":["unverified",[]]}
+]
