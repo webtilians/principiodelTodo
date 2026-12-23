@@ -2,14 +2,20 @@
 /roleplay, with no account: a random cookie of theirs is who they are and what opens their seat's room key."""
 import hashlib
 import hmac
+import json
 import re
 import secrets
 from html import escape as e
+from urllib.parse import quote, urlencode
 
+from . import remote_roleplay_sheet as paper
 from .remote_accounts import _HEADERS
 from .remote_roleplay import Refused, Table, check
+from .remote_roleplay_library import KINDS, Library
 
 PATH = "/memory/roleplay"
+LOBBY_SCENE = "La partida aún no ha empezado. Cread vuestros personajes."
+STATS = paper.STATS
 GUEST = "/roleplay"
 COOKIE = "rp_guest"
 GUEST_SECONDS = 180 * 86400
@@ -26,6 +32,14 @@ h2{font-size:26px}.story{white-space:pre-wrap;font-size:21px;line-height:1.65}
 article,aside,details{background:#152425eb;border:1px solid #405351;border-radius:12px;
 padding:clamp(16px,3vw,30px);margin-bottom:18px;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:20px}
+select{width:100%;padding:12px;margin:5px 0 15px;border-radius:6px;border:1px solid #59706c;font:inherit;
+color:inherit;background:#0e1919}
+.face{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #edc78d;background:#0e1919;
+display:inline-flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.who{display:flex;gap:12px;align-items:center}.who div{flex:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input{margin:2px 0 8px}
+input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #edc78d}
+.masters{display:flex;gap:10px;flex-wrap:wrap}
 input,textarea,button{padding:12px;border-radius:6px;border:1px solid #59706c;font:inherit}
 input,textarea{width:100%;margin:5px 0 15px;color:inherit;background:#0e1919}
 textarea{resize:vertical;min-height:115px}button{background:#edc78d;color:#1b2628;font-weight:650}
@@ -33,33 +47,73 @@ button,summary{cursor:pointer}form{margin:12px 0}button:hover{background:#ffe3b4
 .ready{color:#95e0ba}.note{white-space:pre-wrap;border-left:3px solid #edc78d;padding-left:14px}
 small{letter-spacing:.13em;text-transform:uppercase}aside p{border-bottom:1px solid #ffffff21;padding-bottom:9px}
 .next{background:#2a3a2e;border:2px solid #edc78d;border-radius:12px;padding:18px 22px;margin-bottom:22px}
-.next h2{margin:0 0 8px}.next p{margin:8px 0}.next a.go{display:inline-block;background:#edc78d;color:#1b2628;
+.next h2{margin:0 0 8px}.next p{margin:8px 0}a.go{display:inline-block;background:#edc78d;color:#1b2628;
 font-weight:650;padding:12px 18px;border-radius:6px}
 .seat{border-bottom:1px solid #ffffff21;padding-bottom:10px;margin-bottom:12px}.seat p{border:0;margin:0;padding:0}
 .seat form{display:inline-block;margin:8px 8px 0 0}.seat details{padding:8px;margin:8px 0 0}
 #code p{font-size:12px;opacity:.6}
+#log{max-height:320px;overflow-y:auto;white-space:pre-wrap;margin-bottom:10px}#log p{margin:0 0 8px}
 @media(max-width:740px){.grid{display:flex;flex-direction:column}.grid.setup aside{order:-1}}
 """
 SCRIPT = """
 const board=document.querySelector('[data-state]');
+const log=document.querySelector('#log');
+const talk=document.querySelector('#talk');
+let shown=log ? log.dataset.chat : '';
+function paint(lines){
+  const sign=JSON.stringify(lines);
+  if(!log || sign===shown) return;
+  shown=sign;
+  log.replaceChildren(...lines.map(line=>{
+    const p=document.createElement('p'), who=document.createElement('b');
+    who.textContent=line.who+': ';
+    p.append(who,line.text);
+    return p;
+  }));
+  log.scrollTop=log.scrollHeight;
+}
+async function poll(){
+  const url=new URL(location.href);
+  url.searchParams.set('status','1');
+  const response=await fetch(url,{cache:'no-store'});
+  if(response.redirected) return {expired:true};
+  if(!response.ok) return null;
+  const next=await response.json();
+  paint(next.chat||[]);
+  return next;
+}
+if(log) log.scrollTop=log.scrollHeight;
+if(talk) talk.onsubmit=async ev=>{
+  ev.preventDefault();
+  const btn=talk.querySelector('button'), out=document.querySelector('#unsent');
+  btn.disabled=true;
+  try {
+    const sent=await fetch(talk.action,{method:'POST',body:new URLSearchParams(new FormData(talk))});
+    out.hidden=sent.ok;
+    if(sent.ok){ talk.elements.text.value=''; await poll(); }
+  } catch { out.hidden=false; }
+  btn.disabled=false;
+};
 if(board) setInterval(async()=>{
   if(document.hidden || document.querySelector('#code')) return;
   try {
-    const url=new URL(location.href);
-    url.searchParams.set('status','1');
-    const response=await fetch(url,{cache:'no-store'});
-    if(response.redirected){
+    const next=await poll();
+    if(!next) return;
+    if(next.expired){
       document.querySelector('#expired').hidden=false;
       return;
     }
-    if(!response.ok) return;
-    const next=await response.json();
-    if(String(next.turn)!==board.dataset.state) return location.reload();
+    if(String(next.turn)!==board.dataset.state || (next.stage||'')!==board.dataset.stage) return location.reload();
+    const writing=[...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
+      .some(el=>el.type==='file' ? el.files.length : el.value!==el.defaultValue);
+    if(Object.keys(next.players).join('|')!==board.dataset.names){
+      if(!writing) location.reload();
+      return;
+    }
     const seen=[...document.querySelectorAll('[data-player]')].map(el=>el.className).join();
     const now=[...document.querySelectorAll('[data-player]')].map(el=>next.players[el.dataset.player]).join();
-    const writing=[...document.querySelectorAll('textarea')].some(el=>el.value!==el.defaultValue);
     if(seen!==now && !writing) return location.reload();
-    const labels={free:'Libre',playing:'Falta su acción',ready:'Listo'};
+    const labels={free:'Libre',playing:board.dataset.stage ? 'Creado' : 'Falta su acción',ready:'Listo'};
     document.querySelectorAll('[data-player]').forEach(el=>{
       const state=next.players[el.dataset.player];
       el.textContent=labels[state];
@@ -70,6 +124,32 @@ if(board) setInterval(async()=>{
     document.querySelectorAll('[data-free]').forEach(el=>el.hidden=next.players[el.dataset.free]!=='free');
   } catch {}
 },5000);
+async function shrink(file){
+  const image=await createImageBitmap(file), side=Math.min(image.width,image.height);
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=192;
+  canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,192,192);
+  return canvas;
+}
+document.querySelectorAll('input[data-avatar]').forEach(input=>{
+  input.onchange=async()=>{
+    const form=input.closest('form'), hidden=form.querySelector('input[name=avatar]');
+    try {
+      const canvas=await shrink(input.files[0]);
+      hidden.value=canvas.toDataURL('image/jpeg',0.82);
+      if(input.dataset.avatar==='now') return form.submit();
+      const old=form.querySelector('canvas');
+      if(old) old.remove();
+      input.after(canvas);
+    } catch { hidden.value=''; alert('No se ha podido leer esa imagen. Prueba con un JPG o PNG.'); }
+  };
+});
+const dice=document.querySelector('#dice');
+if(dice) dice.onclick=()=>document.querySelectorAll('input[data-stat]').forEach(el=>{
+  el.value=1+Math.floor(Math.random()*100);
+});
+const invite=document.querySelector('#public');
+if(invite) invite.value=location.origin+'/roleplay#'+invite.dataset.code;
 const link=document.querySelector('#link');
 if(link) link.value=location.origin+'/roleplay#'+link.dataset.code;
 document.querySelectorAll('[data-copy]').forEach(btn=>{
@@ -80,51 +160,112 @@ document.querySelectorAll('[data-copy]').forEach(btn=>{
     catch { from.select(); btn.textContent='Selecciona y copia el texto'; }
   };
 });
-const share=document.querySelector('#share');
-if(share && navigator.share){
-  share.hidden=false;
-  share.onclick=()=>navigator.share({title:'Partida de rol',url:link.value}).catch(()=>{});
-}
+document.querySelectorAll('[data-share]').forEach(btn=>{
+  if(!navigator.share) return;
+  btn.hidden=false;
+  btn.onclick=()=>navigator.share({title:'Partida de rol',url:document.querySelector(btn.dataset.share).value})
+    .catch(()=>{});
+});
 const invited=document.querySelector('[data-guest] input[name=code]');
 if(invited && location.hash){
   invited.value=location.hash.slice(1);
   history.replaceState(null,'',location.pathname+location.search);
 }
-const add=document.querySelector('#add');
-if(add) add.onclick=()=>{
-  const block=document.querySelector('.sheet').cloneNode(true);
-  block.querySelectorAll('input,textarea').forEach(el=>el.value='');
-  add.before(block);
-  add.disabled=document.querySelectorAll('.sheet').length>=8;
-};
 """
 
 
-def next_step(r, rid):
+def master(phrase):
+    """Hand the request to the host's own AI: the server cannot wake it, so the page opens it with the text."""
+    text = quote(phrase)
+    out = (f'<textarea id="phrase" readonly>{e(phrase)}</textarea><p class="masters">'
+           f'<a class="go" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new?q={text}">'
+           'Abrir en Claude</a>'
+           f'<a class="go" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/?q={text}">'
+           'Abrir en ChatGPT</a><button type="button" hidden data-copy="#phrase">Copiar</button></p>'
+           'Pulsa enviar allí. La IA necesita tener conectado INFINITO.')
+    return out
+
+
+def next_step(r, rid, start):
     """One box that says what this person does now."""
     players, mine = r["players"], r["mine"]
     free = [n for n, state in players.items() if state == "free"]
     due = next((n for n in mine if n not in r["actions"]), None)
     waiting = ", ".join(n for n, state in players.items() if state != "ready" and n not in mine)
-    if r["gm"] and not mine and free:
+    table = f'la mesa «{r["title"]}» (id {rid}) de INFINITO Roleplay'
+    if not r["started"]:
+        if not mine:
+            title, text = "Crea tu personaje", ('Rellena tu ficha más abajo.<p><a class="go" href="#new">'
+                                                'Crear personaje</a></p>')
+        elif r["gm"]:
+            title, text = "¿Estáis todos?", (f'Hay {len(players)} personaje(s). Cuando estén todos, comienza.{start}')
+        else:
+            title, text = "Personaje listo", "Esperando a que quien organiza comience la partida."
+    elif r["opening"]:
+        if r["gm"]:
+            title, text = "Llama al máster", master(
+                f"Eres el máster de {table}. Léela con rp_get_context, consulta sus libros con rp_library y "
+                "rp_page, completa en las fichas lo que falte según las reglas y publica la escena inicial con "
+                "rp_resolve_turn.")
+        else:
+            title, text = "La partida empieza", "El máster está preparando la primera escena."
+    elif r["gm"] and not mine and free:
         title, text = "Empieza aquí", ("En «Jugadores», pulsa <b>Lo juego yo</b> en tu personaje e <b>Invitar a un "
                                        "amigo</b> en los demás.")
     elif r["ready"]:
         if not r["gm"]:
             title, text = "Todos listos", "El máster está resolviendo el turno. Esta página se actualiza sola."
         else:
-            phrase = f'Ya hemos acabado. Lee la mesa «{r["title"]}» de INFINITO Roleplay y resuelve el turno.'
-            title, text = "Todos listos: avisa al máster", (
-                "Pega esta frase en la IA que hace de máster:"
-                f'<input id="phrase" readonly value="{e(phrase)}">'
-                '<button type="button" hidden data-copy="#phrase">Copiar frase</button>')
+            title, text = "Todos listos: avisa al máster", master(f"Ya hemos acabado. Lee {table} y resuelve el turno.")
     elif due:
         title, text = "Te toca", f'Escribe qué hace {e(due)} y confirma.<p><a class="go" href="#act">Escribir</a></p>'
+    elif not mine:
+        title, text = "Elige personaje", 'Juega uno libre o <a href="#new">crea el tuyo</a>.'
     elif r["gm"] and free:
         title, text = "Faltan jugadores", f'Invita a alguien para {e(", ".join(free))} en «Jugadores».'
     else:
         title, text = "Hecho", f'Esperando a {e(waiting or "los demás")}. Esta página se actualiza sola.'
-    return f'<div class="next"><h2>{title}</h2><p>{text}</p></div>'
+    return f'<div class="next"><h2>{title}</h2><div>{text}</div></div>'
+
+
+def character_form(form):
+    stats = "".join(f'<label>{label}<input type="number" min="1" max="101" name="{key}" data-stat></label>'
+                    for key, label in STATS.items())
+    races = "".join(f"<option>{x}</option>" for x in ("Humano", "Dúnadan", "Elfo noldo", "Elfo sinda",
+                                                     "Elfo silvano", "Enano", "Hobbit", "Medio elfo"))
+    jobs = "".join(f"<option>{x}</option>" for x in ("Guerrero", "Explorador", "Montaraz", "Mago", "Animista",
+                                                    "Bardo"))
+    return form("character", f"""
+    <label>Nombre<input required name="name" maxlength="50"></label>
+    <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
+    <input type="hidden" name="avatar">
+    <label>Raza<input name="race" maxlength="40" list="races"></label><datalist id="races">{races}</datalist>
+    <label>Profesión<input name="job" maxlength="40" list="jobs"></label><datalist id="jobs">{jobs}</datalist>
+    <p class="row"><b>Características (1–100)</b><button type="button" id="dice">🎲 Tirar dados</button></p>
+    <div class="stats">{stats}</div>
+    <label>Equipo<input name="gear" maxlength="600" placeholder="espada, arco, capa"></label>
+    <label>Historia y carácter<textarea name="story" maxlength="1500"></textarea></label>
+    <button>Crear personaje</button>""")
+
+
+def character(form):
+    """The sheet text of the character form, in the lines the paper sheet knows how to draw."""
+    def line(key, size):
+        value = " ".join(str(form.get(key, "")).split())
+        check(len(value) <= size, "Texto demasiado largo.")
+        return value
+
+    about = " · ".join(filter(None, (line("race", 40), line("job", 40))))
+    stats = []
+    for key in STATS:
+        value = line(key, 3)
+        if value:
+            check(value.isdecimal() and 1 <= int(value) <= 101, "Las características van de 1 a 100.")
+            stats.append(f"{key} {int(value)}")
+    lines = [about, ", ".join(stats)]
+    lines += [f"{label}: {value}" for label, value in (("Equipo", line("gear", 600)),
+                                                        ("Trasfondo", line("story", 1500))) if value]
+    return "\n".join(filter(None, lines)) or "Ficha por completar con el máster.", about
 
 
 def page(csrf, table, rid, code=None, path=PATH, invited=""):
@@ -148,29 +289,50 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
             return (header + '<h1>Juega sin cuenta</h1>' + links + f'<article data-guest><h2>Unirme</h2>{join}'
                     '<p>Pide al máster tu enlace o código. Tu puesto queda guardado en este navegador: no borres '
                     'sus cookies hasta acabar la partida.</p></article>')
-        create = form("create", """
-        <label>Título<input required name="title" maxlength="100"></label>
-        <label>Sistema y edición<input required name="system" maxlength="80"></label>
-        <label>Turno inicial<input required type="number" min="1" max="99999" name="turn" value="1"></label>
-        <label>Escena pública<textarea required name="scene" maxlength="12000"></textarea></label>
-        <div class="sheet"><label>Personaje<input required name="name" maxlength="50"></label>
-        <label>Ficha privada<textarea required name="sheet" maxlength="5000"></textarea></label></div>
-        <button type="button" id="add">+ Personaje</button> <button>Crear mesa</button>""")
+        books = "".join(f'<option value="{b["id"]}">{e(b["title"])}</option>'
+                        for b in sorted(Library(table).catalog(), key=lambda b: b["title"].casefold())
+                        if b["kind"] in KINDS[:2])
+        create = form("create", f"""
+        <label>Aventura<select name="book"><option value="">Sin aventura: la inventa el máster</option>
+        {books}</select></label>
+        <label>Nombre de la partida (si lo dejas vacío, el de la aventura)<input name="title" maxlength="100"></label>
+        <label>Sistema<input required name="system" maxlength="80" value="MERP 2ª edición"></label>
+        <button>Crear partida</button>""")
         return (header + '<h1>Mis partidas</h1>' + links + '<div class="grid"><article><h2>Nueva partida</h2>'
-                + create + '</article><aside><h2>Unirme</h2>' + join + '</aside></div>')
+                + create + f'<p><a href="{PATH}/library">Añadir aventuras en PDF →</a></p></article>'
+                '<aside><h2>Unirme</h2>' + join + '</aside></div>')
 
     r = table.view(rid)
     players = r["players"]
     count = list(players.values()).count("ready")
     status = {"free": "Libre", "playing": "Falta su acción", "ready": "Listo"}
-    side = f'<aside><small>Jugadores · <span id="count">{count}</span>/{len(players)} listos</small>'
+    if not r["started"] or r["opening"]:
+        status["playing"] = "Creado"
+        side = f'<aside><small>Jugadores · {len(players)}<span id="count" hidden></span></small>'
+    else:
+        side = f'<aside><small>Jugadores · <span id="count">{count}</span>/{len(players)} listos</small>'
     if not guest:
         side += ('<p hidden id="expired">Sesión caducada. <a target="_blank" rel="noopener" href="/memory">Entrar de '
                  'nuevo</a> y actualizar la mesa antes de enviar.</p>')
     for n, state in players.items():
         you = " (tú)" if n in r["mine"] else ""
-        side += (f'<div class="seat"><p class="row"><b>{e(n)}{you}</b> '
-                 f'<span data-player="{e(n)}" class="{state}">{status[state]}</span></p>')
+        if n in r["avatars"]:
+            query = e(urlencode({"id": rid, "avatar": n, "v": r["avatars"][n]}))
+            face = f'<img class="face" alt="" src="?{query}">'
+        else:
+            face = f'<span class="face">{e(n[:1].upper())}</span>'
+        side += (f'<div class="seat"><div class="who">{face}<div><p class="row"><b>{e(n)}{you}</b> '
+                 f'<span data-player="{e(n)}" class="{state}">{status[state]}</span></p>'
+                 f'<small>{e(r["about"].get(n, ""))}</small></div></div>')
+        if n in r["mine"]:
+            side += ('<details><summary>Cambiar avatar</summary>' + form(
+                "avatar", '<input type="file" accept="image/*" data-avatar="now"><input type="hidden" name="avatar">', n)
+                + '</details>')
+            if not r["started"]:
+                side += ('<details><summary>Rehacer personaje</summary>'
+                         + form("unmake", '<button>Borrar y crear de nuevo</button>', n) + '</details>')
+        if state == "free" and not r["mine"] and not r["gm"]:
+            side += f'<div data-free="{e(n)}">' + form("take", '<button>Jugar con este</button>', n) + '</div>'
         if state == "free" and r["gm"]:
             side += f'<div data-free="{e(n)}">'
             side += form("claim", '<button>Lo juego yo</button>', n)
@@ -182,6 +344,8 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
         side += '</div>'
     side += '<div id="ready"' + ('' if r["ready"] else ' hidden') + '><strong class="ready">Todos preparados</strong>'
     side += ('<p>Dile al máster «Ya hemos acabado».</p>' if r["gm"] else '<p>Esperando al máster.</p>') + '</div>'
+    if not players:
+        side += '<p>Todavía no hay personajes.</p>'
     if r["gm"]:
         side += f'<p><a href="{PATH}/library?room={rid}">📚 Libros de la aventura (PDF) →</a></p>'
     side += f'<a href="?id={rid}">Actualizar</a></aside>'
@@ -194,22 +358,45 @@ def page(csrf, table, rid, code=None, path=PATH, invited=""):
         top = (f'<div class="next" id="code">Invitación para {e(invited)}: envía este enlace a una persona. Caduca en '
                f'24 horas.<p>{e(code)}</p><input id="link" readonly data-code="{e(code)}">'
                '<button type="button" hidden data-copy="#link">Copiar enlace</button> '
-               f'<button type="button" hidden id="share">Compartir…</button> <a href="?id={rid}">Ya está enviado</a></div>')
+               f'<button type="button" hidden data-share="#link">Compartir…</button> <a href="?id={rid}">Ya está enviado</a></div>')
     else:
-        top = next_step(r, rid)
-    setup = " setup" if r["gm"] and "free" in players.values() else ""
+        start = form("start", '<button>▶ Comenzar partida</button>') if r["gm"] else ""
+        top = next_step(r, rid, start)
+    if r["gm"] and r["link"]:
+        top += (f'<article><h2>Enlace para tus jugadores</h2><p>Quien lo abra entra en la mesa y crea su personaje. '
+                f'No necesita cuenta.</p><input id="public" readonly data-code="{e(r["link"])}">'
+                '<button type="button" hidden data-copy="#public">Copiar enlace</button> '
+                '<button type="button" hidden data-share="#public">Compartir…</button>'
+                '<details><summary>Cambiar o cerrar el enlace</summary>'
+                + form("share", '<button>Crear un enlace nuevo</button>') + form("unshare", '<button>Cerrar</button>')
+                + '</details></article>')
+    elif r["gm"]:
+        top += form("share", '<button>Crear enlace para jugadores</button>')
+    setup = " setup" if not r["started"] or (r["gm"] and "free" in players.values()) else ""
+    stage = "lobby" if not r["started"] else "opening" if r["opening"] else ""
     body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + top +
-            f'<div class="grid{setup}" data-state="{turn}"><section><article class="story">{e(r["scene"])}</article>'
+            f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}"><section><article class="story">{e(r["scene"])}</article>'
             + notes(r["private"]))
+    if not r["mine"]:
+        body += '<article id="new"><h2>Crea tu personaje</h2>' + character_form(form) + '</article>'
+    elif r["gm"]:
+        body += '<details id="new"><summary>Añadir otro personaje</summary>' + character_form(form) + '</details>'
+    said = [{k: line[k] for k in ("who", "text")} for line in r["chat"]]
+    lines = "".join(f'<p><b>{e(line["who"])}: </b>{e(line["text"])}</p>' for line in said)
+    body += (f'<article><h2>Chat de jugadores</h2><div id="log" data-chat="{e(json.dumps(said, ensure_ascii=False, separators=(",", ":")))}">'
+             f'{lines}</div><form id="talk" method="post" action="{path}">'
+             f'<input type="hidden" name="csrf" value="{e(csrf)}"><input type="hidden" name="op" value="say">'
+             f'<input type="hidden" name="rid" value="{e(rid)}">'
+             '<input name="text" required maxlength="500" autocomplete="off" aria-label="Mensaje" '
+             'placeholder="Poneos de acuerdo antes de confirmar"><button>Enviar</button></form>'
+             '<p hidden id="unsent">No se ha enviado. Actualiza la página y prueba otra vez.</p>'
+             '<small>Lo ven los jugadores. El máster no lo recibe.</small></article>')
     anchor = ' id="act"'
     for n in r["mine"]:
-        body += f'<details><summary>Ficha · {e(n)}</summary>'
-        if not r["history"] and n not in r["actions"]:
-            body += form("sheet", '<label>Ficha del personaje<textarea name="sheet" required maxlength="5000">'
-                         f'{e(r["sheets"][n])}</textarea></label><button>Guardar ficha</button>', n)
-        else:
-            body += f'<p class="note">{e(r["sheets"][n])}</p>'
-        body += '</details>'
+        link = e(urlencode({"id": rid, "sheet": n}))
+        body += f'<p><a class="go" target="_blank" rel="noopener" href="?{link}">📜 Ver la ficha de {e(n)}</a></p>'
+        if stage:
+            continue
         if n in r["actions"]:
             body += f'<article class="note">{e(n)} · Confirmado\n{e(r["actions"][n])}</article>'
         else:
@@ -234,7 +421,7 @@ def visitor(token):
 
 def routes(accounts, grants, signed_in, secure=True):
     import anyio
-    from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, PlainTextResponse
+    from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, PlainTextResponse, Response
     from starlette.routing import Route
 
     async def serve(request, table, csrf, path):
@@ -249,29 +436,66 @@ def routes(accounts, grants, signed_in, secure=True):
         def handle():
             rid = request.query_params.get("id", "")
             code = None
+            face = None if post else request.query_params.get("avatar")
+            if face is not None:
+                return Response(table.avatar(rid, face), media_type="image/jpeg",
+                                headers={**_HEADERS, "X-Content-Type-Options": "nosniff"})
+            wanted = None if post else request.query_params.get("sheet")
+            if wanted is not None:
+                r = table.view(rid)
+                check(wanted in r["sheets"])
+                return paper.body(wanted, r["system"], r["title"], r["sheets"][wanted]), paper.CSS
             if not post and request.query_params.get("status") == "1":
                 state = table.view(rid)
-                return JSONResponse({k: state[k] for k in ("turn", "players", "ready")}, headers=_HEADERS)
+                answer = {k: state[k] for k in ("turn", "players", "ready")}
+                if not state["started"] or state["opening"]:
+                    answer["stage"] = "lobby" if not state["started"] else "opening"
+                if state["chat"]:
+                    answer["chat"] = [{k: line[k] for k in ("who", "text")} for line in state["chat"]]
+                return JSONResponse(answer, headers=_HEADERS)
             if post:
                 rid, op, name = form.get("rid", ""), form.get("op"), form.get("seat", "")
-                check(path == PATH or op in ("join", "sheet", "submit"), "Operación desconocida.")
+                check(path == PATH or op in ("join", "submit", "say", "character", "unmake", "take", "avatar"),
+                      "Operación desconocida.")
                 if op in ("submit", "create"):
-                    raw = form.get("turn", "")
+                    raw = form.get("turn", "1" if op == "create" else "")
                     check(raw.isdecimal() and len(raw) <= 5)
                     turn = int(raw)
                 if op == "create":
                     names, sheets = form.getlist("name"), form.getlist("sheet")
                     check(len(names) == len(sheets) == len(set(names)))
-                    rid = table.create(form.get("title"), form.get("system"), dict(zip(names, sheets)),
-                                       form.get("scene"), turn)
+                    title, book = form.get("title", "").strip(), form.get("book", "")
+                    if book:
+                        found = next((b for b in Library(table).catalog() if b["id"] == book), None)
+                        check(found, "Aventura no disponible.")
+                        title = title or found["title"]
+                    rid = table.create(title, form.get("system"), dict(zip(names, sheets)),
+                                       form.get("scene") or LOBBY_SCENE, turn)
+                    if book:
+                        Library(table).link(rid, book, True)
+                    if not names:
+                        table.share(rid)
                 elif op == "join":
                     rid = table.join(form.get("code"))
                 elif op in ("claim", "invite"):
                     code = table.assign(rid, name, op == "invite")
                 elif op == "release":
                     table.release(rid, name)
-                elif op == "sheet":
-                    table.edit_sheet(rid, name, form.get("sheet"))
+                elif op == "character":
+                    sheet, about = character(form)
+                    table.add_character(rid, form.get("name"), sheet, about, form.get("avatar", ""))
+                elif op == "unmake":
+                    table.remove_character(rid, name)
+                elif op == "take":
+                    table.take(rid, name)
+                elif op == "avatar":
+                    table.set_avatar(rid, name, form.get("avatar", ""))
+                elif op in ("share", "unshare"):
+                    table.share(rid, op == "share")
+                elif op == "start":
+                    table.start(rid)
+                elif op == "say":
+                    table.say(rid, form.get("text"))
                 elif op == "submit":
                     table.submit(rid, turn, name, form.get("action"))
                 else:
@@ -284,10 +508,16 @@ def routes(accounts, grants, signed_in, secure=True):
             result = await anyio.to_thread.run_sync(handle)
         except Refused as exc:
             return HTMLResponse(f'<p>{e(str(exc))}</p><a href="{path}">Mis partidas</a>', 409, headers=_HEADERS)
-        if isinstance(result, (RedirectResponse, JSONResponse)):
+        if isinstance(result, Response):
             return result
+        if isinstance(result, tuple):
+            sheet, css = result
+            return HTMLResponse('<!doctype html><html lang="es"><meta charset="utf-8">'
+                                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                                f'<title>Ficha · INFINITO Roleplay</title><style>{css}</style>{sheet}</html>',
+                                headers=_HEADERS)
         nonce = secrets.token_hex(18)
-        policy = _HEADERS["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'; connect-src 'self'; form-action 'self'; base-uri 'none'"
+        policy = _HEADERS["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'"
         return HTMLResponse('<!doctype html><html lang="es"><meta charset="utf-8">'
                             '<meta name="viewport" content="width=device-width, initial-scale=1">'
                             f'<title>INFINITO Roleplay</title><style>{STYLE}</style><main>{result}</main>'

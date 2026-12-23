@@ -8,7 +8,10 @@ A copy holds what is already sealed on the server's disk: each memory.sealed wit
 queue, the boxes of memories two people share, each vault (a KeePass file locked under its master password, with the
 sealed list of its names), each INFINITO Teams organization's policy and sealed spaces (remote_teams.py), and the files
 that hold each person's key wrapped under their password or address (accounts.json, people.json), and the Apple Health
-samples each person's iPhone sent (health-*/, remote_device_health.py), sealed per day. Without the password
+samples each person's iPhone sent (health-*/, remote_device_health.py), sealed per day, and INFINITO Roleplay's rooms
+(roleplay.db) and each person's PDF library (roleplay-pdf.db), whose contents are sealed inside them. Both are read
+through SQLite, so a copy made while someone plays is whole. Invitations and public links are apps' sign-ins and are
+not copied: the host makes new ones after a restore. Without the password
 or the address a copy opens nothing, so it can be kept anywhere. What can be read in one is the usernames, how large
 each memory and each photo is and, of an organization, the names of its spaces and members and who has which role. A plain memory left from before sealing is never copied, and neither are
 the apps' sign-ins (grants.db): after a restore each app simply signs in again. Photos make copies larger: up to
@@ -34,7 +37,10 @@ import os
 import re
 import secrets
 import shutil
+import sqlite3
 import tarfile
+import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
@@ -47,15 +53,18 @@ KDBX_MAGIC = b"\x03\xd9\xa2\x9a"  # how a vault starts: a KeePass file, locked u
 WORKERS = b"WKR1"  # how a workers repository starts (remote_workers_store.py)
 FILE_REFS = b"FRF1"  # how Personal file references start (remote_file_refs.py)
 HEALTH = b"HLT1"  # how a day of Apple Health samples starts (remote_device_health.py)
+SQLITE = b"SQLite format 3\x00"
+ROOMS = "roleplay.db"  # remote_roleplay.py
+LIBRARY = "roleplay-pdf.db"  # remote_roleplay_library.py, one per account
 RESTORED = "workers.restored"  # remote_workers_store.RESTORED: quarantine this repository when it next opens
 PERSON_FILES = ("memory.sealed", "vault.kdbx", "vault-names.sealed", "tasks.sealed", "guidelines.sealed",
                 "reflections.sealed", "cognition.sealed", "contacts.sealed", "photos/*.sealed", "box.sealed",
-                "workers.sealed", "file-refs.sealed", "health-*/*.sealed")
+                "workers.sealed", "file-refs.sealed", "health-*/*.sealed", LIBRARY)
 # Every name a copy may hold, and so the only places a restore may write: a photo is named by its 32-character id, and
 # so is a box of memories shared between two people (remote_shares.py).
 # INFINITO Teams (remote_teams.py): each organization's policy, and its spaces sealed by key version.
 ORG_FILES = ("orgs/*/policy.json", "orgs/*/spaces/*/v*/memory.sealed")
-MEMBER = re.compile(r"(accounts\.json|people\.json|shares/[0-9a-f]{32}/box\.sealed|(accounts|people)/[a-z0-9][a-z0-9-]*/"
+MEMBER = re.compile(r"(accounts\.json|people\.json|roleplay\.db|accounts/[a-z0-9][a-z0-9-]*/roleplay-pdf\.db|shares/[0-9a-f]{32}/box\.sealed|(accounts|people)/[a-z0-9][a-z0-9-]*/"
                     r"(memory\.sealed|vault\.kdbx|vault-names\.sealed|tasks\.sealed|guidelines\.sealed|"
                     r"reflections\.sealed|cognition\.sealed|contacts\.sealed|workers\.sealed|file-refs\.sealed|"
                     r"photos/[0-9a-f]{32}\.sealed|"
@@ -67,13 +76,25 @@ def _checksum(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _snapshot(path: Path) -> bytes:
+    """One consistent copy of a database that may be in use."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "copy.db"
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=30)) as source, \
+                closing(sqlite3.connect(copy)) as target:
+            source.backup(target)
+        return copy.read_bytes()
+
+
 def _files_to_copy(data_dir: Path) -> Dict[str, bytes]:
     files = {name: (data_dir / name).read_bytes() for name in KEY_FILES if (data_dir / name).exists()}
     for kept in PERSON_FILES:
         for path in sorted(data_dir.glob(f"*/*/{kept}")):
             relative = path.relative_to(data_dir).as_posix()
             if MEMBER.fullmatch(relative):
-                files[relative] = path.read_bytes()
+                files[relative] = _snapshot(path) if path.name == LIBRARY else path.read_bytes()
+    if (data_dir / ROOMS).exists():
+        files[ROOMS] = _snapshot(data_dir / ROOMS)
     for kept in ORG_FILES:  # policies first: a space keeps the version its policy names until the next new key
         for path in sorted(data_dir.glob(kept)):
             relative = path.relative_to(data_dir).as_posix()
@@ -138,6 +159,8 @@ def _read(path: Path) -> Dict[str, bytes]:
             raise ValueError(f"{name} is not sealed")
         if "/health-" in name and not data.startswith(HEALTH):
             raise ValueError(f"{name} is not sealed")
+        if name.endswith((ROOMS, LIBRARY)) and not data.startswith(SQLITE):
+            raise ValueError(f"{name} is not a database")
     return files
 
 
@@ -160,7 +183,8 @@ def restore(path: Path, data_dir: Path) -> str:
     aside = data_dir / f"before-restore-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
     moved: List[str] = []
     data_dir.mkdir(parents=True, exist_ok=True)
-    for name in KEY_FILES + ("grants.db", "grants.db-wal", "grants.db-shm", "accounts", "people", "shares", "orgs"):
+    for name in KEY_FILES + ("grants.db", "grants.db-wal", "grants.db-shm", "accounts", "people", "shares", "orgs",
+                             ROOMS, ROOMS + "-journal"):
         if (data_dir / name).exists():
             aside.mkdir(mode=0o700, exist_ok=True)
             shutil.move(str(data_dir / name), str(aside / name))

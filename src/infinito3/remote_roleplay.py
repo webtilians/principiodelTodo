@@ -1,4 +1,6 @@
 """Private, turn-based rooms. A transaction checks the seat and turn before each update."""
+import base64
+import binascii
 import json
 import os
 import secrets
@@ -11,6 +13,10 @@ from .types import SafetyLevel
 
 INVITE = "roleplay-seat-v1"
 INVITE_SECONDS = 24 * 3600
+CHAT_KEPT = 100
+LINK_SECONDS = 30 * 86400
+AVATAR_BYTES = 60_000
+AVATAR_PREFIX = "data:image/jpeg;base64,"
 
 
 class Refused(ValueError):
@@ -33,8 +39,25 @@ def words(value, size):
     return value.strip()
 
 
+def playing(room):
+    """Started, and past the opening scene. Rooms made with their characters never had a lobby."""
+    return room.get("started", True) and not room.get("opening")
+
+
 def ready(room):
-    return len(room["actions"]) == len(room["sheets"])
+    return bool(room["sheets"]) and playing(room) and len(room["actions"]) == len(room["sheets"])
+
+
+def picture(data):
+    """A small JPEG sent as a data URL (the page shrinks it first), kept as its base64 text."""
+    check(isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= 90_000, "Imagen no válida.")
+    text = data[len(AVATAR_PREFIX):]
+    try:
+        raw = base64.b64decode(text, validate=True)
+    except (binascii.Error, ValueError):
+        raise Refused("Imagen no válida.") from None
+    check(raw.startswith(b"\xff\xd8\xff") and len(raw) <= AVATAR_BYTES, "Imagen no válida.")
+    return text
 
 
 class Table:
@@ -82,12 +105,12 @@ class Table:
         check(plain)
         room = json.loads(plain)
         # A player the host released keeps their wrapped key, so the seat itself is what lets them in.
-        check(member in (None, "gm") or member in room["owners"].values())
+        check(member in (None, "gm") or member in room["owners"].values() or member in room.get("members", ()))
         return room, key, member
 
     def create(self, title, system, sheets, scene, turn=1, private=None):
         check(type(turn) is int and 1 <= turn <= 99999)
-        check(isinstance(sheets, dict) and 1 <= len(sheets) <= 8, "Se necesitan de 1 a 8 personajes.")
+        check(isinstance(sheets, dict) and len(sheets) <= 8, "Como mucho 8 personajes.")
         clean = {words(name, 50): words(sheet, 5000) for name, sheet in sheets.items()}
         check(len(clean) == len(sheets), "Nombres repetidos.")
         if private is not None:
@@ -97,7 +120,7 @@ class Table:
         rid, key = secrets.token_hex(12), secrets.token_bytes(32)
         room = dict(id=rid, title=words(title, 100), system=words(system, 80), sheets=clean,
                     turn=turn, scene=words(scene, 12000), owners={}, actions={}, invites={}, history=[],
-                    private=private or {})
+                    private=private or {}, started=bool(sheets))
         with self.transaction(True) as db:
             self.enroll(db, rid, key, "gm")
             self.save(db, room, key)
@@ -140,27 +163,110 @@ class Table:
             self.save(db, room, key)
 
     def join(self, code):
+        """Take a one-use seat invitation, or enter through the room's public link to make a character."""
         check(isinstance(code, str) and 0 < len(code) <= 100)
-        offer = self.grants.find(INVITE, code.strip())
+        code = code.strip()
+        offer = self.grants.find(INVITE, code)
         check(offer and offer["key"], "Invitación caducada o inválida.")
-        rid = offer["data"]["id"]
+        rid, public = offer["data"]["id"], offer["data"].get("open")
         with self.transaction(True) as db:
             room, key, _ = self.load(db, rid, offer["key"])
-            name = next((n for n, v in room["invites"].items() if v == offer["data"]["nonce"]), None)
-            check(name and name not in room["owners"])
+            if public:
+                check(room.get("link") == code, "Invitación caducada o inválida.")
+                name = None
+            else:
+                name = next((n for n, v in room["invites"].items() if v == offer["data"]["nonce"]), None)
+                check(name and name not in room["owners"])
             row = db.execute("SELECT wrapped FROM seats WHERE person=? AND id=?", (self.person, rid)).fetchone()
             if row:
                 payload = _unseal(self.key, row[0], self.label(rid))
                 before = payload and payload[32:].decode()
-                check(before != "gm" and before not in room["owners"].values(), "Ya participas en esta mesa.")
+                inside = before == "gm" or before in room["owners"].values() or before in room.get("members", ())
+                if public and inside:
+                    return rid
+                check(not inside, "Ya participas en esta mesa.")
                 db.execute("DELETE FROM seats WHERE person=? AND id=?", (self.person, rid))
             member = secrets.token_hex(12)
             self.enroll(db, rid, key, member)
-            room["owners"][name] = member
-            del room["invites"][name]
+            if public:
+                waiting = [m for m in room.get("members", ()) if m not in room["owners"].values()]
+                check(len(waiting) + len(room["sheets"]) < 8, "La mesa está completa.")
+                room["members"] = room.get("members", []) + [member]
+            else:
+                room["owners"][name] = member
+                del room["invites"][name]
             self.save(db, room, key)
-        self.grants.drop(code.strip())
+        if not public:
+            self.grants.drop(code)
         return rid
+
+    def share(self, rid, on=True):
+        """Open, replace or close the room's public link. Closing also drops those who never made a character."""
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm")
+            room.pop("link", None)
+            room["members"] = [m for m in room.get("members", ()) if m in room["owners"].values()]
+            if on:
+                room["link"] = self.grants.issue(INVITE, client_id="", account=self.person, seconds=LINK_SECONDS,
+                                                 key=key, data={"id": rid, "open": True})
+            self.save(db, room, key)
+
+    def add_character(self, rid, name, sheet, about="", avatar=""):
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm" or me not in room["owners"].values(), "Ya tienes personaje.")
+            name = words(name, 50)
+            check(name not in room["sheets"], "Ya hay un personaje con ese nombre.")
+            check(len(room["sheets"]) < 8, "La mesa está completa.")
+            room["sheets"][name] = words(sheet, 5000)
+            room["owners"][name] = me
+            if about:
+                room.setdefault("about", {})[name] = words(about, 120)
+            if avatar:
+                room.setdefault("avatars", {})[name] = picture(avatar)
+            self.save(db, room, key)
+
+    def remove_character(self, rid, name):
+        """Undo a character before the story begins, to make it again."""
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(room["owners"].get(name) == me and not room.get("started", True),
+                  "La partida ya ha empezado.")
+            for part in ("sheets", "owners", "about", "avatars", "private"):
+                room.get(part, {}).pop(name, None)
+            self.save(db, room, key)
+
+    def take(self, rid, name):
+        """Someone who came in through the public link picks a character that was already written."""
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(name in room["sheets"] and name not in room["owners"] and me not in room["owners"].values())
+            room["invites"].pop(name, None)
+            room["owners"][name] = me
+            self.save(db, room, key)
+
+    def set_avatar(self, rid, name, data):
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(name in room["sheets"] and (me == "gm" or room["owners"].get(name) == me))
+            room.setdefault("avatars", {})[name] = picture(data)
+            self.save(db, room, key)
+
+    def avatar(self, rid, name):
+        with self.transaction(False) as db:
+            room, _, _ = self.load(db, rid)
+        text = room.get("avatars", {}).get(name)
+        check(text)
+        return base64.b64decode(text)
+
+    def start(self, rid):
+        with self.transaction(True) as db:
+            room, key, me = self.load(db, rid)
+            check(me == "gm" and not room.get("started", True))
+            check(room["sheets"], "Crea al menos un personaje antes de comenzar.")
+            room.update(started=True, opening=True)
+            self.save(db, room, key)
 
     def view(self, rid, master=False):
         with self.transaction(False) as db:
@@ -169,10 +275,14 @@ class Table:
             check(me == "gm")
             return {k: room[k] for k in ("id", "title", "turn", "system", "sheets", "scene", "private")} | {
                 "ready": ready(room), "actions": room["actions"] if ready(room) else {},
-                "previous": room["history"][-1:]}
+                "previous": room["history"][-1:], "started": room.get("started", True),
+                "opening": room.get("opening", False)}
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
-            "gm": me == "gm", "mine": mine, "ready": ready(room),
+            "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
+            "started": room.get("started", True), "opening": room.get("opening", False),
+            "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),
+            "avatars": {n: len(v) for n, v in room.get("avatars", {}).items()},
             "players": {n: ("ready" if n in room["actions"] else "playing" if n in room["owners"] else "free")
                         for n in room["sheets"]},
             "sheets": {n: room["sheets"][n] for n in mine},
@@ -182,18 +292,21 @@ class Table:
                          "private": {n: h["private"][n] for n in mine if n in h["private"]}}
                         for h in room["history"]]}
 
-    def edit_sheet(self, rid, name, sheet):
+    def say(self, rid, text):
+        """Table talk between the people at the table. It is not part of what the master tools return."""
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
-            check(room["owners"].get(name) == me and not room["history"] and name not in room["actions"],
-                  "La ficha se cerró con tu primera acción.")
-            room["sheets"][name] = words(sheet, 5000)
+            mine = [n for n, owner in room["owners"].items() if owner == me]
+            check(mine or me == "gm")
+            line = dict(who=", ".join(mine) or "Anfitrión", text=words(text, 500), turn=room["turn"])
+            room["chat"] = (room.get("chat", []) + [line])[-CHAT_KEPT:]
             self.save(db, room, key)
 
     def submit(self, rid, turn, name, action):
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
             check(room["owners"].get(name) == me)
+            check(playing(room), "La partida aún no ha empezado.")
             check(type(turn) is int and room["turn"] == turn and name not in room["actions"],
                   "Turno cambiado o acción ya confirmada.")
             room["actions"][name] = words(action, 3000)
@@ -203,14 +316,18 @@ class Table:
         with self.transaction(True) as db:
             room, key, me = self.load(db, rid)
             check(me == "gm")
-            check(type(turn) is int and room["turn"] == turn and ready(room), "Turno incompleto o ya resuelto.")
+            opening = room.get("opening", False)
+            check(type(turn) is int and room["turn"] == turn and (opening or ready(room)),
+                  "Turno incompleto o ya resuelto.")
             for values in (private, sheets):
                 if values is not None:
                     check(isinstance(values, dict) and values.keys() <= room["sheets"].keys())
                     for value in values.values():
                         words(value, 5000)
-            room["history"].append({k: room[k] for k in ("turn", "scene", "actions", "private")})
+            if not opening:  # the opening scene starts the first turn; it does not close one
+                room["history"].append({k: room[k] for k in ("turn", "scene", "actions", "private")})
+                turn += 1
             room["sheets"].update(sheets or {})
-            room.update(turn=turn+1, scene=words(scene, 12000), actions={}, private=private or {})
+            room.update(turn=turn, scene=words(scene, 12000), actions={}, private=private or {}, opening=False)
             self.save(db, room, key)
-        return {"id": rid, "turn": turn+1}
+        return {"id": rid, "turn": turn}

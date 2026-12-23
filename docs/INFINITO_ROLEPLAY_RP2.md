@@ -43,8 +43,7 @@ and `infinito-remote-update` installs the `roleplay-pdf` extra. The update that 
 still runs the previous copy of that script, so run `infinito-remote-update --force` once more afterwards
 to install the extra before enabling the pilot.
 
-The server's own `infinito-remote backup` copies neither the rooms (`roleplay.db`) nor the libraries
-(`roleplay-pdf.db`).
+`infinito-remote backup` copies the rooms and libraries too (see [RP3](INFINITO_ROLEPLAY_RP3.md#backups)).
 
 ## Storage and limits
 

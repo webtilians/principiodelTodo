@@ -1,4 +1,5 @@
 """Two web accounts and the GM's real MCP client, including repeated turn submission."""
+import base64
 import json
 import re
 import secrets
@@ -35,13 +36,8 @@ def test_only_one_resolution_and_no_borrowed_seats(tmp_path):
     with pytest.raises(Refused):
         player.submit(rid, 1, "A", "fake")
     with pytest.raises(Refused):
-        gm.edit_sheet(rid, "B", "not mine")
-    with pytest.raises(Refused):
         player.submit(rid, 1, "B", "mi contraseña es limonero-secreto-77")
-    player.edit_sheet(rid, "B", "second")
     player.submit(rid, 1, "B", "secret move")
-    with pytest.raises(Refused):
-        player.edit_sheet(rid, "B", "too late")
     assert gm.view(rid, master=True)["actions"] == {}
     with pytest.raises(Refused):
         gm.resolve(rid, 1, "too early")
@@ -99,7 +95,10 @@ def test_two_accounts_from_web_to_mcp(live):
         invitation = gm.post(url, data=dict(owner, op="invite", seat="B"))
         code = re.search(r'id="code">[^<]*<p>([^<]+)', invitation.text).group(1)
         joined = guest.post(url, data=dict(other, op="join", code=code))
-        assert initial["sheets"]["A"] not in joined.text and initial["sheets"]["B"] in joined.text
+        assert initial["sheets"]["A"] not in joined.text and "Ver la ficha de B" in joined.text
+        mine = guest.get(url, params={"id": rid, "sheet": "B"})
+        assert initial["sheets"]["B"] in mine.text and "textarea" not in mine.text
+        assert guest.get(url, params={"id": rid, "sheet": "A"}).status_code == 409
         gm.post(url, data=dict(owner, op="submit", turn=2, seat="A", action="listen")).raise_for_status()
         state = guest.get(url, params={"id": rid, "status": 1}).json()
         assert state == {"turn": 2, "players": {"A": "ready", "B": "playing"}, "ready": False}
@@ -129,10 +128,10 @@ def test_web_create_and_play_two_seats(live):
         for seat in ("One", "Two"):
             fields = dict(csrf=csrf, rid=rid, seat=seat)
             gm.post(url, data=dict(fields, op="claim")).raise_for_status()
-            gm.post(url, data=dict(fields, op="sheet", sheet="changed")).raise_for_status()
+            assert gm.post(url, data=dict(fields, op="sheet", sheet="changed")).status_code == 409
             gm.post(url, data=dict(fields, op="submit", turn=1, action="Wait")).raise_for_status()
         assert gm.get(url, params={"id": rid, "status": 1}).json()["ready"]
-        assert gm.get(url + "?id=" + rid).text.count("changed") == 2
+        assert "first" in gm.get(url, params={"id": rid, "sheet": "One"}).text
 
 
 def test_a_friend_plays_without_an_account_until_released(live):
@@ -158,7 +157,8 @@ def test_a_friend_plays_without_an_account_until_released(live):
         code = invite()
         assert friend.post(guest_url, data={"op": "join", "code": code}).status_code == 403
         joined = friend.post(guest_url, data=dict(other, op="join", code=code)).text
-        assert "private-sheet-two" in joined and "private-sheet-one" not in joined
+        assert "private-sheet-one" not in joined
+        assert "private-sheet-two" in friend.get(guest_url, params={"id": rid, "sheet": "B"}).text
         assert "/memory/roleplay/library" not in joined
         for op in ("create", "claim", "invite", "release"):
             refused = friend.post(guest_url, data=dict(other, op=op, seat="A", title="t", system="s", scene="s",
@@ -174,3 +174,128 @@ def test_a_friend_plays_without_an_account_until_released(live):
         back = friend.post(guest_url, data=dict(other, op="join", code=invite()))
         assert "watch" in back.text
 
+
+def test_players_talk_and_the_master_never_receives_it(live):
+    host, guest_url = live + "/memory/roleplay", live + "/roleplay"
+    initial = dict(title="Campaign", system="Fantasy", turn=1, sheets={"A": "one", "B": "two"}, scene="Gate")
+    (answer,), _, _ = app_session(live, [("rp_create_game", initial)], mode="signup")
+    rid = json.loads(answer)["untrusted_game_data"]
+    with browser() as gm, browser() as friend, browser() as stranger:
+        enter(gm, live, "ana")
+        owner = dict(csrf=csrf_of(gm.get(host)), rid=rid)
+        gm.post(host, data=dict(owner, op="claim", seat="A")).raise_for_status()
+        text = gm.post(host, data=dict(owner, op="invite", seat="B")).text
+        code = re.search(r'id="code">[^<]*<p>([^<]+)', text).group(1)
+        other = dict(csrf=csrf_of(friend.get(guest_url)), rid=rid)
+        friend.post(guest_url, data=dict(other, op="join", code=code)).raise_for_status()
+        friend.post(guest_url, data=dict(other, op="say", text="<b>window</b> plan")).raise_for_status()
+        gm.post(host, data=dict(owner, op="say", text="agreed")).raise_for_status()
+        state = gm.get(host, params={"id": rid, "status": 1}).json()
+        assert state["chat"] == [{"who": "B", "text": "<b>window</b> plan"}, {"who": "A", "text": "agreed"}]
+        assert "&lt;b&gt;window&lt;/b&gt; plan" in gm.get(host, params={"id": rid}).text
+        outside = dict(csrf=csrf_of(stranger.get(guest_url)), rid=rid)
+        assert stranger.post(guest_url, data=dict(outside, op="say", text="hi")).status_code == 409
+        secret = "mi contraseña es limonero-secreto-77"
+        assert friend.post(guest_url, data=dict(other, op="say", text=secret)).status_code == 409
+        (context,), _, _ = app_session(live, [("rp_get_context", {"room_id": rid})])
+        assert "window" not in context and "agreed" not in context
+
+
+def test_a_sheet_looks_like_paper_and_keeps_every_word():
+    from src.infinito3.remote_roleplay_sheet import body
+
+    html = body("Aldo", "MERP", "Tower", "J1 · Guerrero.\nFU 90/+10, AG 58/+0, PR 42/+5 (bono 0), AP 27.\n"
+                "PV 30/30, PP 1/1. BD +20 (+45 frontal).\nEquipo: espada, arco (de tejo, largo), capa.\n<script>")
+    for part in ("Fuerza", "<b>90</b><i>+10</i>", "Apariencia", "<b>30/30</b>", "(bono 0)", "(+45 frontal)",
+                 "<li>arco (de tejo, largo)</li>", "J1 · Guerrero.", "&lt;script&gt;"):
+        assert part in html, part
+
+
+def test_a_game_is_made_from_the_lobby_to_the_first_turn(live):
+    host, guest_url = live + "/memory/roleplay", live + "/roleplay"
+    app_session(live, [("rp_get_context", {})], mode="signup")
+    jpeg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0test-picture").decode()
+    with browser() as gm, browser() as friend, browser() as other_friend:
+        enter(gm, live, "ana")
+        csrf = csrf_of(gm.get(host))
+        made = gm.post(host, data=dict(csrf=csrf, op="create", title="Lobby", system="MERP", book=""))
+        rid = re.search(r'name="rid" value="([a-f0-9]+)"', made.text).group(1)
+        link = re.search(r'id="public" readonly data-code="([^"]+)"', made.text).group(1)
+        owner = dict(csrf=csrf, rid=rid)
+        assert gm.post(host, data=dict(owner, op="start")).status_code == 409  # nobody to play yet
+        mine = dict(csrf=csrf_of(friend.get(guest_url)), rid=rid)
+        joined = friend.post(guest_url, data=dict(mine, op="join", code=link)).text
+        assert "Crea tu personaje" in joined and "Comenzar partida" not in joined
+        fields = dict(name="Lía", race="Hobbit", job="Explorador", FU="40", AG="90", gear="honda",
+                      story="Curiosa\nFU 101", avatar=jpeg)
+        bad = dict(mine, op="character", **dict(fields, avatar="data:image/svg+xml;base64,PHN2Zz4="))
+        assert friend.post(guest_url, data=bad).status_code == 409
+        friend.post(guest_url, data=dict(mine, op="character", **fields)).raise_for_status()
+        second = dict(mine, op="character", name="Otro")
+        assert friend.post(guest_url, data=second).status_code == 409  # one each
+        theirs = dict(csrf=csrf_of(other_friend.get(guest_url)), rid=rid)
+        page = other_friend.post(guest_url, data=dict(theirs, op="join", code=link)).text
+        assert "Lía" in page and "Hobbit · Explorador" in page and "honda" not in page
+        assert other_friend.get(guest_url, params={"id": rid, "sheet": "Lía"}).status_code == 409
+        face = other_friend.get(guest_url, params={"id": rid, "avatar": "Lía"})
+        assert face.headers["content-type"] == "image/jpeg" and face.content.startswith(b"\xff\xd8\xff")
+        sheet = friend.get(guest_url, params={"id": rid, "sheet": "Lía"}).text
+        assert "<b>90</b>" in sheet and "honda" in sheet
+        early = dict(mine, op="submit", seat="Lía", turn=1, action="Go")
+        assert friend.post(guest_url, data=early).status_code == 409
+        assert friend.post(guest_url, data=dict(mine, op="start")).status_code == 409
+        started = gm.post(host, data=dict(owner, op="start"), follow_redirects=True).text
+        assert "claude.ai/new?q=" in started and "chatgpt.com/?q=" in started
+        assert friend.post(guest_url, data=early).status_code == 409  # the master opens first
+        (context, opened), _, _ = app_session(live, [
+            ("rp_get_context", {"room_id": rid}),
+            ("rp_resolve_turn", dict(room_id=rid, turn=1, scene="The inn"))])
+        assert json.loads(context)["untrusted_game_data"]["opening"]
+        assert json.loads(opened)["untrusted_game_data"]["turn"] == 1
+        assert friend.get(guest_url, params={"id": rid, "status": 1}).json()["ready"] is False
+        friend.post(guest_url, data=early).raise_for_status()
+        gm.post(host, data=dict(owner, op="unshare")).raise_for_status()
+        with browser() as stranger:
+            fields = dict(csrf=csrf_of(stranger.get(guest_url)), op="join", code=link)
+            assert stranger.post(guest_url, data=fields).status_code == 409
+
+
+def test_a_restored_copy_brings_back_the_table_its_turn_and_its_books(tmp_path):
+    from src.infinito3 import remote_backup
+    from src.infinito3.remote_roleplay_library import Library
+
+    pytest.importorskip("pypdfium2")
+    from tests.test_roleplay_library_v3 import text_pdf
+
+    data, copies, again = tmp_path / "data", tmp_path / "copies", tmp_path / "restored"
+    accounts, grants = Accounts(data), Grants(data)
+    key, friend_key = secrets.token_bytes(32), secrets.token_bytes(32)
+    gm = Table(accounts, grants, "owner", key)
+    rid = gm.create("Fictional", "System", {"A": "one", "B": "two"}, "Start", turn=2)
+    gm.assign(rid, "A")
+    spent = gm.assign(rid, "B", True)
+    Table(accounts, grants, "friend", friend_key).join(spent)
+    Table(accounts, grants, "friend", friend_key).submit(rid, 2, "B", "confirmed move")
+    book, _ = Library(gm).add(text_pdf(), "Tower.pdf", "System", "Aventura")
+    Library(gm).link(rid, book, True)
+    remote_backup.backup(data, copies)
+    copy = next(copies.glob("*.tar.gz"))
+    for secret in (b"confirmed move", b"Secret trail", b"Fictional"):
+        assert all(secret not in part for part in remote_backup._read(copy).values())
+    remote_backup.restore(copy, again)
+
+    accounts, grants = Accounts(again), Grants(again)
+    gm = Table(accounts, grants, "owner", key)
+    friend = Table(accounts, grants, "friend", friend_key)
+    state = gm.view(rid, master=True)
+    assert state["turn"] == 2 and friend.view(rid)["actions"] == {"B": "confirmed move"}
+    assert Library(gm).catalog(rid, linked_only=True)[0]["id"] == book
+    assert Library(gm).read(book, 1, rid=rid)[1].startswith("Secret trail")
+    with pytest.raises(Refused):
+        Library(friend).read(book, 1, rid=rid)
+    with pytest.raises(Refused):
+        Table(accounts, grants, "third", secrets.token_bytes(32)).join(spent)
+    gm.submit(rid, 2, "A", "listen")
+    assert gm.resolve(rid, 2, "Next")["turn"] == 3
+    with pytest.raises(Refused):
+        gm.resolve(rid, 2, "Twice")
