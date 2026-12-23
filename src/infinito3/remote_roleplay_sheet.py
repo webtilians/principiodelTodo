@@ -10,25 +10,26 @@ STAT = re.compile(r"\b(" + "|".join(STATS) + r") (\d{1,3})(?:/([+-]\d{1,3}))?(?:
 VITALS = dict(PV="Puntos de vida", PP="Puntos de poder", BD="Bonificación defensiva")
 VITAL = re.compile(r"\b(PV|PP|BD) ([+-]?\d{1,3}(?:/\d{1,3})?)")
 LABEL = re.compile(r"([^:.]{2,40}):\s+(.+)")
-LISTS = ("rangos", "bonos", "equipo", "idiomas", "habilidades")
+LISTS = ("rangos", "bonos", "equipo", "idiomas", "habilidades", "atributos", "disciplinas", "trasfondos",
+         "virtudes")
 CSS = """
-*{box-sizing:border-box}body{margin:0;background:#2b2118;color:#2a1c0e;font:15px/1.5 Georgia,serif}
-.sheet{max-width:860px;margin:24px auto;padding:34px;background:#efe2c0;
-background-image:radial-gradient(ellipse at center,#f6ecd2 40%,#dfc992);border:6px double #6b4a22;
-box-shadow:0 0 40px #0008;overflow-wrap:anywhere}
-header{text-align:center;border-bottom:3px double #6b4a22;padding-bottom:12px;margin-bottom:22px}
-header small,h2{font-variant:small-caps;letter-spacing:.12em;color:#7a2e12}header small{font-size:17px}
-h1{font-size:46px;margin:4px 0;font-weight:normal}h2{font-size:19px;margin:0 0 8px;border-bottom:1px solid #6b4a2288}
+*{box-sizing:border-box}body{margin:0;background:#050405;color:#d9cfc1;font:15px/1.5 'Palatino Linotype','Book Antiqua',Georgia,serif}
+.sheet{max-width:860px;margin:24px auto;padding:34px;background:#120d11;
+background-image:radial-gradient(ellipse at center,#1a1217 40%,#0b080c);border:6px double #6e2430;
+box-shadow:0 0 60px #3a0b12;overflow-wrap:anywhere}
+header{text-align:center;border-bottom:3px double #6e2430;padding-bottom:12px;margin-bottom:22px}
+header small,h2{font-variant:small-caps;letter-spacing:.12em;color:#c4505c}header small{font-size:17px}
+h1{font-size:46px;margin:4px 0;font-weight:normal}h2{font-size:19px;margin:0 0 8px;border-bottom:1px solid #6e243088}
 .stats,.vitals{display:grid;gap:10px;margin-bottom:18px;text-align:center}
 .stats{grid-template-columns:repeat(7,1fr)}.vitals{grid-template-columns:repeat(3,1fr)}
-.box{border:2px solid #6b4a22;border-radius:8px;background:#fbf4e0aa;padding:8px 4px}
+.box{border:2px solid #6e2430;border-radius:8px;background:#0b080caa;padding:8px 4px}
 .box b{display:block;font-size:27px;line-height:1.2}.box span{font-size:11px;text-transform:uppercase}
-.box i{display:inline-block;border:1px solid #6b4a22;border-radius:12px;padding:0 9px;font-style:normal}
-.panel{border:1px solid #6b4a22;border-radius:6px;padding:12px 16px;margin-bottom:14px;background:#fbf4e077}
+.box i{display:inline-block;border:1px solid #6e2430;border-radius:12px;padding:0 9px;font-style:normal}
+.panel{border:1px solid #6e2430;border-radius:6px;padding:12px 16px;margin-bottom:14px;background:#0b080c77}
 ul{columns:2;margin:0;padding-left:18px}p{margin:0 0 6px;white-space:pre-wrap}
 @media(max-width:640px){.sheet{margin:0;padding:18px}.stats{grid-template-columns:repeat(3,1fr)}.box span{font-size:10px}ul{columns:1}
 h1{font-size:34px}}
-@media print{body{background:none}.sheet{box-shadow:none;margin:0;max-width:none}}
+@media print{body{background:none;color:#000}h1,h2,header small{color:#000}.sheet{background:#fff}.sheet{box-shadow:none;margin:0;max-width:none}}
 """
 
 

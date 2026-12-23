@@ -1165,7 +1165,9 @@ def build_app(people: People, issuer: Optional[str] = None):
                 """GM only. Ask for dice. Each: {id, label, character (sheet name, or omit for a creature: rolled at
                 once), die=100, count=1, open:none|high|low|both (D100), modifiers:[{label, value}],
                 bands:[{min, max, label}] read on the total, natural:[{min, max, label}] read on the first die
-                (fumbles), public=false}. The server rolls; results never change. A repeated id in the same turn
+                (fumbles), public=false}. For Vampire V20 give difficulty (2-10): count is then a d10 pool (up to
+                30), modifiers add or remove dice, specialty makes 10s count twice, willpower adds one success, and
+                the total is successes. The server rolls; results never change. A repeated id in the same turn
                 returns the first one."""
                 return roleplay(ctx, "rp_roll_request", lambda t: t.request_rolls(room_id, turn, rolls))
 
