@@ -6,11 +6,11 @@ from src.infinito3 import remote_roleplay_v20 as v20
 from src.infinito3.remote_roleplay import Refused
 
 # Varak Tanuk, the worked example of MERP section 3.
-ROLLS = dict(stats=[98, 91, 28, 44, 85, 63], appearance=77, lists=[4, 84, 50],
-             body=[5, 8, 4, 3, 4] + [1] * 15, money=[1] * 5)
+ROLLS = dict(stats=[98, 91, 28, 44, 85, 63], appearance=77, young=4, spells=dict(points=1, dice=[84]),
+             tough=[5, 8, 4, 3, 4])
 
 
-def varak(**changes):
+def _varak():
     form = dict(race="Dúnadan", job="Montaraz", prime90="yes", s_FU="0", s_AG="1", s_CO="2", s_IG="3", s_IT="4",
                 s_PR="5", bg0="ability:observador", bg1="item15:Filo 1 mano", bg2="hobby2:Espeleología",
                 al_Quenya="1", al_Rohirric="3", al_Kuduk="1", al_Silvano="1", armor="Cuero rígido",
@@ -19,8 +19,14 @@ def varak(**changes):
     form.update({"ap_Filo 1 mano": "2", "ap_Cuero rígido": "2", "ap_Trepar": "1", "ap_Rastrear": "1",
                  "ap_Acechar/Esconderse": "1", "ap_Desarmar trampas": "1", "ap_Desarrollo físico": "2",
                  "ap_Percepción": "1"})
-    form.update(changes)
-    return merp.build(form, ROLLS)
+    return form
+
+
+VARAK = _varak()
+
+
+def varak(**changes):
+    return merp.build(dict(VARAK, **changes), ROLLS)
 
 
 def test_merp_example_character_comes_out_as_in_the_book():
@@ -54,9 +60,27 @@ def test_merp_refuses_what_the_rules_do_not_allow(changes):
 
 
 def test_merp_dice_are_thrown_once_and_never_below_twenty():
-    faces = iter([7, 20, 100, 19, 33, 44, 55, 66] + [3] * 40)
-    made = merp.roll(lambda sides: next(faces))
-    assert made["stats"] == [20, 100, 33, 44, 55, 66] and len(made["body"]) == 20
+    faces = iter([7, 20, 100, 19, 33, 44, 55, 66])
+    held = merp.throw("stats", {}, {}, lambda sides: next(faces))
+    assert held["stats"] == [20, 100, 33, 44, 55, 66]
+    assert merp.throw("stats", {}, held, lambda sides: 1) == held
+
+
+def test_merp_throwing_commits_to_the_choice_it_was_thrown_for():
+    form = {"race": "Dúnadan", "bg0": "money", "sp_points": "7"}
+    held = merp.throw("tough", form, {}, lambda sides: 6)
+    assert held["tough"] == [6, 6, 6]
+    assert merp.throw("tough", dict(form, **{"ap_Desarrollo físico": "2"}), held, lambda sides: 2)["tough"] == [6, 6, 6, 2, 2]
+    assert merp.throw("coins", form, {}, lambda sides: 50)["coins"] == [50]
+    assert merp.throw("spells", form, {}, lambda sides: 9)["spells"] == dict(points=7, dice=[9, 9])
+    for group in ("coins", "spells"):
+        with pytest.raises(Refused):
+            merp.throw(group, {"race": "Dúnadan"}, {})
+    for changes, rolls in ((dict(sp_points="2"), ROLLS), ({"ap_Desarrollo físico": "1"}, ROLLS),
+                           ({}, dict(ROLLS, coins=[50])), ({}, {k: v for k, v in ROLLS.items() if k != "appearance"})):
+        form = dict(VARAK, **changes)
+        with pytest.raises(Refused):
+            merp.build(form, rolls)
 
 
 def toreador(**changes):

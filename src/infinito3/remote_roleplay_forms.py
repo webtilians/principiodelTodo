@@ -13,6 +13,23 @@ FOOT = """<output data-budget aria-live="polite"></output>
 <button>Crear personaje</button>"""
 
 
+def shown(group, held):
+    """What a thrown group says to the player; empty until it is thrown."""
+    value = (held or {}).get(group)
+    if value is None:
+        return ""
+    if group == "spells":
+        return f"{', '.join(map(str, value['dice']))} (con {value['points']} puntos)"
+    if isinstance(value, list):
+        return ", ".join(map(str, value)) + (f" = {sum(value)}" if group == "tough" else "")
+    return str(value)
+
+
+def throw(group, label, held):
+    return (f'<p><button type="button" data-throw="{group}">🎲 {label}</button>'
+            f'<output data-dice="{group}" aria-live="polite">{e(shown(group, held))}</output></p>')
+
+
 def options(values, blank="—"):
     first = f'<option value="">{blank}</option>' if blank is not None else ""
     return first + "".join(f'<option value="{e(str(v))}">{e(str(t))}</option>' for v, t in values)
@@ -60,9 +77,9 @@ def background_choices():
 
 
 def merp_form(form, rolls):
-    if not rolls:
+    if not rolls or "stats" not in rolls:
         return ('<p>Reglas de MERP, sección 3. Primero se tiran las seis características (las tiradas por debajo de '
-                '20 se repiten). Se tiran una sola vez.</p>' + form("throw", "<button>🎲 Tirar los dados</button>"))
+                '20 se repiten). Se tiran una sola vez.</p>' + form("throw", '<input type="hidden" name="group" value="stats"><button>🎲 Tirar las características</button>'))
     stats = [(i, f"{v}  (tirada {i + 1})") for i, v in enumerate(rolls["stats"])]
     assign = grid("".join(select(f"{merp.STAT_NAMES[s]} ({s})", "s_" + s, stats) for s in merp.STATS))
     chosen = background_choices()
@@ -89,18 +106,22 @@ def merp_form(form, rolls):
         select("Raza", "race", same(merp.RACES)) + select("Profesión", "job", same(merp.PROFESSIONS))
         + select("Reino (solo Guerrero o Explorador)", "realm", same(merp.OPEN_LISTS))))
         + part("2. Características", "<p>Tus tiradas: " + ", ".join(map(str, rolls["stats"]))
-               + f". Apariencia: {rolls['appearance']} más el bono de Presencia.</p>" + assign
+               + ".</p>" + assign + throw("appearance", "Tirar apariencia (1D100, se suma el bono de Presencia)", rolls)
                + '<label><input type="checkbox" name="prime90" value="yes"> Cambiar por 90 la característica '
                  "principal de mi profesión</label>")
-        + part("3. Opciones de trasfondo", background, False)
+        + part("3. Opciones de trasfondo", background + "<p>El dinero se tira cuando ya has elegido la opción; "
+               "después no puedes quitarla.</p>" + throw("coins", "Tirar el dinero de trasfondo", rolls), False)
         + part("4. Idiomas", tongues, False)
         + part("5. Aprendizaje: puntos de desarrollo",
                "<p>1 punto da 1 rango y 3 puntos dan 2 (en movimiento, cada punto un rango). Los sobrantes se "
-               "transfieren a 2 por 1, o a 4 por 1 donde tu profesión no tiene puntos.</p>" + skills, False)
-        + part("6. Listas de conjuros", spell("Lista de adolescencia (si la tirada la dio)", "sl_young")
+               "transfieren a 2 por 1, o a 4 por 1 donde tu profesión no tiene puntos.</p>" + skills
+               + "<p>Elige tus rangos antes de tirar la vida: se lanza un D10 por rango.</p>"
+               + throw("tough", "Tirar desarrollo físico (puntos de vida)", rolls), False)
+        + part("6. Listas de conjuros", throw("young", "Tirar lista de adolescencia (1D100)", rolls) + spell("Lista de adolescencia (si la tirada la dio)", "sl_young")
                + spell("Lista extra (opción de trasfondo)", "sl_bg")
                + amount("Puntos en listas (cada uno, 20%)", "sp_points", 0, 10)
-               + spell("Lista en la que gastas puntos", "sl_app") + spell("Segunda lista (más de 5 puntos)", "sl_app2"),
+               + spell("Lista en la que gastas puntos", "sl_app") + spell("Segunda lista (más de 5 puntos)", "sl_app2")
+               + throw("spells", "Tirar las listas en las que gastas puntos", rolls),
                False)
         + part("7. Equipo inicial", "<p>2 monedas de oro más el dinero de trasfondo.</p>"
                + grid(select("Arma 1", "w1", weapons) + select("Arma 2", "w2", weapons)
@@ -108,7 +129,7 @@ def merp_form(form, rolls):
         + FOOT)
 
 
-def vampire_form(form):
+def vampire_form(form, rolls=None):
     def priority(prefix, groups, amounts):
         return grid("".join(select(f"{('Primaria', 'Secundaria', 'Terciaria')[i]} ({amount})", f"{prefix}{i}",
                                    same(groups)) for i, amount in enumerate(amounts)))
@@ -136,4 +157,6 @@ def vampire_form(form):
                "trasfondo 1, virtud 2.</p>" + grid(amount("Humanidad adicional (2 cada punto)", "humanity", 0, 7)
                                                    + amount("Voluntad adicional (1 cada punto)", "willpower", 0, 9)),
                False)
+        + part("8. Sangre inicial", "<p>Con cuánta sangre empiezas la primera noche (hasta tu máximo por generación)."
+               "</p>" + throw("blood", "Tirar el dado de sangre (1D10)", rolls))
         + '<label>Equipo<input name="gear" maxlength="400" placeholder="móvil, navaja, coche"></label>' + FOOT)
