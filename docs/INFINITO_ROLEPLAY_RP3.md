@@ -69,9 +69,13 @@ tables only.
 ## Guided character creation
 
 The character form offers only the manual's options and the server validates them again
-(`remote_roleplay_forms.py`, `remote_roleplay_merp.py`, `remote_roleplay_v20.py`). Dice are thrown by the
+(`remote_roleplay_forms.py`, `remote_roleplay_merp.py`, `remote_roleplay_v20.py`). Each change asks the server
+for the most every select may hold (`limits`) and the page disables the rest, so a sheet cannot be filled past
+its budgets. Vampire follows the order of the book: the points of each budget first, no Ability above 3, and the
+freebies only once everything is placed. Dice are thrown by the
 server, one button per throw, kept in the room and never replaced; throws that depend on a choice commit to it. MERP follows section 3 and tables BT-1..6, CGT-2..5, ST-1 and ST-4
 of the English rulebook. Vampire V20 takes its budgets and trait names from the official Spanish sheet; limits,
-freebie costs, clan disciplines, generation and blood follow the core book and are not checked against a copy.
+freebie costs, clan disciplines, generation and blood follow the core book and are not checked against a copy;
+the 7/5/3, 13/9/5, cap of 3 and freebie costs match the creation chapter of the Dark Ages 20th anniversary book.
 Not covered: V20 merits and flaws, roads other than Humanity, and bloodlines. Sheets written by the master
 through `rp_create_game` are not validated.

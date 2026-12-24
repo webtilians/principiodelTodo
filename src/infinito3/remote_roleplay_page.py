@@ -261,13 +261,21 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     if(op==='check') data.delete('avatar');
     return fetch(sheet.getAttribute('action')||location.href,{method:'POST',body:data});
   };
+  let asked=0;
   const look=async()=>{
     try {
+      const turn=++asked;
       const answer=await send('check');
       if(!answer.ok) return;
       const found=await answer.json();
+      if(turn!==asked) return;
+      for(const box of sheet.querySelectorAll('select')){
+        const top=found.limits[box.name];
+        for(const option of box.options)  // never the chosen one: a disabled choice would not be sent
+          option.disabled=top!==undefined && option.value!=='' && !option.selected && !(Number(option.value)<=top);
+      }
       budget.textContent=found.budget.join('\\n');
-      problem.textContent=found.problem ? 'Falta: '+found.problem : '✓ La ficha cumple el manual.';
+      problem.textContent=found.problem || '✓ La ficha cumple el manual.';
     } catch {}
   };
   sheet.addEventListener('change',ev=>{
@@ -298,6 +306,7 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     button.disabled=false;
     look();
   };
+  look();
   sheet.onsubmit=async ev=>{
     ev.preventDefault();
     try {
@@ -987,7 +996,8 @@ def routes(accounts, grants, signed_in, secure=True):
                         rules.build(form, rolls)
                     except Refused as exc:
                         problem = str(exc)
-                    return JSONResponse(dict(budget=rules.budget(form, rolls), problem=problem), headers=_HEADERS)
+                    return JSONResponse(dict(budget=rules.budget(form, rolls), problem=problem,
+                                             limits=rules.limits(form)), headers=_HEADERS)
                 elif op == "character":
                     rules = rules_of(table.view(rid)["system"])
                     sheet, about = rules.build(form, table.view(rid)["dice"])

@@ -322,28 +322,20 @@ def build(form, rolls):
     check(all(v <= 5 for v in spoken.values()), "Ningún idioma pasa de rango 5.")
 
     # Apprenticeship (3.6): development points by category, with transfers.
-    pool = dict(POINTS[job])
-    spent = dict.fromkeys(pool, 0)
     for category, skills in CATEGORIES.items():
         for skill in skills:
             added = number(form, "ap_" + skill, 9 if category == "movimiento" else 2)
             ranks[skill] += added
-            spent[category] += added if category == "movimiento" else (0, 1, 3)[added]
     for name in LANGUAGES:
         added = number(form, "pl_" + name, 2)
         spoken[name] += added
-        spent["idiomas"] += (0, 1, 3)[added]
     check(all(v <= 5 for v in spoken.values()), "Ningún idioma pasa de rango 5.")
     for name in spoken_bg:
         spoken[name] = 5
     seen = number(form, "ap_Percepción", 2)
     ranks["Percepción"] += seen
     list_points = number(form, "sp_points", 40)
-    spent["conjuros"] = list_points
-    spare = sum(max(0, pool[c] - spent[c]) for c in pool)
-    needed = (0, 1, 3)[seen]
-    for category, total in spent.items():
-        needed += max(0, total - pool[category]) * (2 if pool[category] else 4)
+    _, needed, spare = development(form, job)
     check(needed <= spare, f"No llegan los puntos de desarrollo: hacen falta {needed} sobrantes y hay {spare}.")
     for skill, cap in zip(ARMOR_SKILLS, ARMOR_CAP):
         check(ranks[skill] <= cap, f"{skill}: como mucho {cap} rangos.")
@@ -477,6 +469,67 @@ def _count(form, key):
     return int(value) if value.isdecimal() and len(value) <= 3 else 0
 
 
+def development(form, job):
+    """(points spent by category, points needed from the leftovers, points left over) in the apprenticeship."""
+    pool, cost = POINTS[job], {1: 1, 2: 3}
+    spent = dict.fromkeys(pool, 0)
+    for category, skills in CATEGORIES.items():
+        for skill in skills:
+            added = _count(form, "ap_" + skill)
+            spent[category] += added if category == "movimiento" else cost.get(added, 0)
+    spent["idiomas"] = sum(cost.get(_count(form, "pl_" + n), 0) for n in LANGUAGES)
+    spent["conjuros"] = _count(form, "sp_points")
+    spare = sum(max(0, pool[c] - spent[c]) for c in pool)
+    needed = cost.get(_count(form, "ap_Percepción"), 0) + sum(
+        max(0, total - pool[c]) * (2 if pool[c] else 4) for c, total in spent.items())
+    return spent, needed, spare
+
+
+def limits(form):
+    """The most each choice may be now. A background select at 0 takes no new option."""
+    race, job = str(form.get("race", "")), str(form.get("job", ""))
+    slots = [f"bg{n}" for n in range(SLOTS)]
+    ranked = ["ap_" + s for found in CATEGORIES.values() for s in found] + ["ap_Percepción", "sp_points"]
+    spoken = [prefix + n for n in LANGUAGES for prefix in ("al_", "pl_")]
+    out = dict.fromkeys(ranked + spoken, 0)
+    if race not in RACES:
+        return {**out, **dict.fromkeys(slots, 0)}
+    i = RACES.index(race)
+    if sum(bool(form.get(n)) for n in slots) >= BACKGROUND[race]:
+        out.update({n: 0 for n in slots if not form.get(n)})
+
+    placed = sum(_count(form, "al_" + n) for n in LANGUAGES)
+    for name, who in LANGUAGES.items():
+        mine = _count(form, "al_" + name)
+        room = 5 - who.get(race, 0) - _count(form, "pl_" + name)
+        out["al_" + name] = max(0, min(5, room, LANGUAGE_RANKS[race] - (placed - mine)))
+    if job not in PROFESSIONS:
+        return out
+
+    def affordable(key, value):
+        _, needed, spare = development({**form, key: str(value)}, job)
+        _, was_needed, was_spare = development({**form, key: "0"}, job)
+        return needed - spare <= max(0, was_needed - was_spare)
+
+    def highest(key, high):
+        return max((v for v in range(high + 1) if affordable(key, v)), default=0)
+
+    for category, skills in CATEGORIES.items():
+        for skill in skills:
+            high = 9 if category == "movimiento" else 2
+            if skill in ARMOR_SKILLS:
+                born = ADOLESCENCE[skill][i] if skill in ADOLESCENCE else 0
+                hobby = 2 * sum(form.get(n) == f"hobby:{skill}" for n in slots)
+                high = max(0, min(high, ARMOR_CAP[ARMOR_SKILLS.index(skill)] - born - hobby))
+            out["ap_" + skill] = highest("ap_" + skill, high)
+    for name, who in LANGUAGES.items():
+        room = 5 - who.get(race, 0) - _count(form, "al_" + name)
+        out["pl_" + name] = highest("pl_" + name, max(0, min(2, room)))
+    out["ap_Percepción"] = highest("ap_Percepción", 2)
+    out["sp_points"] = highest("sp_points", 10)
+    return out
+
+
 def budget(form, rolls):
     """What is left to spend with the choices made so far; never refuses."""
     race, job = str(form.get("race", "")), str(form.get("job", ""))
@@ -489,16 +542,10 @@ def budget(form, rolls):
              "Rangos de adolescencia: " + ", ".join(
                  f"{skill} {row[i]}" for skill, row in ADOLESCENCE.items() if row[i])]
     if job in PROFESSIONS:
-        spent = dict.fromkeys(POINTS[job], 0)
-        for category, skills in CATEGORIES.items():
-            for skill in skills:
-                added = _count(form, "ap_" + skill)
-                spent[category] += added if category == "movimiento" else {1: 1, 2: 3}.get(added, 0)
-        spent["idiomas"] = sum({1: 1, 2: 3}.get(_count(form, "pl_" + n), 0) for n in LANGUAGES)
-        spent["conjuros"] = _count(form, "sp_points")
+        spent, needed, spare = development(form, job)
         lines.append("Puntos de desarrollo (gastados de disponibles): " + ", ".join(
             f"{CATEGORY_NAMES[c]} {spent[c]}/{POINTS[job][c]}" for c in spent)
-            + f"; Percepción cuesta de los sobrantes: {({1: 1, 2: 3}.get(_count(form, 'ap_Percepción'), 0))}")
+            + f"; puntos sobrantes usados en transferencias y Percepción: {needed} de {spare}")
     lines.append(f"Dados de desarrollo físico: {body_ranks(form)}")
     if rolls and "young" in rolls:
         lines.append(f"Lista de conjuros de adolescencia ({LIST_CHANCE[race]}%, tirada {rolls['young']}): "
