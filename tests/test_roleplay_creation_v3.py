@@ -83,8 +83,7 @@ def test_merp_throwing_commits_to_the_choice_it_was_thrown_for():
             merp.build(form, rolls)
 
 
-def toreador(**changes):
-    form = dict(clan="Toreador", nature="Arquitecto", demeanor="Bufón", concept="pintora",
+TOREADOR = dict(clan="Toreador", nature="Arquitecto", demeanor="Bufón", concept="pintora",
                 pa0="Sociales", pa1="Mentales", pa2="Físicos", ph0="Talentos", ph1="Conocimientos", ph2="Técnicas",
                 Carisma="4", Manipulación="3", Apariencia="3", Percepción="3", Inteligencia="3", Astucia="2",
                 Fuerza="2", Destreza="2", Resistencia="2",
@@ -92,8 +91,10 @@ def toreador(**changes):
                 Academicismo="3", Finanzas="3", Ocultismo="3", Sigilo="3", Etiqueta="2",
                 Auspex="2", Presencia="1", Recursos="3", Generación="2",
                 Conciencia="4", Autocontrol="4", Coraje="2")
-    form.update(changes)
-    return v20.build(form, dict(blood=10))
+
+
+def toreador(**changes):
+    return v20.build(dict(TOREADOR, **changes), dict(blood=10))
 
 
 def test_v20_a_legal_vampire_and_its_derived_numbers():
@@ -123,3 +124,48 @@ def test_v20_refuses_what_the_rules_do_not_allow(changes):
 def test_v20_nosferatu_have_no_appearance():
     sheet, _ = toreador(clan="Nosferatu", Auspex="", Presencia="", Potencia="3", Carisma="5", Manipulación="4")
     assert "Apariencia 0" in sheet
+
+
+def test_vampire_form_offers_no_more_than_the_book_gives():
+    empty = v20.limits({})
+    assert empty["Fuerza"] == 1 and empty["Alerta"] == 0 and empty["Auspex"] == 0 and empty["humanity"] == 0
+    order = dict(clan="Toreador", pa0="Físicos", pa1="Sociales", pa2="Mentales", ph0="Talentos", ph1="Técnicas",
+                 ph2="Conocimientos")
+    start = v20.limits(order)
+    assert start["Alerta"] == 3 and start["Fuerza"] == 5 and start["Auspex"] == 3 and start["Dominación"] == 0
+    assert start["willpower"] == 0
+    # Every Ability at once: the thirteen points of the Talents leave none for the rest of them.
+    full = dict(order, Alerta="3", Atletismo="3", Callejeo="3", Consciencia="3", Empatía="1")
+    assert v20.limits(full)["Expresión"] == 0 and v20.limits(full)["Empatía"] == 1
+    assert v20.limits(dict(order, clan="Nosferatu"))["Apariencia"] == 1
+
+
+def test_vampire_freebies_open_when_everything_is_placed():
+    form = TOREADOR
+    found = v20.limits(form)
+    assert v20.spent(form)[1] and all(found[n] >= v20.placed(form, n, 0) for n in v20.ABILITIES["Talentos"])
+    over = [n for names in v20.ABILITIES.values() for n in names if found[n] > 3]
+    assert over  # freebies can lift an Ability above 3, but never beyond what is left to pay with
+    left = v20.FREEBIES - v20.spent(form)[0]
+    for name in ("Fuerza", "Auspex", "Alerta", "humanity", "willpower"):
+        floor = 1 if name == "Fuerza" else 0
+        assert v20.spent({**form, name: str(found[name])})[0] <= v20.FREEBIES or found[name] == floor, (name, left)
+
+
+def test_merp_form_offers_no_more_than_the_tables_give():
+    empty = merp.limits({})
+    assert empty["bg0"] == 0 and empty["ap_Trepar"] == 0 and empty["al_" + next(iter(merp.LANGUAGES))] == 0
+    assert merp.limits({"race": "Dúnadan"})["ap_Trepar"] == 0  # no profession, no development points
+    form = dict(VARAK)
+    found = merp.limits(form)
+    for key, top in found.items():
+        chosen = form.get(key, "")
+        assert not str(chosen).isdecimal() or int(chosen) <= top, (key, chosen, top)
+    taken = sum(bool(form.get(f"bg{n}")) for n in range(merp.SLOTS))
+    assert taken and all(found[f"bg{n}"] == 0 for n in range(merp.SLOTS) if not form.get(f"bg{n}"))
+    greedy = {"race": "Dúnadan", "job": "Guerrero"}
+    for skill in merp.SKILLS:
+        greedy["ap_" + skill] = str(min(2, merp.limits(greedy).get("ap_" + skill, 0)))
+    _, needed, spare = merp.development(greedy, "Guerrero")
+    assert needed <= spare and any(greedy["ap_" + s] == "0" for s in merp.SKILLS if s != "Desarrollo físico")
+

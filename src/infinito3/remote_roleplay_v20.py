@@ -145,35 +145,87 @@ def build(form, rolls):
     return "\n".join(lines), f"{clan} · {concept}"
 
 
+def placed(form, name, floor):
+    """The dots a trait has in a form still being filled in."""
+    if name == "Apariencia" and form.get("clan") == "Nosferatu":
+        return floor
+    value = str(form.get(name, "")).strip()
+    return max(floor, int(value)) if value.isdecimal() and len(value) <= 2 else floor
+
+
+def pools(form):
+    """(name, traits, points to place or None, freebies a dot, dots it starts with, most dots without freebies)."""
+    found = []
+    for prefix, groups, amounts, cost, floor, top in (("pa", ATTRIBUTES, (7, 5, 3), 5, 1, 5),
+                                                      ("ph", ABILITIES, (13, 9, 5), 2, 0, 3)):
+        order = [str(form.get(f"{prefix}{i}", "")) for i in range(3)]
+        priority = dict(zip(order, amounts))
+        found += [(group, names, priority.get(group) if order.count(group) == 1 else None, cost, floor, top)
+                  for group, names in groups.items()]
+    clan = str(form.get("clan", ""))
+    return found + [("Disciplinas", (CLANS[clan] or CAITIFF) if clan in CLANS else (), 3, 7, 0, 5),
+                    ("Trasfondos", BACKGROUNDS, 5, 1, 0, 5), ("Virtudes", VIRTUES, 7, 2, 1, 5)]
+
+
+def spent(form):
+    """(freebies used, whether every point of the budgets is already placed)."""
+    free, done = 0, True
+    for _, names, amount, cost, floor, top in pools(form):
+        values = [placed(form, name, floor) for name in names]
+        base = sum(min(value, top) - floor for value in values)
+        over = sum(max(value - top, 0) for value in values)
+        if amount is None or base < amount:
+            done = False
+        if amount is not None:
+            free += cost * (over + max(base - amount, 0))
+    return free + 2 * placed(form, "humanity", 0) + placed(form, "willpower", 0), done
+
+
+def limits(form):
+    """The most dots each trait may be given now, in the order of the book: first the points of each budget,
+    with no Ability above 3, and only when all are placed, the freebies."""
+    done = spent(form)[1]
+
+    def virtue(name, changes):
+        found = {**form, **changes}
+        return placed(found, name, 1)
+
+    def fits(name, floor, value):
+        """Whether these dots can be paid for with freebies."""
+        changes = {name: str(value)}
+        first, second, third = (virtue(v, changes) for v in VIRTUES)
+        found = {**form, **changes}
+        if first + second + placed(found, "humanity", 0) > 10 or third + placed(found, "willpower", 0) > 10:
+            return False
+        return spent(found)[0] <= max(FREEBIES, spent({**form, name: str(floor)})[0])
+
+    def highest(name, floor, high):
+        return max((value for value in range(floor, high + 1) if fits(name, floor, value)), default=floor)
+
+    out = {name: 0 for name in DISCIPLINES}
+    for _, names, amount, _, floor, top in pools(form):
+        for name in names:
+            if amount is None or (name == "Apariencia" and form.get("clan") == "Nosferatu"):
+                out[name] = floor
+            elif done:
+                out[name] = highest(name, floor, 5)
+            else:
+                others = sum(min(placed(form, n, floor), top) - floor for n in names if n != name)
+                out[name] = min(top, floor + max(amount - others, 0))
+    out["humanity"] = highest("humanity", 0, 7) if done else 0
+    out["willpower"] = highest("willpower", 0, 9) if done else 0
+    return out
+
+
 def budget(form, rolls=None):
     """What is left to spend with the dots placed so far; never refuses."""
-    def n(key, floor=0):
-        value = str(form.get(key, "")).strip()
-        return max(floor, int(value)) if value.isdecimal() and len(value) <= 2 else floor
-
-    free, lines = 0, []
-    for prefix, groups, amounts, cost, floor in (("pa", ATTRIBUTES, (7, 5, 3), 5, 1),
-                                                 ("ph", ABILITIES, (13, 9, 5), 2, 0)):
-        priority = {str(form.get(f"{prefix}{i}", "")): amount for i, amount in enumerate(amounts)}
-        for group, names in groups.items():
-            spent = over = 0
-            for name in names:
-                value = n(name, floor)
-                if name == "Apariencia" and form.get("clan") == "Nosferatu":
-                    value = 1
-                spent += min(value, 3) - floor if prefix == "ph" else value - floor
-                over += max(value - 3, 0) if prefix == "ph" else 0
-            amount = priority.get(group)
-            lines.append(f"{group}: {spent} de {amount if amount else '?'}")
-            if amount:
-                free += cost * (over + max(spent - amount, 0))
-    for label, names, amount, cost, floor in (("Disciplinas", DISCIPLINES, 3, 7, 0),
-                                              ("Trasfondos", BACKGROUNDS, 5, 1, 0), ("Virtudes", VIRTUES, 7, 2, 1)):
-        spent = sum(n(name, floor) - floor for name in names)
-        lines.append(f"{label}: {spent} de {amount}")
-        free += cost * max(spent - amount, 0)
-    free += 2 * n("humanity") + n("willpower")
-    lines.append(f"Puntos gratuitos gastados: {free} de {FREEBIES}")
+    lines = []
+    for name, names, amount, _, floor, top in pools(form):
+        used = sum(min(placed(form, n, floor), top) - floor for n in names)
+        lines.append(f"{name}: {used} de {'? (elige su prioridad)' if amount is None else amount}")
+    free, done = spent(form)
+    lines.append(f"Puntos gratuitos gastados: {free} de {FREEBIES}" if done else
+                 "Puntos gratuitos: se desbloquean cuando repartas todo lo anterior.")
     clan = str(form.get("clan", ""))
     if clan in CLANS:
         lines.append(f"Disciplinas de {clan}: " + ", ".join(CLANS[clan] or CAITIFF))

@@ -113,6 +113,7 @@ def merp_form(form, rolls):
                "después no puedes quitarla.</p>" + throw("coins", "Tirar el dinero de trasfondo", rolls), False)
         + part("4. Idiomas", tongues, False)
         + part("5. Aprendizaje: puntos de desarrollo",
+               "<p>Elige antes raza y profesión: hasta entonces no se pueden poner rangos.</p>"
                "<p>1 punto da 1 rango y 3 puntos dan 2 (en movimiento, cada punto un rango). Los sobrantes se "
                "transfieren a 2 por 1, o a 4 por 1 donde tu profesión no tiene puntos.</p>" + skills
                + "<p>Elige tus rangos antes de tirar la vida: se lanza un D10 por rango.</p>"
@@ -147,14 +148,15 @@ def vampire_form(form, rolls=None):
         + select("Conducta", "demeanor", archetypes))
         + '<label>Concepto<input name="concept" maxlength="40" placeholder="periodista, matón, anticuaria"></label>'
         + '<label>Sire (opcional)<input name="sire" maxlength="50"></label>')
-        + part("2. Atributos (7/5/3)", attributes + "<p>Los Nosferatu tienen Apariencia 0.</p>")
-        + part("3. Habilidades (13/9/5, máximo 3 sin puntos gratuitos)", abilities, False)
+        + part("2. Atributos (7/5/3)", "<p>Elige primero la prioridad de cada grupo: hasta entonces no se pueden marcar puntos.</p>"
+               + attributes + "<p>Los Nosferatu tienen Apariencia 0.</p>")
+        + part("3. Habilidades (13/9/5, máximo 3; para pasar de 3, puntos gratuitos)", abilities, False)
         + part("4. Disciplinas (3, del clan)", traits(v20.DISCIPLINES, 0, 5), False)
         + part("5. Trasfondos (5)", traits(v20.BACKGROUNDS, 0, 5), False)
         + part("6. Virtudes (7)", traits(v20.VIRTUES, 1, 5), False)
         + part("7. Puntos gratuitos (15)",
-               "<p>Lo que pongas por encima de cada presupuesto se paga solo: atributo 5, habilidad 2, disciplina 7, "
-               "trasfondo 1, virtud 2.</p>" + grid(amount("Humanidad adicional (2 cada punto)", "humanity", 0, 7)
+               "<p>Se desbloquean cuando has repartido todos los puntos anteriores. Entonces puedes subir cualquier "
+               "rasgo pagando: atributo 5, habilidad 2, disciplina 7, trasfondo 1, virtud 2.</p>" + grid(amount("Humanidad adicional (2 cada punto)", "humanity", 0, 7)
                                                    + amount("Voluntad adicional (1 cada punto)", "willpower", 0, 9)),
                False)
         + part("8. Sangre inicial", "<p>Con cuánta sangre empiezas la primera noche (hasta tu máximo por generación)."
