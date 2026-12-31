@@ -418,3 +418,27 @@ def test_vampire_has_its_own_character_form_sheet_and_protocol():
     assert '<span>Auspex</span><i class="dots" title="3">●●●○○</i>' in drawn
     assert '<span>Ciencias</span><i class="dots" title="2">' in drawn and '<span>Medicina</span><i class="dots" title="0">' in drawn
     assert "<b>Clan:</b> Toreador" in drawn and "Algo que apuntó el máster" in drawn
+
+
+def test_an_expired_session_is_never_taken_for_a_checked_sheet(live):
+    """The page tells the two apart by where the answer ends: the sign-in page also comes with status 200."""
+    from src.infinito3 import remote_roleplay_page as page_
+
+    host = live + "/memory/roleplay"
+    app_session(live, [("rp_get_context", {})], mode="signup")
+    with browser() as gm:
+        enter(gm, live, "ana")
+        csrf = csrf_of(gm.get(host))
+        made = gm.post(host, data=dict(csrf=csrf, op="create", title="Noche", system="Vampiro: La Mascarada V20", book=""))
+        rid = re.search(r'name="rid" value="([a-f0-9]+)"', made.text).group(1)
+        assert "data-clear" in made.text
+        sent = dict(csrf=csrf, rid=rid, op="check", clan="Brujah", Aliados="5")
+        checked = gm.post(host, data=sent)
+        assert checked.url.path == "/memory/roleplay" and checked.json()["limits"]["Fama"] == 0
+        gm.cookies.clear()
+        for op in ("check", "character"):
+            answer = gm.post(host, data=dict(sent, op=op))
+            assert answer.status_code == 200 and answer.url.path == "/memory"
+    script = page_.SCRIPT
+    assert "pathname==='/memory'" in script
+    assert script.index("if(signedOut(answer)) return over();") < script.index("localStorage.removeItem(draft); } catch {}\n        return location.reload()")

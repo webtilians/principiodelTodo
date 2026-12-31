@@ -165,8 +165,8 @@ if(talk) talk.onsubmit=async ev=>{
   btn.disabled=true;
   try {
     const sent=await fetch(talk.action,{method:'POST',body:new URLSearchParams(new FormData(talk))});
-    out.hidden=sent.ok;
-    if(sent.ok){ talk.elements.text.value=''; await poll(); }
+    out.hidden=sent.ok && !signedOut(sent);
+    if(sent.ok && !signedOut(sent)){ talk.elements.text.value=''; await poll(); }
   } catch { out.hidden=false; }
   btn.disabled=false;
 };
@@ -254,6 +254,8 @@ if(game){
   shelf();
 }
 let writingSheet=false;
+// An expired session answers with the sign-in page and status 200: that is not a yes.
+const signedOut=answer=>answer.status===403 || (answer.redirected && new URL(answer.url).pathname==='/memory');
 for(const mark of document.querySelectorAll('[data-sheet]')){
   const sheet=mark.closest('form'), budget=sheet.querySelector('[data-budget]');
   const problem=sheet.querySelector('[data-problem]');
@@ -291,27 +293,61 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     if(op==='check') data.delete('avatar');
     return fetch(sheet.getAttribute('action')||location.href,{method:'POST',body:data});
   };
-  let asked=0;
+  let asked=0, changed=null, retry=0;
+  const boxes=[...sheet.querySelectorAll('select')];
+  const good=new Map(boxes.map(box=>[box,box.value]));  // the choices the server last answered for
+  // Without the server's answer nothing more can be chosen: an unchecked form would take any number of points.
+  const lock=()=>{ for(const box of boxes) for(const option of box.options) option.disabled=!option.selected; };
+  const stop=(why,link)=>{
+    for(const [box,value] of good) box.value=value;
+    lock();
+    keep();
+    problem.textContent=why;
+    if(link){
+      const a=document.createElement('a');
+      a.href='/memory'; a.target='_blank'; a.rel='noopener'; a.textContent=link;
+      problem.append(' ',a);
+    }
+  };
+  const over=()=>stop('Tu sesión ha caducado. Lo que has elegido está guardado: entra de nuevo y recarga esta página.','Entrar');
   const look=async()=>{
+    const turn=++asked;
+    clearTimeout(retry);
+    let found=null, answer=null;
     try {
-      const turn=++asked;
-      const answer=await send('check');
-      if(!answer.ok) return;
-      const found=await answer.json();
-      if(turn!==asked) return;
-      for(const box of sheet.querySelectorAll('select')){
-        const top=found.limits[box.name], some=found.choices[box.name];
-        const closed=option=>option.value!=='' && ((top!==undefined && !(Number(option.value)<=top))
-          || (some!==undefined && !some.includes(option.value)));
-        for(const option of box.options)  // never the chosen one: a disabled choice would not be sent
-          option.disabled=!option.selected && closed(option);
-        // A choice that stopped being allowed when another one changed is marked, not erased.
-        const kept=box.selectedOptions[0];
-        box.setAttribute('aria-invalid',String(!!kept && !(box.matches('[data-background]') && box.value) && closed(kept)));
-      }
-      budget.textContent=found.budget.join('\\n');
-      problem.textContent=found.problem || '✓ La ficha cumple el manual.';
+      answer=await send('check');
+      if(answer.ok && !signedOut(answer)) found=await answer.json();
     } catch {}
+    if(turn!==asked) return;
+    if(!found){
+      if(answer && signedOut(answer)) return over();
+      stop('No se han podido comprobar los puntos. Reintentando…');
+      retry=setTimeout(look,4000);
+      return;
+    }
+    const closed=(box,option)=>{
+      const top=found.limits[box.name], some=found.choices[box.name];
+      return option.value!=='' && ((top!==undefined && !(Number(option.value)<=top))
+        || (some!==undefined && !some.includes(option.value)));
+    };
+    // Two quick changes can both leave before the first answer: the one that no longer fits goes back.
+    const last=changed;
+    changed=null;
+    if(last && last.value!==good.get(last) && last.selectedOptions[0] && closed(last,last.selectedOptions[0])){
+      last.value=good.get(last);
+      keep();
+      return look();
+    }
+    for(const box of boxes){
+      for(const option of box.options)  // never the chosen one: a disabled choice would not be sent
+        option.disabled=!option.selected && closed(box,option);
+      // A choice that stopped being allowed when another one changed is marked, not erased.
+      const kept=box.selectedOptions[0];
+      box.setAttribute('aria-invalid',String(!!kept && !(box.matches('[data-background]') && box.value) && closed(box,kept)));
+      good.set(box,box.value);
+    }
+    budget.textContent=found.budget.join('\\n');
+    problem.textContent=found.problem || '✓ La ficha cumple el manual.';
   };
   sheet.addEventListener('change',ev=>{
     writingSheet=true;
@@ -319,6 +355,7 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     const name=ev.target.name||'';
     if(ev.target.matches('[data-background]'))
       sheet.querySelector('[data-three="'+name+'"]').hidden=ev.target.value!=='stat1';
+    changed=ev.target.matches('select') ? ev.target : null;
     look();
   });
   for(const button of sheet.querySelectorAll('[data-throw]')) button.onclick=async()=>{
@@ -341,11 +378,19 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     button.disabled=false;
     look();
   };
+  lock();
   look();
+  sheet.querySelector('[data-clear]').onclick=()=>{
+    if(!confirm('¿Borrar todo lo que has puesto en esta ficha? Los dados que ya has tirado se quedan.')) return;
+    try { localStorage.removeItem(draft); } catch {}
+    sheet.reset();
+    location.reload();
+  };
   sheet.onsubmit=async ev=>{
     ev.preventDefault();
     try {
       const answer=await send();
+      if(signedOut(answer)) return over();
       if(answer.ok){
         try { localStorage.removeItem(draft); } catch {}
         return location.reload();
