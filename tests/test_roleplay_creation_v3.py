@@ -169,3 +169,27 @@ def test_merp_form_offers_no_more_than_the_tables_give():
     _, needed, spare = merp.development(greedy, "Guerrero")
     assert needed <= spare and any(greedy["ap_" + s] == "0" for s in merp.SKILLS if s != "Desarrollo físico")
 
+
+
+def test_merp_selects_close_what_the_sheet_would_refuse():
+    assert merp.choices({}, None) == {}
+    found = merp.choices(VARAK, ROLLS)
+    for key in ("w1", "w2", "armor", "sl_young", "sl_app"):
+        assert VARAK[key] in found[key], key
+    assert found["realm"] == found["sl_bg"] == found["sl_app2"] == []
+    assert "Nature's Guises" not in found["sl_young"] and "Fire Law" not in found["sl_young"]
+    # Weapons, armor and spell lists: open exactly where build() accepts them.
+    options = dict(w1=merp.WEAPONS, armor=merp.ARMORS,
+                   sl_young=[n for lists in (merp.OPEN_LISTS, merp.OWN_LISTS) for names in lists.values() for n in names])
+    for changes in ({}, {"bg0": "stat2:AG"}, {"bg0": "stat1", "bg0_0": "AG", "bg0_1": "FU", "bg0_2": "CO"},
+                    {"bg0": "hobby:Cota de malla"}, {"prime90": ""}):
+        for key, values in options.items():
+            for value in values:
+                form = dict(VARAK, **changes)
+                form.update({"w1": "Hacha de mano", "armor": "Ninguna", "buy0": "", key: value})
+                try:
+                    merp.build(form, ROLLS)
+                    accepted = True
+                except Refused:
+                    accepted = False
+                assert accepted == (value in merp.choices(form, ROLLS)[key]), (changes, key, value)
