@@ -10,7 +10,7 @@ HEAD = """<span data-sheet hidden></span>
 FOOT = """<label>Historia y carácter<textarea name="story" maxlength="1200"></textarea></label>
 <div data-guide><p data-problem role="status"></p>
 <details open><summary>Puntos por repartir</summary><output data-budget></output></details></div>
-<button>Crear personaje</button>"""
+<button>Crear personaje</button> <button type="button" data-clear>Vaciar la ficha</button>"""
 
 
 def shown(group, held):
