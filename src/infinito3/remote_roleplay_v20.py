@@ -217,6 +217,11 @@ def limits(form):
     return out
 
 
+def choices(form, rolls=None):
+    """The options left in the selects that are not amounts: here, none is ever closed."""
+    return {}
+
+
 def budget(form, rolls=None):
     """What is left to spend with the dots placed so far; never refuses."""
     lines = []

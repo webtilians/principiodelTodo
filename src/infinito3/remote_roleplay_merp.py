@@ -530,6 +530,48 @@ def limits(form):
     return out
 
 
+def choices(form, rolls):
+    """The options that may be chosen now in the selects that are not amounts. A select missing here is free."""
+    race, job = str(form.get("race", "")), str(form.get("job", ""))
+    if race not in RACES or job not in PROFESSIONS:
+        return {}
+    rolls, i = rolls or {}, RACES.index(race)
+    taken = [str(form.get(f"bg{n}", "")) for n in range(SLOTS)]
+    out = {}
+
+    prime, realm, _ = PROFESSIONS[job]
+    out["realm"] = [] if realm else list(OPEN_LISTS)
+    realm = realm or str(form.get("realm", ""))
+    points = _count(form, "sp_points")
+    wanted = {"sl_young": "young" in rolls and rolls["young"] <= LIST_CHANCE[race],
+              "sl_bg": "ability:conjuros" in taken, "sl_app": points > 0, "sl_app2": points > 5}
+    for key, on in wanted.items():
+        others = {str(form.get(k, "")) for k, used in wanted.items() if used and k != key}
+        lists = OPEN_LISTS.get(realm, ()) + OWN_LISTS.get(job, ())
+        out[key] = [name for name in lists if name not in others] if on and realm else []
+
+    def ranks(skill):
+        born = ADOLESCENCE[skill][i] if skill in ADOLESCENCE else 0
+        return born + 2 * taken.count(f"hobby:{skill}") + _count(form, "ap_" + skill)
+
+    out["w1"] = out["w2"] = [name for name, skill in WEAPONS.items()
+                             if ranks(skill) or (name in THROWN and ranks("Arrojadizas"))]
+
+    slots = [str(form.get("s_" + s, "")) for s in STATS]
+    if "stats" in rolls and sorted(slots) == list("012345"):
+        values = {s: rolls["stats"][int(slot)] for s, slot in zip(STATS, slots)}
+        if form.get("prime90") == "yes":
+            values[prime] = 90
+        for n, choice in enumerate(taken):
+            for s in STATS:
+                values[s] += 2 * (choice == f"stat2:{s}")
+                values[s] += choice == "stat1" and s in [form.get(f"bg{n}_{k}") for k in range(3)]
+        out["armor"] = [name for n, (name, skill) in enumerate(zip(ARMORS, ARMOR_SKILLS)) if rank_bonus(ranks(skill))
+                        + stat_bonus(values[SKILL_STAT[skill]]) + MODS[race][0][STATS.index(SKILL_STAT[skill])]
+                        + ARMOR_PENALTY[n] >= -10]
+    return out
+
+
 def budget(form, rolls):
     """What is left to spend with the choices made so far; never refuses."""
     race, job = str(form.get("race", "")), str(form.get("job", ""))

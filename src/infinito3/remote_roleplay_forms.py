@@ -7,9 +7,9 @@ HEAD = """<span data-sheet hidden></span>
 <label>Nombre<input required name="name" maxlength="50"></label>
 <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
 <input type="hidden" name="avatar">"""
-FOOT = """<output data-budget aria-live="polite"></output>
-<label>Historia y carácter<textarea name="story" maxlength="1200"></textarea></label>
-<p data-problem role="alert"></p>
+FOOT = """<label>Historia y carácter<textarea name="story" maxlength="1200"></textarea></label>
+<div data-guide><p data-problem role="status"></p>
+<details open><summary>Puntos por repartir</summary><output data-budget></output></details></div>
 <button>Crear personaje</button>"""
 
 

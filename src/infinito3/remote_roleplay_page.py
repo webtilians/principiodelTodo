@@ -46,7 +46,9 @@ display:inline-flex;align-items:center;justify-content:center;font-size:26px;fle
 .who{display:flex;gap:12px;align-items:center}.who div{flex:1}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.stats input,.stats select{margin:2px 0 8px}
 [data-dice]{font-size:19px;color:#f0d9a8;margin-left:10px}
-[data-budget]{display:block;white-space:pre-line;margin:8px 0}[data-problem]{color:#e8a0a0}.stats[hidden]{display:none}
+[data-budget]{display:block;white-space:pre-line;margin:8px 0}[data-problem]{color:#e8a0a0;margin:0 0 6px}
+[data-guide]{position:sticky;bottom:0;z-index:2;max-height:38vh;overflow:auto;margin:14px 0;padding:12px;background:#120d11;border:1px solid #6e2430}
+select[aria-invalid=true]{outline:2px solid #ff6b6b}@media(max-width:640px){[data-guide]{max-height:24vh;padding:8px}}.stats[hidden]{display:none}
 input[type=file]{padding:8px}canvas{width:96px;height:96px;border-radius:50%;border:2px solid #8e1f2c}
 .masters{display:flex;gap:10px;flex-wrap:wrap}
 .board{touch-action:none;border-radius:8px;overflow:hidden;background:#1a1619;cursor:grab}
@@ -255,6 +257,34 @@ let writingSheet=false;
 for(const mark of document.querySelectorAll('[data-sheet]')){
   const sheet=mark.closest('form'), budget=sheet.querySelector('[data-budget]');
   const problem=sheet.querySelector('[data-problem]');
+  // What is written survives a reload (the game starting, the phone closing the page). The dice are the server's.
+  const draft='rp-draft-'+sheet.querySelector('input[name="rid"]').value;
+  const fields=()=>[...sheet.elements].filter(el=>el.name && el.type!=='hidden' && el.type!=='file');
+  const keep=()=>{ try {
+    localStorage.setItem(draft,JSON.stringify(fields().map(el=>[el.name,el.type==='checkbox' ? el.checked : el.value])));
+  } catch {} };
+  try {
+    for(const [name,value] of JSON.parse(localStorage.getItem(draft)||'[]')){
+      const el=fields().find(x=>x.name===name);
+      if(!el) continue;
+      if(el.type==='checkbox') el.checked=value; else el.value=value;
+      writingSheet=true;
+    }
+  } catch {}
+  for(const el of sheet.querySelectorAll('[data-background]'))
+    sheet.querySelector('[data-three="'+el.name+'"]').hidden=el.value!=='stat1';
+  sheet.addEventListener('input',()=>{ writingSheet=true; keep(); });
+  // Selects that share out the same things: taking what another one has swaps them.
+  for(const group of ['pa','ph','s_']){
+    const boxes=fields().filter(el=>el.matches('select') && (group==='s_' ? el.name.startsWith(group)
+      : new RegExp('^'+group+'[0-2]$').test(el.name)));
+    const held=new Map(boxes.map(box=>[box,box.value]));
+    for(const box of boxes) box.addEventListener('change',()=>{
+      const other=box.value && boxes.find(x=>x!==box && x.value===box.value);
+      if(other){ other.value=held.get(box); held.set(other,other.value); }
+      held.set(box,box.value);
+    });
+  }
   const send=op=>{
     const data=new URLSearchParams(new FormData(sheet));
     if(op) data.set('op',op);
@@ -270,9 +300,14 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
       const found=await answer.json();
       if(turn!==asked) return;
       for(const box of sheet.querySelectorAll('select')){
-        const top=found.limits[box.name];
+        const top=found.limits[box.name], some=found.choices[box.name];
+        const closed=option=>option.value!=='' && ((top!==undefined && !(Number(option.value)<=top))
+          || (some!==undefined && !some.includes(option.value)));
         for(const option of box.options)  // never the chosen one: a disabled choice would not be sent
-          option.disabled=top!==undefined && option.value!=='' && !option.selected && !(Number(option.value)<=top);
+          option.disabled=!option.selected && closed(option);
+        // A choice that stopped being allowed when another one changed is marked, not erased.
+        const kept=box.selectedOptions[0];
+        box.setAttribute('aria-invalid',String(!!kept && !(box.matches('[data-background]') && box.value) && closed(kept)));
       }
       budget.textContent=found.budget.join('\\n');
       problem.textContent=found.problem || '✓ La ficha cumple el manual.';
@@ -280,6 +315,7 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
   };
   sheet.addEventListener('change',ev=>{
     writingSheet=true;
+    keep();
     const name=ev.target.name||'';
     if(ev.target.matches('[data-background]'))
       sheet.querySelector('[data-three="'+name+'"]').hidden=ev.target.value!=='stat1';
@@ -298,9 +334,8 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
       clearInterval(tumbling);
       if(answer.ok) out.textContent=(await answer.json()).shown;
       else {
-        out.textContent='';
         const page=new DOMParser().parseFromString(await answer.text(),'text/html');
-        problem.textContent=page.querySelector('p')?.textContent||'No se pudo tirar.';
+        out.textContent=page.querySelector('p')?.textContent||'No se pudo tirar.';
       }
     } catch { clearInterval(tumbling); out.textContent='No se pudo tirar.'; }
     button.disabled=false;
@@ -311,7 +346,10 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     ev.preventDefault();
     try {
       const answer=await send();
-      if(answer.ok) return location.reload();
+      if(answer.ok){
+        try { localStorage.removeItem(draft); } catch {}
+        return location.reload();
+      }
       const page=new DOMParser().parseFromString(await answer.text(),'text/html');
       problem.textContent=page.querySelector('p')?.textContent||'No se pudo crear el personaje.';
     } catch { problem.textContent='No se pudo enviar. Inténtalo de nuevo.'; }
@@ -997,7 +1035,8 @@ def routes(accounts, grants, signed_in, secure=True):
                     except Refused as exc:
                         problem = str(exc)
                     return JSONResponse(dict(budget=rules.budget(form, rolls), problem=problem,
-                                             limits=rules.limits(form)), headers=_HEADERS)
+                                             limits=rules.limits(form),
+                                             choices=rules.choices(form, rolls)), headers=_HEADERS)
                 elif op == "character":
                     rules = rules_of(table.view(rid)["system"])
                     sheet, about = rules.build(form, table.view(rid)["dice"])
