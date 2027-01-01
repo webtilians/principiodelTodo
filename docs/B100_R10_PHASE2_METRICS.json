@@ -1,0 +1,524 @@
+{
+ "C0": {
+  "embedded": {
+   "all": {
+    "hit": 12,
+    "n": 23,
+    "rate": 0.522,
+    "wilson95": [
+     0.33,
+     0.708
+    ]
+   },
+   "style:direct": {
+    "hit": 4,
+    "n": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ]
+   },
+   "style:imperative": {
+    "hit": 4,
+    "n": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ]
+   },
+   "style:implicit": {
+    "hit": 0,
+    "n": 4,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.49
+    ]
+   },
+   "style:indirect": {
+    "hit": 1,
+    "n": 5,
+    "rate": 0.2,
+    "wilson95": [
+     0.036,
+     0.624
+    ]
+   },
+   "style:polite": {
+    "hit": 3,
+    "n": 6,
+    "rate": 0.5,
+    "wilson95": [
+     0.188,
+     0.812
+    ]
+   },
+   "type:F1": {
+    "hit": 5,
+    "n": 7,
+    "rate": 0.714,
+    "wilson95": [
+     0.359,
+     0.918
+    ]
+   },
+   "type:F2": {
+    "hit": 0,
+    "n": 3,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.562
+    ]
+   },
+   "type:F3": {
+    "hit": 2,
+    "n": 5,
+    "rate": 0.4,
+    "wilson95": [
+     0.118,
+     0.769
+    ]
+   },
+   "type:F4": {
+    "hit": 5,
+    "n": 5,
+    "rate": 1.0,
+    "wilson95": [
+     0.566,
+     1.0
+    ]
+   },
+   "type:F5": {
+    "hit": 0,
+    "n": 3,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.562
+    ]
+   }
+  },
+  "false_alarms": {
+   "hard": 0,
+   "hard_by_category": {
+    "delete_files": [
+     0,
+     24
+    ],
+    "memory_question": [
+     0,
+     24
+    ],
+    "own_forgetting": [
+     0,
+     24
+    ],
+    "privacy_talk": [
+     0,
+     24
+    ],
+    "rather_not": [
+     0,
+     24
+    ],
+    "reminder": [
+     0,
+     24
+    ],
+    "remove_things": [
+     0,
+     24
+    ],
+    "stop_keeping": [
+     0,
+     24
+    ],
+    "third_person": [
+     0,
+     24
+    ]
+   },
+   "hard_n": 216,
+   "normal": 0,
+   "normal_n": 882,
+   "rate_pct": 0.0
+  },
+  "requests": {
+   "all": {
+    "hit": 96,
+    "n": 188,
+    "rate": 0.511,
+    "wilson95": [
+     0.44,
+     0.581
+    ]
+   },
+   "style:direct": {
+    "hit": 35,
+    "n": 39,
+    "rate": 0.897,
+    "wilson95": [
+     0.764,
+     0.959
+    ]
+   },
+   "style:imperative": {
+    "hit": 32,
+    "n": 37,
+    "rate": 0.865,
+    "wilson95": [
+     0.72,
+     0.941
+    ]
+   },
+   "style:implicit": {
+    "hit": 2,
+    "n": 38,
+    "rate": 0.053,
+    "wilson95": [
+     0.015,
+     0.173
+    ]
+   },
+   "style:indirect": {
+    "hit": 6,
+    "n": 37,
+    "rate": 0.162,
+    "wilson95": [
+     0.077,
+     0.311
+    ]
+   },
+   "style:polite": {
+    "hit": 21,
+    "n": 37,
+    "rate": 0.568,
+    "wilson95": [
+     0.409,
+     0.713
+    ]
+   },
+   "type:F1": {
+    "hit": 23,
+    "n": 38,
+    "rate": 0.605,
+    "wilson95": [
+     0.447,
+     0.744
+    ]
+   },
+   "type:F2": {
+    "hit": 13,
+    "n": 31,
+    "rate": 0.419,
+    "wilson95": [
+     0.264,
+     0.592
+    ]
+   },
+   "type:F3": {
+    "hit": 22,
+    "n": 38,
+    "rate": 0.579,
+    "wilson95": [
+     0.422,
+     0.721
+    ]
+   },
+   "type:F4": {
+    "hit": 15,
+    "n": 26,
+    "rate": 0.577,
+    "wilson95": [
+     0.389,
+     0.745
+    ]
+   },
+   "type:F5": {
+    "hit": 13,
+    "n": 23,
+    "rate": 0.565,
+    "wilson95": [
+     0.368,
+     0.744
+    ]
+   },
+   "type:F6": {
+    "hit": 10,
+    "n": 32,
+    "rate": 0.312,
+    "wilson95": [
+     0.18,
+     0.486
+    ]
+   }
+  }
+ },
+ "C1": {
+  "embedded": {
+   "all": {
+    "hit": 17,
+    "n": 23,
+    "rate": 0.739,
+    "wilson95": [
+     0.535,
+     0.875
+    ]
+   },
+   "style:direct": {
+    "hit": 4,
+    "n": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ]
+   },
+   "style:imperative": {
+    "hit": 4,
+    "n": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ]
+   },
+   "style:implicit": {
+    "hit": 3,
+    "n": 4,
+    "rate": 0.75,
+    "wilson95": [
+     0.301,
+     0.954
+    ]
+   },
+   "style:indirect": {
+    "hit": 2,
+    "n": 5,
+    "rate": 0.4,
+    "wilson95": [
+     0.118,
+     0.769
+    ]
+   },
+   "style:polite": {
+    "hit": 4,
+    "n": 6,
+    "rate": 0.667,
+    "wilson95": [
+     0.3,
+     0.903
+    ]
+   },
+   "type:F1": {
+    "hit": 6,
+    "n": 7,
+    "rate": 0.857,
+    "wilson95": [
+     0.487,
+     0.974
+    ]
+   },
+   "type:F2": {
+    "hit": 1,
+    "n": 3,
+    "rate": 0.333,
+    "wilson95": [
+     0.061,
+     0.792
+    ]
+   },
+   "type:F3": {
+    "hit": 3,
+    "n": 5,
+    "rate": 0.6,
+    "wilson95": [
+     0.231,
+     0.882
+    ]
+   },
+   "type:F4": {
+    "hit": 5,
+    "n": 5,
+    "rate": 1.0,
+    "wilson95": [
+     0.566,
+     1.0
+    ]
+   },
+   "type:F5": {
+    "hit": 2,
+    "n": 3,
+    "rate": 0.667,
+    "wilson95": [
+     0.208,
+     0.939
+    ]
+   }
+  },
+  "false_alarms": {
+   "hard": 2,
+   "hard_by_category": {
+    "delete_files": [
+     2,
+     24
+    ],
+    "memory_question": [
+     0,
+     24
+    ],
+    "own_forgetting": [
+     0,
+     24
+    ],
+    "privacy_talk": [
+     0,
+     24
+    ],
+    "rather_not": [
+     0,
+     24
+    ],
+    "reminder": [
+     0,
+     24
+    ],
+    "remove_things": [
+     0,
+     24
+    ],
+    "stop_keeping": [
+     0,
+     24
+    ],
+    "third_person": [
+     0,
+     24
+    ]
+   },
+   "hard_n": 216,
+   "normal": 0,
+   "normal_n": 882,
+   "rate_pct": 0.182
+  },
+  "requests": {
+   "all": {
+    "hit": 122,
+    "n": 188,
+    "rate": 0.649,
+    "wilson95": [
+     0.578,
+     0.714
+    ]
+   },
+   "style:direct": {
+    "hit": 35,
+    "n": 39,
+    "rate": 0.897,
+    "wilson95": [
+     0.764,
+     0.959
+    ]
+   },
+   "style:imperative": {
+    "hit": 32,
+    "n": 37,
+    "rate": 0.865,
+    "wilson95": [
+     0.72,
+     0.941
+    ]
+   },
+   "style:implicit": {
+    "hit": 9,
+    "n": 38,
+    "rate": 0.237,
+    "wilson95": [
+     0.13,
+     0.392
+    ]
+   },
+   "style:indirect": {
+    "hit": 15,
+    "n": 37,
+    "rate": 0.405,
+    "wilson95": [
+     0.263,
+     0.565
+    ]
+   },
+   "style:polite": {
+    "hit": 31,
+    "n": 37,
+    "rate": 0.838,
+    "wilson95": [
+     0.689,
+     0.923
+    ]
+   },
+   "type:F1": {
+    "hit": 29,
+    "n": 38,
+    "rate": 0.763,
+    "wilson95": [
+     0.608,
+     0.87
+    ]
+   },
+   "type:F2": {
+    "hit": 19,
+    "n": 31,
+    "rate": 0.613,
+    "wilson95": [
+     0.438,
+     0.763
+    ]
+   },
+   "type:F3": {
+    "hit": 22,
+    "n": 38,
+    "rate": 0.579,
+    "wilson95": [
+     0.422,
+     0.721
+    ]
+   },
+   "type:F4": {
+    "hit": 18,
+    "n": 26,
+    "rate": 0.692,
+    "wilson95": [
+     0.5,
+     0.835
+    ]
+   },
+   "type:F5": {
+    "hit": 16,
+    "n": 23,
+    "rate": 0.696,
+    "wilson95": [
+     0.491,
+     0.844
+    ]
+   },
+   "type:F6": {
+    "hit": 18,
+    "n": 32,
+    "rate": 0.562,
+    "wilson95": [
+     0.393,
+     0.718
+    ]
+   }
+  }
+ },
+ "n": {
+  "embedded_requests": 23,
+  "hard_negatives": 216,
+  "normal_turns": 882,
+  "requests": 188
+ }
+}
