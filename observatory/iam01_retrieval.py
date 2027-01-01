@@ -45,6 +45,10 @@ def cosine(a, b):
     a, b = tuple(a), tuple(b)
     if not a or len(a) != len(b) or not all(math.isfinite(x) for x in (*a, *b)):
         raise ValueError('invalid semantic vector')
+    amax, bmax = max(abs(x) for x in a), max(abs(x) for x in b)
+    if not amax or not bmax:
+        return 0.0
+    a, b = tuple(x/amax for x in a), tuple(x/bmax for x in b)
     scale = math.sqrt(sum(x*x for x in a)) * math.sqrt(sum(x*x for x in b))
     return sum(x*y for x, y in zip(a, b)) / scale if scale else 0.0
 
@@ -67,7 +71,10 @@ class LocalVectors:
             raise ValueError('all model hashes are required')
         for name in self.FILES:
             with (folder / name).open('rb') as handle:
-                actual = hashlib.file_digest(handle, 'sha256').hexdigest()
+                digest = hashlib.sha256()
+                for block in iter(lambda: handle.read(1024 * 1024), b''):
+                    digest.update(block)
+                actual = digest.hexdigest()
             if actual != expected[name]:
                 raise ValueError('model hash mismatch: ' + name)
         from src.infinito3.semantic import MeaningRanker

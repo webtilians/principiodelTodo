@@ -9,7 +9,7 @@ from datetime import date
 import re
 import unicodedata
 
-from observatory.iam01_contracts import Edge, Store
+from observatory.iam01_contracts import Edge, Store, edge_active
 
 
 @dataclass(frozen=True)
@@ -97,7 +97,7 @@ def propagate(store: Store, starts, access_now, at: date, *, hops=3,
     # Topology is fixed throughout a query; no relevance feedback is written.
     adjacency = defaultdict(list)
     for edge in store.edges:
-        if (edge.origin != 'hypothesis' and
+        if (edge.origin != 'hypothesis' and edge_active(edge, at) and
                 all(permitted(k) for k in (edge.source, edge.target, *edge.supports))):
             adjacency[edge.source].append(edge)
     for _ in range(hops):
@@ -124,9 +124,10 @@ def propagate(store: Store, starts, access_now, at: date, *, hops=3,
                 for key, value in initial.items():
                     following[key] = following.get(key, 0) + amount * value
             else:
-                total = sum(e.weight for e in outgoing)
+                scale = max(e.weight for e in outgoing)
+                total = sum(e.weight / scale for e in outgoing)
                 for edge in outgoing:
-                    following[edge.target] = following.get(edge.target, 0) + amount * edge.weight / total
+                    following[edge.target] = following.get(edge.target, 0) + amount * (edge.weight / scale) / total
                     transitions += 1
         scores = following
         mass.append(sum(scores.values()))

@@ -47,6 +47,13 @@ class Edge:
     weight: float = 1.0
     origin: str = "inferred"
     relation: str = "RELATED_TO"
+    valid_from: date | None = None
+    valid_until: date | None = None
+
+
+def edge_active(edge: Edge, at: date) -> bool:
+    return ((edge.valid_from is None or edge.valid_from <= at) and
+            (edge.valid_until is None or at < edge.valid_until))
 
 
 class Store:
@@ -76,6 +83,9 @@ class Store:
             if any(s not in self.records for s in r.sources):
                 raise ValueError("missing support")
         for edge in edges:
+            if (edge.valid_from is not None and edge.valid_until is not None
+                    and edge.valid_until <= edge.valid_from):
+                raise ValueError("invalid edge interval")
             if (not edge.supports or edge.source not in self.records or
                     edge.target not in self.records or
                     any(s not in self.records for s in edge.supports) or
@@ -119,6 +129,7 @@ class Store:
                 # must neither starve permitted paths nor appear in work counters.
                 access = access_now()
                 outgoing = sorted((e for e in self.edges if e.source == key
+                                   and edge_active(e, at)
                                    and e.origin != "hypothesis"
                                    and all(self.visible(s, access, at) for s in
                                            (*dependencies[key], e.target, *e.supports))),
