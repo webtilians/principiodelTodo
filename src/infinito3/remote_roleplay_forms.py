@@ -4,6 +4,9 @@ from html import escape as e
 from . import remote_roleplay_merp as merp, remote_roleplay_v20 as v20
 
 HEAD = """<span data-sheet hidden></span>
+<p><button type="button" data-random>🎲 Ficha al azar</button></p>
+<p>Rellena toda la ficha siguiendo las reglas, con tus dados. Puedes cambiar lo que quieras antes de crearla. Lo que
+ya has tirado no se vuelve a tirar.</p>
 <label>Nombre<input required name="name" maxlength="50"></label>
 <label>Avatar (una imagen tuya o del personaje)<input type="file" accept="image/*" data-avatar></label>
 <input type="hidden" name="avatar">"""
