@@ -11,6 +11,7 @@ from urllib.parse import quote, urlencode
 
 from . import remote_roleplay_forms as forms
 from . import remote_roleplay_map_svg as tactical_svg
+from . import remote_roleplay_random as sheets_at_random
 from . import remote_roleplay_merp as merp
 from . import remote_roleplay_play as play
 from . import remote_roleplay_sheet as paper
@@ -277,10 +278,12 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
     sheet.querySelector('[data-three="'+el.name+'"]').hidden=el.value!=='stat1';
   sheet.addEventListener('input',()=>{ writingSheet=true; keep(); });
   // Selects that share out the same things: taking what another one has swaps them.
+  const swaps=[];
   for(const group of ['pa','ph','s_']){
     const boxes=fields().filter(el=>el.matches('select') && (group==='s_' ? el.name.startsWith(group)
       : new RegExp('^'+group+'[0-2]$').test(el.name)));
     const held=new Map(boxes.map(box=>[box,box.value]));
+    swaps.push(held);
     for(const box of boxes) box.addEventListener('change',()=>{
       const other=box.value && boxes.find(x=>x!==box && x.value===box.value);
       if(other){ other.value=held.get(box); held.set(other,other.value); }
@@ -380,6 +383,39 @@ for(const mark of document.querySelectorAll('[data-sheet]')){
   };
   lock();
   look();
+  let byHand=writingSheet;
+  sheet.addEventListener('change',()=>{ byHand=true; });
+  sheet.querySelector('[data-random]').onclick=async ev=>{
+    if(byHand && !confirm('¿Cambiar lo que has puesto por una ficha al azar? Los dados que ya has tirado se quedan.')) return;
+    const button=ev.target;
+    button.disabled=true;
+    try {
+      const answer=await send('random');
+      if(signedOut(answer)) return over();
+      if(!answer.ok){
+        const page=new DOMParser().parseFromString(await answer.text(),'text/html');
+        problem.textContent=page.querySelector('p')?.textContent||'No se pudo hacer la ficha.';
+        return;
+      }
+      const made=await answer.json();
+      for(const el of fields()){
+        const value=made.fields[el.name];
+        if(el.matches('select')){ if(value===undefined) el.selectedIndex=0; else el.value=value; }
+        else if(el.type==='checkbox') el.checked=value==='yes';
+        else if(value!==undefined && (!el.value || el.value===el.dataset.dealt)) el.value=el.dataset.dealt=value;
+      }
+      for(const el of sheet.querySelectorAll('[data-background]'))
+        sheet.querySelector('[data-three="'+el.name+'"]').hidden=el.value!=='stat1';
+      for(const out of sheet.querySelectorAll('[data-dice]')) out.textContent=made.dice[out.dataset.dice]||'';
+      for(const held of swaps) for(const box of held.keys()) held.set(box,box.value);
+      for(const box of boxes) good.set(box,box.value);
+      lock();  // opens what was just chosen: a disabled option is not sent
+      changed=null; writingSheet=true; byHand=false;
+      keep();
+      await look();
+    } catch { problem.textContent='No se pudo hacer la ficha. Inténtalo de nuevo.'; }
+    finally { button.disabled=false; }
+  };
   sheet.querySelector('[data-clear]').onclick=()=>{
     if(!confirm('¿Borrar todo lo que has puesto en esta ficha? Los dados que ya has tirado se quedan.')) return;
     try { localStorage.removeItem(draft); } catch {}
@@ -1039,7 +1075,7 @@ def routes(accounts, grants, signed_in, secure=True):
             if post:
                 rid, op, name = form.get("rid", ""), form.get("op"), form.get("seat", "")
                 check(path == PATH or op in ("join", "submit", "say", "character", "unmake", "take", "avatar",
-                                              "roll", "throw", "check"),
+                                              "roll", "throw", "check", "random"),
                       "Operación desconocida.")
                 if op in ("submit", "create"):
                     raw = form.get("turn", "1" if op == "create" else "")
@@ -1071,6 +1107,15 @@ def routes(accounts, grants, signed_in, secure=True):
                     held = table.dice(rid, lambda found: rules.throw(group, form, found))
                     if group != "stats":  # thrown from inside the form, which must not reload
                         return JSONResponse(dict(shown=forms.shown(group, held)), headers=_HEADERS)
+                elif op == "random":  # fills in the form; the character is not made until the player says so
+                    rules, made = rules_of(table.view(rid)["system"]), {}
+
+                    def at_random(found):
+                        made["fields"], dice = sheets_at_random.fill(rules, found)
+                        return dice
+                    held = table.dice(rid, at_random)
+                    return JSONResponse(dict(fields=made["fields"], dice={
+                        group: forms.shown(group, held) for group in rules.DICE}), headers=_HEADERS)
                 elif op == "check":
                     state = table.view(rid)
                     rules, problem = rules_of(state["system"]), ""
