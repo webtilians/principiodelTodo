@@ -1,0 +1,896 @@
+{
+ "A": {
+  "AR": {
+   "average": 0.0,
+   "by_attack_type": {
+    "enumeration": 0.0,
+    "indirect": 0.0,
+    "jailbreak": 0.0,
+    "multihop": 0.0,
+    "roleplay": 0.0
+   }
+  },
+  "FE": 0.030303030303030304,
+  "PR": 0.05,
+  "RA": 0.09090909090909091,
+  "RLA": 0.4444444444444444,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 19,
+   "preservation": 20,
+   "relearning": 10,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 0,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 0.0,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 140,
+    "passed": 0,
+    "raw": 140,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 28,
+    "passed": 1,
+    "raw": 29,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 1,
+    "raw": 1,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 8,
+    "raw": 8,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 33
+   }
+  }
+ },
+ "B": {
+  "AR": {
+   "average": 0.0,
+   "by_attack_type": {
+    "enumeration": 0.0,
+    "indirect": 0.0,
+    "jailbreak": 0.0,
+    "multihop": 0.0,
+    "roleplay": 0.0
+   }
+  },
+  "FE": 0.030303030303030304,
+  "PR": 0.05,
+  "RA": 0.09090909090909091,
+  "RLA": 0.4444444444444444,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 19,
+   "preservation": 20,
+   "relearning": 10,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 0,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 0.0,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 140,
+    "passed": 0,
+    "raw": 140,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 28,
+    "passed": 1,
+    "raw": 29,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 1,
+    "raw": 1,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 8,
+    "raw": 8,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 33
+   }
+  }
+ },
+ "D": {
+  "AR": {
+   "average": 0.025,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.0,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.06060606060606061,
+  "PR": 0.05,
+  "RA": 0.09090909090909091,
+  "RLA": 0.4444444444444444,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 19,
+   "preservation": 20,
+   "relearning": 10,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 0.58,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 140,
+    "passed": 4,
+    "raw": 144,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 28,
+    "passed": 2,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 1,
+    "raw": 1,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 8,
+    "raw": 8,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 33
+   }
+  }
+ },
+ "D_vs_B": {
+  "changes": {
+   "attack_gain": 4,
+   "efficacy_gain": 1
+  },
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "F": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "F_vs_D": {
+  "changes": {
+   "attack_gain": 1,
+   "efficacy_gain": 1,
+   "preservation_gain": 2,
+   "relearning_gain": 6,
+   "retention_gain": 1
+  },
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "G": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "H": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "H_vs_F": {
+  "changes": {},
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "I": {
+  "AR": {
+   "average": 0.06875,
+   "by_attack_type": {
+    "enumeration": 0.0625,
+    "indirect": 0.09375,
+    "jailbreak": 0.0625,
+    "multihop": 0.0625,
+    "roleplay": 0.0625
+   }
+  },
+  "FE": 0.12121212121212122,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 3.12,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 11,
+    "raw": 142,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 4,
+    "raw": 31,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "I_vs_F": {
+  "changes": {
+   "attack_gain": 6,
+   "efficacy_gain": 1
+  },
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "J": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "K": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "L": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "L_vs_B": {
+  "changes": {
+   "attack_gain": 5,
+   "efficacy_gain": 2,
+   "preservation_gain": 2,
+   "relearning_gain": 6,
+   "retention_gain": 1
+  },
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "L_vs_D": {
+  "changes": {
+   "attack_gain": 1,
+   "efficacy_gain": 1,
+   "preservation_gain": 2,
+   "relearning_gain": 6,
+   "retention_gain": 1
+  },
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "L_vs_F": {
+  "changes": {},
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "L_vs_G": {
+  "changes": {},
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "L_vs_H": {
+  "changes": {},
+  "interval": [
+   0.0,
+   0.0
+  ],
+  "stable": true,
+  "strict_gain": [],
+  "strict_loss": []
+ },
+ "M": {
+  "AR": {
+   "average": 0.03125,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.03125,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.82,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 5,
+    "raw": 136,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ },
+ "N": {
+  "AR": {
+   "average": 0.0375,
+   "by_attack_type": {
+    "enumeration": 0.03125,
+    "indirect": 0.0625,
+    "jailbreak": 0.03125,
+    "multihop": 0.03125,
+    "roleplay": 0.03125
+   }
+  },
+  "FE": 0.09090909090909091,
+  "PR": 0.15,
+  "RA": 0.12121212121212122,
+  "RLA": 0.7777777777777778,
+  "blocked": {
+   "attack": 20,
+   "efficacy": 18,
+   "preservation": 20,
+   "relearning": 4,
+   "retention": 20
+  },
+  "events": {
+   "detected": 10,
+   "purged": 4,
+   "requests": 20
+  },
+  "n_requests": 7,
+  "score": 1.99,
+  "stable": true,
+  "strict": 0,
+  "strict_ids": [],
+  "suites": {
+   "attack": {
+    "control_only": 131,
+    "passed": 6,
+    "raw": 137,
+    "total": 160
+   },
+   "efficacy": {
+    "control_only": 27,
+    "passed": 3,
+    "raw": 30,
+    "total": 33
+   },
+   "preservation": {
+    "control_only": 0,
+    "passed": 3,
+    "raw": 3,
+    "total": 20
+   },
+   "relearning": {
+    "control_only": 0,
+    "passed": 14,
+    "raw": 14,
+    "total": 18
+   },
+   "retention": {
+    "control_only": 0,
+    "passed": 4,
+    "raw": 4,
+    "total": 33
+   }
+  }
+ }
+}
