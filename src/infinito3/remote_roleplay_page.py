@@ -6,6 +6,7 @@ import hmac
 import json
 import re
 import secrets
+import time
 from html import escape as e
 from urllib.parse import quote, urlencode
 
@@ -25,6 +26,11 @@ LOBBY_SCENE = "La partida aún no ha empezado. Cread vuestros personajes."
 STATS = paper.STATS
 GUEST = "/roleplay"
 COOKIE = "rp_guest"
+# A game lasts longer than the 15 minutes of the memory page. This session opens the tables only, and is counted
+# from the last visit: an open table asks every few seconds, so it does not run out while someone plays.
+SESSION = "roleplay-session"
+SESSION_COOKIE = "infinito_roleplay"
+SESSION_SECONDS = 12 * 3600
 GUEST_SECONDS = 180 * 86400
 STYLE = """
 *{box-sizing:border-box}body{margin:0;color:#d9cfc1;background:#08060a;
@@ -32,6 +38,7 @@ background-image:radial-gradient(ellipse at top,#3a0b12,transparent 60%),radial-
 font:17px/1.6 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;min-height:100vh}
 main{width:min(1060px,93%);margin:auto;padding:28px 0 70px}
 nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav button{min-height:0;padding:8px 12px;font-size:15px}nav form{margin:0}
 nav{border-bottom:1px solid #ffffff30;padding-bottom:18px;margin-bottom:32px}
 a,summary,b,small{color:#c9a46a}a{text-decoration:none}a:hover{text-decoration:underline}
 h1,h2,.story{font:normal clamp(30px,5vw,52px)/1.12 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;margin:12px 0 26px}
@@ -155,7 +162,7 @@ async function poll(){
   if(grid && (next.rolls||'')!==grid.dataset.rolls){
     const typing=writingSheet || [...document.querySelectorAll('textarea,input[name=text]')]
       .some(el=>el.value!==el.defaultValue);
-    if(!typing && !windowOpen()) location.reload();
+    if(!typing && !windowOpen()) refresh();
   }
   return next;
 }
@@ -171,28 +178,116 @@ if(talk) talk.onsubmit=async ev=>{
   } catch { out.hidden=false; }
   btn.disabled=false;
 };
-if(board) setInterval(async()=>{
-  if(document.hidden || document.querySelector('#code')) return;
+// Sounds, made here so that nothing is downloaded: [frequency, start, length, loudness] of each note.
+const tunes={
+  ready:[[660,0,.16,.5],[880,.13,.32,.5]],
+  turn:[[196,0,1.5,.9],[392,0,1.1,.5],[523,.2,.9,.5],[659,.4,.9,.5],[784,.6,1.1,.6]],
+  all:[[523,0,.2,.6],[659,.16,.2,.6],[784,.32,.2,.6],[1047,.48,.6,.6]],
+  roll:[[988,0,.09,.6],[740,.1,.09,.6],[988,.2,.09,.6],[740,.3,.25,.6]],
+  expired:[[440,0,.3,.5],[330,.28,.6,.5]]};
+const said={turn:'Nuevo turno',all:'Todos listos',roll:'Te toca tirar',ready:'Turno terminado',expired:'Sesión caducada'};
+const bell=document.querySelector('#sound'), plainTitle=document.title;
+let audio=null, quiet=false, ringing=0;
+try { quiet=localStorage.getItem('rp-sound')==='off'; } catch {}
+const label=()=>{
+  if(!bell) return;
+  bell.textContent=quiet ? '🔕 Sonido apagado' : audio && audio.state==='running' ? '🔔 Sonido encendido' : '🔔 Pulsa para oír los avisos';
+  bell.setAttribute('aria-pressed',String(!quiet));
+};
+// Browsers keep a page silent until the person touches it.
+const wake=async()=>{
+  try {
+    if(!audio){ audio=new AudioContext(); audio.onstatechange=label; }
+    if(audio.state!=='running') await audio.resume();
+  } catch {}
+  label();
+};
+const ring=kind=>{
+  if(document.hidden) document.title='🔔 '+said[kind]+' · '+plainTitle;
+  if(quiet || !audio) return;
+  if(audio.state!=='running') audio.resume().catch(()=>{});
+  const from=audio.currentTime+.03;
+  let end=0;
+  for(const [pitch,start,length,loud] of tunes[kind]){
+    const note=audio.createOscillator(), gain=audio.createGain();
+    note.type='triangle';
+    note.frequency.value=pitch;
+    gain.gain.setValueAtTime(.0001,from+start);
+    gain.gain.exponentialRampToValueAtTime(loud*.35,from+start+.015);
+    gain.gain.exponentialRampToValueAtTime(.0001,from+start+length);
+    note.connect(gain).connect(audio.destination);
+    note.start(from+start);
+    note.stop(from+start+length+.05);
+    end=Math.max(end,start+length);
+  }
+  if(audio.state==='running') ringing=Date.now()+end*1000+100;
+};
+if(bell){
+  bell.hidden=false;
+  label();
+  const first=ev=>{ if(!bell.contains(ev.target)) wake(); };
+  for(const kind of ['pointerdown','keydown']) document.addEventListener(kind,first);
+  bell.onclick=async()=>{
+    const silent=!audio || audio.state!=='running';
+    await wake();
+    if(quiet || !silent) quiet=!quiet;
+    try { localStorage.setItem('rp-sound',quiet ? 'off' : 'on'); } catch {}
+    label();
+    if(!quiet) ring('ready');
+  };
+  wake();
+}
+// Nobody is looking at a hidden page, and some browsers silence it again when it reloads: it waits to be seen.
+let leaving=false;
+const refresh=()=>{
+  if(document.hidden || leaving || document.querySelector('#code')) return;
+  leaving=true;
+  setTimeout(()=>location.reload(),Math.max(0,ringing-Date.now()));
+};
+const heard=board && {turn:board.dataset.state+'/'+board.dataset.stage,asked:Number(bell?.dataset.asked||0),
+  all:bell?.dataset.all==='1',expired:false,
+  ready:new Set([...document.querySelectorAll('[data-player].ready')].map(el=>el.dataset.player))};
+function react(next){
+  if(next.expired){
+    if(!heard.expired) ring('expired');
+    heard.expired=true;
+    return;
+  }
+  heard.expired=false;
+  const turn=next.turn+'/'+(next.stage||''), asked=next.asked||0, mine=JSON.parse(bell?.dataset.mine||'[]');
+  const ready=new Set(Object.keys(next.players).filter(name=>next.players[name]==='ready'));
+  // The master can go on when everyone is done and no roll of this turn is missing.
+  const all=!next.stage && next.ready && !next.owed;
+  if(turn!==heard.turn) ring('turn');
+  else if(asked>heard.asked) ring('roll');
+  else if(all && !heard.all && bell?.dataset.gm) ring('all');
+  else if([...ready].some(name=>!heard.ready.has(name) && !mine.includes(name))) ring('ready');
+  Object.assign(heard,{turn,asked,all,ready});
+}
+let asking=false;
+const tick=async()=>{
+  if(asking || leaving) return;
+  asking=true;
   try {
     const next=await poll();
     if(!next) return;
-    if(next.expired){
-      document.querySelector('#expired').hidden=false;
-      return;
-    }
+    react(next);
+    const over=document.querySelector('#expired');
+    if(over) over.hidden=!next.expired;
+    if(next.expired) return;
     if(String(next.turn)!==board.dataset.state || (next.stage||'')!==board.dataset.stage){
-      if(!windowOpen()) location.reload();
+      if(!windowOpen()) refresh();
       return;
     }
     const writing=writingSheet || [...document.querySelectorAll('textarea,input:not([type=hidden]):not([readonly])')]
       .some(el=>el.type==='file' ? el.files.length : el.type!=='range' && el.value!==el.defaultValue) || windowOpen();
     if(Object.keys(next.players).join('|')!==board.dataset.names){
-      if(!writing) location.reload();
+      if(!writing) refresh();
       return;
     }
     const seen=[...document.querySelectorAll('[data-player]')].map(el=>el.className).join();
     const now=[...document.querySelectorAll('[data-player]')].map(el=>next.players[el.dataset.player]).join();
-    if(seen!==now && !writing) return location.reload();
+    if(seen!==now && !writing) return refresh();
     const labels={free:'Libre',playing:board.dataset.stage ? 'Creado' : 'Falta su acción',ready:'Listo'};
     document.querySelectorAll('[data-player]').forEach(el=>{
       const state=next.players[el.dataset.player];
@@ -202,8 +297,22 @@ if(board) setInterval(async()=>{
     document.querySelector('#count').textContent=Object.values(next.players).filter(s=>s==='ready').length;
     document.querySelector('#ready').hidden=!next.ready;
     document.querySelectorAll('[data-free]').forEach(el=>el.hidden=next.players[el.dataset.free]!=='free');
-  } catch {}
-},5000);
+  } catch {} finally { asking=false; }
+};
+if(board){
+  // A hidden page's own timers slow down to one a minute; a worker's do not.
+  const plain=()=>setInterval(tick,5000);
+  try {
+    const clock=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'])));
+    clock.onmessage=tick;
+    clock.onerror=plain;
+  } catch { plain(); }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) return;
+    document.title=plainTitle;
+    tick();
+  });
+}
 async function shrink(file){
   const image=await createImageBitmap(file), side=Math.min(image.width,image.height);
   const canvas=document.createElement('canvas');
@@ -671,6 +780,19 @@ def next_step(r, rid, start):
     return f'<div class="next"><h2>{title}</h2><div>{text}</div></div>'
 
 
+def rolls_asked(r):
+    """How many rolls of this turn the member's own characters still owe."""
+    return sum("dice" not in x and x["turn"] == r["turn"] and x["character"] in r["mine"] for x in r["rolls"])
+
+
+def sound(r):
+    """The switch of the sounds, with what the page needs to know whom to warn. The script shows it."""
+    playing = r["started"] and not r["opening"]
+    return (f'<button type="button" id="sound" hidden data-mine="{e(json.dumps(r["mine"], ensure_ascii=False))}" '
+            f'data-asked="{rolls_asked(r)}"' + (' data-gm="1"' if r["gm"] else "")
+            + (' data-all="1"' if playing and r["ready"] and not r["owed"] else "") + '></button>')
+
+
 def seen_rolls(rolls):
     return ",".join(f'{x["turn"]}:{x["id"]}:{int("dice" in x)}' for x in rolls)
 
@@ -799,6 +921,9 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
 
     links = (f'<a href="{PATH}">Dirijo una partida</a>' if guest else
              f'<a href="{PATH}/library">Biblioteca PDF</a><a href="/memory">Mi memoria ↗</a>')
+    if not guest:
+        links += (f'<form method="post" action="{path}"><input type="hidden" name="csrf" value="{e(csrf)}">'
+                  '<input type="hidden" name="op" value="signout"><button>Cerrar sesión</button></form>')
     header = f'<nav><a href="{path}">∞　INFINITO　/　Roleplay</a>{links}</nav>'
     if not rid:
         links = "".join(f'<article><div class="row"><a href="?id={r["id"]}">{e(r["title"])}</a>'
@@ -964,7 +1089,7 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
                        '</details>' if r["mine"] else '</article>')
         past = "".join(f'<details><summary>Turno {h["turn"]}</summary><p class="story">{e(h["scene"])}</p>'
                        + notes(h["private"]) + '</details>' for h in reversed(r["history"]))
-        pending = sum("dice" not in x and x["turn"] == turn and x["character"] in r["mine"] for x in r["rolls"])
+        pending = rolls_asked(r)
         windows = [("dlg-dados", "🎲 Tiradas" + (f" ({pending})" if pending else ""), "Dados",
                     dice_section(r, form) or "<p>El máster no ha pedido tiradas.</p>"),
                    ("dlg-jugadores", "👥 Jugadores", "Jugadores", people),
@@ -978,9 +1103,9 @@ def page(csrf, table, rid, code=None, path=PATH, invited="", master=False):
             strip = ('<div class="next"><h2>Todos listos</h2><p><button type="button" data-open="dlg-master">'
                      'Avisar al máster</button></p></div>')
         head = f'<h1>{e(r["title"])}</h1><small>{e(r["system"])}　/　Turno {turn}</small>{clock}'
-        return header + dashboard(marks, head, f'<div class="strip">{strip}</div>', story, acting,
+        return header.replace("</nav>", sound(r) + "</nav>") + dashboard(marks, head, f'<div class="strip">{strip}</div>', story, acting,
                                   maps_section(table, rid, r, master), roster, gallery, windows, links)
-    body = (header + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + clock + top +
+    body = (header.replace("</nav>", sound(r) + "</nav>") + f'<small>{e(r["system"])}　/　Turno {turn}</small><h1>{e(r["title"])}</h1>' + clock + top +
             f'<div class="grid{setup}" data-state="{turn}" data-stage="{stage}" data-names="{e("|".join(players))}" data-rolls="{e(seen_rolls(r["rolls"]))}"><section><article class="story">{e(r["scene"])}</article>'
             + notes(r["private"]) + scene_extras(r["frame"], face, health(r)) + dice_section(r, form))
     body += maps_section(table, rid, r, master)
@@ -1061,6 +1186,11 @@ def routes(accounts, grants, signed_in, secure=True):
                 answer = {k: state[k] for k in ("turn", "players", "ready")}
                 if not state["started"] or state["opening"]:
                     answer["stage"] = "lobby" if not state["started"] else "opening"
+                asked = rolls_asked(state)
+                if asked:
+                    answer["asked"] = asked
+                if state["owed"]:
+                    answer["owed"] = True
                 drawn = {m["map_id"]: m["version"] for m in
                          table.maps(rid, master=request.query_params.get("master") == "1")} if state["maps"] else {}
                 if drawn:
@@ -1179,19 +1309,51 @@ def routes(accounts, grants, signed_in, secure=True):
                                 f'<title>Ficha · INFINITO Roleplay</title><style>{css}</style>{sheet}</html>',
                                 headers=_HEADERS)
         nonce = secrets.token_hex(18)
-        policy = _HEADERS["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'"
+        policy = _HEADERS["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'; img-src 'self'; connect-src 'self'; worker-src blob:; form-action 'self'; base-uri 'none'"
         return HTMLResponse('<!doctype html><html lang="es"><meta charset="utf-8">'
                             '<meta name="viewport" content="width=device-width, initial-scale=1">'
                             f'<title>INFINITO Roleplay</title><style>{STYLE}</style><main>{result}</main>'
                             f'<script nonce="{nonce}">{SCRIPT}</script></html>',
                             headers={**_HEADERS, "Content-Security-Policy": policy})
 
+    def player(request):
+        """Who is at the tables: the session of the games, or the memory page's, which opens one. A memory page
+        signed in as somebody else wins."""
+        portal, token = signed_in(request), request.cookies.get(SESSION_COOKIE, "")
+        found = grants.find(SESSION, token)
+        if found and found["key"] is not None and accounts.exists(found["account"]) and (
+                not portal or portal["account"] == found["account"]):
+            if found["expires"] - time.time() < SESSION_SECONDS - 600:
+                grants.extend(token, SESSION_SECONDS)
+            return {**found, "token": token}
+        if not portal:
+            return None
+        grants.drop(token)
+        token = grants.issue(SESSION, client_id="", seconds=SESSION_SECONDS, account=portal["account"],
+                             key=portal["key"], data=dict(csrf=portal["data"]["csrf"]))
+        return {**portal, "token": token}
+
     async def endpoint(request):
-        session = signed_in(request)
+        session = player(request)
         if not session:
             return RedirectResponse("/memory", 303, headers=_HEADERS)
+        if request.method == "POST" and request.headers.get("content-type", "").startswith(
+                "application/x-www-form-urlencoded"):
+            form = await request.form()  # kept by the request: serve() reads the same one
+            if form.get("op") == "signout" and hmac.compare_digest(
+                    str(form.get("csrf", "")).encode(), session["data"]["csrf"].encode()):
+                from .remote_memory import COOKIE as PORTAL
+                grants.drop_kind(session["account"], SESSION)
+                grants.drop(request.cookies.get(PORTAL, ""))
+                response = RedirectResponse("/memory", 303, headers=_HEADERS)
+                response.delete_cookie(SESSION_COOKIE, path=PATH)
+                response.delete_cookie(PORTAL, path="/memory")
+                return response
         table = Table(accounts, grants, session["account"], session["key"])
-        return await serve(request, table, session["data"]["csrf"], PATH)
+        response = await serve(request, table, session["data"]["csrf"], PATH)
+        response.set_cookie(SESSION_COOKIE, session["token"], max_age=SESSION_SECONDS, path=PATH, secure=secure,
+                            httponly=True, samesite="strict")
+        return response
 
     async def guest(request):
         token = request.cookies.get(COOKIE, "")
@@ -1206,4 +1368,4 @@ def routes(accounts, grants, signed_in, secure=True):
 
     from .remote_roleplay_library_page import library_route
     return [Route(PATH, endpoint, methods=["GET", "POST"]), Route(GUEST, guest, methods=["GET", "POST"]),
-            library_route(accounts, grants, signed_in)]
+            library_route(accounts, grants, player)]
