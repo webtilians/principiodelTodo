@@ -478,6 +478,8 @@ class Table:
         mine = [n for n, owner in room["owners"].items() if owner == me]
         return {k: room[k] for k in ("id", "title", "system", "turn", "scene")} | {
             "dice": room.get("dice", {}).get(me),
+            # Whether the host still waits for a roll, without saying whose: some are private.
+            "owed": me == "gm" and any("dice" not in x and x["turn"] == room["turn"] for x in room.get("rolls", [])),
             "gm": me == "gm", "mine": mine, "ready": ready(room), "chat": room.get("chat", []),
             "started": room.get("started", True), "opening": room.get("opening", False),
             "link": room.get("link") if me == "gm" else None, "about": room.get("about", {}),

@@ -370,6 +370,16 @@ class Grants:
         with self._lock, self._db:
             self._db.execute("DELETE FROM grants WHERE hash = ?", (_hash(token or ""),))
 
+    def extend(self, token: str, seconds: int) -> None:
+        """A live grant lasts this long from now."""
+        with self._lock, self._db:
+            self._db.execute("UPDATE grants SET expires = ? WHERE hash = ? AND expires >= ?",
+                             (time.time() + seconds, _hash(token or ""), time.time()))
+
+    def drop_kind(self, account: str, kind: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM grants WHERE account = ? AND kind = ?", (account, kind))
+
     def drop_account(self, account: str) -> None:
         with self._lock, self._db:
             self._db.execute("DELETE FROM grants WHERE account = ?", (account,))

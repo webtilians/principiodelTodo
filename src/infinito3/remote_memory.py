@@ -37,6 +37,7 @@ from .types import MemoryRecord
 SESSION = "memory-session"
 LINK = "memory-link"
 SESSION_SECONDS = 900
+ROLEPLAY_SESSION = "roleplay-session"  # opens the game tables and nothing else (remote_roleplay_page.py)
 LINK_SECONDS = 600
 PAGE_SIZE = 50
 MAX_IDS = 500
@@ -1541,6 +1542,7 @@ def routes(accounts, grants, memories, limiter, secure: bool, issuer: str = "", 
                                status=403)
         if action == "signout":
             grants.drop(session["token"])
+            grants.drop_kind(session["account"], ROLEPLAY_SESSION)  # the longer one the games keep
             response = RedirectResponse("/memory", status_code=303, headers=_HEADERS)
             response.delete_cookie(COOKIE, path="/memory")
             return response
