@@ -44,3 +44,6 @@ stop and inspect why; if D improves both, require a separately authored,
 frozen dataset and active-edge export with Q/U review before changing
 product. Report all results, including failures. No changes to production,
 stored memories or associations, no new model services or costs.
+
+## Execution erratum, before any semantic result
+The evaluation metadata named revision 38ebd7f10f71e67fa8db898290f92b82e9cfff2a, but the Hub returned 404 before loading any vectors (run 53321171157). Use the actual public repository commit 73908c3438cf03b6a01bcb9611d62b23d0726f08 ([commit](https://huggingface.co/minishlab/potion-multilingual-128M/commit/73908c3438cf03b6a01bcb9611d62b23d0726f08)). No fixture, threshold, arm, metric, cap or hash result was changed. No semantic result exists for the failed fetch.
