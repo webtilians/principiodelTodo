@@ -1,0 +1,54 @@
+name: DOT association relevance DEV2
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'observatory/dot_association_relevance_dev2.py'
+      - 'tests/test_dot_association_relevance_dev2_v3.py'
+      - '.github/workflows/dot-association-relevance-dev2.yml'
+permissions:
+  contents: read
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pytest
+      - run: python -m pytest -q -s tests/test_dot_association_relevance_dev2_v3.py
+  semantic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      DOT_DEV2_MODEL: /tmp/dot-dev2-model
+      DOT_DEV2_REQUIRE_MODEL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pytest numpy model2vec huggingface_hub
+      - name: Fetch pinned public model, quantize locally (no API keys)
+        run: |
+          python -m pip freeze
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          from huggingface_hub import snapshot_download
+          from model2vec import StaticModel
+          snapshot = snapshot_download("minishlab/potion-multilingual-128M",
+              revision="38ebd7f10f71e67fa8db898290f92b82e9cfff2a",
+              allow_patterns=["*.json", "model.safetensors", "README.md"])
+          folder = Path(os.environ["DOT_DEV2_MODEL"])
+          StaticModel.from_pretrained(snapshot, quantize_to="int8").save_pretrained(str(folder))
+          vocab = json.loads((folder / "tokenizer.json").read_text())["model"]["vocab"]
+          (folder / "pieces.txt").write_text("\n".join(piece for piece, _ in vocab), encoding="utf-8")
+          np.array([score for _, score in vocab], dtype=np.float32).tofile(folder / "scores.f32")
+          print("Pinned model loaded:", snapshot)
+          PY
+      - run: python -m pytest -q -s tests/test_dot_association_relevance_dev2_v3.py
