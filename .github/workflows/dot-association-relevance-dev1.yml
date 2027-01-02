@@ -1,0 +1,21 @@
+name: DOT association relevance DEV1
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'observatory/dot_association_relevance_dev1.py'
+      - 'tests/test_dot_association_relevance_dev1_v3.py'
+      - '.github/workflows/dot-association-relevance-dev1.yml'
+permissions:
+  contents: read
+jobs:
+  dev1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pytest
+      - run: python -m pytest -q -s tests/test_dot_association_relevance_dev1_v3.py tests/test_dot_associations_v3.py
